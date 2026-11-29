@@ -330,13 +330,20 @@ fun NinePatch(
             val sy = intArrayOf(0, sliceYPx, img.height - sliceYPx, img.height)
             val dx = intArrayOf(0, d, w - d, w)
             val dy = intArrayOf(0, dY, h - dY, h)
+            // Neighbouring pieces overlap by a pixel: while the whole panel is scaled (a pressed pill) their edges fall between
+            // device pixels, and without the overlap a hairline of the background shows along every seam.
+            val ov = 1
             for (r in 0..2) for (c in 0..2) {
+                val l = dx[c] - (if (c > 0) ov else 0)
+                val t = dy[r] - (if (r > 0) ov else 0)
+                val rr = dx[c + 1] + (if (c < 2) ov else 0)
+                val bb = dy[r + 1] + (if (r < 2) ov else 0)
                 drawImage(
                     image = img,
                     srcOffset = IntOffset(sx[c], sy[r]),
                     srcSize = IntSize(sx[c + 1] - sx[c], sy[r + 1] - sy[r]),
-                    dstOffset = IntOffset(dx[c], dy[r]),
-                    dstSize = IntSize(dx[c + 1] - dx[c], dy[r + 1] - dy[r]),
+                    dstOffset = IntOffset(l, t),
+                    dstSize = IntSize(rr - l, bb - t),
                     filterQuality = FilterQuality.Medium,
                     colorFilter = tint
                 )
