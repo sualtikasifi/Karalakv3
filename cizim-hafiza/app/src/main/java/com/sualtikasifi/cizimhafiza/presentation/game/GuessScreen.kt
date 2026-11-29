@@ -479,13 +479,13 @@ fun GuessScreen(
                     painter = androidx.compose.ui.res.painterResource(R.drawable.guess_fg_dog),
                     contentDescription = null,
                     contentScale = androidx.compose.ui.layout.ContentScale.FillBounds,
-                    modifier = Modifier.offset(a(-44f), yBottom(1005f) - canvasTop).size(a(335f), a(275f))
+                    modifier = Modifier.offset(a(-44f), yBottom(1040f) - canvasTop).size(a(300f), a(240f))
                 )
                 androidx.compose.foundation.Image(
                     painter = androidx.compose.ui.res.painterResource(R.drawable.guess_fg_props),
                     contentDescription = null,
                     contentScale = androidx.compose.ui.layout.ContentScale.FillBounds,
-                    modifier = Modifier.offset(a(515f - 44f), yBottom(1105f) - canvasTop).size(a(300f), a(175f))
+                    modifier = Modifier.offset(a(545f - 44f), yBottom(1035f) - canvasTop).size(a(265f), a(245f))
                 )
 
                 // Correct/wrong feedback is drawn ON TOP of the canvas rather than appended below it, so the layout
