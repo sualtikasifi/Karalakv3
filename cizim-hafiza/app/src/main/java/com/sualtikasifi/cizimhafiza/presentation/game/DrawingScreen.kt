@@ -284,16 +284,22 @@ fun DrawingScreen(
         }
 
         // --- The word, on the notepad sign ---
-        val wordText = state.word.text.capitalizeForWordLanguage(wordLanguage)
+        val wordText = state.word.text.capitalizeForWordLanguage(wordLanguage).let { w ->
+            // A phrase of any length: two lines, broken at the space nearest its middle, instead of one line squeezed to the sign's edges.
+            val mid = w.length / 2
+            val cut = if (w.length > 11) w.indices.filter { w[it] == ' ' }.minByOrNull { kotlin.math.abs(it - mid) } else null
+            if (cut != null) w.substring(0, cut) + "\n" + w.substring(cut + 1) else w
+        }
         // Short words at full size on one line; long ones (or phrases) drop a little in size and run onto two or three
         // lines inside the sign — measured, so nothing is ever cut off — breaking a single very long word with a hyphen
         // rather than shrinking it to nothing.
         // Short words in one line at full size; longer ones drop a step and run onto a second line inside the sign (its inner width
         // is about 410 units, the mascot's pencil covers the right end), three lines only for a long phrase.
+        val longestLine = wordText.split('\n').maxOf { it.length }
         val wordSize = when {
-            wordText.length <= 9 -> 34f
-            wordText.length <= 18 -> 29f
-            else -> 25f
+            longestLine <= 9 -> 34f
+            longestLine <= 13 -> 30f
+            else -> 26f
         } * f
         Box(
             contentAlignment = Alignment.Center,

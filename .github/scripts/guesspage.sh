@@ -35,12 +35,20 @@ dismiss_anr
 # the answer field opens the keyboard on its own: hide it (the first Back only closes the keyboard)
 if adb shell dumpsys input_method | grep -q "mInputShown=true"; then adb shell input keyevent 4; sleep 3; fi
 dismiss_anr
-adb exec-out screencap -p > "$OUT/guess_rest.png"
+shoot() { # name: dismiss the ANR dialog until a dump shows none, then take the picture
+  for t in 1 2 3 4; do
+    dismiss_anr
+    adb exec-out screencap -p > "$OUT/$1.png"
+    adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb pull /sdcard/ui.xml "$OUT/_tmp.xml" >/dev/null 2>&1
+    grep -q "isn't responding" "$OUT/_tmp.xml" 2>/dev/null || break
+  done
+}
+shoot guess_rest
 hold() { # name x y
   dismiss_anr
   adb shell input swipe $2 $3 $2 $3 2500 &
   sleep 1
-  adb exec-out screencap -p > "$OUT/guess_$1.png"
+  shoot guess_$1
   wait
 }
 hold tile 411 2196
