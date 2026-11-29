@@ -12,6 +12,8 @@ adb shell cmd locale set-app-locales "$PKG" --locales tr >/dev/null 2>&1 || true
 adb shell am force-stop "$PKG"
 adb shell am start -W -n "$PKG/com.sualtikasifi.cizimhafiza.debug.ChestPreviewActivity" --es tier silver --es state guess
 sleep 7
+# the slow emulator may show "Pixel Launcher isn't responding": Wait
+for i in 1 2 3; do adb shell input tap 322 1360; sleep 1; done
 adb exec-out screencap -p > "$OUT/guess_rest.png"
 hold() { # name x y
   adb shell input swipe $2 $3 $2 $3 2500 &
