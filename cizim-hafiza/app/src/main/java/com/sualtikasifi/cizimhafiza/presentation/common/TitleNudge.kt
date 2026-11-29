@@ -56,6 +56,9 @@ object TitleNudge {
     /** dx, dy in hundredths of the title size; positive is right / down. Filled in from the hand-tuned values. */
     private val DEFAULTS: Map<String, Pair<Int, Int>> = mapOf(
         // Hand-tuned in the developer panel (Başlık ayarı); each title in every language it is written in.
+        "Profili Düzenle" to (0 to -1),
+        "Edit Profile" to (0 to -1),
+        "Editar perfil" to (0 to -1),
         "Arkadaşlarım" to (0 to -3),
         "Friends" to (0 to -3),
         "Amigos" to (0 to -3),
@@ -186,6 +189,9 @@ object TitleNudge {
 
     /** Hand-tuned curves, written back from the developer panel the same way as [DEFAULTS]. */
     private val BEND_DEFAULTS: Map<String, Int> = mapOf(
+        "Profili Düzenle" to 24,
+        "Edit Profile" to 24,
+        "Editar perfil" to 24,
         "Altın Düellosu" to 15,
         "Gold duel" to 15,
         "Duelo con oro" to 15,
