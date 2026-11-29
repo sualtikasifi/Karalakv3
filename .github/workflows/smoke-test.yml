@@ -40,6 +40,7 @@ on:
           - duelpage.sh
           - drawpage.sh
           - guesspage.sh
+          - profiletitle.sh
           - pickers.sh
           - press.sh
           - titles2.sh
