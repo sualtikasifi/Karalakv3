@@ -470,18 +470,33 @@ fun SettingsScreen(
                         Box(Modifier.size(frameW, k * artH)) {
                             Image(androidx.compose.ui.res.painterResource(R.drawable.ls_coupon_frame), contentDescription = null, contentScale = ContentScale.FillBounds, modifier = Modifier.fillMaxSize())
                             Hit(art[2], art[3], art[4], art[5], 62f, stringResource(R.string.coupon_how_close)) { couponInfoOpen = false }
-                            Hit(art[6], art[7], art[8], art[9], 70f, stringResource(R.string.coupon_how_instagram)) { openLink("https://www.instagram.com/karalakapp") }
-                            Hit(art[10], art[11], art[12], art[13], 70f, stringResource(R.string.coupon_how_tiktok)) { openLink("https://www.tiktok.com/@karalakapp") }
+                            // The two social buttons are pressed for real, each as one piece with its leaves: its cut-out sinks over the plain
+                            // parchment that lies behind it (coupon_press_ig_* / coupon_press_tt_*).
+                            val pr = androidx.compose.ui.res.integerArrayResource(R.array.coupon_press_art).map { it.toFloat() }
+                            val frameDp = frameW
+                            val frameHDp = k * artH
+                            @Composable
+                            fun Social(hit: List<Float>, cutRes: Int, patchRes: Int, p: List<Float>, label: String, url: String) {
+                                com.sualtikasifi.cizimhafiza.presentation.common.PaintedPress(
+                                    R.drawable.ls_coupon_frame, hit[0] / artW, hit[1] / artH, (hit[2] - hit[0]) / artW, (hit[3] - hit[1]) / artH,
+                                    frameDp, frameHDp, corner = 40.dp,
+                                    art = com.sualtikasifi.cizimhafiza.presentation.common.PressArt(cutRes, patchRes, p[0] / artW, p[1] / artH, p[2] / artW, p[3] / artH, shrink = 0.03f, dropDp = 2f),
+                                    onClick = { openLink(url) }
+                                ) { Box(Modifier.fillMaxSize().a11yButton(label)) }
+                            }
+                            Social(art.subList(6, 10), R.drawable.coupon_press_ig_cut, R.drawable.coupon_press_ig_patch, pr.subList(0, 4), stringResource(R.string.coupon_how_instagram), "https://www.instagram.com/karalakapp")
+                            Social(art.subList(10, 14), R.drawable.coupon_press_tt_cut, R.drawable.coupon_press_tt_patch, pr.subList(4, 8), stringResource(R.string.coupon_how_tiktok), "https://www.tiktok.com/@karalakapp")
                             // The picture's own "Kapat" was painted out of it: a live button stands in its place (a real press, a shadow all around).
-                            val closeW = frameW * 0.40f
+                            // Smaller than before and set a clear gap below the TikTok button's leaves, so the two never touch.
+                            val closeW = frameW * 0.34f
                             Box(
                                 Modifier
-                                    .offset(k * ((art[14] + art[16]) / 2f) - closeW / 2f, k * ((art[15] + art[17]) / 2f) - 22.dp)
+                                    .offset(k * ((art[14] + art[16]) / 2f) - closeW / 2f, k * (art[13] + 40f))
                                     .width(closeW)
                             ) {
                                 com.sualtikasifi.cizimhafiza.presentation.common.PaintedPillButton(
                                     text = stringResource(R.string.coupon_how_close), onClick = { couponInfoOpen = false },
-                                    height = 44.dp, textSize = 17.sp,
+                                    height = 38.dp, textSize = 16.sp,
                                     modifier = Modifier.fillMaxWidth().then(Modifier.closeButtonShadow())
                                 )
                             }
