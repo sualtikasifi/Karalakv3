@@ -201,18 +201,14 @@ fun DuelListScreen(
     }
 
     decliningDuel?.let { duel ->
-        androidx.compose.material3.AlertDialog(
-            onDismissRequest = { decliningDuel = null },
-            title = { Text(stringResource(R.string.duel_list_decline_title)) },
-            text = { Text(stringResource(R.string.duel_list_decline_message, duel.challengerName)) },
-            confirmButton = {
-                androidx.compose.material3.TextButton(onClick = { if (duel.isWager) viewModel.declineWager(duel.id) else viewModel.deleteDuel(duel.id); decliningDuel = null }) {
-                    Text(stringResource(R.string.duel_list_decline_confirm), color = androidx.compose.material3.MaterialTheme.colorScheme.error)
-                }
-            },
-            dismissButton = {
-                androidx.compose.material3.TextButton(onClick = { decliningDuel = null }) { Text(stringResource(R.string.duel_list_decline_cancel)) }
-            }
+        com.sualtikasifi.cizimhafiza.presentation.common.PaintedConfirmDialog(
+            title = stringResource(R.string.duel_list_decline_title),
+            message = stringResource(R.string.duel_list_decline_message, duel.challengerName),
+            confirmText = stringResource(R.string.duel_list_decline_confirm),
+            dismissText = stringResource(R.string.duel_list_decline_cancel),
+            destructive = true,
+            onConfirm = { if (duel.isWager) viewModel.declineWager(duel.id) else viewModel.deleteDuel(duel.id); decliningDuel = null },
+            onDismiss = { decliningDuel = null }
         )
     }
 }

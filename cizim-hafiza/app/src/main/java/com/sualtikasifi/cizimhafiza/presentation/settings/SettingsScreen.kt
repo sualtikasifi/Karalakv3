@@ -504,28 +504,22 @@ fun SettingsScreen(
                     }
                 }
             } else {
-            androidx.compose.ui.window.Dialog(onDismissRequest = { couponInfoOpen = false }) {
-                Column(
-                    Modifier
-                        .background(Color(0xFFFFF8EA), RoundedCornerShape(28.dp))
-                        .border(3.dp, Color(0xFFC9A46A), RoundedCornerShape(28.dp))
-                        .padding(22.dp),
-                    verticalArrangement = Arrangement.spacedBy(14.dp)
-                ) {
-                    Text(stringResource(R.string.coupon_how_title), style = PaintedStyle(color = Ink, fontSize = 24.sp, textAlign = TextAlign.Start))
-                    Text(stringResource(R.string.coupon_how_body), style = DescriptionStyle(16.sp, 22.sp).copy(color = Ink))
-                    androidx.compose.material3.Button(
-                        onClick = { openLink("https://www.instagram.com/karalakapp") },
+            com.sualtikasifi.cizimhafiza.presentation.common.PaintedDialog(
+                title = stringResource(R.string.coupon_how_title),
+                onDismiss = { couponInfoOpen = false },
+                buttons = {
+                    com.sualtikasifi.cizimhafiza.presentation.common.PaintedPillButton(
+                        text = stringResource(R.string.coupon_how_instagram), onClick = { openLink("https://www.instagram.com/karalakapp") },
                         modifier = Modifier.fillMaxWidth()
-                    ) { Text(stringResource(R.string.coupon_how_instagram)) }
-                    androidx.compose.material3.Button(
-                        onClick = { openLink("https://www.tiktok.com/@karalakapp") },
-                        modifier = Modifier.fillMaxWidth()
-                    ) { Text(stringResource(R.string.coupon_how_tiktok)) }
-                    androidx.compose.material3.TextButton(onClick = { couponInfoOpen = false }, modifier = Modifier.align(Alignment.End)) {
-                        Text(stringResource(R.string.coupon_how_close))
-                    }
+                    )
+                    com.sualtikasifi.cizimhafiza.presentation.common.PaintedPillButton(
+                        text = stringResource(R.string.coupon_how_tiktok), onClick = { openLink("https://www.tiktok.com/@karalakapp") },
+                        primary = false, modifier = Modifier.fillMaxWidth().closeButtonShadow()
+                    )
+                    com.sualtikasifi.cizimhafiza.presentation.common.PaintedCloseButton(text = stringResource(R.string.coupon_how_close), onClick = { couponInfoOpen = false })
                 }
+            ) {
+                com.sualtikasifi.cizimhafiza.presentation.common.PaintedDialogText(stringResource(R.string.coupon_how_body))
             }
             }
         }

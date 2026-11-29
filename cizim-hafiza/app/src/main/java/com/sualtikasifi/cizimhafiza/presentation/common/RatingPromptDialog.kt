@@ -1,5 +1,8 @@
 package com.sualtikasifi.cizimhafiza.presentation.common
 
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.ui.unit.sp
 import android.app.Activity
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Spring
@@ -49,61 +52,36 @@ fun RatingPromptDialog(onRate: () -> Unit, onDismiss: () -> Unit) {
     val context = LocalContext.current
     val activity = context as? Activity
 
-    Dialog(onDismissRequest = onDismiss) {
-        // A quick spring pop rather than the platform's own generic dialog
-        // fade — this is a celebratory ask ("you've played 3 rounds!"), not
-        // a neutral system prompt, and it should read that way immediately.
-        val visibleState = remember { MutableTransitionState(false).apply { targetState = true } }
-        AnimatedVisibility(
-            visibleState = visibleState,
-            enter = scaleIn(
-                initialScale = 0.85f,
-                animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium)
-            ) + fadeIn(tween(150)),
-            exit = fadeOut(tween(120))
-        ) {
-            RaisedCard(corner = 24.dp, modifier = Modifier.fillMaxWidth()) {
-                Column(
-                    modifier = Modifier.fillMaxWidth().padding(24.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    Icon(
-                        imageVector = Icons.Filled.Star,
-                        contentDescription = null,
-                        tint = AppTheme.tokens.gold,
-                        modifier = Modifier.size(32.dp)
-                    )
-                    Spacer(modifier = Modifier.height(12.dp))
-                    Text(
-                        text = stringResource(R.string.rating_prompt_title),
-                        style = MaterialTheme.typography.titleLarge,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        textAlign = TextAlign.Center
-                    )
-                    Spacer(modifier = Modifier.height(6.dp))
-                    Text(
-                        text = stringResource(R.string.rating_prompt_body),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        textAlign = TextAlign.Center
-                    )
-                    Spacer(modifier = Modifier.height(20.dp))
-                    PrimaryButton(
-                        text = stringResource(R.string.rating_prompt_rate_button),
-                        onClick = {
-                            activity?.let(AppReviewLauncher::openStoreListing)
-                            onRate()
-                        },
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                    Spacer(modifier = Modifier.height(8.dp))
-                    SecondaryButton(
-                        text = stringResource(R.string.rating_prompt_later_button),
-                        onClick = onDismiss,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                }
+    PaintedDialog(
+        title = stringResource(R.string.rating_prompt_title),
+        onDismiss = onDismiss,
+        buttons = {
+            PaintedPillButton(
+                text = stringResource(R.string.rating_prompt_rate_button),
+                onClick = {
+                    activity?.let(AppReviewLauncher::openStoreListing)
+                    onRate()
+                },
+                modifier = Modifier.fillMaxWidth(),
+                attention = true
+            )
+            PaintedPillButton(
+                text = stringResource(R.string.rating_prompt_later_button),
+                onClick = onDismiss,
+                primary = false,
+                height = 46.dp,
+                textSize = 16.sp,
+                modifier = Modifier.fillMaxWidth().closeButtonShadow()
+            )
+        }
+    ) {
+        // five stars in a row, the middle one the biggest
+        Row(horizontalArrangement = Arrangement.spacedBy(2.dp), verticalAlignment = Alignment.CenterVertically) {
+            listOf(30.dp, 38.dp, 48.dp, 38.dp, 30.dp).forEach { sz ->
+                Icon(Icons.Filled.Star, contentDescription = null, tint = AppTheme.tokens.gold, modifier = Modifier.size(sz))
             }
         }
+        Spacer(modifier = Modifier.height(10.dp))
+        PaintedDialogText(stringResource(R.string.rating_prompt_body))
     }
 }
