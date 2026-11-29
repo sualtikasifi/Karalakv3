@@ -13,8 +13,10 @@ adb shell am force-stop "$PKG"
 adb shell am start -W -n "$PKG/com.sualtikasifi.cizimhafiza.debug.ChestPreviewActivity" --es tier silver --es state guess
 sleep 7
 # the slow emulator may show "Pixel Launcher isn't responding": Wait
-adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb pull /sdcard/ui.xml "$OUT/_tmp.xml" >/dev/null 2>&1
-xy=$(python3 - "$OUT/_tmp.xml" <<'PY'
+dismiss_anr() {
+  for i in 1 2 3; do
+    adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb pull /sdcard/ui.xml "$OUT/_tmp.xml" >/dev/null 2>&1
+    xy=$(python3 - "$OUT/_tmp.xml" <<'PY'
 import sys, re, xml.etree.ElementTree as ET
 try: tree = ET.parse(sys.argv[1])
 except Exception: sys.exit(0)
@@ -25,11 +27,17 @@ for n in tree.iter('node'):
             x1, y1, x2, y2 = map(int, m.groups()); print((x1 + x2) // 2, (y1 + y2) // 2); break
 PY
 )
-[ -n "$xy" ] && { echo "tap Wait at $xy"; adb shell input tap $xy; sleep 2; }
+    [ -z "$xy" ] && return 0
+    echo "tap Wait at $xy"; adb shell input tap $xy; sleep 2
+  done
+}
+dismiss_anr
 # the answer field opens the keyboard on its own: hide it (the first Back only closes the keyboard)
 if adb shell dumpsys input_method | grep -q "mInputShown=true"; then adb shell input keyevent 4; sleep 3; fi
+dismiss_anr
 adb exec-out screencap -p > "$OUT/guess_rest.png"
 hold() { # name x y
+  dismiss_anr
   adb shell input swipe $2 $3 $2 $3 2500 &
   sleep 1
   adb exec-out screencap -p > "$OUT/guess_$1.png"

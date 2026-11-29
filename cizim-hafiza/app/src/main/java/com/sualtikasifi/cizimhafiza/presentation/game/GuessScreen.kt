@@ -421,7 +421,10 @@ fun GuessScreen(
                 ) {
                     // Keyed to the time already used, not the time left: a long word gets a longer clock, but the speed bonus
                     // is still earned in the first seconds.
-                    LiveXpBonusBadge(secondsLeft = state.secondsLeft - (state.totalSeconds - GameConstants.GUESS_DURATION_SECONDS))
+                    LiveXpBonusBadge(
+                        secondsLeft = state.secondsLeft - (state.totalSeconds - GameConstants.GUESS_DURATION_SECONDS),
+                        modifier = Modifier.fillMaxSize()
+                    )
                 }
                 // White until three seconds are left, then running smoothly to red as the clock reaches zero.
                 val redness by androidx.compose.animation.core.animateFloatAsState(
@@ -1100,6 +1103,7 @@ private fun LiveXpBonusBadge(secondsLeft: Int, modifier: Modifier = Modifier) {
     val glow = if (stage == 0) sparklePulse else 1f
     Row(
         verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.Center,
         modifier = modifier
             .clip(CircleShape)
             // A solid pill in the stage colour with white lettering, fully opaque and drawn over the whole painted pill of the
@@ -1122,7 +1126,8 @@ private fun LiveXpBonusBadge(secondsLeft: Int, modifier: Modifier = Modifier) {
             text = stringResource(R.string.xp_live_bonus_format, bonus),
             style = com.sualtikasifi.cizimhafiza.presentation.common.PaintedStyle(
                 color = Color.White,
-                fontSize = 14.sp,
+                fontSize = 15.sp,
+                textAlign = TextAlign.Center,
                 shadow = androidx.compose.ui.graphics.Shadow(Color(0x55000000), androidx.compose.ui.geometry.Offset(0f, 1.5f), 2f)
             )
         )
