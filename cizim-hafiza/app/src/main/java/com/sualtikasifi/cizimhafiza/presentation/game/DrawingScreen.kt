@@ -501,7 +501,7 @@ private fun drawPressArt(i: Int): PressArt {
 
 private val DrawPressBoxes = listOf(
     floatArrayOf(38f, 1425f, 115f, 116f), floatArrayOf(160f, 1426f, 113f, 115f), floatArrayOf(284f, 1426f, 113f, 115f),
-    floatArrayOf(409f, 1426f, 112f, 115f), floatArrayOf(583f, 85f, 103f, 104f), floatArrayOf(24f, 80f, 112f, 112f)
+    floatArrayOf(409f, 1426f, 112f, 115f), floatArrayOf(575f, 77f, 119f, 114f), floatArrayOf(16f, 72f, 128f, 122f)
 )
 
 private const val ArtWidth = 841f

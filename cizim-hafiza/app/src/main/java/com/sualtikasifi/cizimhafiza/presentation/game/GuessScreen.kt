@@ -349,7 +349,7 @@ fun GuessScreen(
             // --- Header ---
             val backSource = remember { MutableInteractionSource() }
             val backPress = com.sualtikasifi.cizimhafiza.presentation.common.rememberPressProgress(backSource)
-            com.sualtikasifi.cizimhafiza.presentation.common.PressSkin(guessPressArt(5), a(9f), yTop(116f), a(102f), a(92f), backPress)
+            com.sualtikasifi.cizimhafiza.presentation.common.PressSkin(guessPressArt(5), a(1f), yTop(108f), a(118f), a(108f), backPress)
             Box(
                 contentAlignment = Alignment.Center,
                 modifier = Modifier
@@ -591,7 +591,7 @@ fun GuessScreen(
             val canSubmit = !isAnswered && answer.isNotBlank()
             val sendSource = remember { MutableInteractionSource() }
             val sendPress = com.sualtikasifi.cizimhafiza.presentation.common.rememberPressProgress(sendSource, canSubmit)
-            com.sualtikasifi.cizimhafiza.presentation.common.PressSkin(guessPressArt(4), a(560f), yBottom(1254f), a(256f), a(120f), sendPress)
+            com.sualtikasifi.cizimhafiza.presentation.common.PressSkin(guessPressArt(4), a(552f), yBottom(1246f), a(272f), a(136f), sendPress)
             Box(
                 contentAlignment = Alignment.Center,
                 modifier = Modifier
@@ -634,7 +634,7 @@ fun GuessScreen(
                 }
             }
             JokerTile(
-                x = a(27f), top = tileTop, width = a(184f), height = tileH, skin = guessPressArt(0), skinX = a(17f), skinY = yBottom(1397f), skinW = a(204f), skinH = a(180f),
+                x = a(27f), top = tileTop, width = a(184f), height = tileH, skin = guessPressArt(0), skinX = a(9f), skinY = yBottom(1389f), skinW = a(220f), skinH = a(196f),
                 label = stringResource(if (hintRequested) R.string.loading_hint else R.string.guess_tile_hint),
                 labelColor = Color(0xFFB4501A), outline = null,
                 enabled = hintAvailable && !hintRequested,
@@ -645,7 +645,7 @@ fun GuessScreen(
                 icon = { Icon(Icons.Filled.PlayCircle, contentDescription = null, tint = Color(0xFFF26A1B), modifier = Modifier.size(a(66f))) }
             )
             JokerTile(
-                x = a(228f), top = tileTop, width = a(185f), height = tileH, skin = guessPressArt(1), skinX = a(218f), skinY = yBottom(1397f), skinW = a(205f), skinH = a(180f),
+                x = a(228f), top = tileTop, width = a(185f), height = tileH, skin = guessPressArt(1), skinX = a(210f), skinY = yBottom(1389f), skinW = a(221f), skinH = a(196f),
                 label = stringResource(firstType.shortRes()),
                 labelColor = Color.White, outline = Color(0xFF4A1F8A),
                 enabled = state.hintLetter == null && firstCount > 0,
@@ -658,7 +658,7 @@ fun GuessScreen(
                 icon = { JokerArt(firstType, a(66f)) }
             )
             JokerTile(
-                x = a(428f), top = tileTop, width = a(186f), height = tileH, skin = guessPressArt(2), skinX = a(418f), skinY = yBottom(1397f), skinW = a(206f), skinH = a(180f),
+                x = a(428f), top = tileTop, width = a(186f), height = tileH, skin = guessPressArt(2), skinX = a(410f), skinY = yBottom(1389f), skinW = a(222f), skinH = a(196f),
                 label = stringResource(countType.shortRes()),
                 labelColor = Color.White, outline = Color(0xFF0B4F8A),
                 enabled = state.letterCount == null && letterCountCount > 0,
@@ -671,7 +671,7 @@ fun GuessScreen(
                 icon = { JokerArt(countType, a(66f)) }
             )
             JokerTile(
-                x = a(632f), top = tileTop, width = a(180f), height = tileH, skin = guessPressArt(3), skinX = a(622f), skinY = yBottom(1397f), skinW = a(201f), skinH = a(180f),
+                x = a(632f), top = tileTop, width = a(180f), height = tileH, skin = guessPressArt(3), skinX = a(614f), skinY = yBottom(1389f), skinW = a(217f), skinH = a(196f),
                 label = stringResource(R.string.skip_guess),
                 labelColor = Color(0xFF4A2A10), outline = null,
                 enabled = onSkip == null || state.canSkip,
@@ -720,8 +720,8 @@ private fun guessPressArt(i: Int): com.sualtikasifi.cizimhafiza.presentation.com
 }
 
 private val GuessPressBoxes = listOf(
-    floatArrayOf(17f, 1397f, 204f, 180f), floatArrayOf(218f, 1397f, 205f, 180f), floatArrayOf(418f, 1397f, 206f, 180f),
-    floatArrayOf(622f, 1397f, 201f, 180f), floatArrayOf(560f, 1254f, 256f, 120f), floatArrayOf(9f, 116f, 102f, 92f)
+    floatArrayOf(9f, 1389f, 220f, 196f), floatArrayOf(210f, 1389f, 221f, 196f), floatArrayOf(410f, 1389f, 222f, 196f),
+    floatArrayOf(614f, 1389f, 217f, 196f), floatArrayOf(552f, 1246f, 272f, 136f), floatArrayOf(1f, 108f, 118f, 108f)
 )
 
 private const val ArtW = 841f
