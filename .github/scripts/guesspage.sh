@@ -8,6 +8,8 @@ APK=$(ls cizim-hafiza/app/build/outputs/apk/debug/*.apk | head -1)
 adb wait-for-device
 adb shell input keyevent 82 || true
 adb install -r -t "$APK"
+# no soft keyboard at all: the answer field asks for it on its own and it would cover the buttons being looked at
+for ime in $(adb shell ime list -s | tr -d '\r'); do adb shell ime disable "$ime" >/dev/null 2>&1; done
 adb shell cmd locale set-app-locales "$PKG" --locales tr >/dev/null 2>&1 || true
 adb shell am force-stop "$PKG"
 adb shell am start -W -n "$PKG/com.sualtikasifi.cizimhafiza.debug.ChestPreviewActivity" --es tier silver --es state guess
