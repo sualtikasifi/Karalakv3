@@ -22,6 +22,7 @@ import com.sualtikasifi.cizimhafiza.presentation.common.ButtonOrange
 import com.sualtikasifi.cizimhafiza.presentation.common.LetteredText
 import com.sualtikasifi.cizimhafiza.presentation.common.PaintedStyle
 import com.sualtikasifi.cizimhafiza.presentation.common.StretchBackground
+import com.sualtikasifi.cizimhafiza.presentation.common.pressSink
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.RepeatMode
@@ -349,13 +350,13 @@ fun GuessScreen(
             // --- Header ---
             val backSource = remember { MutableInteractionSource() }
             val backPress = com.sualtikasifi.cizimhafiza.presentation.common.rememberPressProgress(backSource)
-            com.sualtikasifi.cizimhafiza.presentation.common.PressSkin(guessPressArt(5), a(1f), yTop(108f), a(118f), a(108f), backPress)
+            com.sualtikasifi.cizimhafiza.presentation.common.PressShade(a(26f), backPress, Modifier.offset(a(15f), yTop(122f)).size(a(90f), a(80f)))
             Box(
                 contentAlignment = Alignment.Center,
                 modifier = Modifier
                     .offset(a(15f), yTop(122f))
                     .size(a(90f), a(80f))
-                    .graphicsLayer { val a5 = guessPressArt(5); val k = 1f - a5.shrink * backPress; scaleX = k; scaleY = k; translationY = a5.dropDp.dp.toPx() * backPress }
+                    .pressSink(backPress)
                     .clickable(interactionSource = backSource, indication = null, onClick = onBackClick)
                     .semantics { contentDescription = backDescription }
             ) {
@@ -594,13 +595,13 @@ fun GuessScreen(
             val canSubmit = !isAnswered && answer.isNotBlank()
             val sendSource = remember { MutableInteractionSource() }
             val sendPress = com.sualtikasifi.cizimhafiza.presentation.common.rememberPressProgress(sendSource, canSubmit)
-            com.sualtikasifi.cizimhafiza.presentation.common.PressSkin(guessPressArt(4), a(552f), yBottom(1246f), a(272f), a(136f), sendPress)
+            com.sualtikasifi.cizimhafiza.presentation.common.PressShade(a(34f), sendPress, Modifier.offset(a(566f), yBottom(1260f)).size(a(244f), a(108f)))
             Box(
                 contentAlignment = Alignment.Center,
                 modifier = Modifier
                     .offset(a(568f), yBottom(1262f))
                     .size(a(240f), a(104f))
-                    .graphicsLayer { val a4 = guessPressArt(4); val k = 1f - a4.shrink * sendPress; scaleX = k; scaleY = k; translationY = a4.dropDp.dp.toPx() * sendPress }
+                    .pressSink(sendPress)
                     .clickable(interactionSource = sendSource, indication = null, enabled = canSubmit) { onSubmit(answer) }
             ) {
                 if (!canSubmit) {
@@ -637,7 +638,7 @@ fun GuessScreen(
                 }
             }
             JokerTile(
-                x = a(27f), top = tileTop, width = a(184f), height = tileH, skin = guessPressArt(0), skinX = a(9f), skinY = yBottom(1389f), skinW = a(220f), skinH = a(196f),
+                x = a(27f), top = tileTop, width = a(184f), height = tileH, skin = guessPressArt(0), skinX = a(23f), skinY = yBottom(1403f), skinW = a(192f), skinH = a(168f),
                 label = stringResource(if (hintRequested) R.string.loading_hint else R.string.guess_tile_hint),
                 labelColor = Color(0xFFB4501A), outline = null,
                 enabled = hintAvailable && !hintRequested,
@@ -648,7 +649,7 @@ fun GuessScreen(
                 icon = { Icon(Icons.Filled.PlayCircle, contentDescription = null, tint = Color(0xFFF26A1B), modifier = Modifier.size(a(66f))) }
             )
             JokerTile(
-                x = a(228f), top = tileTop, width = a(185f), height = tileH, skin = guessPressArt(1), skinX = a(210f), skinY = yBottom(1389f), skinW = a(221f), skinH = a(196f),
+                x = a(228f), top = tileTop, width = a(185f), height = tileH, skin = guessPressArt(1), skinX = a(224f), skinY = yBottom(1403f), skinW = a(193f), skinH = a(168f),
                 label = stringResource(firstType.shortRes()),
                 labelColor = Color.White, outline = Color(0xFF4A1F8A),
                 enabled = state.hintLetter == null && firstCount > 0,
@@ -661,7 +662,7 @@ fun GuessScreen(
                 icon = { JokerArt(firstType, a(66f)) }
             )
             JokerTile(
-                x = a(428f), top = tileTop, width = a(186f), height = tileH, skin = guessPressArt(2), skinX = a(410f), skinY = yBottom(1389f), skinW = a(222f), skinH = a(196f),
+                x = a(428f), top = tileTop, width = a(186f), height = tileH, skin = guessPressArt(2), skinX = a(424f), skinY = yBottom(1403f), skinW = a(194f), skinH = a(168f),
                 label = stringResource(countType.shortRes()),
                 labelColor = Color.White, outline = Color(0xFF0B4F8A),
                 enabled = state.letterCount == null && letterCountCount > 0,
@@ -674,7 +675,7 @@ fun GuessScreen(
                 icon = { JokerArt(countType, a(66f)) }
             )
             JokerTile(
-                x = a(632f), top = tileTop, width = a(180f), height = tileH, skin = guessPressArt(3), skinX = a(614f), skinY = yBottom(1389f), skinW = a(217f), skinH = a(196f),
+                x = a(632f), top = tileTop, width = a(180f), height = tileH, skin = guessPressArt(3), skinX = a(628f), skinY = yBottom(1403f), skinW = a(189f), skinH = a(168f),
                 label = stringResource(R.string.skip_guess),
                 labelColor = Color(0xFF4A2A10), outline = null,
                 enabled = onSkip == null || state.canSkip,
@@ -787,14 +788,14 @@ private fun JokerTile(
             .then(modifier)
     ) {
     // the tile's own picture sinks as a cut-out (see PressArt); everything on it goes down with it
-    com.sualtikasifi.cizimhafiza.presentation.common.PressSkin(skin, skinX - x, skinY - top, skinW, skinH, press)
+    com.sualtikasifi.cizimhafiza.presentation.common.PressShade(skinH * 0.18f, press, Modifier.offset(skinX - x, skinY - top).size(skinW, skinH))
     Box(
         modifier = Modifier
             .fillMaxSize()
             .graphicsLayer {
-                val k = 1f - skin.shrink * press
+                val k = 1f - 0.03f * press
                 scaleX = k; scaleY = k
-                translationY = skin.dropDp.dp.toPx() * press
+                translationY = 1.5.dp.toPx() * press
             }
             .clickable(
                 interactionSource = interaction,

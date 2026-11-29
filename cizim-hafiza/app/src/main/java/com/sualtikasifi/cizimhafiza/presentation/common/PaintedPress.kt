@@ -3,6 +3,7 @@ package com.sualtikasifi.cizimhafiza.presentation.common
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -16,6 +17,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Color
@@ -195,3 +197,31 @@ fun PressSkin(art: PressArt, x: Dp, y: Dp, width: Dp, height: Dp, press: Float) 
 
 val PressDrop = 2.5.dp
 const val PressShrink = 0.045f
+
+
+/**
+ * The look of a painted button that is being pressed, for buttons whose picture cannot be rebuilt behind them (a tile on
+ * wooden boards, a button over a busy scene): the face darkens, a little more at its top as if the rim stood over it. The
+ * button's words move down and shrink slightly with [pressSink] (see below), and nothing of the picture is ever uncovered.
+ * [modifier] puts it exactly over the painted button; [corner] is the button's own corner radius.
+ */
+@Composable
+fun PressShade(corner: Dp, press: Float, modifier: Modifier = Modifier) {
+    if (press <= 0f) return
+    Box(
+        modifier
+            .clip(androidx.compose.foundation.shape.RoundedCornerShape(corner))
+            .background(
+                androidx.compose.ui.graphics.Brush.verticalGradient(
+                    listOf(Color.Black.copy(alpha = 0.30f * press), Color.Black.copy(alpha = 0.12f * press))
+                )
+            )
+    )
+}
+
+/** What goes on a pressed button's words: down 1.5 dp and 3% smaller. */
+fun Modifier.pressSink(press: Float): Modifier = graphicsLayer {
+    val k = 1f - 0.03f * press
+    scaleX = k; scaleY = k
+    translationY = 1.5.dp.toPx() * press
+}
