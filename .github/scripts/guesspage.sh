@@ -33,7 +33,17 @@ PY
 }
 dismiss_anr
 # the answer field opens the keyboard on its own: hide it (the first Back only closes the keyboard)
-if adb shell dumpsys input_method | grep -q "mInputShown=true"; then adb shell input keyevent 4; sleep 3; fi
+kb_up() { adb exec-out screencap -p > "$OUT/_kb.png"; python3 - "$OUT/_kb.png" <<'PY'
+import sys
+from PIL import Image
+r, g, b = Image.open(sys.argv[1]).convert('RGB').getpixel((540, 2040))
+print(1 if min(r, g, b) > 200 else 0)
+PY
+}
+for i in 1 2 3; do
+  dismiss_anr
+  if [ "$(kb_up)" = "1" ]; then adb shell input keyevent 4; sleep 3; else break; fi
+done
 dismiss_anr
 shoot() { # name: dismiss the ANR dialog until a dump shows none, then take the picture
   for t in 1 2 3 4; do
