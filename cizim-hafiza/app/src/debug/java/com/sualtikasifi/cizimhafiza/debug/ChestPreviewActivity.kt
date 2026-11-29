@@ -125,7 +125,7 @@ class ChestPreviewActivity : ComponentActivity() {
                             com.sualtikasifi.cizimhafiza.domain.model.JokerType.FIRST_LETTER to 3,
                             com.sualtikasifi.cizimhafiza.domain.model.JokerType.LETTER_COUNT to 2
                         ),
-                        onBackClick = { finish() }
+                        onBackClick = { finish() }, autoKeyboard = false
                     )
                     return@CizimHafizaTheme
                 }

@@ -160,7 +160,9 @@ fun GuessScreen(
     jokerSpotlight: JokerSpotlight? = null,
     onBackClick: () -> Unit = {},
     /** The pen the drawing was made with, so it looks the same here as it did on the drawing screen. */
-    penSkin: com.sualtikasifi.cizimhafiza.domain.model.PenSkin? = null
+    penSkin: com.sualtikasifi.cizimhafiza.domain.model.PenSkin? = null,
+    /** False only in the debug preview, which must not open the keyboard over the screen being looked at. */
+    autoKeyboard: Boolean = true
 ) {
     val wordLanguage = currentWordLanguage()
     val backDescription = stringResource(R.string.cd_back)
@@ -214,6 +216,7 @@ fun GuessScreen(
     // The tutorial's joker lessons keep the keyboard up like any other guess: closing it for each lesson and opening it again
     // after made the keyboard (and the whole scene with it) jump up and down.
     LaunchedEffect(state.guessNumber) {
+        if (!autoKeyboard) return@LaunchedEffect
         focusRequester.requestFocus()
         keyboardController?.show()
     }
