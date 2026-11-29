@@ -43,6 +43,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.wrapContentSize
 import com.sualtikasifi.cizimhafiza.presentation.common.PaintedPress
+import com.sualtikasifi.cizimhafiza.presentation.common.pressSink
 import com.sualtikasifi.cizimhafiza.presentation.common.PressArt
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -215,12 +216,18 @@ fun DrawingScreen(
 
         Box(modifier = Modifier.fillMaxSize().offset(y = topShift)) {
         // --- Header: back (painted into the picture), clock + progress, music, countdown ring ---
-        Box(Modifier.wrapContentSize(Alignment.TopStart, unbounded = true).requiredSize(a(ArtWidth), a(ArtHeight))) {
-            PaintedPress(
-                R.drawable.bg_draw, 44f / ArtWidth, 90f / ArtHeight, 80f / ArtWidth, 82f / ArtHeight, a(ArtWidth), a(ArtHeight), corner = 20.dp,
-                art = drawPressArt(5), onClick = onBackClick
-            ) { Box(Modifier.fillMaxSize().semantics { contentDescription = backDescription }) }
-        }
+        // The back button (painted into the picture): its face darkens and its arrow sinks while it is pressed.
+        val backSource = remember { MutableInteractionSource() }
+        val backPress = com.sualtikasifi.cizimhafiza.presentation.common.rememberPressProgress(backSource)
+        com.sualtikasifi.cizimhafiza.presentation.common.PressShade(a(26f), backPress, Modifier.offset(a(30f), a(86f)).size(a(100f), a(94f)))
+        Box(
+            Modifier
+                .offset(a(30f), a(86f))
+                .size(a(100f), a(94f))
+                .pressSink(backPress)
+                .clickable(interactionSource = backSource, indication = null, onClick = onBackClick)
+                .semantics { contentDescription = backDescription }
+        )
         Row(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.Center,
@@ -236,20 +243,23 @@ fun DrawingScreen(
             }
             Text(progress, style = PaintedStyle(color = ink, fontSize = 17.sp * f), maxLines = 1)
         }
-        Box(Modifier.wrapContentSize(Alignment.TopStart, unbounded = true).requiredSize(a(ArtWidth), a(ArtHeight))) {
-            PaintedPress(
-                R.drawable.bg_draw, 589f / ArtWidth, 91f / ArtHeight, 91f / ArtWidth, 86f / ArtHeight, a(ArtWidth), a(ArtHeight), corner = 18.dp,
-                art = drawPressArt(4), onClick = onToggleMusic
-            ) {
-                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Icon(
-                        imageVector = if (musicEnabled) Icons.AutoMirrored.Filled.VolumeUp else Icons.AutoMirrored.Filled.VolumeOff,
-                        contentDescription = stringResource(if (musicEnabled) R.string.cd_music_on else R.string.cd_music_off),
-                        tint = ink,
-                        modifier = Modifier.size(a(52f))
-                    )
-                }
-            }
+        val musicSource = remember { MutableInteractionSource() }
+        val musicPress = com.sualtikasifi.cizimhafiza.presentation.common.rememberPressProgress(musicSource)
+        com.sualtikasifi.cizimhafiza.presentation.common.PressShade(a(24f), musicPress, Modifier.offset(a(589f), a(91f)).size(a(91f), a(86f)))
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier
+                .offset(a(589f), a(91f))
+                .size(a(91f), a(86f))
+                .pressSink(musicPress)
+                .clickable(interactionSource = musicSource, indication = null, onClick = onToggleMusic)
+        ) {
+            Icon(
+                imageVector = if (musicEnabled) Icons.AutoMirrored.Filled.VolumeUp else Icons.AutoMirrored.Filled.VolumeOff,
+                contentDescription = stringResource(if (musicEnabled) R.string.cd_music_on else R.string.cd_music_off),
+                tint = ink,
+                modifier = Modifier.size(a(52f))
+            )
         }
         Box(
             contentAlignment = Alignment.Center,
