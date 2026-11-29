@@ -224,7 +224,7 @@ fun DrawingScreen(
         Row(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.Center,
-            modifier = Modifier.offset(a(152f), a(88f)).size(a(296f), a(82f))
+            modifier = Modifier.offset(a(162f), a(98f)).size(a(276f), a(70f))
         ) {
             val matchClock = state.matchSecondsRemaining?.let { formatMmSs(it) }
             val progress = "${state.wordNumber} / ${state.totalWords}"
@@ -254,7 +254,7 @@ fun DrawingScreen(
         Box(
             contentAlignment = Alignment.Center,
             modifier = Modifier
-                .offset(a(712f), a(82f))
+                .offset(a(712f), a(84f))
                 .size(a(98f))
                 .onGloballyPositioned { c ->
                     val pos = c.positionInRoot()
@@ -284,14 +284,26 @@ fun DrawingScreen(
         }
 
         // --- The word, on the notepad sign ---
-        val wordText = state.word.text.capitalizeForWordLanguage(wordLanguage)
+        val wordText = state.word.text.capitalizeForWordLanguage(wordLanguage).let { w ->
+            // A phrase of any length: two lines, broken at the space nearest its middle, instead of one line squeezed to the sign's edges.
+            val mid = w.length / 2
+            val cut = if (w.length > 11) w.indices.filter { w[it] == ' ' }.minByOrNull { kotlin.math.abs(it - mid) } else null
+            if (cut != null) w.substring(0, cut) + "\n" + w.substring(cut + 1) else w
+        }
         // Short words at full size on one line; long ones (or phrases) drop a little in size and run onto two or three
         // lines inside the sign — measured, so nothing is ever cut off — breaking a single very long word with a hyphen
         // rather than shrinking it to nothing.
-        val wordSize = (a(425f).value * 0.97f / (wordText.length.coerceAtLeast(1) * 0.5f)).coerceIn(24f, 34f * f)
+        // Short words in one line at full size; longer ones drop a step and run onto a second line inside the sign (its inner width
+        // is about 410 units, the mascot's pencil covers the right end), three lines only for a long phrase.
+        val longestLine = wordText.split('\n').maxOf { it.length }
+        val wordSize = when {
+            longestLine <= 9 -> 34f
+            longestLine <= 13 -> 30f
+            else -> 26f
+        } * f
         Box(
             contentAlignment = Alignment.Center,
-            modifier = Modifier.offset(a(135f), a(262f)).size(a(430f), a(104f)).springIn(key = state.word.id, fromY = -26, stepMs = 0)
+            modifier = Modifier.offset(a(150f), a(256f)).size(a(410f), a(116f)).springIn(key = state.word.id, fromY = -26, stepMs = 0)
         ) {
             com.sualtikasifi.cizimhafiza.presentation.common.FitText(
                 text = wordText,
@@ -300,7 +312,7 @@ fun DrawingScreen(
                         hyphens = androidx.compose.ui.text.style.Hyphens.Auto,
                         lineBreak = androidx.compose.ui.text.style.LineBreak.Heading
                     ),
-                maxLines = 3,
+                maxLines = if (wordText.length > 24) 3 else 2,
                 minScale = 0.55f,
                 modifier = Modifier.fillMaxSize()
             )
@@ -309,7 +321,7 @@ fun DrawingScreen(
         LaunchedEffect(state.word.id) { underline.animateTo(1f, androidx.compose.animation.core.tween(520, delayMillis = 160, easing = androidx.compose.animation.core.FastOutSlowInEasing)) }
         Box(
             modifier = Modifier
-                .offset(a(235f), a(372f))
+                .offset(a(230f), a(374f))
                 .size(a(250f), a(7f))
                 .graphicsLayer { scaleX = underline.value; transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0f, 0.5f) }
                 .background(Color(0xFFF58A1F), RoundedCornerShape(50))
@@ -496,7 +508,11 @@ private fun drawPressArt(i: Int): PressArt {
         4 -> R.drawable.draw_press_4_cut to R.drawable.draw_press_4_patch
         else -> R.drawable.draw_press_5_cut to R.drawable.draw_press_5_patch
     }
-    return PressArt(res.first, res.second, b[0] / ArtWidth, b[1] / ArtHeight, b[2] / ArtWidth, b[3] / ArtHeight)
+    val gentle = i >= 4
+    return PressArt(
+        res.first, res.second, b[0] / ArtWidth, b[1] / ArtHeight, b[2] / ArtWidth, b[3] / ArtHeight,
+        shrink = if (gentle) 0.03f else 0.045f, dropDp = if (gentle) 1.5f else 2.5f
+    )
 }
 
 private val DrawPressBoxes = listOf(

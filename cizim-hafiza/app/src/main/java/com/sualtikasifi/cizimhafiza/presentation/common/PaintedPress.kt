@@ -40,7 +40,11 @@ import kotlin.math.roundToInt
  * painted out, on the button's own (slightly grown) shape only, so a neighbour is never covered. Both are the size of
  * the button's bounding box, which is [left]..[height] as fractions of the window's picture.
  */
-class PressArt(val cut: Int, val patch: Int, val left: Float, val top: Float, val width: Float, val height: Float)
+class PressArt(
+    val cut: Int, val patch: Int, val left: Float, val top: Float, val width: Float, val height: Float,
+    /** How much the button shrinks and how far it drops (dp) when fully pressed; gentler where the picture behind cannot be rebuilt. */
+    val shrink: Float = 0.045f, val dropDp: Float = 2.5f
+)
 
 /**
  * A button that is PAINTED into a window's picture. The area [left] [top] [width] [height] (fractions of the picture,
@@ -110,8 +114,8 @@ private fun CutOutPress(
     androidx.compose.runtime.LaunchedEffect(pressed) {
         if (pressed && enabled) haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove)
     }
-    val k = 1f - 0.045f * press
-    val drop = 2.5.dp
+    val k = 1f - art.shrink * press
+    val drop = art.dropDp.dp
     // the cut-out: nothing is drawn at rest (the window's picture already shows the button exactly)
     Box(
         Modifier
@@ -177,8 +181,8 @@ fun PressSkin(art: PressArt, x: Dp, y: Dp, width: Dp, height: Dp, press: Float) 
             .drawBehind {
                 val dst = IntSize(size.width.roundToInt(), size.height.roundToInt())
                 drawImage(patch, dstSize = dst, filterQuality = FilterQuality.Medium)
-                translate(top = PressDrop.toPx() * press) {
-                    scale(1f - PressShrink * press, 1f - PressShrink * press, pivot = center) {
+                translate(top = art.dropDp.dp.toPx() * press) {
+                    scale(1f - art.shrink * press, 1f - art.shrink * press, pivot = center) {
                         drawImage(
                             cut, dstSize = dst, filterQuality = FilterQuality.Medium,
                             colorFilter = ColorFilter.tint(Color.Black.copy(alpha = 0.13f * press), BlendMode.SrcAtop)

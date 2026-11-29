@@ -137,6 +137,20 @@ fun LetteredText(
     val strokeDp0 = (size.value * 0.11f).coerceIn(1.3f, 4.2f)
     val full = PaintedStyle(fontSize = size, fontWeight = weight, textAlign = TextAlign.Center)
     BoxWithConstraints(modifier = modifier, contentAlignment = Alignment.Center) {
+        // How many lines this title is set in (see TitleNudge.linesOf): chosen in the tuning panel, or left to the lettering.
+        TitleNudge.load(LocalContext.current)
+        val lineMode = if (title) TitleNudge.linesOf(tuneKey ?: TitleNudge.keyOf(text)) else 0
+        val inText = text
+        val text = when (lineMode) {
+            1 -> inText.replace('\n', ' ')
+            2 -> if (!inText.contains('\n') && inText.contains(' ')) {
+                val mid = inText.length / 2
+                val cut = inText.indices.filter { inText[it] == ' ' }.minBy { kotlin.math.abs(it - mid) }
+                inText.substring(0, cut) + "\n" + inText.substring(cut + 1)
+            } else inText
+            else -> inText
+        }
+        val maxLines = when (lineMode) { 1 -> 1; 2 -> 2; else -> maxLines }
         // One fitted size for both layers: the outline and the fill have to break and shrink identically.
         val scale = rememberFitScale(text, full, maxLines, minScale)
         val base = full.scaledBy(scale)
@@ -316,13 +330,20 @@ fun NinePatch(
             val sy = intArrayOf(0, sliceYPx, img.height - sliceYPx, img.height)
             val dx = intArrayOf(0, d, w - d, w)
             val dy = intArrayOf(0, dY, h - dY, h)
+            // Neighbouring pieces overlap by a pixel: while the whole panel is scaled (a pressed pill) their edges fall between
+            // device pixels, and without the overlap a hairline of the background shows along every seam.
+            val ov = 1
             for (r in 0..2) for (c in 0..2) {
+                val l = dx[c] - (if (c > 0) ov else 0)
+                val t = dy[r] - (if (r > 0) ov else 0)
+                val rr = dx[c + 1] + (if (c < 2) ov else 0)
+                val bb = dy[r + 1] + (if (r < 2) ov else 0)
                 drawImage(
                     image = img,
                     srcOffset = IntOffset(sx[c], sy[r]),
                     srcSize = IntSize(sx[c + 1] - sx[c], sy[r + 1] - sy[r]),
-                    dstOffset = IntOffset(dx[c], dy[r]),
-                    dstSize = IntSize(dx[c + 1] - dx[c], dy[r + 1] - dy[r]),
+                    dstOffset = IntOffset(l, t),
+                    dstSize = IntSize(rr - l, bb - t),
                     filterQuality = FilterQuality.Medium,
                     colorFilter = tint
                 )
@@ -651,8 +672,9 @@ private fun CurvedLettering(
             strokeCap = android.graphics.Paint.Cap.ROUND
         }
         var lines = text.split('\n')
-        if (lines.size == 1 && maxLines > 1 && paint.measureText(text) > size.width * 0.96f && text.contains(' ')) {
-            // too wide for one line: break at the space nearest the middle
+        // (one line shrunk to fit is kept unless that would make the letters tiny: then it breaks at the space nearest the middle)
+        if (lines.size == 1 && maxLines > 1 && paint.measureText(text) > size.width * 0.96f / 0.62f && text.contains(' ')) {
+            // far too wide for one line: break at the space nearest the middle
             val mid = text.length / 2
             val cut = text.indices.filter { text[it] == ' ' }.minBy { kotlin.math.abs(it - mid) }
             lines = listOf(text.substring(0, cut), text.substring(cut + 1))
@@ -675,13 +697,17 @@ private fun CurvedLettering(
             size.height / 2f - (ref.top + ref.bottom) / 2f + offsetY.toPx()
         } else size.height / 2f - (fm.ascent + fm.descent) / 2f + offsetY.toPx()
         val sag = bend / 100f * textPx
-        // each line on its own arc, the block centred on the box
+        // every line on the SAME curve: one parabola for the whole block, so a short second line follows the arch of the long
+        // first one (its ends rise less, as they are nearer the middle) instead of being bent on a curve of its own
+        val refHalf = (width / 2f).coerceAtLeast(1f)
+        val k = sag / (refHalf * refHalf)
         val placed = lines.mapIndexed { i, line ->
             val lw = paint.measureText(line)
-            val base = base0 + (i - (lines.size - 1) / 2f) * lineGap
+            val h = lw / 2f
+            val ya = base0 + (i - (lines.size - 1) / 2f) * lineGap - sag / 2f   // where the line's middle sits
             val path = android.graphics.Path().apply {
-                moveTo(cx - lw / 2f, base + sag / 2f)
-                quadTo(cx, base - sag * 1.5f, cx + lw / 2f, base + sag / 2f)
+                moveTo(cx - h, ya + k * h * h)
+                quadTo(cx, ya - k * h * h, cx + h, ya + k * h * h)
             }
             val length = android.graphics.PathMeasure(path, false).length
             Triple(line, path, ((length - lw) / 2f).coerceAtLeast(0f))

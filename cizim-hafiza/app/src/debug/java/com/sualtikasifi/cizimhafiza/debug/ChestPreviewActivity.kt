@@ -129,10 +129,10 @@ class ChestPreviewActivity : ComponentActivity() {
                     )
                     return@CizimHafizaTheme
                 }
-                if (state == "draw") {
+                if (state == "draw" || state == "draw_long") {
                     com.sualtikasifi.cizimhafiza.presentation.game.DrawingScreen(
                         state = com.sualtikasifi.cizimhafiza.presentation.game.GamePhase.Drawing(
-                            word = com.sualtikasifi.cizimhafiza.domain.model.Word(1, "Kedi", "x", com.sualtikasifi.cizimhafiza.domain.model.Difficulty.EASY),
+                            word = com.sualtikasifi.cizimhafiza.domain.model.Word(1, if (state == "draw_long") "Uzatma kablosu" else "Kedi", "x", com.sualtikasifi.cizimhafiza.domain.model.Difficulty.EASY),
                             wordNumber = 2, totalWords = 5, secondsLeft = 38, totalSeconds = 60, isWarning = false, strokes = emptyList(),
                             matchSecondsRemaining = 150
                         ),
