@@ -690,13 +690,17 @@ private fun CurvedLettering(
             size.height / 2f - (ref.top + ref.bottom) / 2f + offsetY.toPx()
         } else size.height / 2f - (fm.ascent + fm.descent) / 2f + offsetY.toPx()
         val sag = bend / 100f * textPx
-        // each line on its own arc, the block centred on the box
+        // every line on the SAME curve: one parabola for the whole block, so a short second line follows the arch of the long
+        // first one (its ends rise less, as they are nearer the middle) instead of being bent on a curve of its own
+        val refHalf = (width / 2f).coerceAtLeast(1f)
+        val k = sag / (refHalf * refHalf)
         val placed = lines.mapIndexed { i, line ->
             val lw = paint.measureText(line)
-            val base = base0 + (i - (lines.size - 1) / 2f) * lineGap
+            val h = lw / 2f
+            val ya = base0 + (i - (lines.size - 1) / 2f) * lineGap - sag / 2f   // where the line's middle sits
             val path = android.graphics.Path().apply {
-                moveTo(cx - lw / 2f, base + sag / 2f)
-                quadTo(cx, base - sag * 1.5f, cx + lw / 2f, base + sag / 2f)
+                moveTo(cx - h, ya + k * h * h)
+                quadTo(cx, ya - k * h * h, cx + h, ya + k * h * h)
             }
             val length = android.graphics.PathMeasure(path, false).length
             Triple(line, path, ((length - lw) / 2f).coerceAtLeast(0f))
