@@ -115,6 +115,18 @@ class ChestPreviewActivity : ComponentActivity() {
                     )
                     return@CizimHafizaTheme
                 }
+                if (state == "win_rating") {
+                    com.sualtikasifi.cizimhafiza.presentation.common.RatingPromptDialog(onRate = {}, onDismiss = { finish() })
+                    return@CizimHafizaTheme
+                }
+                if (state == "win_signin") {
+                    com.sualtikasifi.cizimhafiza.presentation.common.SignInPromptDialog(onDismiss = { finish() })
+                    return@CizimHafizaTheme
+                }
+                if (state == "win_chestlost") {
+                    com.sualtikasifi.cizimhafiza.presentation.common.ChestLostDialog(onDismiss = { finish() }, onWatchAd = {})
+                    return@CizimHafizaTheme
+                }
                 if (state == "guess") {
                     com.sualtikasifi.cizimhafiza.presentation.game.GuessScreen(
                         state = com.sualtikasifi.cizimhafiza.presentation.game.GamePhase.Guessing(

@@ -41,6 +41,7 @@ on:
           - drawpage.sh
           - guesspage.sh
           - profiletitle.sh
+          - windows.sh
           - pickers.sh
           - press.sh
           - titles2.sh
