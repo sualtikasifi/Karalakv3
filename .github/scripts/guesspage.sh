@@ -26,6 +26,8 @@ for n in tree.iter('node'):
 PY
 )
 [ -n "$xy" ] && { echo "tap Wait at $xy"; adb shell input tap $xy; sleep 2; }
+# the answer field opens the keyboard on its own: hide it (the first Back only closes the keyboard)
+if adb shell dumpsys input_method | grep -q "mInputShown=true"; then adb shell input keyevent 4; sleep 3; fi
 adb exec-out screencap -p > "$OUT/guess_rest.png"
 hold() { # name x y
   adb shell input swipe $2 $3 $2 $3 2500 &
