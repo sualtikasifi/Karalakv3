@@ -515,26 +515,35 @@ fun SettingsScreen(
             }
         }
         // ---- Rows ----------------------------------------------------------------------------------------------
+        // The five rows: each is pressed for real, as ONE piece (frame, face and the icon and arrow painted on it): its own cut-out
+        // (settings_press_N_cut) sinks a little over the plain wood that lies behind it (settings_press_N_patch), and the row's
+        // words go down with it.
+        val rowArts = remember {
+            val tops = floatArrayOf(0.631820f, 0.690546f, 0.749688f, 0.808413f, 0.867139f)
+            val heights = floatArrayOf(0.059975f, 0.059975f, 0.059559f, 0.059975f, 0.059975f)
+            val cuts = intArrayOf(R.drawable.settings_press_0_cut, R.drawable.settings_press_1_cut, R.drawable.settings_press_2_cut, R.drawable.settings_press_3_cut, R.drawable.settings_press_4_cut)
+            val patches = intArrayOf(R.drawable.settings_press_0_patch, R.drawable.settings_press_1_patch, R.drawable.settings_press_2_patch, R.drawable.settings_press_3_patch, R.drawable.settings_press_4_patch)
+            List(5) { i -> com.sualtikasifi.cizimhafiza.presentation.common.PressArt(cuts[i], patches[i], 0.049074f, tops[i], 0.901852f, heights[i], shrink = 0.03f, dropDp = 2f) }
+        }
         @Composable
         fun SceneRow(cy: Float, label: String, onClick: () -> Unit, extra: Modifier = Modifier, content: @Composable androidx.compose.foundation.layout.BoxScope.() -> Unit = {}) {
-            val sink = rememberSink(0.95f)
-            Box(
-                box(52f, cy - 47f, 790f, cy + 47f)
-                    .then(sunk(sink, 52f, cy - 47f, 790f, cy + 47f, 40f, fillRow = ((cy - 1237f) / 110f).roundToInt()))
-                    .then(extra)
-                    .clickable(interactionSource = sink.source, indication = null, onClick = onClick)
-                    .a11yButton(label)
-            ) {
-                Box(Modifier.fillMaxSize().sinkWith(sink, 0.5f, 0.5f), contentAlignment = Alignment.CenterStart) {
-                    FitText(
-                        text = label,
-                        style = PaintedStyle(color = Ink, fontSize = fs(31f), textAlign = TextAlign.Start),
-                        maxLines = 1,
-                        minScale = 0.6f,
-                        contentAlignment = Alignment.CenterStart,
-                        modifier = Modifier.padding(start = unit * (178f - 52f)).width(unit * (470f - 178f))
-                    )
-                    content()
+            val index = ((cy - 1237f) / 110f).roundToInt()
+            Box(box(0f, 0f, ArtW, ArtH)) {
+                com.sualtikasifi.cizimhafiza.presentation.common.PaintedPress(
+                    R.drawable.bg_settings, 52f / ArtW, (cy - 47f) / ArtH, (790f - 52f) / ArtW, 94f / ArtH, unit * ArtW, unit * ArtH, corner = 40.dp,
+                    art = rowArts[index], onClick = onClick
+                ) {
+                    Box(Modifier.fillMaxSize().then(extra).a11yButton(label), contentAlignment = Alignment.CenterStart) {
+                        FitText(
+                            text = label,
+                            style = PaintedStyle(color = Ink, fontSize = fs(31f), textAlign = TextAlign.Start),
+                            maxLines = 1,
+                            minScale = 0.6f,
+                            contentAlignment = Alignment.CenterStart,
+                            modifier = Modifier.padding(start = unit * (178f - 52f)).width(unit * (470f - 178f))
+                        )
+                        content()
+                    }
                 }
             }
         }
