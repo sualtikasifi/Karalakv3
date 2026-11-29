@@ -97,8 +97,8 @@ import kotlin.math.roundToInt
 private const val ArtW = 841f
 /** (left, top) of a card or tile in the picture's units -> (its strip's top in home_tile_fill, the strip's width to height in pixels). */
 private val TileFills = listOf(
-        Triple(34f to 538f, 0f, 251 to 277),
-        Triple(616f to 538f, 277f, 247 to 277),
+        Triple(30f to 531f, 0f, 251 to 277),
+        Triple(613f to 529f, 277f, 247 to 277),
         Triple(30f to 776f, 554f, 331 to 303),
         Triple(294f to 776f, 857f, 331 to 303),
         Triple(558f to 776f, 1160f, 331 to 303),
@@ -547,12 +547,12 @@ internal fun PaintedHome(
         val goldReady = goldRemaining <= 0
         val goldCardSink = rememberSink(0.95f)
         Box(
-            box(34f, 538f, 230f, 754f)
-                .then(sunk(goldCardSink, 34f, 538f, 230f, 754f, 26f))
+            box(30f, 531f, 231f, 767f)
+                .then(sunk(goldCardSink, 30f, 531f, 231f, 767f, 30f))
                 .clickable(enabled = goldReady, interactionSource = goldCardSink.source, indication = null, onClick = com.sualtikasifi.cizimhafiza.presentation.common.adOnly(onWatchGold))
         ) {}
-        if (!online) Box(box(34f, 538f, 230f, 754f).clip(RoundedCornerShape(26.dp)).background(veil))
-        FitLettered(stringResource(R.string.home_ad_gold_label), 36f, Color(0xFF8A4E12), 1, box(40f, 648f, 226f, 698f).then(follow(goldCardSink, 132f, 646f, 40f, 648f, 226f, 698f)))
+        if (!online) Box(box(30f, 531f, 231f, 767f).clip(RoundedCornerShape(30.dp)).background(veil))
+        FitLettered(stringResource(R.string.home_ad_gold_label), 36f, Color(0xFF8A4E12), 1, box(40f, 648f, 226f, 698f).then(follow(goldCardSink, 130.5f, 649f, 40f, 648f, 226f, 698f)))
         // The coins are painted into the scene, so they cannot move on their own: glitter and a passing glint over them
         // do the calling instead, while there is a reward to take.
         com.sualtikasifi.cizimhafiza.presentation.common.SparkleField(
@@ -563,7 +563,7 @@ internal fun PaintedHome(
         if (goldReady) {
             Box(box(70f, 566f, 214f, 650f).glint(periodMs = 2600, strength = 0.38f, corner = 40.dp))
         }
-        AdPill(box(64f, 702f, 200f, 740f).then(follow(goldCardSink, 132f, 646f, 64f, 702f, 200f, 740f)), if (goldReady) stringResource(R.string.home_ad_watch) else "⏳ " + hms(goldRemaining / 1000))
+        AdPill(box(64f, 702f, 200f, 740f).then(follow(goldCardSink, 130.5f, 649f, 64f, 702f, 200f, 740f)), if (goldReady) stringResource(R.string.home_ad_watch) else "⏳ " + hms(goldRemaining / 1000))
 
         // Free chest ad (right)
         val chestNow = rememberNowUntil(adChestNextAt)
@@ -571,12 +571,12 @@ internal fun PaintedHome(
         val adChestAvailable = chestRemaining <= 0
         val chestCardSink = rememberSink(0.95f)
         Box(
-            box(616f, 538f, 808f, 754f)
-                .then(sunk(chestCardSink, 616f, 538f, 808f, 754f, 26f))
+            box(613f, 529f, 814f, 765f)
+                .then(sunk(chestCardSink, 613f, 529f, 814f, 765f, 30f))
                 .clickable(enabled = adChestAvailable, interactionSource = chestCardSink.source, indication = null, onClick = com.sualtikasifi.cizimhafiza.presentation.common.adOnly(onWatchChest))
         ) {}
-        if (!online) Box(box(616f, 538f, 808f, 754f).clip(RoundedCornerShape(26.dp)).background(veil))
-        FitLettered(stringResource(R.string.home_ad_chest_label), 27f, Color(0xFF14549A), 2, box(634f, 640f, 796f, 706f).then(follow(chestCardSink, 712f, 646f, 634f, 640f, 796f, 706f)))
+        if (!online) Box(box(613f, 529f, 814f, 765f).clip(RoundedCornerShape(30.dp)).background(veil))
+        FitLettered(stringResource(R.string.home_ad_chest_label), 27f, Color(0xFF14549A), 2, box(634f, 640f, 796f, 706f).then(follow(chestCardSink, 713.5f, 647f, 634f, 640f, 796f, 706f)))
         // Same for the chest: it cannot move, so it glitters and catches the light while a free one is waiting.
         com.sualtikasifi.cizimhafiza.presentation.common.SparkleField(
             spots = ChestSparkles,
@@ -589,7 +589,7 @@ internal fun PaintedHome(
         }
         // The very same pill as the gold card's: both are drawn here (the picture leaves them empty), same size, same
         // colours, same row, each centred in its card with the same gap to the card's frame.
-        AdPill(box(646f, 702f, 782f, 740f).then(follow(chestCardSink, 712f, 646f, 646f, 702f, 782f, 740f)), if (adChestAvailable) stringResource(R.string.home_ad_watch) else "⏳ " + hms(chestRemaining / 1000))
+        AdPill(box(646f, 702f, 782f, 740f).then(follow(chestCardSink, 713.5f, 647f, 646f, 702f, 782f, 740f)), if (adChestAvailable) stringResource(R.string.home_ad_watch) else "⏳ " + hms(chestRemaining / 1000))
 
         // ── Tiles ──
         @Composable
