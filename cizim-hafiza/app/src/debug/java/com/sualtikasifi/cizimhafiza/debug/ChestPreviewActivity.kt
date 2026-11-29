@@ -115,6 +115,32 @@ class ChestPreviewActivity : ComponentActivity() {
                     )
                     return@CizimHafizaTheme
                 }
+                if (state == "guess") {
+                    com.sualtikasifi.cizimhafiza.presentation.game.GuessScreen(
+                        state = com.sualtikasifi.cizimhafiza.presentation.game.GamePhase.Guessing(
+                            guessNumber = 2, totalGuesses = 5, strokes = emptyList(), feedback = null, secondsLeft = 9, totalSeconds = 15,
+                            isWarning = false, letterCount = 4, letterGroups = listOf(4), canSkip = true
+                        ),
+                        onSubmit = {}, onSkip = {}, jokers = mapOf(
+                            com.sualtikasifi.cizimhafiza.domain.model.JokerType.FIRST_LETTER to 3,
+                            com.sualtikasifi.cizimhafiza.domain.model.JokerType.LETTER_COUNT to 2
+                        ),
+                        onBackClick = { finish() }
+                    )
+                    return@CizimHafizaTheme
+                }
+                if (state == "draw") {
+                    com.sualtikasifi.cizimhafiza.presentation.game.DrawingScreen(
+                        state = com.sualtikasifi.cizimhafiza.presentation.game.GamePhase.Drawing(
+                            word = com.sualtikasifi.cizimhafiza.domain.model.Word(1, "Kedi", "x", com.sualtikasifi.cizimhafiza.domain.model.Difficulty.EASY),
+                            wordNumber = 2, totalWords = 5, secondsLeft = 38, totalSeconds = 60, isWarning = false, strokes = emptyList(),
+                            matchSecondsRemaining = 150
+                        ),
+                        onStrokeFinished = { _, _ -> }, onStrokeProgress = { _, _ -> }, onClearCanvas = {}, onEraseStroke = {},
+                        onUndoLastStroke = {}, onNextWord = {}, onBackClick = { finish() }, timeJokerCount = 2
+                    )
+                    return@CizimHafizaTheme
+                }
                 if (state == "duel_create") {
                     com.sualtikasifi.cizimhafiza.presentation.duel.CreateDuelScreen(
                         opponentName = "Elif", opponentUid = "u", onBack = { finish() }, onChallengeStarted = { _, _ -> }
