@@ -35,7 +35,7 @@ hold() { # name x y
   adb exec-out screencap -p > "$OUT/guess_$1.png"
   wait
 }
-hold tile 411 1303
-hold send 883 1079
-hold back 100 330
+hold tile 411 2196
+hold send 882 1974
+hold back 78 196
 ls -la "$OUT"
