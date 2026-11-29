@@ -80,6 +80,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.PlayCircle
 import androidx.compose.material.icons.filled.SkipNext
 import com.sualtikasifi.cizimhafiza.presentation.common.JokerArt
@@ -346,16 +347,23 @@ fun GuessScreen(
             )
 
             // --- Header ---
-            Box(
-                modifier = Modifier
-                    .offset(a(22f), yTop(155f))
-                    .size(a(84f), a(78f))
-                    .clickable(interactionSource = noRipple, indication = null, onClick = onBackClick)
-                    .semantics { contentDescription = backDescription }
-            )
+            val backSource = remember { MutableInteractionSource() }
+            val backPress = com.sualtikasifi.cizimhafiza.presentation.common.rememberPressProgress(backSource)
+            com.sualtikasifi.cizimhafiza.presentation.common.PressSkin(guessPressArt(5), a(9f), yTop(116f), a(102f), a(92f), backPress)
             Box(
                 contentAlignment = Alignment.Center,
-                modifier = Modifier.offset(a(118f), yTop(158f)).size(a(114f), a(74f))
+                modifier = Modifier
+                    .offset(a(15f), yTop(122f))
+                    .size(a(90f), a(80f))
+                    .graphicsLayer { val k = 1f - com.sualtikasifi.cizimhafiza.presentation.common.PressShrink * backPress; scaleX = k; scaleY = k; translationY = com.sualtikasifi.cizimhafiza.presentation.common.PressDrop.toPx() * backPress }
+                    .clickable(interactionSource = backSource, indication = null, onClick = onBackClick)
+                    .semantics { contentDescription = backDescription }
+            ) {
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null, tint = Color.White, modifier = Modifier.size(a(46f)))
+            }
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier.offset(a(118f), yTop(124f)).size(a(106f), a(70f))
             ) {
                 Text(
                     text = "${state.guessNumber.coerceAtMost(state.totalGuesses)} / ${state.totalGuesses}",
@@ -366,8 +374,8 @@ fun GuessScreen(
             Box(
                 contentAlignment = Alignment.Center,
                 modifier = Modifier
-                    .offset(a(246f), yTop(158f))
-                    .size(a(76f), a(74f))
+                    .offset(a(243f), yTop(124f))
+                    .size(a(72f), a(66f))
                     .pressable(pressedScale = 0.88f, onClick = onToggleMusic)
             ) {
                 Icon(
@@ -380,7 +388,7 @@ fun GuessScreen(
             // The XP this round has earned so far, in the cream pill of the header (painted into bg_guess).
             Box(
                 contentAlignment = Alignment.Center,
-                modifier = Modifier.offset(a(334f), yTop(158f)).size(a(188f), a(72f))
+                modifier = Modifier.offset(a(332f), yTop(124f)).size(a(179f), a(70f))
             ) {
                 val xpShown by androidx.compose.animation.core.animateIntAsState(
                     roundXp,
@@ -409,7 +417,7 @@ fun GuessScreen(
             if (state.totalSeconds > 0) {
                 Box(
                     contentAlignment = Alignment.Center,
-                    modifier = Modifier.offset(a(532f), yTop(158f)).size(a(184f), a(74f))
+                    modifier = Modifier.offset(a(526f), yTop(126f)).size(a(186f), a(72f))
                 ) {
                     // Keyed to the time already used, not the time left: a long word gets a longer clock, but the speed bonus
                     // is still earned in the first seconds.
@@ -428,12 +436,13 @@ fun GuessScreen(
                 )
                 Box(
                     contentAlignment = Alignment.Center,
-                    // The picture already paints the orange ring and its white face (centre 772, 187): this fills only the
-                    // face, so there is no second ring on top of the painted one.
+                    // The orange ring and its white face are live (the picture leaves this corner to the window).
                     modifier = Modifier
-                        .offset(a(731f), yTop(146f))
-                        .size(a(82f))
+                        .offset(a(733f), yTop(120f))
+                        .size(a(84f))
                         .graphicsLayer { scaleX = pulse; scaleY = pulse }
+                        .shadow(5.dp, CircleShape)
+                        .border(a(5f), Color(0xFFF58A1F), CircleShape)
                         .background(androidx.compose.ui.graphics.lerp(Color.White, Color(0xFFE53935), redness), CircleShape)
                 ) {
                     CircularCountdown(
@@ -449,15 +458,28 @@ fun GuessScreen(
             }
 
             // --- The drawing ---
-            val canvasTop = yTop(310f)
-            val canvasBottom = yBottom(1112f)
+            val canvasTop = yTop(286f)
+            val canvasBottom = yBottom(1180f)
             Box(
                 modifier = Modifier
-                    .offset(a(66f), canvasTop)
-                    .size(a(724f), (canvasBottom - canvasTop).coerceAtLeast(60.dp))
+                    .offset(a(44f), canvasTop)
+                    .size(a(754f), (canvasBottom - canvasTop).coerceAtLeast(60.dp))
                     .clip(RoundedCornerShape(a(16f)))
             ) {
                 StrokeCanvas(strokes = state.strokes, modifier = Modifier.fillMaxSize(), penSkin = penSkin, animated = true)
+                // The puppy and the paint pots stand in front of the page: drawn over the strokes, under the answer strip.
+                androidx.compose.foundation.Image(
+                    painter = androidx.compose.ui.res.painterResource(R.drawable.guess_fg_dog),
+                    contentDescription = null,
+                    contentScale = androidx.compose.ui.layout.ContentScale.FillBounds,
+                    modifier = Modifier.offset(a(-44f), yBottom(975f) - canvasTop).size(a(345f), a(205f))
+                )
+                androidx.compose.foundation.Image(
+                    painter = androidx.compose.ui.res.painterResource(R.drawable.guess_fg_props),
+                    contentDescription = null,
+                    contentScale = androidx.compose.ui.layout.ContentScale.FillBounds,
+                    modifier = Modifier.offset(a(490f - 44f), yBottom(1000f) - canvasTop).size(a(320f), a(180f))
+                )
 
                 // Correct/wrong feedback is drawn ON TOP of the canvas rather than appended below it, so the layout
                 // never moves when an answer lands.
@@ -528,7 +550,7 @@ fun GuessScreen(
             // --- Answer tray ---
             Box(
                 contentAlignment = Alignment.Center,
-                modifier = Modifier.offset(a(58f), yBottom(1273f)).size(a(484f), a(92f))
+                modifier = Modifier.offset(a(60f), yBottom(1268f)).size(a(468f), a(90f))
             ) {
                 BasicTextField(
                     value = answer,
@@ -567,12 +589,16 @@ fun GuessScreen(
                 )
             }
             val canSubmit = !isAnswered && answer.isNotBlank()
+            val sendSource = remember { MutableInteractionSource() }
+            val sendPress = com.sualtikasifi.cizimhafiza.presentation.common.rememberPressProgress(sendSource, canSubmit)
+            com.sualtikasifi.cizimhafiza.presentation.common.PressSkin(guessPressArt(4), a(560f), yBottom(1254f), a(256f), a(120f), sendPress)
             Box(
                 contentAlignment = Alignment.Center,
                 modifier = Modifier
-                    .offset(a(572f), yBottom(1265f))
-                    .size(a(225f), a(105f))
-                    .clickable(interactionSource = noRipple, indication = null, enabled = canSubmit) { onSubmit(answer) }
+                    .offset(a(568f), yBottom(1262f))
+                    .size(a(240f), a(104f))
+                    .graphicsLayer { val k = 1f - com.sualtikasifi.cizimhafiza.presentation.common.PressShrink * sendPress; scaleX = k; scaleY = k; translationY = com.sualtikasifi.cizimhafiza.presentation.common.PressDrop.toPx() * sendPress }
+                    .clickable(interactionSource = sendSource, indication = null, enabled = canSubmit) { onSubmit(answer) }
             ) {
                 if (!canSubmit) {
                     Box(
@@ -591,8 +617,8 @@ fun GuessScreen(
 
             // --- Joker row: ad hint, the two jokers, skip. Kept on screen (merely disabled) through the isAnswered
             // pause so nothing reflows between words. ---
-            val tileTop = yBottom(1406f)
-            val tileH = a(164f)
+            val tileTop = yBottom(1408f)
+            val tileH = a(160f)
             val firstType = com.sualtikasifi.cizimhafiza.domain.model.JokerType.FIRST_LETTER
             val countType = com.sualtikasifi.cizimhafiza.domain.model.JokerType.LETTER_COUNT
             val firstCount = jokers[firstType] ?: 0
@@ -608,7 +634,7 @@ fun GuessScreen(
                 }
             }
             JokerTile(
-                x = a(48f), top = tileTop, width = a(172f), height = tileH,
+                x = a(27f), top = tileTop, width = a(184f), height = tileH, skin = guessPressArt(0), skinX = a(17f), skinY = yBottom(1397f), skinW = a(204f), skinH = a(180f),
                 label = stringResource(if (hintRequested) R.string.loading_hint else R.string.guess_tile_hint),
                 labelColor = Color(0xFFB4501A), outline = null,
                 enabled = hintAvailable && !hintRequested,
@@ -619,7 +645,7 @@ fun GuessScreen(
                 icon = { Icon(Icons.Filled.PlayCircle, contentDescription = null, tint = Color(0xFFF26A1B), modifier = Modifier.size(a(66f))) }
             )
             JokerTile(
-                x = a(237f), top = tileTop, width = a(171f), height = tileH,
+                x = a(228f), top = tileTop, width = a(185f), height = tileH, skin = guessPressArt(1), skinX = a(218f), skinY = yBottom(1397f), skinW = a(205f), skinH = a(180f),
                 label = stringResource(firstType.shortRes()),
                 labelColor = Color.White, outline = Color(0xFF4A1F8A),
                 enabled = state.hintLetter == null && firstCount > 0,
@@ -632,7 +658,7 @@ fun GuessScreen(
                 icon = { JokerArt(firstType, a(66f)) }
             )
             JokerTile(
-                x = a(426f), top = tileTop, width = a(178f), height = tileH,
+                x = a(428f), top = tileTop, width = a(186f), height = tileH, skin = guessPressArt(2), skinX = a(418f), skinY = yBottom(1397f), skinW = a(206f), skinH = a(180f),
                 label = stringResource(countType.shortRes()),
                 labelColor = Color.White, outline = Color(0xFF0B4F8A),
                 enabled = state.letterCount == null && letterCountCount > 0,
@@ -645,7 +671,7 @@ fun GuessScreen(
                 icon = { JokerArt(countType, a(66f)) }
             )
             JokerTile(
-                x = a(621f), top = tileTop, width = a(176f), height = tileH,
+                x = a(632f), top = tileTop, width = a(180f), height = tileH, skin = guessPressArt(3), skinX = a(622f), skinY = yBottom(1397f), skinW = a(201f), skinH = a(180f),
                 label = stringResource(R.string.skip_guess),
                 labelColor = Color(0xFF4A2A10), outline = null,
                 enabled = onSkip == null || state.canSkip,
@@ -679,12 +705,31 @@ fun GuessScreen(
     }
 }
 
+/** The painted buttons of bg_guess cut out for pressing: 0..3 the four tiles, 4 the send button, 5 the back button. */
+private fun guessPressArt(i: Int): com.sualtikasifi.cizimhafiza.presentation.common.PressArt {
+    val b = GuessPressBoxes[i]
+    val res = when (i) {
+        0 -> R.drawable.guess_press_0_cut to R.drawable.guess_press_0_patch
+        1 -> R.drawable.guess_press_1_cut to R.drawable.guess_press_1_patch
+        2 -> R.drawable.guess_press_2_cut to R.drawable.guess_press_2_patch
+        3 -> R.drawable.guess_press_3_cut to R.drawable.guess_press_3_patch
+        4 -> R.drawable.guess_press_4_cut to R.drawable.guess_press_4_patch
+        else -> R.drawable.guess_press_5_cut to R.drawable.guess_press_5_patch
+    }
+    return com.sualtikasifi.cizimhafiza.presentation.common.PressArt(res.first, res.second, b[0] / ArtW, b[1] / ArtH, b[2] / ArtW, b[3] / ArtH)
+}
+
+private val GuessPressBoxes = listOf(
+    floatArrayOf(17f, 1397f, 204f, 180f), floatArrayOf(218f, 1397f, 205f, 180f), floatArrayOf(418f, 1397f, 206f, 180f),
+    floatArrayOf(622f, 1397f, 201f, 180f), floatArrayOf(560f, 1254f, 256f, 120f), floatArrayOf(9f, 116f, 102f, 92f)
+)
+
 private const val ArtW = 841f
 private const val ArtH = 1870f
 /** Top of the header pills in the picture. */
-private const val HeaderTop = 158f
-private const val TopBandEnd = 400f
-private const val BottomBandStart = 985f
+private const val HeaderTop = 125f
+private const val TopBandEnd = 430f
+private const val BottomBandStart = 905f
 
 private val JokerSparkles = listOf(
     com.sualtikasifi.cizimhafiza.presentation.common.SparkleSpot(0.10f, 0.14f, 0.085f),
@@ -707,6 +752,11 @@ private fun JokerTile(
     labelColor: Color,
     outline: Color?,
     enabled: Boolean,
+    skin: com.sualtikasifi.cizimhafiza.presentation.common.PressArt,
+    skinX: androidx.compose.ui.unit.Dp,
+    skinY: androidx.compose.ui.unit.Dp,
+    skinW: androidx.compose.ui.unit.Dp,
+    skinH: androidx.compose.ui.unit.Dp,
     badge: Int?,
     badgeColor: Color,
     onClick: () -> Unit,
@@ -719,12 +769,7 @@ private fun JokerTile(
     onLockedTap: () -> Unit = {}
 ) {
     val interaction = remember { MutableInteractionSource() }
-    val pressed by interaction.collectIsPressedAsState()
-    val scale by androidx.compose.animation.core.animateFloatAsState(
-        targetValue = if (pressed) 0.94f else 1f,
-        animationSpec = spring(stiffness = 600f),
-        label = "tileScale"
-    )
+    val press = com.sualtikasifi.cizimhafiza.presentation.common.rememberPressProgress(interaction, enabled || inTransition)
     Box(
         // [modifier] goes AFTER the offset and size: the tutorial's spotlight measures the tile through it, and
         // measured before the offset it read the tile as sitting in the top-left corner — the hole and the pointing
@@ -733,7 +778,17 @@ private fun JokerTile(
             .offset(x, top)
             .size(width, height)
             .then(modifier)
-            .graphicsLayer { scaleX = scale; scaleY = scale }
+    ) {
+    // the tile's own picture sinks as a cut-out (see PressArt); everything on it goes down with it
+    com.sualtikasifi.cizimhafiza.presentation.common.PressSkin(skin, skinX - x, skinY - top, skinW, skinH, press)
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .graphicsLayer {
+                val k = 1f - com.sualtikasifi.cizimhafiza.presentation.common.PressShrink * press
+                scaleX = k; scaleY = k
+                translationY = com.sualtikasifi.cizimhafiza.presentation.common.PressDrop.toPx() * press
+            }
             .clickable(
                 interactionSource = interaction,
                 indication = null,
@@ -828,6 +883,7 @@ private fun JokerTile(
         if (!enabled || forceVeil) {
             Box(Modifier.fillMaxSize().background(Color(0x99F1E3D0), RoundedCornerShape(height * 0.17f)))
         }
+    }
     }
 }
 

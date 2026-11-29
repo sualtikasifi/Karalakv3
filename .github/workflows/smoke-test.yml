@@ -39,6 +39,7 @@ on:
           - notice.sh
           - duelpage.sh
           - drawpage.sh
+          - guesspage.sh
           - pickers.sh
           - press.sh
           - titles2.sh

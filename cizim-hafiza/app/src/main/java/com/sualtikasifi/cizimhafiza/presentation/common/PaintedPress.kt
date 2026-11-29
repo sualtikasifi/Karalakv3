@@ -146,3 +146,48 @@ private fun CutOutPress(
         if (enabled) base.clickable(interactionSource = source, indication = null, onClick = onClick) else base
     ) { content() }
 }
+
+/** How far down a painted button is pressed (0 at rest, 1 fully sunk), from its [source]; a light tick when it goes down. */
+@Composable
+fun rememberPressProgress(source: MutableInteractionSource, enabled: Boolean = true): Float {
+    val pressed by source.collectIsPressedAsState()
+    val press by animateFloatAsState(
+        targetValue = if (pressed && enabled) 1f else 0f,
+        animationSpec = if (pressed) tween(90) else spring(dampingRatio = 0.55f, stiffness = 600f),
+        label = "painted_press"
+    )
+    val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
+    androidx.compose.runtime.LaunchedEffect(pressed) {
+        if (pressed && enabled) haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove)
+    }
+    return press
+}
+
+/** The sinking of a button's cut-out (see [PressArt]) at the place [x] [y] of size [width] x [height]; nothing is drawn at rest. */
+@Composable
+fun PressSkin(art: PressArt, x: Dp, y: Dp, width: Dp, height: Dp, press: Float) {
+    val context = LocalContext.current
+    val cut = remember(art.cut) { runCatching { BackdropCache.get(context.resources, art.cut) }.getOrNull() }
+    val patch = remember(art.patch) { runCatching { BackdropCache.get(context.resources, art.patch) }.getOrNull() }
+    if (press <= 0f || cut == null || patch == null) return
+    Box(
+        Modifier
+            .offset(x, y)
+            .size(width, height)
+            .drawBehind {
+                val dst = IntSize(size.width.roundToInt(), size.height.roundToInt())
+                drawImage(patch, dstSize = dst, filterQuality = FilterQuality.Medium)
+                translate(top = PressDrop.toPx() * press) {
+                    scale(1f - PressShrink * press, 1f - PressShrink * press, pivot = center) {
+                        drawImage(
+                            cut, dstSize = dst, filterQuality = FilterQuality.Medium,
+                            colorFilter = ColorFilter.tint(Color.Black.copy(alpha = 0.13f * press), BlendMode.SrcAtop)
+                        )
+                    }
+                }
+            }
+    )
+}
+
+val PressDrop = 2.5.dp
+const val PressShrink = 0.045f
