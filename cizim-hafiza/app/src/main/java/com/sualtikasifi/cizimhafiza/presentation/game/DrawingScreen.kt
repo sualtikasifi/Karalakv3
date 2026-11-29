@@ -496,7 +496,11 @@ private fun drawPressArt(i: Int): PressArt {
         4 -> R.drawable.draw_press_4_cut to R.drawable.draw_press_4_patch
         else -> R.drawable.draw_press_5_cut to R.drawable.draw_press_5_patch
     }
-    return PressArt(res.first, res.second, b[0] / ArtWidth, b[1] / ArtHeight, b[2] / ArtWidth, b[3] / ArtHeight)
+    val gentle = i >= 4
+    return PressArt(
+        res.first, res.second, b[0] / ArtWidth, b[1] / ArtHeight, b[2] / ArtWidth, b[3] / ArtHeight,
+        shrink = if (gentle) 0.03f else 0.045f, dropDp = if (gentle) 1.5f else 2.5f
+    )
 }
 
 private val DrawPressBoxes = listOf(

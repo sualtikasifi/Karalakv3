@@ -355,7 +355,7 @@ fun GuessScreen(
                 modifier = Modifier
                     .offset(a(15f), yTop(122f))
                     .size(a(90f), a(80f))
-                    .graphicsLayer { val k = 1f - com.sualtikasifi.cizimhafiza.presentation.common.PressShrink * backPress; scaleX = k; scaleY = k; translationY = com.sualtikasifi.cizimhafiza.presentation.common.PressDrop.toPx() * backPress }
+                    .graphicsLayer { val a5 = guessPressArt(5); val k = 1f - a5.shrink * backPress; scaleX = k; scaleY = k; translationY = a5.dropDp.dp.toPx() * backPress }
                     .clickable(interactionSource = backSource, indication = null, onClick = onBackClick)
                     .semantics { contentDescription = backDescription }
             ) {
@@ -417,7 +417,7 @@ fun GuessScreen(
             if (state.totalSeconds > 0) {
                 Box(
                     contentAlignment = Alignment.Center,
-                    modifier = Modifier.offset(a(526f), yTop(126f)).size(a(186f), a(72f))
+                    modifier = Modifier.offset(a(522f), yTop(121f)).size(a(194f), a(82f))
                 ) {
                     // Keyed to the time already used, not the time left: a long word gets a longer clock, but the speed bonus
                     // is still earned in the first seconds.
@@ -597,7 +597,7 @@ fun GuessScreen(
                 modifier = Modifier
                     .offset(a(568f), yBottom(1262f))
                     .size(a(240f), a(104f))
-                    .graphicsLayer { val k = 1f - com.sualtikasifi.cizimhafiza.presentation.common.PressShrink * sendPress; scaleX = k; scaleY = k; translationY = com.sualtikasifi.cizimhafiza.presentation.common.PressDrop.toPx() * sendPress }
+                    .graphicsLayer { val a4 = guessPressArt(4); val k = 1f - a4.shrink * sendPress; scaleX = k; scaleY = k; translationY = a4.dropDp.dp.toPx() * sendPress }
                     .clickable(interactionSource = sendSource, indication = null, enabled = canSubmit) { onSubmit(answer) }
             ) {
                 if (!canSubmit) {
@@ -716,7 +716,11 @@ private fun guessPressArt(i: Int): com.sualtikasifi.cizimhafiza.presentation.com
         4 -> R.drawable.guess_press_4_cut to R.drawable.guess_press_4_patch
         else -> R.drawable.guess_press_5_cut to R.drawable.guess_press_5_patch
     }
-    return com.sualtikasifi.cizimhafiza.presentation.common.PressArt(res.first, res.second, b[0] / ArtW, b[1] / ArtH, b[2] / ArtW, b[3] / ArtH)
+    val gentle = i >= 4
+    return com.sualtikasifi.cizimhafiza.presentation.common.PressArt(
+        res.first, res.second, b[0] / ArtW, b[1] / ArtH, b[2] / ArtW, b[3] / ArtH,
+        shrink = if (gentle) 0.03f else 0.045f, dropDp = if (gentle) 1.5f else 2.5f
+    )
 }
 
 private val GuessPressBoxes = listOf(
@@ -785,9 +789,9 @@ private fun JokerTile(
         modifier = Modifier
             .fillMaxSize()
             .graphicsLayer {
-                val k = 1f - com.sualtikasifi.cizimhafiza.presentation.common.PressShrink * press
+                val k = 1f - skin.shrink * press
                 scaleX = k; scaleY = k
-                translationY = com.sualtikasifi.cizimhafiza.presentation.common.PressDrop.toPx() * press
+                translationY = skin.dropDp.dp.toPx() * press
             }
             .clickable(
                 interactionSource = interaction,
@@ -1098,11 +1102,15 @@ private fun LiveXpBonusBadge(secondsLeft: Int, modifier: Modifier = Modifier) {
         verticalAlignment = Alignment.CenterVertically,
         modifier = modifier
             .clip(CircleShape)
-            // A solid pill in the stage colour with white lettering: the old 16%-tint with coloured text all but
-            // vanished on the painted orange board behind it.
-            .background(color.copy(alpha = 0.78f + 0.22f * glow))
-            .border(1.5.dp, Color.White.copy(alpha = 0.85f), CircleShape)
-            .padding(horizontal = 12.dp, vertical = 5.dp)
+            // A solid pill in the stage colour with white lettering, fully opaque and drawn over the whole painted pill of the
+            // picture (which only marks the place), so no second outline shows round it.
+            .background(
+                androidx.compose.ui.graphics.Brush.verticalGradient(
+                    listOf(androidx.compose.ui.graphics.lerp(color, Color.White, 0.18f * (1f - glow) + 0.10f), color)
+                )
+            )
+            .border(2.5.dp, Color.White, CircleShape)
+            .padding(horizontal = 16.dp, vertical = 5.dp)
     ) {
         com.sualtikasifi.cizimhafiza.presentation.common.FitText(
             modifier = Modifier.weight(1f),
