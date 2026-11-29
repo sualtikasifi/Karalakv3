@@ -137,6 +137,20 @@ fun LetteredText(
     val strokeDp0 = (size.value * 0.11f).coerceIn(1.3f, 4.2f)
     val full = PaintedStyle(fontSize = size, fontWeight = weight, textAlign = TextAlign.Center)
     BoxWithConstraints(modifier = modifier, contentAlignment = Alignment.Center) {
+        // How many lines this title is set in (see TitleNudge.linesOf): chosen in the tuning panel, or left to the lettering.
+        TitleNudge.load(LocalContext.current)
+        val lineMode = if (title) TitleNudge.linesOf(tuneKey ?: TitleNudge.keyOf(text)) else 0
+        val inText = text
+        val text = when (lineMode) {
+            1 -> inText.replace('\n', ' ')
+            2 -> if (!inText.contains('\n') && inText.contains(' ')) {
+                val mid = inText.length / 2
+                val cut = inText.indices.filter { inText[it] == ' ' }.minBy { kotlin.math.abs(it - mid) }
+                inText.substring(0, cut) + "\n" + inText.substring(cut + 1)
+            } else inText
+            else -> inText
+        }
+        val maxLines = when (lineMode) { 1 -> 1; 2 -> 2; else -> maxLines }
         // One fitted size for both layers: the outline and the fill have to break and shrink identically.
         val scale = rememberFitScale(text, full, maxLines, minScale)
         val base = full.scaledBy(scale)
@@ -651,8 +665,9 @@ private fun CurvedLettering(
             strokeCap = android.graphics.Paint.Cap.ROUND
         }
         var lines = text.split('\n')
-        if (lines.size == 1 && maxLines > 1 && paint.measureText(text) > size.width * 0.96f && text.contains(' ')) {
-            // too wide for one line: break at the space nearest the middle
+        // (one line shrunk to fit is kept unless that would make the letters tiny: then it breaks at the space nearest the middle)
+        if (lines.size == 1 && maxLines > 1 && paint.measureText(text) > size.width * 0.96f / 0.62f && text.contains(' ')) {
+            // far too wide for one line: break at the space nearest the middle
             val mid = text.length / 2
             val cut = text.indices.filter { text[it] == ' ' }.minBy { kotlin.math.abs(it - mid) }
             lines = listOf(text.substring(0, cut), text.substring(cut + 1))

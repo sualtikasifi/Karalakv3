@@ -247,6 +247,9 @@ object TitleNudge {
     /** How far a title is curved: hundredths of its size, positive arches it up (an oval top), negative drops the middle. */
     private val savedBend: SnapshotStateMap<String, Int> = mutableStateMapOf()
     private const val BEND = "#oval"
+    /** How many lines a title is set in: 0 lets the lettering choose (one line, shrunk, unless that would be tiny), 1 or 2 fixes it. */
+    private val savedLines: SnapshotStateMap<String, Int> = mutableStateMapOf()
+    private const val LINES = "#lines"
     private val active: SnapshotStateList<String> = mutableStateListOf()
     private var loaded = false
 
@@ -258,6 +261,7 @@ object TitleNudge {
             enabled = prefs.getBoolean(ON, false)
             prefs.all.forEach { (k, v) ->
                 if (k == ON || v !is String) return@forEach
+                if (k.endsWith(LINES)) { savedLines[k.removeSuffix(LINES)] = v.toIntOrNull() ?: 0; return@forEach }
                 if (k.endsWith(BEND)) { savedBend[k.removeSuffix(BEND)] = v.toIntOrNull() ?: 0; return@forEach }
                 val p = v.split(",")
                 if (p.size == 2) saved[k] = (p[0].toIntOrNull() ?: 0) to (p[1].toIntOrNull() ?: 0)
@@ -279,6 +283,13 @@ object TitleNudge {
     /** The curve of this title (see [savedBend]); 0 is a straight line. */
     fun bendOf(key: String): Int = savedBend[key] ?: BEND_DEFAULTS[key] ?: 0
 
+    fun linesOf(key: String): Int = savedLines[key] ?: 0
+
+    fun setLines(context: Context, key: String, lines: Int) {
+        savedLines[key] = lines
+        runCatching { context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(key + LINES, "$lines").apply() }
+    }
+
     fun setBend(context: Context, key: String, bend: Int) {
         savedBend[key] = bend
         runCatching { context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(key + BEND, "$bend").apply() }
@@ -292,7 +303,8 @@ object TitleNudge {
     fun reset(context: Context, key: String) {
         saved.remove(key)
         savedBend.remove(key)
-        runCatching { context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().remove(key).remove(key + BEND).apply() }
+        savedLines.remove(key)
+        runCatching { context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().remove(key).remove(key + BEND).remove(key + LINES).apply() }
     }
 
     internal fun show(key: String) { active.add(key) }
@@ -300,10 +312,11 @@ object TitleNudge {
 
     /** Every changed title, one per line, ready to be pasted back. */
     fun report(): String =
-        (saved.keys + savedBend.keys).distinct().sorted().mapNotNull { k ->
+        (saved.keys + savedBend.keys + savedLines.keys).distinct().sorted().mapNotNull { k ->
             val (x, y) = saved[k] ?: (0 to 0)
             val b = savedBend[k] ?: 0
-            if (x == 0 && y == 0 && b == 0) null else "\"$k\" -> x $x, y $y, oval $b"
+            val l = savedLines[k] ?: 0
+            if (x == 0 && y == 0 && b == 0 && l == 0) null else "\"$k\" -> x $x, y $y, oval $b" + (if (l != 0) ", satır $l" else "")
         }.joinToString("\n")
 
     internal fun visibleKeys(): List<String> = active.distinct()
@@ -386,7 +399,7 @@ fun TitleNudgeOverlay() {
             } else {
                 val (dx, dy) = TitleNudge.offsetOf(key)
                 val bend = TitleNudge.bendOf(key)
-                Text("“$key”   x $dx · y $dy · oval $bend", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                Text("“$key”   x $dx · y $dy · oval $bend" + (TitleNudge.linesOf(key).let { if (it == 0) "" else " · $it satır" }), color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold)
                 if (keys.size > 1) {
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         keys.take(4).forEach { k ->
@@ -407,6 +420,13 @@ fun TitleNudgeOverlay() {
                     Chip("Ovalleştir ∩ +", false) { TitleNudge.setBend(context, key, bend + step) }
                     Chip("∪ −", false) { TitleNudge.setBend(context, key, bend - step) }
                     Chip("Düzelt", bend == 0) { TitleNudge.setBend(context, key, 0) }
+                }
+                // how many lines the title is set in: automatic, always one (shrunk to fit), or two
+                val lineMode = TitleNudge.linesOf(key)
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Chip("Satır: Oto", lineMode == 0) { TitleNudge.setLines(context, key, 0) }
+                    Chip("1 satır", lineMode == 1) { TitleNudge.setLines(context, key, 1) }
+                    Chip("2 satır", lineMode == 2) { TitleNudge.setLines(context, key, 2) }
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     Chip("Adım 1", step == 1) { step = 1 }
