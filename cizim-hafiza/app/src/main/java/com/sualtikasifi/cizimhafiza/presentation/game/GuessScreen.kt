@@ -313,11 +313,11 @@ fun GuessScreen(
             StretchBackground(
                 res = R.drawable.bg_guess,
                 artHeight = ArtH,
-                topFrom = 1595f,
+                topFrom = 1630f,
                 topEnd = ArtH,
                 bottomStart = ArtH,
                 bottomTo = ArtH,
-                modifier = Modifier.fillMaxWidth().aspectRatio(ArtW / (ArtH - 1595f))
+                modifier = Modifier.fillMaxWidth().aspectRatio(ArtW / (ArtH - 1630f))
             )
         }
         BoxWithConstraints(modifier = Modifier.fillMaxSize().padding(bottom = keyboardDp)) {
@@ -335,7 +335,7 @@ fun GuessScreen(
             val shiftDown = (headTop - a(HeaderTop)).coerceAtLeast(0.dp)
             val topFrom = topFromUp * compactT
             val shift = shiftDown * (1f - compactT)
-            val bottomTo = ArtH + (1595f - ArtH) * compactT
+            val bottomTo = ArtH + (1630f - ArtH) * compactT
             fun yTop(v: Float): Dp = shift + a(v - topFrom)
             fun yBottom(v: Float): Dp = boxHeight - a(bottomTo - v)
 
@@ -466,7 +466,7 @@ fun GuessScreen(
 
             // --- The drawing ---
             val canvasTop = yTop(286f)
-            val canvasBottom = yBottom(1180f)
+            val canvasBottom = yBottom(1272f)
             Box(
                 modifier = Modifier
                     .offset(a(44f), canvasTop)
@@ -479,13 +479,13 @@ fun GuessScreen(
                     painter = androidx.compose.ui.res.painterResource(R.drawable.guess_fg_dog),
                     contentDescription = null,
                     contentScale = androidx.compose.ui.layout.ContentScale.FillBounds,
-                    modifier = Modifier.offset(a(-44f), yBottom(975f) - canvasTop).size(a(345f), a(205f))
+                    modifier = Modifier.offset(a(-44f), yBottom(1005f) - canvasTop).size(a(335f), a(275f))
                 )
                 androidx.compose.foundation.Image(
                     painter = androidx.compose.ui.res.painterResource(R.drawable.guess_fg_props),
                     contentDescription = null,
                     contentScale = androidx.compose.ui.layout.ContentScale.FillBounds,
-                    modifier = Modifier.offset(a(490f - 44f), yBottom(1000f) - canvasTop).size(a(320f), a(180f))
+                    modifier = Modifier.offset(a(515f - 44f), yBottom(1105f) - canvasTop).size(a(300f), a(175f))
                 )
 
                 // Correct/wrong feedback is drawn ON TOP of the canvas rather than appended below it, so the layout
@@ -557,7 +557,7 @@ fun GuessScreen(
             // --- Answer tray ---
             Box(
                 contentAlignment = Alignment.Center,
-                modifier = Modifier.offset(a(60f), yBottom(1268f)).size(a(468f), a(90f))
+                modifier = Modifier.offset(a(60f), yBottom(1307f)).size(a(468f), a(90f))
             ) {
                 BasicTextField(
                     value = answer,
@@ -598,11 +598,11 @@ fun GuessScreen(
             val canSubmit = !isAnswered && answer.isNotBlank()
             val sendSource = remember { MutableInteractionSource() }
             val sendPress = com.sualtikasifi.cizimhafiza.presentation.common.rememberPressProgress(sendSource, canSubmit)
-            com.sualtikasifi.cizimhafiza.presentation.common.PressShade(a(34f), sendPress, Modifier.offset(a(566f), yBottom(1260f)).size(a(244f), a(108f)))
+            com.sualtikasifi.cizimhafiza.presentation.common.PressShade(a(34f), sendPress, Modifier.offset(a(566f), yBottom(1301f)).size(a(244f), a(106f)))
             Box(
                 contentAlignment = Alignment.Center,
                 modifier = Modifier
-                    .offset(a(568f), yBottom(1262f))
+                    .offset(a(568f), yBottom(1303f))
                     .size(a(240f), a(104f))
                     .pressSink(sendPress)
                     .clickable(interactionSource = sendSource, indication = null, enabled = canSubmit) { onSubmit(answer) }
@@ -624,8 +624,8 @@ fun GuessScreen(
 
             // --- Joker row: ad hint, the two jokers, skip. Kept on screen (merely disabled) through the isAnswered
             // pause so nothing reflows between words. ---
-            val tileTop = yBottom(1408f)
-            val tileH = a(160f)
+            val tileTop = yBottom(1440f)
+            val tileH = a(162f)
             val firstType = com.sualtikasifi.cizimhafiza.domain.model.JokerType.FIRST_LETTER
             val countType = com.sualtikasifi.cizimhafiza.domain.model.JokerType.LETTER_COUNT
             val firstCount = jokers[firstType] ?: 0
@@ -641,7 +641,7 @@ fun GuessScreen(
                 }
             }
             JokerTile(
-                x = a(27f), top = tileTop, width = a(184f), height = tileH, skin = guessPressArt(0), skinX = a(23f), skinY = yBottom(1403f), skinW = a(192f), skinH = a(168f),
+                x = a(27f), top = tileTop, width = a(184f), height = tileH, skin = guessPressArt(0), skinX = a(23f), skinY = yBottom(1434f), skinW = a(192f), skinH = a(168f),
                 label = stringResource(if (hintRequested) R.string.loading_hint else R.string.guess_tile_hint),
                 labelColor = Color(0xFFB4501A), outline = null,
                 enabled = hintAvailable && !hintRequested,
@@ -652,7 +652,7 @@ fun GuessScreen(
                 icon = { Icon(Icons.Filled.PlayCircle, contentDescription = null, tint = Color(0xFFF26A1B), modifier = Modifier.size(a(66f))) }
             )
             JokerTile(
-                x = a(228f), top = tileTop, width = a(185f), height = tileH, skin = guessPressArt(1), skinX = a(224f), skinY = yBottom(1403f), skinW = a(193f), skinH = a(168f),
+                x = a(228f), top = tileTop, width = a(185f), height = tileH, skin = guessPressArt(1), skinX = a(224f), skinY = yBottom(1434f), skinW = a(193f), skinH = a(168f),
                 label = stringResource(firstType.shortRes()),
                 labelColor = Color.White, outline = Color(0xFF4A1F8A),
                 enabled = state.hintLetter == null && firstCount > 0,
@@ -665,7 +665,7 @@ fun GuessScreen(
                 icon = { JokerArt(firstType, a(66f)) }
             )
             JokerTile(
-                x = a(428f), top = tileTop, width = a(186f), height = tileH, skin = guessPressArt(2), skinX = a(424f), skinY = yBottom(1403f), skinW = a(194f), skinH = a(168f),
+                x = a(428f), top = tileTop, width = a(186f), height = tileH, skin = guessPressArt(2), skinX = a(424f), skinY = yBottom(1434f), skinW = a(194f), skinH = a(168f),
                 label = stringResource(countType.shortRes()),
                 labelColor = Color.White, outline = Color(0xFF0B4F8A),
                 enabled = state.letterCount == null && letterCountCount > 0,
@@ -678,7 +678,7 @@ fun GuessScreen(
                 icon = { JokerArt(countType, a(66f)) }
             )
             JokerTile(
-                x = a(632f), top = tileTop, width = a(180f), height = tileH, skin = guessPressArt(3), skinX = a(628f), skinY = yBottom(1403f), skinW = a(189f), skinH = a(168f),
+                x = a(630f), top = tileTop, width = a(180f), height = tileH, skin = guessPressArt(3), skinX = a(625f), skinY = yBottom(1434f), skinW = a(190f), skinH = a(168f),
                 label = stringResource(R.string.skip_guess),
                 labelColor = Color(0xFF4A2A10), outline = null,
                 enabled = onSkip == null || state.canSkip,
@@ -740,7 +740,7 @@ private const val ArtH = 1870f
 /** Top of the header pills in the picture. */
 private const val HeaderTop = 125f
 private const val TopBandEnd = 430f
-private const val BottomBandStart = 905f
+private const val BottomBandStart = 1000f
 
 private val JokerSparkles = listOf(
     com.sualtikasifi.cizimhafiza.presentation.common.SparkleSpot(0.10f, 0.14f, 0.085f),
