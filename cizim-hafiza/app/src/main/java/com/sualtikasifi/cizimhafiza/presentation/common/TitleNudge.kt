@@ -341,13 +341,14 @@ fun TitleNudgeOverlay() {
     TitleNudge.load(context)
     if (!TitleNudge.enabled) return
     val keys = TitleNudge.visibleKeys()
-    var picked by remember { mutableStateOf<String?>(null) }
+    // the title that was opened last is the one on top (a dialog over a page): it is the one tuned until another is picked
+    var picked by remember(keys) { mutableStateOf<String?>(null) }
     var step by remember { mutableStateOf(1) }
     var copied by remember { mutableStateOf(false) }
     var folded by remember { mutableStateOf(false) }
     var dragX by remember { androidx.compose.runtime.mutableFloatStateOf(0f) }
     var dragY by remember { androidx.compose.runtime.mutableFloatStateOf(0f) }
-    val key = picked?.takeIf { it in keys } ?: keys.firstOrNull()
+    val key = picked?.takeIf { it in keys } ?: keys.lastOrNull()
     val clipboard = LocalClipboardManager.current
     androidx.compose.runtime.key(keys) {
         androidx.compose.ui.window.Dialog(
