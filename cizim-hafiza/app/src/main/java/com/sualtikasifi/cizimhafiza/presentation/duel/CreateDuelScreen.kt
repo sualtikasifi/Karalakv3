@@ -193,7 +193,7 @@ fun CreateDuelScreen(
         // The gold duel opens its window: the amounts, or the reason it cannot be played with this friend.
         ArtButton(
             u = u, offX = offX, fs = ::fs, art = R.drawable.duel_btn_gold,
-            x = 416f, y = 1462f, w = 408f, h = 173f, labelX = 584f, labelW = 204f,
+            x = 416f, y = 1462f, w = 408f, h = 173f, labelX = 596f, labelW = 192f, labelSize = 41f,
             label = stringResource(R.string.stake_picker_title), outline = ButtonOutline,
             onClick = { stakeViewModel.start(opponentUid, selectedCount) }
         )
@@ -209,7 +209,7 @@ fun CreateDuelScreen(
 private fun ArtButton(
     u: Dp, offX: Dp, fs: (Float) -> androidx.compose.ui.unit.TextUnit, art: Int,
     x: Float, y: Float, w: Float, h: Float, labelX: Float, labelW: Float,
-    label: String, outline: Color, onClick: () -> Unit
+    label: String, outline: Color, onClick: () -> Unit, labelSize: Float = 48f
 ) {
     val source = remember { MutableInteractionSource() }
     val pressed by source.collectIsPressedAsState()
@@ -241,7 +241,7 @@ private fun ArtButton(
         // The label is set on two lines (one word on each), so it fits the button in every language at a size that reads well.
         LetteredText(
             text = label.replace(" ", "\n"),
-            size = fs(48f),
+            size = fs(labelSize),
             outline = outline,
             maxLines = 2,
             // between the picture on the left and the button's rounded right end, a little above the middle (the button's face)
