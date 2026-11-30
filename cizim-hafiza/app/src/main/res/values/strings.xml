@@ -1954,4 +1954,10 @@
     <string name="gift_sent_title">Gift sent</string>
     <string name="gift_sent_headline">Your gift is on its way!</string>
     <string name="gift_sent_note">Your friend will see it in their gift box when they open the app.</string>
+    <string name="gift_confirm_title">Send this gift?</string>
+    <string name="gift_confirm_message">%1$s will get %2$s.</string>
+    <string name="gift_confirm_cost_title">%1$d gold will be spent</string>
+    <string name="gift_confirm_cost_note">A gift that is sent cannot be taken back.</string>
+    <string name="gift_confirm_send">Send</string>
+    <string name="gift_confirm_cancel">Cancel</string>
 </resources>

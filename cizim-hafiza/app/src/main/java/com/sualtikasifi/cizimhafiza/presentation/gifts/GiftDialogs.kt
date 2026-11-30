@@ -25,6 +25,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CardGiftcard
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -102,6 +103,25 @@ fun GiftSendDialog(state: GiftSendState, gold: Int, onSend: (GiftOffer) -> Unit,
         return
     }
     val sent = state.sent
+    // A tap on a row only asks; the gift goes out when it is confirmed in its own window (so a stray tap costs nothing).
+    var pending by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<GiftOffer?>(null) }
+    pending?.let { offer ->
+        val offerName = if (offer.kind == GiftKind.GOLD) stringResource(R.string.gift_gold_amount, offer.receives) else giftName(offer.kind, offer.itemId, offer.qty)
+        com.sualtikasifi.cizimhafiza.presentation.common.PaintedConfirmDialog(
+            title = stringResource(R.string.gift_confirm_title),
+            message = stringResource(R.string.gift_confirm_message, state.friendName, offerName),
+            confirmText = stringResource(R.string.gift_confirm_send),
+            dismissText = stringResource(R.string.gift_confirm_cancel),
+            onConfirm = { pending = null; onSend(offer) },
+            onDismiss = { pending = null },
+            extra = {
+                com.sualtikasifi.cizimhafiza.presentation.common.InfoStrip(
+                    title = stringResource(R.string.gift_confirm_cost_title, offer.cost),
+                    message = stringResource(R.string.gift_confirm_cost_note)
+                )
+            }
+        )
+    }
     androidx.compose.ui.window.Dialog(
         onDismissRequest = onClose,
         properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)
@@ -159,7 +179,7 @@ fun GiftSendDialog(state: GiftSendState, gold: Int, onSend: (GiftOffer) -> Unit,
                         modifier = Modifier.offset(w * 0.505f, h * 0.317f).size(w * 0.2f, h * 0.041f)
                     )
                     GiftRules.goldOffers().forEachIndexed { i, o ->
-                        SendRow(o, gold, usage, state.sending, onSend, w, h, i)
+                        SendRow(o, gold, usage, state.sending, { pending = it }, w, h, i)
                     }
                     FitText(
                         text = stringResource(R.string.gift_section_items),
@@ -172,7 +192,7 @@ fun GiftSendDialog(state: GiftSendState, gold: Int, onSend: (GiftOffer) -> Unit,
                     val items = GiftRules.itemOffers()
                     listOf(JokerType.FIRST_LETTER, JokerType.LETTER_COUNT, JokerType.EXTRA_TIME).forEachIndexed { i, type ->
                         items.firstOrNull { it.kind == GiftKind.JOKER && it.itemId == type.name }?.let {
-                            SendRow(it, gold, usage, state.sending, onSend, w, h, 4 + i)
+                            SendRow(it, gold, usage, state.sending, { pending = it }, w, h, 4 + i)
                         }
                     }
                 }
