@@ -186,7 +186,7 @@ fun CreateDuelScreen(
         // The classic duel is open to everyone: it goes straight to the round.
         ArtButton(
             u = u, offX = offX, fs = ::fs, art = R.drawable.duel_btn_classic,
-            x = 19f, y = 1461f, w = 404f, h = 171f, labelX = 190f, labelW = 192f,
+            x = 19f, y = 1461f, w = 404f, h = 171f, labelX = 190f, labelW = 192f, labelSize = 41f,
             label = stringResource(R.string.duel_classic), outline = Color(0xFF1B5E10),
             onClick = { onChallengeStarted(selectedCount, 0) }
         )
