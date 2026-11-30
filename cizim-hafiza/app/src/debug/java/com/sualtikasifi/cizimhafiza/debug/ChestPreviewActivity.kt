@@ -196,6 +196,9 @@ class ChestPreviewActivity : ComponentActivity() {
                 if (state.startsWith("gift")) {
                     val g = com.sualtikasifi.cizimhafiza.presentation.gifts.GiftSendState("u", "Elif", loading = false, usage = com.sualtikasifi.cizimhafiza.domain.model.GiftUsage(300, 1, 300))
                     when (state) {
+                        "gift_sent" -> com.sualtikasifi.cizimhafiza.presentation.gifts.GiftSendDialog(
+                            g.copy(sent = com.sualtikasifi.cizimhafiza.domain.model.GiftOffer(com.sualtikasifi.cizimhafiza.domain.model.GiftKind.GOLD, "", 1, 100, 90)), 900, {}, { finish() }
+                        )
                         "gift_blocked2" -> com.sualtikasifi.cizimhafiza.presentation.gifts.GiftSendDialog(g.copy(usage = null, blocked = com.sualtikasifi.cizimhafiza.domain.model.GiftBlock.FRIEND_NOT_READY), 900, {}, { finish() })
                         "gift_blocked" -> com.sualtikasifi.cizimhafiza.presentation.gifts.GiftSendDialog(g.copy(usage = null, blocked = com.sualtikasifi.cizimhafiza.domain.model.GiftBlock.LEVEL), 900, {}, { finish() })
                         "gift_inbox" -> com.sualtikasifi.cizimhafiza.presentation.gifts.GiftInboxDialog(

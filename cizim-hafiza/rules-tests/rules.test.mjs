@@ -609,7 +609,7 @@ await check("a player cannot mark a report seen", assertFails(updateDoc(doc(db("
   await check("a stake against a player under level 10 is refused", assertFails(create("d3", {}, "low2")));
   await check("a stake against a banned player is refused", assertFails(create("d4", {}, "banned")));
   await check("a staked duel of more than 50 words is refused", assertFails(create("d5", { wordIds: Array.from({ length: 60 }, (_, i) => i) })));
-  await check("a staked duel of 50 words is allowed", assertSucceeds(create("d5b", { wordIds: Array.from({ length: 50 }, (_, i) => i) }, O, { gold: 200, count: 2, pair: 200 })));
+  await check("a staked duel of 50 words is allowed", assertSucceeds(create("d5b", { wordIds: Array.from({ length: 50 }, (_, i) => i) }, O, { gold: 1000, count: 2, pair: 1000 })));
   await check("a score above the round's maximum is refused", assertFails(create("d6", { challengerScore: 99 })));
   await check("a stake with a counter that skips the increment is refused", assertFails(create("d7", {}, O, { gold: 100 })));
   await check("a guest cannot stake", assertFails((async () => { const d = guest(C); const b = writeBatch(d); b.set(doc(d, "duels", "d8"), base()); b.set(doc(d, "users", C, "stakeStats", day), { gold: 500, count: 1, lastDuel: "d8" }); b.set(doc(d, "users", C, "stakeStats", day + "_" + O), { gold: 500, lastDuel: "d8" }); return b.commit(); })()));

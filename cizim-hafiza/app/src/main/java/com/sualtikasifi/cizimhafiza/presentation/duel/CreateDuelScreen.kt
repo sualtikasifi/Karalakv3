@@ -215,7 +215,7 @@ private fun ArtButton(
     val pressed by source.collectIsPressedAsState()
     val press by animateFloatAsState(
         targetValue = if (pressed) 1f else 0f,
-        animationSpec = if (pressed) androidx.compose.animation.core.tween(90) else spring(dampingRatio = 0.55f, stiffness = 600f),
+        animationSpec = if (pressed) androidx.compose.animation.core.tween(90) else spring(dampingRatio = 1f, stiffness = 700f),
         label = "duel_button_press"
     )
     val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current

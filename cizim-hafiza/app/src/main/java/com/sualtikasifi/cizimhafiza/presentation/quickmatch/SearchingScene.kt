@@ -214,6 +214,47 @@ internal fun SearchingScene(
             }
         }
 
+        // ---- The middle of the ring: a slow fan of light behind the magnifier, a warm glow, and glitter drifting round it -----
+        Canvas(box(RingX - RingR, RingY - RingR, RingX + RingR, RingY + RingR)) {
+            val c = Offset(size.width / 2f, size.height / 2f)
+            val r = size.width / 2f
+            val time = t.value
+            val glow = 0.5f + 0.5f * sin(time * 1.8f)
+            drawCircle(
+                Brush.radialGradient(
+                    listOf(Color(0xFFFFE7A0).copy(alpha = 0.50f + 0.20f * glow), Color(0xFFFFC94D).copy(alpha = 0.10f), Color.Transparent),
+                    center = c, radius = r * 0.95f
+                ),
+                radius = r * 0.95f, center = c
+            )
+            // twelve soft rays, turning slowly the other way to the ring's arcs
+            rotate(degrees = -time * 12f, pivot = c) {
+                for (k in 0 until 12) {
+                    val a0 = k * 30f * PI.toFloat() / 180f
+                    val w = 7f * PI.toFloat() / 180f
+                    val ray = Path().apply {
+                        moveTo(c.x, c.y)
+                        lineTo(c.x + cos(a0 - w) * r * 0.92f, c.y + sin(a0 - w) * r * 0.92f)
+                        lineTo(c.x + cos(a0 + w) * r * 0.92f, c.y + sin(a0 + w) * r * 0.92f)
+                        close()
+                    }
+                    drawPath(
+                        ray,
+                        Brush.radialGradient(listOf(Color(0xFFFFF4C8).copy(alpha = 0.48f), Color.Transparent), center = c, radius = r * 0.98f)
+                    )
+                }
+            }
+            // glitter: small specks on three rings, each speck fading in and out on its own beat
+            Glitter.forEach { g ->
+                val ang = g.start + time * g.speed
+                val p = Offset(c.x + cos(ang) * r * g.radius, c.y + sin(ang) * r * g.radius)
+                val tw = (sin(time * g.beat + g.start * 3f) * 0.5f + 0.5f)
+                val sz = a(g.size).toPx() * (0.5f + 0.5f * tw)
+                if (g.star) drawSpark(p, sz * 1.6f, Color.White.copy(alpha = 0.35f + 0.6f * tw))
+                else drawCircle(Color(0xFFFFF6D6).copy(alpha = 0.3f + 0.6f * tw), radius = sz * 0.55f, center = p)
+            }
+        }
+
         // ---- Twinkling stars round the ring --------------------------------------------------------------------------
         Canvas(box(0f, 0f, ArtW, ArtH)) {
             val k = size.width / ArtW
@@ -396,6 +437,21 @@ private const val LOCK_MS = 900L
 private fun easeOut(x: Float): Float = 1f - (1f - x) * (1f - x) * (1f - x)
 private const val BUBBLE_MS = 3200L
 private const val PULSE_MS = 1800L
+
+/** One speck of glitter inside the ring: its ring (a share of the ring's radius), start angle, speed, twinkle beat and size. */
+private class Speck(val radius: Float, val start: Float, val speed: Float, val beat: Float, val size: Float, val star: Boolean)
+
+private val Glitter: List<Speck> = List(34) { i ->
+    val ring = i % 3
+    Speck(
+        radius = 0.66f + 0.13f * ring,
+        start = i * 2.39996f,
+        speed = (if (ring == 1) -1f else 1f) * (0.22f + 0.07f * ring),
+        beat = 2.2f + (i % 5) * 0.55f,
+        size = 10f + (i % 4) * 4f,
+        star = i % 3 == 0
+    )
+}
 
 /** Where the stars twinkle: x, y and size, in the picture's units. */
 private val Twinkles = listOf(
