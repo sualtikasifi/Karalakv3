@@ -349,7 +349,11 @@ internal fun SearchingScene(
                 .border(a(4f), Color(0xFFE2A93B), RoundedCornerShape(a(36f)))
         )
         FitText(
-            text = stringResource(if (cancelling) R.string.quick_match_cancelling_sub else R.string.quick_match_searching_sub),
+            text = when {
+                cancelling -> stringResource(R.string.quick_match_cancelling_sub)
+                found != null -> stringResource(R.string.quick_match_found_tagline).replace('\n', ' ')
+                else -> stringResource(R.string.quick_match_searching_sub)
+            },
             style = PaintedStyle(color = Ink, fontSize = fs(30f), fontWeight = FontWeight.ExtraBold, textAlign = TextAlign.Center),
             maxLines = 1,
             minScale = 0.55f,
@@ -376,7 +380,7 @@ internal fun SearchingScene(
                         .size(a(16f))
                         .graphicsLayer {
                             val d = (((clock.longValue % PULSE_MS) / PULSE_MS.toFloat()) * 3f - i + 3f) % 3f
-                            alpha = if (d < 1f) 1f - 0.7f * d else 0.3f
+                            alpha = if (found != null) 1f else if (d < 1f) 1f - 0.7f * d else 0.3f
                             val s = if (d < 1f) 1.25f - 0.25f * d else 1f
                             scaleX = s; scaleY = s
                         }

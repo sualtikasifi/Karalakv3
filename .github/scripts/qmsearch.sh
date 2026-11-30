@@ -20,7 +20,10 @@ dismiss_anr() {
 }
 adb shell am force-stop "$PKG"
 adb shell am start -W -n "$PKG/com.sualtikasifi.cizimhafiza.debug.ChestPreviewActivity" --es tier silver --es state qm_search
-sleep 6
-dismiss_anr
-for i in 1 2 3 4 5 6 7 8; do adb exec-out screencap -p > "$OUT/qm_$i.png"; sleep 1; done
+sleep 4
+shoot() { dismiss_anr; adb exec-out screencap -p > "$OUT/$1.png"; }
+shoot qm_1; sleep 1; shoot qm_2; sleep 1; shoot qm_3
+# the preview "finds" an opponent 30 s after it opens
+sleep 24
+for i in 4 5 6 7; do shoot qm_$i; sleep 0.4; done
 ls -la "$OUT"
