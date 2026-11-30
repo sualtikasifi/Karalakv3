@@ -28,4 +28,11 @@ adb shell input tap 540 1030
 sleep 2
 dismiss_anr
 adb exec-out screencap -p > "$OUT/gift_confirm_gold.png"
+adb shell am force-stop "$PKG"
+adb shell am start -W -n "$PKG/com.sualtikasifi.cizimhafiza.debug.ChestPreviewActivity" --es tier silver --es state gift_sent
+sleep 4
+dismiss_anr
+adb exec-out screencap -p > "$OUT/gift_sent.png"
+sleep 1
+adb exec-out screencap -p > "$OUT/gift_sent_2.png"
 ls -la "$OUT"

@@ -1960,4 +1960,8 @@
     <string name="gift_confirm_cost_note">A gift that is sent cannot be taken back.</string>
     <string name="gift_confirm_send">Send</string>
     <string name="gift_confirm_cancel">Cancel</string>
+    <string name="gift_sent_for">For %1$s</string>
+    <string name="gift_receipt_sent">Sent</string>
+    <string name="gift_receipt_cost">Spent</string>
+    <string name="gift_sent_ok">Great!</string>
 </resources>

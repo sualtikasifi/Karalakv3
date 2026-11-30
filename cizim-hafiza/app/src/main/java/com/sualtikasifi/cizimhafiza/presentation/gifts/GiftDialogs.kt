@@ -1,5 +1,11 @@
 package com.sualtikasifi.cizimhafiza.presentation.gifts
 
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.graphicsLayer
+import com.sualtikasifi.cizimhafiza.presentation.common.springIn
+import com.sualtikasifi.cizimhafiza.presentation.common.SparkleField
+import com.sualtikasifi.cizimhafiza.presentation.common.SparkleSpot
+import com.sualtikasifi.cizimhafiza.presentation.common.closeButtonShadow
 import androidx.annotation.StringRes
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -155,8 +161,7 @@ fun GiftSendDialog(state: GiftSendState, gold: Int, onSend: (GiftOffer) -> Unit,
                     Modifier.offset(w * 0.078f, h * 0.243f).size(w * 0.844f, h * 0.655f)
                 )
                 sent != null -> MessagePanel(w, h) {
-                    SentCard(sent)
-                    PaintedCloseButton(text = stringResource(R.string.close), onClick = onClose)
+                    SentCard(sent, state.friendName, onClose)
                 }
                 else -> {
                     val usage = state.usage ?: GiftUsage(0, 0, 0)
@@ -287,50 +292,145 @@ private fun ErrorCard(text: String) {
     )
 }
 
-/** After a gift has gone: a gift badge, one line that says so, what was sent and what it cost, and a quiet note on how it arrives. */
+/**
+ * After a gift has gone: a glowing gift badge that pops in over slowly turning rays and glitter, "Hediyen yola çıktı!" lettered
+ * under it, a small receipt (what was sent and what it cost, divided by a dashed line like a ticket), a note on how it
+ * arrives and the button to close. Each part springs in a little after the one above, so it arrives as a small celebration.
+ */
 @Composable
-private fun SentCard(offer: GiftOffer) {
-    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth().padding(top = 6.dp)) {
-        androidx.compose.foundation.layout.Box(
-            contentAlignment = Alignment.Center,
-            modifier = Modifier
-                .size(72.dp)
-                .softShadow()
-                .background(Brush.verticalGradient(listOf(Color(0xFFFFB14E), Color(0xFFF47A16))), androidx.compose.foundation.shape.CircleShape)
-                .border(3.dp, Color.White, androidx.compose.foundation.shape.CircleShape)
-        ) {
-            androidx.compose.material3.Icon(
-                Icons.Filled.CardGiftcard, contentDescription = null,
-                tint = Color.White, modifier = Modifier.size(38.dp)
-            )
+private fun SentCard(offer: GiftOffer, friendName: String, onClose: () -> Unit) {
+    val loop = androidx.compose.animation.core.rememberInfiniteTransition(label = "gift_sent")
+    val spin by loop.animateFloat(
+        0f, 360f,
+        androidx.compose.animation.core.infiniteRepeatable(androidx.compose.animation.core.tween(16000, easing = androidx.compose.animation.core.LinearEasing)),
+        label = "rays"
+    )
+    val glow by loop.animateFloat(
+        0.55f, 1f,
+        androidx.compose.animation.core.infiniteRepeatable(
+            androidx.compose.animation.core.tween(1700, easing = androidx.compose.animation.core.FastOutSlowInEasing),
+            androidx.compose.animation.core.RepeatMode.Reverse
+        ),
+        label = "halo"
+    )
+    val pop = remember { androidx.compose.animation.core.Animatable(0f) }
+    androidx.compose.runtime.LaunchedEffect(Unit) {
+        pop.animateTo(1f, androidx.compose.animation.core.spring(dampingRatio = 0.42f, stiffness = androidx.compose.animation.core.Spring.StiffnessLow))
+    }
+    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
+        // the badge, over its rays
+        androidx.compose.foundation.layout.Box(contentAlignment = Alignment.Center, modifier = Modifier.size(104.dp)) {
+            androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) {
+                val c = center
+                val r = size.minDimension / 2f
+                drawCircle(
+                    Brush.radialGradient(listOf(Color(0xFFFFD36B).copy(alpha = 0.55f * glow), Color.Transparent), center = c, radius = r),
+                    radius = r, center = c
+                )
+                androidx.compose.ui.graphics.drawscope.rotate(spin, c) {
+                    for (k in 0 until 12) {
+                        val a0 = Math.toRadians(k * 30.0).toFloat()
+                        val w = Math.toRadians(6.5).toFloat()
+                        val ray = androidx.compose.ui.graphics.Path().apply {
+                            moveTo(c.x, c.y)
+                            lineTo(c.x + kotlin.math.cos(a0 - w) * r, c.y + kotlin.math.sin(a0 - w) * r)
+                            lineTo(c.x + kotlin.math.cos(a0 + w) * r, c.y + kotlin.math.sin(a0 + w) * r)
+                            close()
+                        }
+                        drawPath(ray, Brush.radialGradient(listOf(Color(0xFFFFC94D).copy(alpha = 0.55f), Color.Transparent), center = c, radius = r))
+                    }
+                }
+            }
+            SparkleField(spots = SentSparkles, modifier = Modifier.fillMaxSize(), periodMs = 1800)
+            androidx.compose.foundation.layout.Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .size(74.dp)
+                    .graphicsLayer { scaleX = pop.value; scaleY = pop.value }
+                    .softShadow()
+                    .background(Brush.verticalGradient(listOf(Color(0xFFFFB14E), Color(0xFFF47A16))), androidx.compose.foundation.shape.CircleShape)
+                    .border(3.dp, Color.White, androidx.compose.foundation.shape.CircleShape)
+            ) {
+                androidx.compose.material3.Icon(Icons.Filled.CardGiftcard, contentDescription = null, tint = Color.White, modifier = Modifier.size(40.dp))
+            }
         }
-        androidx.compose.material3.Text(
-            stringResource(R.string.gift_sent_headline), color = Ink, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold,
-            textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth()
+        LetteredText(
+            text = stringResource(R.string.gift_sent_headline), size = 25.sp, fill = Color.White, outline = Color(0xFF8A3A00),
+            minScale = 0.6f, modifier = Modifier.fillMaxWidth().height(34.dp).springIn(index = 1, stepMs = 90, fromY = 18)
         )
-        val shape = RoundedCornerShape(50)
+        androidx.compose.material3.Text(
+            stringResource(R.string.gift_sent_for, friendName), color = InkSoft, fontSize = 15.sp, fontWeight = FontWeight.Bold,
+            maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, textAlign = TextAlign.Center,
+            modifier = Modifier.fillMaxWidth().springIn(index = 2, stepMs = 90, fromY = 16)
+        )
+        // the receipt
+        val card = RoundedCornerShape(18.dp)
+        Column(
+            modifier = Modifier.fillMaxWidth().springIn(index = 3, stepMs = 90, fromY = 20)
+                .softShadow()
+                .background(Brush.verticalGradient(listOf(Color(0xFFFFFFFF), Color(0xFFFFF6E0))), card)
+                .border(1.5.dp, Color(0xFFE2C28A), card)
+                .padding(horizontal = 14.dp, vertical = 6.dp)
+        ) {
+            ReceiptRow(stringResource(R.string.gift_receipt_sent)) {
+                androidx.compose.material3.Text(
+                    if (offer.kind == GiftKind.GOLD) stringResource(R.string.gift_gold_amount, offer.receives) else giftName(offer.kind, offer.itemId, offer.qty),
+                    color = Ink, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
+                )
+            }
+            androidx.compose.foundation.layout.Box(
+                Modifier.fillMaxWidth().height(1.dp).drawBehind {
+                    drawLine(
+                        Color(0xFFD9BC86), androidx.compose.ui.geometry.Offset(0f, 0f), androidx.compose.ui.geometry.Offset(size.width, 0f),
+                        strokeWidth = 2f, pathEffect = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(12f, 9f))
+                    )
+                }
+            )
+            ReceiptRow(stringResource(R.string.gift_receipt_cost)) {
+                Image(painterResource(R.drawable.icon_gold_coin), null, Modifier.size(19.dp))
+                Spacer(Modifier.width(4.dp))
+                androidx.compose.material3.Text("−${offer.cost}", color = Color(0xFFB3261E), fontSize = 16.sp, fontWeight = FontWeight.ExtraBold)
+            }
+        }
+        // how it arrives
+        val strip = RoundedCornerShape(16.dp)
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.softShadow()
-                .background(Brush.verticalGradient(listOf(Color(0xFFFFFAEC), Color(0xFFFBE9C4))), shape)
-                .border(1.5.dp, Color(0xFFE2C28A), shape)
-                .padding(start = 14.dp, end = 12.dp, top = 6.dp, bottom = 6.dp)
+            modifier = Modifier.fillMaxWidth().springIn(index = 4, stepMs = 90, fromY = 20)
+                .background(Brush.verticalGradient(listOf(Color(0xFFFFF6DC), Color(0xFFFCE7B8))), strip)
+                .border(1.5.dp, Color(0xFFE2B866), strip)
+                .padding(horizontal = 10.dp, vertical = 7.dp)
         ) {
+            androidx.compose.foundation.layout.Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier.size(28.dp).background(Brush.verticalGradient(listOf(Color(0xFFFFC95A), Color(0xFFF08A14))), androidx.compose.foundation.shape.CircleShape)
+            ) { androidx.compose.material3.Icon(Icons.Filled.CardGiftcard, null, tint = Color.White, modifier = Modifier.size(16.dp)) }
+            Spacer(Modifier.width(9.dp))
             androidx.compose.material3.Text(
-                if (offer.kind == GiftKind.GOLD) stringResource(R.string.gift_gold_amount, offer.receives) else giftName(offer.kind, offer.itemId, offer.qty),
-                color = Ink, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1
+                stringResource(R.string.gift_sent_note), color = Ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, lineHeight = 17.sp,
+                modifier = Modifier.weight(1f)
             )
-            Spacer(Modifier.width(10.dp))
-            Image(painterResource(R.drawable.icon_gold_coin), null, Modifier.size(18.dp))
-            Spacer(Modifier.width(3.dp))
-            androidx.compose.material3.Text("−${offer.cost}", color = Color(0xFFB3261E), fontSize = 15.sp, fontWeight = FontWeight.ExtraBold)
         }
-        androidx.compose.material3.Text(
-            stringResource(R.string.gift_sent_note), color = InkSoft, fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
-            textAlign = TextAlign.Center, lineHeight = 19.sp, modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp)
+        PaintedPillButton(
+            text = stringResource(R.string.gift_sent_ok), onClick = onClose, height = 46.dp, textSize = 18.sp, attention = true,
+            modifier = Modifier.fillMaxWidth(0.62f).padding(top = 2.dp).springIn(index = 5, stepMs = 90, fromY = 20).closeButtonShadow()
         )
     }
 }
+
+/** One line of the receipt: its name on the left, its value (any content) on the right. */
+@Composable
+private fun ReceiptRow(label: String, value: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit) {
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
+        androidx.compose.material3.Text(label, color = InkSoft, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+        value()
+    }
+}
+
+private val SentSparkles = listOf(
+    SparkleSpot(0.12f, 0.20f, 0.060f), SparkleSpot(0.88f, 0.26f, 0.050f), SparkleSpot(0.10f, 0.78f, 0.045f),
+    SparkleSpot(0.90f, 0.74f, 0.058f), SparkleSpot(0.50f, 0.03f, 0.040f)
+)
 
 /**
  * The gift window: one painted picture (gift_window, 900 x 943 px: the dog and the cat handing over a present, an empty

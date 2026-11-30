@@ -1971,4 +1971,8 @@
     <string name="gift_confirm_cost_note">Gönderilen hediye geri alınamaz.</string>
     <string name="gift_confirm_send">Gönder</string>
     <string name="gift_confirm_cancel">Vazgeç</string>
+    <string name="gift_sent_for">%1$s için</string>
+    <string name="gift_receipt_sent">Gönderilen</string>
+    <string name="gift_receipt_cost">Harcanan</string>
+    <string name="gift_sent_ok">Harika!</string>
 </resources>
