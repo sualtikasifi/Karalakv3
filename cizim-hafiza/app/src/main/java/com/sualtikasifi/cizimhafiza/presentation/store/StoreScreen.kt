@@ -801,20 +801,22 @@ private fun CoinPrice(price: Int, size: androidx.compose.ui.unit.TextUnit = 14.s
 
 /** What a card's main button says once the item is bought: green "Kullanımda" while worn, orange "Kuşan" otherwise. */
 @Composable
-private fun OwnedPill(equipped: Boolean, onEquip: () -> Unit, modifier: Modifier = Modifier) {
+private fun OwnedPill(equipped: Boolean, onEquip: () -> Unit, modifier: Modifier = Modifier, size: androidx.compose.ui.unit.TextUnit = 14.sp) {
     PaintedPill(
         res = if (equipped) R.drawable.st_pill_green else R.drawable.st_pill_orange,
         modifier = modifier,
         onClick = if (equipped) null else onEquip
     ) {
-        Text(
+        // The same weight as the price on the card's other state ([size] is the price's size on that card), shrinking a little only
+        // if the longer "Kullanımda" (or another language's word) would not fit.
+        com.sualtikasifi.cizimhafiza.presentation.common.FitText(
             text = stringResource(if (equipped) R.string.store_equipped else R.string.store_equip),
-            fontFamily = DisplayFont,
-            fontWeight = FontWeight.ExtraBold,
-            fontSize = 12.sp,
-            color = Color.White,
-            style = PillTextShadow,
-            maxLines = 1
+            style = TextStyle(
+                fontFamily = DisplayFont, fontWeight = FontWeight.ExtraBold, fontSize = size, color = Color.White,
+                textAlign = TextAlign.Center, shadow = Shadow(color = Color(0xFF4A2200), offset = Offset(0f, 2f), blurRadius = 2f)
+            ),
+            maxLines = 1, minScale = 0.6f,
+            modifier = Modifier.fillMaxWidth(0.86f)
         )
     }
 }
@@ -902,7 +904,7 @@ private fun PenCard(
         // One wide button: buy (price) or wear. Trying a pen for one game through a rewarded ad is offered in the purchase window.
         val m = Modifier.offset(w * 0.45f, h * 0.665f).size(w * 0.46f, h * 0.235f)
         when {
-            owned -> OwnedPill(equipped, onEquip, m)
+            owned -> OwnedPill(equipped, onEquip, m, size = 14.sp)
             // Always opens the purchase window, even with too little gold: the window is also where the pen is tried for a game
             // (by an ad); there, "Satın Al" answers with the missing gold.
             else -> PaintedPill(R.drawable.st_pill_orange, m, onClick = onBuy) {
@@ -946,7 +948,7 @@ private fun FrameCard(
         )
         val m = Modifier.offset(w * 0.14f, h * 0.745f).size(w * 0.72f, h * 0.18f)
         when {
-            owned -> OwnedPill(equipped, onEquip, m)
+            owned -> OwnedPill(equipped, onEquip, m, size = 18.sp)
             else -> PaintedPill(R.drawable.st_pill_orange, m, onClick = { if (canAfford) onBuy() else onCannotAfford() }) {
                 CoinPrice(frame.storePrice, size = 18.sp, coin = 22.dp, longScale = 0.9f)
             }
