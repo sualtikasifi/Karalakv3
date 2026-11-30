@@ -64,11 +64,11 @@ private const val ArtH = 1870f
 
 /** The centre of the searching ring and its radius, in the picture's units. */
 private const val RingX = 420f
-private const val RingY = 845f
-private const val RingR = 318f
+private const val RingY = 822f
+private const val RingR = 286f
 
 /** The magnifier (qm_magnifier): its width in the picture's units, and where its glass sits in its own picture. */
-private const val MagW = 400f
+private const val MagW = 380f
 private const val MagAspect = 632f / 516f
 private const val GlassCx = 237f / 516f
 private const val GlassCy = 235.5f / 632f
@@ -192,7 +192,7 @@ internal fun SearchingScene(onBack: () -> Unit, modifier: Modifier = Modifier, c
         }
 
         // ---- Four bubbles of other players' faces, floating slowly round the ring ------------------------------------
-        val bubble = 172f
+        val bubble = 152f
         for (i in 0 until 4) {
             val face = Faces[(1 + i + 4 * bubbleSteps.value[i]) % Faces.size]
             val glow = BubbleGlow[i]
@@ -298,7 +298,7 @@ internal fun SearchingScene(onBack: () -> Unit, modifier: Modifier = Modifier, c
             size = fs(66f),
             fill = Color.White,
             outline = Color(0xFF5A2815),
-            modifier = box(110f, 1196f, 731f, 1280f),
+            modifier = box(110f, 1200f, 731f, 1282f),
             minScale = 0.45f,
             title = true
         )
