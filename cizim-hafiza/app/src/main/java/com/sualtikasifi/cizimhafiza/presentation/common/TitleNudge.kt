@@ -183,6 +183,14 @@ object TitleNudge {
         "guessing!" to (0 to -30),
         "adivinar!" to (0 to -30),
         "adivinhar!" to (0 to -30),
+        "Nasıl oynayalım?" to (0 to 5),
+        "How do you want to play?" to (0 to 5),
+        "¿Cómo quieres jugar?" to (0 to 5),
+        "Como vamos jogar?" to (0 to 5),
+        "Arkadaşlıktan çıkar" to (0 to -1),
+        "Remove friend" to (0 to -1),
+        "Eliminar amigo" to (0 to -1),
+        "Remover amigo" to (0 to -1),
         "Sohbet" to (0 to -23),
         "Chat" to (0 to -23)
     )
@@ -240,7 +248,23 @@ object TitleNudge {
         "Çevrimdışı Oyna" to 3,
         "Play Offline" to 3,
         "Jugar sin Conexión" to 3,
-        "Jogar Offline" to 3
+        "Jogar Offline" to 3,
+        "Nasıl oynayalım?" to 30,
+        "How do you want to play?" to 30,
+        "¿Cómo quieres jugar?" to 30,
+        "Como vamos jogar?" to 30,
+        "Arkadaşlıktan çıkar" to 36,
+        "Remove friend" to 36,
+        "Eliminar amigo" to 36,
+        "Remover amigo" to 36,
+        "Kullanıcıyı engelle" to 37,
+        "Block user" to 37,
+        "Bloquear usuario" to 37,
+        "Bloquear usuário" to 37,
+        "Hediye gönderilsin mi?" to 44,
+        "Send this gift?" to 44,
+        "¿Enviar este regalo?" to 44,
+        "Enviar este presente?" to 44
     )
 
     private const val PREFS = "title_nudge"
