@@ -1,5 +1,8 @@
 package com.sualtikasifi.cizimhafiza.presentation.gifts
 
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.runtime.remember
+import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.graphicsLayer
 import com.sualtikasifi.cizimhafiza.presentation.common.springIn
@@ -327,7 +330,7 @@ private fun SentCard(offer: GiftOffer, friendName: String, onClose: () -> Unit) 
                     Brush.radialGradient(listOf(Color(0xFFFFD36B).copy(alpha = 0.55f * glow), Color.Transparent), center = c, radius = r),
                     radius = r, center = c
                 )
-                androidx.compose.ui.graphics.drawscope.rotate(spin, c) {
+                rotate(spin, c) {
                     for (k in 0 until 12) {
                         val a0 = Math.toRadians(k * 30.0).toFloat()
                         val w = Math.toRadians(6.5).toFloat()
