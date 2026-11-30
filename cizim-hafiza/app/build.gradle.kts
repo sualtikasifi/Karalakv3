@@ -45,7 +45,7 @@ android {
         // nothing on screen distinguishes the two builds. See the version
         // line on the Settings screen, which prints these back.
         versionCode = 179
-        versionName = "1.31.0"
+        versionName = "1.32.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
