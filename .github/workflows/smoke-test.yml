@@ -42,6 +42,7 @@ on:
           - guesspage.sh
           - profiletitle.sh
           - windows.sh
+          - qmsearch.sh
           - pickers.sh
           - press.sh
           - titles2.sh

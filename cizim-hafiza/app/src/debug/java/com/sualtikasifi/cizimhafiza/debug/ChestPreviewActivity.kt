@@ -115,6 +115,10 @@ class ChestPreviewActivity : ComponentActivity() {
                     )
                     return@CizimHafizaTheme
                 }
+                if (state == "qm_search") {
+                    com.sualtikasifi.cizimhafiza.presentation.quickmatch.SearchingScene(onBack = { finish() })
+                    return@CizimHafizaTheme
+                }
                 if (state == "win_rating") {
                     com.sualtikasifi.cizimhafiza.presentation.common.RatingPromptDialog(onRate = {}, onDismiss = { finish() })
                     return@CizimHafizaTheme
