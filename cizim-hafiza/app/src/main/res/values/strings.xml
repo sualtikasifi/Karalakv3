@@ -1957,7 +1957,6 @@
     <string name="gift_confirm_title">Send this gift?</string>
     <string name="gift_confirm_message">%1$s will get %2$s.</string>
     <string name="gift_confirm_cost_title">%1$d gold will be spent</string>
-    <string name="gift_confirm_cost_note">A gift that is sent cannot be taken back.</string>
     <string name="gift_confirm_send">Send</string>
     <string name="gift_confirm_cancel">Cancel</string>
     <string name="gift_sent_for">For %1$s</string>

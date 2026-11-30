@@ -1968,7 +1968,6 @@
     <string name="gift_confirm_title">Hediye gönderilsin mi?</string>
     <string name="gift_confirm_message">%1$s için %2$s hediyesi gönderilecek.</string>
     <string name="gift_confirm_cost_title">%1$d altın harcanır</string>
-    <string name="gift_confirm_cost_note">Gönderilen hediye geri alınamaz.</string>
     <string name="gift_confirm_send">Gönder</string>
     <string name="gift_confirm_cancel">Vazgeç</string>
     <string name="gift_sent_for">%1$s için</string>
