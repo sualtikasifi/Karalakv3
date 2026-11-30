@@ -186,14 +186,14 @@ fun CreateDuelScreen(
         // The classic duel is open to everyone: it goes straight to the round.
         ArtButton(
             u = u, offX = offX, fs = ::fs, art = R.drawable.duel_btn_classic,
-            x = 19f, y = 1465f, w = 404f, h = 163f, labelX = 186f, labelW = 192f,
+            x = 19f, y = 1461f, w = 404f, h = 171f, labelX = 190f, labelW = 192f,
             label = stringResource(R.string.duel_classic), outline = Color(0xFF1B5E10),
             onClick = { onChallengeStarted(selectedCount, 0) }
         )
         // The gold duel opens its window: the amounts, or the reason it cannot be played with this friend.
         ArtButton(
             u = u, offX = offX, fs = ::fs, art = R.drawable.duel_btn_gold,
-            x = 416f, y = 1467f, w = 408f, h = 162f, labelX = 580f, labelW = 204f,
+            x = 416f, y = 1462f, w = 408f, h = 173f, labelX = 584f, labelW = 204f,
             label = stringResource(R.string.stake_picker_title), outline = ButtonOutline,
             onClick = { stakeViewModel.start(opponentUid, selectedCount) }
         )
