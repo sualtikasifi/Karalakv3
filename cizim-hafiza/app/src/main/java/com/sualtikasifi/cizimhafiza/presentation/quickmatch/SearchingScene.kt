@@ -97,7 +97,15 @@ private val BubbleGlow = listOf(Color(0xFFFF9A1F), Color(0xFF2BD96B), Color(0xFF
  * and stops still while the search is being cancelled.
  */
 @Composable
-internal fun SearchingScene(onBack: () -> Unit, modifier: Modifier = Modifier, cancelling: Boolean = false) {
+internal fun SearchingScene(
+    onBack: () -> Unit,
+    modifier: Modifier = Modifier,
+    cancelling: Boolean = false,
+    /** The player's own avatar: it is what the magnifier holds while the search runs. */
+    myPhoto: com.sualtikasifi.cizimhafiza.presentation.common.AvatarPhoto = com.sualtikasifi.cizimhafiza.presentation.common.AvatarPhoto.Dino,
+    /** The opponent's face once one is found: the magnifier settles on it, the bubbles fly off and the ring flashes. */
+    found: com.sualtikasifi.cizimhafiza.presentation.common.AvatarPhoto? = null
+) {
     val clock = remember { mutableLongStateOf(0L) }
     val stopped = rememberUpdatedState(cancelling)
     LaunchedEffect(Unit) {
@@ -108,8 +116,13 @@ internal fun SearchingScene(onBack: () -> Unit, modifier: Modifier = Modifier, c
         }
     }
     val t = remember { derivedStateOf { clock.longValue / 1000f } }
+    // A new order of faces each time the screen opens, so the search never plays back the same way.
+    val faces = remember { Faces.shuffled() }
+    // 0 while searching, rising to 1 over a moment once the opponent is found (on the same frame clock).
+    val foundAt = remember { mutableLongStateOf(-1L) }
+    LaunchedEffect(found != null) { foundAt.longValue = if (found != null) clock.longValue else -1L }
+    val lock = remember { derivedStateOf { if (foundAt.longValue < 0) 0f else ((clock.longValue - foundAt.longValue) / LOCK_MS.toFloat()).coerceIn(0f, 1f) } }
     // which face the glass shows, and which each bubble shows: stepped, so only these few values recompose
-    val glassStep = remember { derivedStateOf { (clock.longValue / GLASS_MS).toInt() } }
     val bubbleSteps = remember { derivedStateOf { List(4) { i -> ((clock.longValue + i * BUBBLE_MS / 4) / BUBBLE_MS).toInt() } } }
 
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {
@@ -154,6 +167,26 @@ internal fun SearchingScene(onBack: () -> Unit, modifier: Modifier = Modifier, c
             val r = size.width / 2f - a(40f).toPx()
             val time = t.value
             val breathe = 0.5f + 0.5f * sin(time * 2.2f)
+            val flash = lock.value.let { if (it <= 0f) 0f else sin(it * PI.toFloat()) }
+            if (flash > 0f) {
+                // a burst of light from the middle as the opponent is found
+                drawCircle(
+                    Brush.radialGradient(listOf(Color(0xFFFFF2B0).copy(alpha = 0.75f * flash), Color.Transparent), center = c, radius = r * (0.7f + 0.6f * lock.value)),
+                    radius = r * (0.7f + 0.6f * lock.value), center = c
+                )
+                rotate(degrees = time * 25f, pivot = c) {
+                    for (k in 0 until 12) {
+                        val ang = k * 30f * PI.toFloat() / 180f
+                        val len = r * (0.6f + 0.7f * lock.value)
+                        drawLine(
+                            Color(0xFFFFF5C8).copy(alpha = 0.55f * flash),
+                            start = Offset(c.x + cos(ang) * r * 0.35f, c.y + sin(ang) * r * 0.35f),
+                            end = Offset(c.x + cos(ang) * len, c.y + sin(ang) * len),
+                            strokeWidth = a(14f).toPx(), cap = StrokeCap.Round
+                        )
+                    }
+                }
+            }
             // the halo behind the line
             drawCircle(
                 Brush.radialGradient(
@@ -194,7 +227,7 @@ internal fun SearchingScene(onBack: () -> Unit, modifier: Modifier = Modifier, c
         // ---- Four bubbles of other players' faces, floating slowly round the ring ------------------------------------
         val bubble = 152f
         for (i in 0 until 4) {
-            val face = Faces[(1 + i + 4 * bubbleSteps.value[i]) % Faces.size]
+            val face = faces[(i + 4 * bubbleSteps.value[i]) % faces.size]
             val glow = BubbleGlow[i]
             Box(
                 box(RingX - bubble / 2f, RingY - bubble / 2f, RingX + bubble / 2f, RingY + bubble / 2f)
@@ -202,8 +235,11 @@ internal fun SearchingScene(onBack: () -> Unit, modifier: Modifier = Modifier, c
                         val time = t.value
                         val ang = (-135f + i * 90f) * PI.toFloat() / 180f + time * 0.16f
                         val bob = sin(time * 1.7f + i * 1.3f) * a(10f).toPx()
-                        translationX = cos(ang) * a(RingR).toPx()
-                        translationY = sin(ang) * a(RingR).toPx() + bob
+                        val l = easeOut(lock.value)
+                        val reach = a(RingR).toPx() * (1f + 0.55f * l)
+                        translationX = cos(ang) * reach
+                        translationY = sin(ang) * reach + bob
+                        alpha = 1f - l
                         // a little pop each time the face changes
                         val local = ((clock.longValue + i * BUBBLE_MS / 4) % BUBBLE_MS) / BUBBLE_MS.toFloat()
                         val pop = if (local < 0.12f) 1f + 0.12f * sin(local / 0.12f * PI.toFloat()) else 1f
@@ -236,9 +272,14 @@ internal fun SearchingScene(onBack: () -> Unit, modifier: Modifier = Modifier, c
             box(RingX - MagW * GlassCx, RingY - magH * GlassCy, RingX - MagW * GlassCx + MagW, RingY - magH * GlassCy + magH)
                 .graphicsLayer {
                     val time = t.value
-                    translationX = (sin(time * 0.9f) * 34f + sin(time * 2.1f) * 8f) * a(1f).toPx()
-                    translationY = (sin(time * 1.3f + 1f) * 26f) * a(1f).toPx()
-                    rotationZ = sin(time * 0.8f) * 6f
+                    val calm = 1f - easeOut(lock.value)
+                    translationX = (sin(time * 0.9f) * 34f + sin(time * 2.1f) * 8f) * a(1f).toPx() * calm
+                    translationY = (sin(time * 1.3f + 1f) * 26f) * a(1f).toPx() * calm
+                    rotationZ = sin(time * 0.8f) * 6f * calm
+                    // a pop as it locks on, settling a little larger
+                    val l = lock.value
+                    val pop = 1f + 0.12f * easeOut(l) + 0.10f * sin(l * PI.toFloat())
+                    scaleX = pop; scaleY = pop
                     transformOrigin = androidx.compose.ui.graphics.TransformOrigin(GlassCx, GlassCy)
                 }
         ) {
@@ -251,13 +292,10 @@ internal fun SearchingScene(onBack: () -> Unit, modifier: Modifier = Modifier, c
                     .background(Color(0xFFFFF3D6))
             ) {
                 androidx.compose.animation.Crossfade(
-                    targetState = Faces[glassStep.value % Faces.size],
-                    animationSpec = androidx.compose.animation.core.tween(260), label = "glass"
-                ) { res ->
-                    Image(
-                        painterResource(res), contentDescription = null, contentScale = ContentScale.Crop,
-                        modifier = Modifier.fillMaxSize().graphicsLayer { scaleX = 1.06f; scaleY = 1.06f }
-                    )
+                    targetState = found ?: myPhoto,
+                    animationSpec = androidx.compose.animation.core.tween(320), label = "glass"
+                ) { photo ->
+                    com.sualtikasifi.cizimhafiza.presentation.common.AvatarPhotoFace(photo, Modifier.fillMaxSize())
                 }
                 Canvas(Modifier.fillMaxSize()) {
                     val p = (t.value / 2.6f) % 1f
@@ -291,8 +329,11 @@ internal fun SearchingScene(onBack: () -> Unit, modifier: Modifier = Modifier, c
         )
 
         // ---- What is happening: the title, and a cream strip with the note and the dots ---------------------------
-        val title = if (cancelling) stringResource(R.string.quick_match_cancelling_title) + " " + stringResource(R.string.quick_match_cancelling_title2)
-        else stringResource(R.string.quick_match_searching_title) + " " + stringResource(R.string.quick_match_searching_title2)
+        val title = when {
+            cancelling -> stringResource(R.string.quick_match_cancelling_title) + " " + stringResource(R.string.quick_match_cancelling_title2)
+            found != null -> stringResource(R.string.quick_match_found_title1) + " " + stringResource(R.string.quick_match_found_title2)
+            else -> stringResource(R.string.quick_match_searching_title) + " " + stringResource(R.string.quick_match_searching_title2)
+        }
         LetteredText(
             text = title,
             size = fs(66f),
@@ -346,7 +387,9 @@ internal fun SearchingScene(onBack: () -> Unit, modifier: Modifier = Modifier, c
     }
 }
 
-private const val GLASS_MS = 1300L
+private const val LOCK_MS = 900L
+
+private fun easeOut(x: Float): Float = 1f - (1f - x) * (1f - x) * (1f - x)
 private const val BUBBLE_MS = 3200L
 private const val PULSE_MS = 1800L
 

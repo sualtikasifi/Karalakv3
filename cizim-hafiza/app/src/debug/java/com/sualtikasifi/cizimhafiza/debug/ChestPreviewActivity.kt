@@ -116,7 +116,14 @@ class ChestPreviewActivity : ComponentActivity() {
                     return@CizimHafizaTheme
                 }
                 if (state == "qm_search") {
-                    com.sualtikasifi.cizimhafiza.presentation.quickmatch.SearchingScene(onBack = { finish() })
+                    // the player's own avatar in the glass; after a few seconds an opponent (the wolf) is "found"
+                    val foundNow = androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+                    androidx.compose.runtime.LaunchedEffect(Unit) { kotlinx.coroutines.delay(9000); foundNow.value = true }
+                    com.sualtikasifi.cizimhafiza.presentation.quickmatch.SearchingScene(
+                        onBack = { finish() },
+                        myPhoto = com.sualtikasifi.cizimhafiza.presentation.common.AvatarPhoto.Res(com.sualtikasifi.cizimhafiza.R.drawable.avatar_gallery_panda),
+                        found = if (foundNow.value) com.sualtikasifi.cizimhafiza.presentation.common.AvatarPhoto.Res(com.sualtikasifi.cizimhafiza.R.drawable.qm_av_wolf) else null
+                    )
                     return@CizimHafizaTheme
                 }
                 if (state == "win_rating") {

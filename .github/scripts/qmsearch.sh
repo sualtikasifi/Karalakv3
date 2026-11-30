@@ -22,5 +22,5 @@ adb shell am force-stop "$PKG"
 adb shell am start -W -n "$PKG/com.sualtikasifi.cizimhafiza.debug.ChestPreviewActivity" --es tier silver --es state qm_search
 sleep 6
 dismiss_anr
-for i in 1 2 3 4; do adb exec-out screencap -p > "$OUT/qm_$i.png"; sleep 1.5; done
+for i in 1 2 3 4 5 6 7 8; do adb exec-out screencap -p > "$OUT/qm_$i.png"; sleep 1; done
 ls -la "$OUT"
