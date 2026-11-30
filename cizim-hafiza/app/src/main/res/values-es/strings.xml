@@ -821,7 +821,7 @@
     <string name="duel_challenge_sent">¡Desafío enviado a %1$s! Puede responder cuando quiera; verás el resultado en Duelos.</string>
     <string name="duel_create_title">Desafío</string>
     <string name="duel_create_opponent">Duelo con %1$s</string>
-    <string name="duel_create_explainer">No hace falta jugar a la vez: %1$s puede responder cuando quiera, incluso horas después. Juega una ronda normal ahora — cuando termines de dibujar, se le enviará automáticamente como desafío. Dibujará y adivinará las mismas palabras, y se compararán los resultados.</string>
+    <string name="duel_create_explainer">¡No hace falta estar en pantalla a la vez! Dibuja tus obras maestras y termina tu ronda; %1$s responderá con las mismas palabras, aunque sea horas después. ¡Al final, las puntuaciones se enfrentan!</string>
     <string name="duel_create_start">Empezar Ronda</string>
     <string name="duel_list_title">Duelos</string>
     <string name="duel_list_incoming_title">Te Esperan</string>
@@ -1870,7 +1870,7 @@
 
     <!-- Bil Bakalım / Arkadaş serisi -->
     <string name="guess_page_title">Adivina</string>
-    <string name="duel_create_streak_hint">Si completan un duelo cada día, su racha de amigos crece.</string>
+    <string name="duel_create_streak_hint">¡Mantened viva la llama con un duelo al día y haced crecer vuestra racha de amistad!</string>
     <string name="xp_offer_title">¡Oportunidad de XP doble!</string>
     <string name="xp_offer_body">Mira un anuncio corto y el XP que ganes se duplica durante los próximos %1$s.</string>
     <string name="xp_offer_minutes">30 minutos</string>
