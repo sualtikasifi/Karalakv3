@@ -222,7 +222,7 @@ internal fun SearchingScene(
             val glow = 0.5f + 0.5f * sin(time * 1.8f)
             drawCircle(
                 Brush.radialGradient(
-                    listOf(Color(0xFFFFE7A0).copy(alpha = 0.38f + 0.16f * glow), Color(0xFFFFC94D).copy(alpha = 0.10f), Color.Transparent),
+                    listOf(Color(0xFFFFE7A0).copy(alpha = 0.50f + 0.20f * glow), Color(0xFFFFC94D).copy(alpha = 0.10f), Color.Transparent),
                     center = c, radius = r * 0.95f
                 ),
                 radius = r * 0.95f, center = c
@@ -240,7 +240,7 @@ internal fun SearchingScene(
                     }
                     drawPath(
                         ray,
-                        Brush.radialGradient(listOf(Color(0xFFFFF4C8).copy(alpha = 0.30f), Color.Transparent), center = c, radius = r * 0.92f)
+                        Brush.radialGradient(listOf(Color(0xFFFFF4C8).copy(alpha = 0.48f), Color.Transparent), center = c, radius = r * 0.98f)
                     )
                 }
             }
@@ -441,15 +441,15 @@ private const val PULSE_MS = 1800L
 /** One speck of glitter inside the ring: its ring (a share of the ring's radius), start angle, speed, twinkle beat and size. */
 private class Speck(val radius: Float, val start: Float, val speed: Float, val beat: Float, val size: Float, val star: Boolean)
 
-private val Glitter: List<Speck> = List(26) { i ->
+private val Glitter: List<Speck> = List(34) { i ->
     val ring = i % 3
     Speck(
-        radius = 0.42f + 0.17f * ring,
+        radius = 0.66f + 0.13f * ring,
         start = i * 2.39996f,
         speed = (if (ring == 1) -1f else 1f) * (0.22f + 0.07f * ring),
         beat = 2.2f + (i % 5) * 0.55f,
-        size = 7f + (i % 4) * 3f,
-        star = i % 4 == 0
+        size = 10f + (i % 4) * 4f,
+        star = i % 3 == 0
     )
 }
 
