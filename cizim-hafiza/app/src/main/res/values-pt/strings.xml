@@ -1958,7 +1958,6 @@
     <string name="gift_confirm_title">Enviar este presente?</string>
     <string name="gift_confirm_message">%1$s vai receber %2$s.</string>
     <string name="gift_confirm_cost_title">Serão gastos %1$d de ouro</string>
-    <string name="gift_confirm_cost_note">Um presente enviado não pode ser desfeito.</string>
     <string name="gift_confirm_send">Enviar</string>
     <string name="gift_confirm_cancel">Cancelar</string>
     <string name="gift_sent_for">Para %1$s</string>

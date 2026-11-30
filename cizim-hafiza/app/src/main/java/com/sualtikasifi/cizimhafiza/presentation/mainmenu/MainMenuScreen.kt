@@ -53,6 +53,7 @@ import androidx.compose.material.icons.filled.ShoppingBag
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.unit.sp
 import androidx.compose.material.icons.filled.Gavel
 import androidx.compose.material.icons.filled.Edit
@@ -585,7 +586,13 @@ internal fun AvatarFramePickerSheet(
             columns = GridCells.Fixed(12),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
-            modifier = Modifier.fillMaxWidth().weight(1f, fill = false)
+            // The window leaves a wide gap under its banner; the grid is pulled up into it, so the first title sits close to the
+            // banner and the pictures below come up with it (the grid gets that much more height, so nothing is lost at the bottom).
+            modifier = Modifier.fillMaxWidth().weight(1f, fill = false).layout { measurable, constraints ->
+                val pull = 28.dp.roundToPx()
+                val placeable = measurable.measure(constraints.copy(maxHeight = if (constraints.hasBoundedHeight) constraints.maxHeight + pull else constraints.maxHeight))
+                layout(placeable.width, (placeable.height - pull).coerceAtLeast(0)) { placeable.placeRelative(0, -pull) }
+            }
         ) {
             item(key = "avatar_title", span = { androidx.compose.foundation.lazy.grid.GridItemSpan(maxLineSpan) }) {
                 title(stringResource(R.string.avatar_source_title))

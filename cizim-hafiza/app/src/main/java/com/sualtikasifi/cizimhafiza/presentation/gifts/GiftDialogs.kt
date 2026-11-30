@@ -67,6 +67,7 @@ import com.sualtikasifi.cizimhafiza.presentation.common.PaintedCloseButton
 import com.sualtikasifi.cizimhafiza.presentation.common.PaintedPress
 import com.sualtikasifi.cizimhafiza.presentation.common.PressArt
 import com.sualtikasifi.cizimhafiza.presentation.common.pressable
+import com.sualtikasifi.cizimhafiza.presentation.common.pressSink
 import com.sualtikasifi.cizimhafiza.presentation.common.PaintedPillButton
 import com.sualtikasifi.cizimhafiza.presentation.common.softShadow
 import com.sualtikasifi.cizimhafiza.presentation.common.PaintedStyle
@@ -116,19 +117,11 @@ fun GiftSendDialog(state: GiftSendState, gold: Int, onSend: (GiftOffer) -> Unit,
     var pending by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<GiftOffer?>(null) }
     pending?.let { offer ->
         val offerName = if (offer.kind == GiftKind.GOLD) stringResource(R.string.gift_gold_amount, offer.receives) else giftName(offer.kind, offer.itemId, offer.qty)
-        com.sualtikasifi.cizimhafiza.presentation.common.PaintedConfirmDialog(
-            title = stringResource(R.string.gift_confirm_title),
+        GiftConfirmWindow(
             message = stringResource(R.string.gift_confirm_message, state.friendName, offerName),
-            confirmText = stringResource(R.string.gift_confirm_send),
-            dismissText = stringResource(R.string.gift_confirm_cancel),
-            onConfirm = { pending = null; onSend(offer) },
-            onDismiss = { pending = null },
-            extra = {
-                com.sualtikasifi.cizimhafiza.presentation.common.InfoStrip(
-                    title = stringResource(R.string.gift_confirm_cost_title, offer.cost),
-                    message = stringResource(R.string.gift_confirm_cost_note)
-                )
-            }
+            cost = stringResource(R.string.gift_confirm_cost_title, offer.cost),
+            onSend = { pending = null; onSend(offer) },
+            onCancel = { pending = null }
         )
     }
     androidx.compose.ui.window.Dialog(
@@ -567,3 +560,83 @@ private fun GiftLockedWindow(message: String, onClose: () -> Unit) {
 
 private const val LockedW = 913f
 private const val LockedH = 1471f
+
+private const val ConfirmW = 1175f
+private const val ConfirmH = 1338f
+
+/**
+ * "Hediye gönderilsin mi?": one painted window (gift_confirm_window, 1175 x 1338 px: a wooden plaque for the title, the gift,
+ * an empty strip with an "i", a pile of gold and two empty buttons). The words are lettered live in the picture's own
+ * proportions; the cross and the two buttons are tap areas over what is painted (a press darkens and sinks them).
+ */
+@Composable
+private fun GiftConfirmWindow(message: String, cost: String, onSend: () -> Unit, onCancel: () -> Unit) {
+    androidx.compose.ui.window.Dialog(
+        onDismissRequest = onCancel,
+        properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)
+    ) {
+        BoxWithConstraints(Modifier.fillMaxWidth(0.94f).widthIn(max = 400.dp).aspectRatio(ConfirmW / ConfirmH).springIn(fromY = 40, stepMs = 0)) {
+            val w = maxWidth
+            val h = maxHeight
+            Image(
+                painter = painterResource(R.drawable.gift_confirm_window), contentDescription = null,
+                contentScale = androidx.compose.ui.layout.ContentScale.FillBounds, modifier = Modifier.fillMaxSize()
+            )
+            LetteredText(
+                text = stringResource(R.string.gift_confirm_title),
+                size = 25.sp, fill = Color.White, outline = Color(0xFF7A3300), title = true, minScale = 0.5f,
+                modifier = Modifier.offset(w * 0.275f, h * 0.066f).size(w * 0.45f, h * 0.1f)
+            )
+            // who the gift is for and what it is
+            FitText(
+                text = message,
+                style = PaintedStyle(color = Ink, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold, textAlign = TextAlign.Center, lineHeight = 21.sp),
+                maxLines = 3, minScale = 0.6f,
+                modifier = Modifier.offset(w * 0.245f, h * 0.472f).size(w * 0.64f, h * 0.099f)
+            )
+            // what it costs, beside the pile of gold
+            FitText(
+                text = cost,
+                style = PaintedStyle(color = Color(0xFF8A3A00), fontSize = 15.sp, fontWeight = FontWeight.ExtraBold, textAlign = TextAlign.Center, lineHeight = 18.sp),
+                maxLines = 2, minScale = 0.6f,
+                modifier = Modifier.offset(w * 0.69f, h * 0.632f).size(w * 0.21f, h * 0.087f)
+            )
+            // the red cross
+            ConfirmTap(0.83f, 0.095f, 0.125f, 0.112f, w, h, 40.dp, onCancel) {}
+            // the two buttons
+            ConfirmTap(0.092f, 0.759f, 0.389f, 0.127f, w, h, 32.dp, onCancel) {
+                FitText(
+                    text = stringResource(R.string.gift_confirm_cancel),
+                    style = PaintedStyle(color = Color(0xFF6B2A0A), fontSize = 22.sp, fontWeight = FontWeight.ExtraBold, textAlign = TextAlign.Center),
+                    minScale = 0.6f, modifier = Modifier.fillMaxWidth(0.84f).height(h * 0.07f)
+                )
+            }
+            ConfirmTap(0.495f, 0.759f, 0.411f, 0.127f, w, h, 32.dp, onSend) {
+                LetteredText(
+                    text = stringResource(R.string.gift_confirm_send),
+                    size = 25.sp, fill = Color.White, outline = Color(0xFF8A3A00), minScale = 0.6f,
+                    modifier = Modifier.fillMaxWidth(0.84f).height(h * 0.07f)
+                )
+            }
+        }
+    }
+}
+
+/** A tap area over a painted button of the confirm window: while held it darkens and sinks a little with its words. */
+@Composable
+private fun ConfirmTap(
+    left: Float, top: Float, width: Float, height: Float,
+    w: androidx.compose.ui.unit.Dp, h: androidx.compose.ui.unit.Dp, corner: androidx.compose.ui.unit.Dp,
+    onClick: () -> Unit, content: @Composable () -> Unit
+) {
+    val source = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+    val press = com.sualtikasifi.cizimhafiza.presentation.common.rememberPressProgress(source)
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = Modifier.offset(w * left, h * top).size(w * width, h * height)
+            .clickable(interactionSource = source, indication = null, onClick = onClick)
+    ) {
+        com.sualtikasifi.cizimhafiza.presentation.common.PressShade(corner, press, Modifier.fillMaxSize())
+        Box(Modifier.pressSink(press), contentAlignment = Alignment.Center) { content() }
+    }
+}
