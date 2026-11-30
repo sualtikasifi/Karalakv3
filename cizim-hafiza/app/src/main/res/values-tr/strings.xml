@@ -835,7 +835,7 @@
     <string name="duel_challenge_sent">%1$s kişisine meydan okuma olarak gönderildi! İstediği zaman cevaplayabilir, sonucu Düellolar sayfasında göreceksin.</string>
     <string name="duel_create_title">Meydan Oku</string>
     <string name="duel_create_opponent">%1$s ile Düello</string>
-    <string name="duel_create_explainer">Aynı anda oynamanız gerekmez: %1$s istediği zaman, saatler sonra bile cevaplayabilir. Şimdi normal bir tur oyna — çizimlerin bittiğinde otomatik olarak ona bir meydan okuma olarak gönderilecek. O da aynı kelimelerle kendi çizimlerini yapıp tahmin edecek; sonuçlarınız karşılaştırılacak.</string>
+    <string name="duel_create_explainer">Aynı anda ekran başında olmanıza gerek yok! Sen şaheserlerini çizip turunu tamamla, %1$s saatler sonra bile olsa aynı kelimelerle karşılık versin. Sonunda skorlar kapışsın!</string>
     <string name="duel_create_start">Turu Başlat</string>
     <string name="duel_list_title">Düellolar</string>
     <string name="duel_list_incoming_title">Sana Gelenler</string>
@@ -1882,7 +1882,7 @@
 
     <!-- Bil Bakalım / Arkadaş serisi -->
     <string name="guess_page_title">Bil Bakalım</string>
-    <string name="duel_create_streak_hint">Her gün bir düello tamamlanırsa arkadaş seriniz büyür.</string>
+    <string name="duel_create_streak_hint">Günde bir düello ile ateşi canlı tutun, arkadaş serinizi büyütün!</string>
     <string name="xp_offer_title">Çift XP Fırsatı!</string>
     <string name="xp_offer_body">Kısa bir reklam izle, sonraki %1$s boyunca kazandığın XP ikiye katlansın.</string>
     <string name="xp_offer_minutes">30 dakika</string>
