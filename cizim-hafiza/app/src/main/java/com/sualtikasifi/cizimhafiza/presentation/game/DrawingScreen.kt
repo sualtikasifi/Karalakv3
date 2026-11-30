@@ -313,7 +313,8 @@ fun DrawingScreen(
         } * f
         Box(
             contentAlignment = Alignment.Center,
-            modifier = Modifier.offset(a(150f), a(256f)).size(a(410f), a(116f)).springIn(key = state.word.id, fromY = -26, stepMs = 0)
+            // no rule under it: the word is centred on the sign's face by itself
+            modifier = Modifier.offset(a(146f), a(272f)).size(a(410f), a(124f)).springIn(key = state.word.id, fromY = -26, stepMs = 0)
         ) {
             com.sualtikasifi.cizimhafiza.presentation.common.FitText(
                 text = wordText,
@@ -327,15 +328,6 @@ fun DrawingScreen(
                 modifier = Modifier.fillMaxSize()
             )
         }
-        val underline = remember(state.word.id) { androidx.compose.animation.core.Animatable(0f) }
-        LaunchedEffect(state.word.id) { underline.animateTo(1f, androidx.compose.animation.core.tween(520, delayMillis = 160, easing = androidx.compose.animation.core.FastOutSlowInEasing)) }
-        Box(
-            modifier = Modifier
-                .offset(a(230f), a(374f))
-                .size(a(250f), a(7f))
-                .graphicsLayer { scaleX = underline.value; transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0f, 0.5f) }
-                .background(Color(0xFFF58A1F), RoundedCornerShape(50))
-        )
 
         }
 
