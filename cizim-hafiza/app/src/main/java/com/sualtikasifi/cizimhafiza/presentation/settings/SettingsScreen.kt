@@ -470,18 +470,33 @@ fun SettingsScreen(
                         Box(Modifier.size(frameW, k * artH)) {
                             Image(androidx.compose.ui.res.painterResource(R.drawable.ls_coupon_frame), contentDescription = null, contentScale = ContentScale.FillBounds, modifier = Modifier.fillMaxSize())
                             Hit(art[2], art[3], art[4], art[5], 62f, stringResource(R.string.coupon_how_close)) { couponInfoOpen = false }
-                            Hit(art[6], art[7], art[8], art[9], 70f, stringResource(R.string.coupon_how_instagram)) { openLink("https://www.instagram.com/karalakapp") }
-                            Hit(art[10], art[11], art[12], art[13], 70f, stringResource(R.string.coupon_how_tiktok)) { openLink("https://www.tiktok.com/@karalakapp") }
+                            // The two social buttons are pressed for real, each as one piece with its leaves: its cut-out sinks over the plain
+                            // parchment that lies behind it (coupon_press_ig_* / coupon_press_tt_*).
+                            val pr = androidx.compose.ui.res.integerArrayResource(R.array.coupon_press_art).map { it.toFloat() }
+                            val frameDp = frameW
+                            val frameHDp = k * artH
+                            @Composable
+                            fun Social(hit: List<Float>, cutRes: Int, patchRes: Int, p: List<Float>, label: String, url: String) {
+                                com.sualtikasifi.cizimhafiza.presentation.common.PaintedPress(
+                                    R.drawable.ls_coupon_frame, hit[0] / artW, hit[1] / artH, (hit[2] - hit[0]) / artW, (hit[3] - hit[1]) / artH,
+                                    frameDp, frameHDp, corner = 40.dp,
+                                    art = com.sualtikasifi.cizimhafiza.presentation.common.PressArt(cutRes, patchRes, p[0] / artW, p[1] / artH, p[2] / artW, p[3] / artH, shrink = 0.03f, dropDp = 2f),
+                                    onClick = { openLink(url) }
+                                ) { Box(Modifier.fillMaxSize().a11yButton(label)) }
+                            }
+                            Social(art.subList(6, 10), R.drawable.coupon_press_ig_cut, R.drawable.coupon_press_ig_patch, pr.subList(0, 4), stringResource(R.string.coupon_how_instagram), "https://www.instagram.com/karalakapp")
+                            Social(art.subList(10, 14), R.drawable.coupon_press_tt_cut, R.drawable.coupon_press_tt_patch, pr.subList(4, 8), stringResource(R.string.coupon_how_tiktok), "https://www.tiktok.com/@karalakapp")
                             // The picture's own "Kapat" was painted out of it: a live button stands in its place (a real press, a shadow all around).
-                            val closeW = frameW * 0.40f
+                            // Smaller than before and set a clear gap below the TikTok button's leaves, so the two never touch.
+                            val closeW = frameW * 0.34f
                             Box(
                                 Modifier
-                                    .offset(k * ((art[14] + art[16]) / 2f) - closeW / 2f, k * ((art[15] + art[17]) / 2f) - 22.dp)
+                                    .offset(k * ((art[14] + art[16]) / 2f) - closeW / 2f, k * (art[13] + 40f))
                                     .width(closeW)
                             ) {
                                 com.sualtikasifi.cizimhafiza.presentation.common.PaintedPillButton(
                                     text = stringResource(R.string.coupon_how_close), onClick = { couponInfoOpen = false },
-                                    height = 44.dp, textSize = 17.sp,
+                                    height = 38.dp, textSize = 16.sp,
                                     modifier = Modifier.fillMaxWidth().then(Modifier.closeButtonShadow())
                                 )
                             }
@@ -489,52 +504,55 @@ fun SettingsScreen(
                     }
                 }
             } else {
-            androidx.compose.ui.window.Dialog(onDismissRequest = { couponInfoOpen = false }) {
-                Column(
-                    Modifier
-                        .background(Color(0xFFFFF8EA), RoundedCornerShape(28.dp))
-                        .border(3.dp, Color(0xFFC9A46A), RoundedCornerShape(28.dp))
-                        .padding(22.dp),
-                    verticalArrangement = Arrangement.spacedBy(14.dp)
-                ) {
-                    Text(stringResource(R.string.coupon_how_title), style = PaintedStyle(color = Ink, fontSize = 24.sp, textAlign = TextAlign.Start))
-                    Text(stringResource(R.string.coupon_how_body), style = DescriptionStyle(16.sp, 22.sp).copy(color = Ink))
-                    androidx.compose.material3.Button(
-                        onClick = { openLink("https://www.instagram.com/karalakapp") },
+            com.sualtikasifi.cizimhafiza.presentation.common.PaintedDialog(
+                title = stringResource(R.string.coupon_how_title),
+                onDismiss = { couponInfoOpen = false },
+                buttons = {
+                    com.sualtikasifi.cizimhafiza.presentation.common.PaintedPillButton(
+                        text = stringResource(R.string.coupon_how_instagram), onClick = { openLink("https://www.instagram.com/karalakapp") },
                         modifier = Modifier.fillMaxWidth()
-                    ) { Text(stringResource(R.string.coupon_how_instagram)) }
-                    androidx.compose.material3.Button(
-                        onClick = { openLink("https://www.tiktok.com/@karalakapp") },
-                        modifier = Modifier.fillMaxWidth()
-                    ) { Text(stringResource(R.string.coupon_how_tiktok)) }
-                    androidx.compose.material3.TextButton(onClick = { couponInfoOpen = false }, modifier = Modifier.align(Alignment.End)) {
-                        Text(stringResource(R.string.coupon_how_close))
-                    }
+                    )
+                    com.sualtikasifi.cizimhafiza.presentation.common.PaintedPillButton(
+                        text = stringResource(R.string.coupon_how_tiktok), onClick = { openLink("https://www.tiktok.com/@karalakapp") },
+                        primary = false, modifier = Modifier.fillMaxWidth().closeButtonShadow()
+                    )
+                    com.sualtikasifi.cizimhafiza.presentation.common.PaintedCloseButton(text = stringResource(R.string.coupon_how_close), onClick = { couponInfoOpen = false })
                 }
+            ) {
+                com.sualtikasifi.cizimhafiza.presentation.common.PaintedDialogText(stringResource(R.string.coupon_how_body))
             }
             }
         }
         // ---- Rows ----------------------------------------------------------------------------------------------
+        // The five rows: each is pressed for real, as ONE piece (frame, face and the icon and arrow painted on it): its own cut-out
+        // (settings_press_N_cut) sinks a little over the plain wood that lies behind it (settings_press_N_patch), and the row's
+        // words go down with it.
+        val rowArts = remember {
+            val tops = floatArrayOf(0.631820f, 0.690546f, 0.749688f, 0.808413f, 0.867139f)
+            val heights = floatArrayOf(0.059975f, 0.059975f, 0.059559f, 0.059975f, 0.059975f)
+            val cuts = intArrayOf(R.drawable.settings_press_0_cut, R.drawable.settings_press_1_cut, R.drawable.settings_press_2_cut, R.drawable.settings_press_3_cut, R.drawable.settings_press_4_cut)
+            val patches = intArrayOf(R.drawable.settings_press_0_patch, R.drawable.settings_press_1_patch, R.drawable.settings_press_2_patch, R.drawable.settings_press_3_patch, R.drawable.settings_press_4_patch)
+            List(5) { i -> com.sualtikasifi.cizimhafiza.presentation.common.PressArt(cuts[i], patches[i], 0.049074f, tops[i], 0.901852f, heights[i], shrink = 0.03f, dropDp = 2f) }
+        }
         @Composable
         fun SceneRow(cy: Float, label: String, onClick: () -> Unit, extra: Modifier = Modifier, content: @Composable androidx.compose.foundation.layout.BoxScope.() -> Unit = {}) {
-            val sink = rememberSink(0.95f)
-            Box(
-                box(52f, cy - 47f, 790f, cy + 47f)
-                    .then(sunk(sink, 52f, cy - 47f, 790f, cy + 47f, 40f, fillRow = ((cy - 1237f) / 110f).roundToInt()))
-                    .then(extra)
-                    .clickable(interactionSource = sink.source, indication = null, onClick = onClick)
-                    .a11yButton(label)
-            ) {
-                Box(Modifier.fillMaxSize().sinkWith(sink, 0.5f, 0.5f), contentAlignment = Alignment.CenterStart) {
-                    FitText(
-                        text = label,
-                        style = PaintedStyle(color = Ink, fontSize = fs(31f), textAlign = TextAlign.Start),
-                        maxLines = 1,
-                        minScale = 0.6f,
-                        contentAlignment = Alignment.CenterStart,
-                        modifier = Modifier.padding(start = unit * (178f - 52f)).width(unit * (470f - 178f))
-                    )
-                    content()
+            val index = ((cy - 1237f) / 110f).roundToInt()
+            Box(box(0f, 0f, ArtW, ArtH)) {
+                com.sualtikasifi.cizimhafiza.presentation.common.PaintedPress(
+                    R.drawable.bg_settings, 52f / ArtW, (cy - 47f) / ArtH, (790f - 52f) / ArtW, 94f / ArtH, unit * ArtW, unit * ArtH, corner = 40.dp,
+                    art = rowArts[index], onClick = onClick
+                ) {
+                    Box(Modifier.fillMaxSize().then(extra).a11yButton(label), contentAlignment = Alignment.CenterStart) {
+                        FitText(
+                            text = label,
+                            style = PaintedStyle(color = Ink, fontSize = fs(31f), textAlign = TextAlign.Start),
+                            maxLines = 1,
+                            minScale = 0.6f,
+                            contentAlignment = Alignment.CenterStart,
+                            modifier = Modifier.padding(start = unit * (178f - 52f)).width(unit * (470f - 178f))
+                        )
+                        content()
+                    }
                 }
             }
         }

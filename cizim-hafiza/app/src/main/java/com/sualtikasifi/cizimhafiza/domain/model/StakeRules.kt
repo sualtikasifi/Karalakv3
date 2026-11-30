@@ -8,7 +8,7 @@ package com.sualtikasifi.cizimhafiza.domain.model
  */
 object StakeRules {
     val STAKES = listOf(100, 250, 500, 1000)
-    const val MAX_WORDS = 20
+    const val MAX_WORDS = 50
     const val MAX_POINTS_PER_WORD = 7
     const val MAX_STAKED_PER_DAY = 10_000
     const val MAX_DUELS_PER_DAY = 10
@@ -18,9 +18,11 @@ object StakeRules {
     const val MIN_FRIENDSHIP_DAYS = 2
     const val BURN_PERCENT = 5
     const val ACCEPT_MILLIS = 24L * 3600_000
-    /** What the player is told; the rules allow a minute more for the network. */
+    /** What the player is told for a round of 20 words or fewer (ten minutes); the rules allow a minute more for the network. */
     const val FINISH_MILLIS = 10L * 60_000
     const val FINISH_GRACE_MILLIS = 60_000L
+    /** Thirty seconds a word, never under the ten minutes of a 20-word round (firestore.rules allows 33 seconds a word). */
+    fun finishMillis(words: Int): Long = maxOf(20, words) * 30_000L
 
     /** What the winner is paid out of a pot of two [stake]s. */
     fun winnerPayout(stake: Int): Int = stake * 2 - stake * 2 * BURN_PERCENT / 100

@@ -123,59 +123,46 @@ fun UsernameFinalizeHost(viewModel: UsernameFinalizeViewModel = hiltViewModel())
     val unchanged = text.trim() == current.trim()
 
     // Not dismissable: this is the one and only offer, made the first time Google is linked.
-    Dialog(
-        onDismissRequest = {},
-        properties = androidx.compose.ui.window.DialogProperties(dismissOnBackPress = false, dismissOnClickOutside = false)
-    ) {
-        RaisedCard(corner = 28.dp, raise = 8.dp, modifier = Modifier.fillMaxWidth()) {
-            Column(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 22.dp),
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                Text(
-                    text = stringResource(R.string.username_finalize_title),
-                    fontFamily = DisplayFont,
-                    fontWeight = FontWeight.ExtraBold,
-                    fontSize = 21.sp,
-                    textAlign = TextAlign.Center
-                )
-                Spacer(modifier = Modifier.height(8.dp))
-                Text(
-                    text = stringResource(R.string.username_finalize_body),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = TextAlign.Center
-                )
-                Spacer(modifier = Modifier.height(14.dp))
-                AppTextField(
-                    value = text,
-                    onValueChange = { if (it.length <= 16 && !busy) { text = it; error = null } },
-                    centered = true
-                )
-                error?.let {
-                    Spacer(modifier = Modifier.height(6.dp))
-                    Text(stringResource(it), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.error, textAlign = TextAlign.Center)
-                }
-                Spacer(modifier = Modifier.height(16.dp))
-                PrimaryButton(
-                    text = stringResource(if (unchanged) R.string.username_finalize_keep else R.string.username_finalize_change),
-                    onClick = {
-                        if (busy) return@PrimaryButton
-                        busy = true
-                        scope.launch {
-                            error = when (viewModel.finalize(text)) {
-                                UsernameClaimResult.Invalid -> R.string.username_error_invalid
-                                UsernameClaimResult.Taken -> R.string.username_error_taken
-                                UsernameClaimResult.NetworkError -> R.string.username_error_network
-                                else -> null
-                            }
-                            busy = false
+    PaintedDialog(
+        title = stringResource(R.string.username_finalize_title),
+        onDismiss = {},
+        dismissOnOutsideTap = false,
+        buttons = {
+            PaintedPillButton(
+                text = stringResource(if (unchanged) R.string.username_finalize_keep else R.string.username_finalize_change),
+                onClick = {
+                    if (busy) return@PaintedPillButton
+                    busy = true
+                    scope.launch {
+                        error = when (viewModel.finalize(text)) {
+                            UsernameClaimResult.Invalid -> R.string.username_error_invalid
+                            UsernameClaimResult.Taken -> R.string.username_error_taken
+                            UsernameClaimResult.NetworkError -> R.string.username_error_network
+                            else -> null
                         }
-                    },
-                    enabled = !busy && text.trim().length >= 2,
-                    modifier = Modifier.fillMaxWidth()
-                )
-            }
+                        busy = false
+                    }
+                },
+                enabled = !busy && text.trim().length >= 2,
+                modifier = Modifier.fillMaxWidth(),
+                attention = true
+            )
+        }
+    ) {
+        InfoStrip(
+            title = stringResource(R.string.nickname_edit_note_title),
+            message = stringResource(R.string.username_finalize_body)
+        )
+        Spacer(modifier = Modifier.height(14.dp))
+        AppTextField(
+            value = text,
+            onValueChange = { if (it.length <= 16 && !busy) { text = it; error = null } },
+            centered = true,
+            modifier = Modifier.fillMaxWidth()
+        )
+        error?.let {
+            Spacer(modifier = Modifier.height(8.dp))
+            Text(stringResource(it), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error, textAlign = TextAlign.Center)
         }
     }
 }

@@ -115,6 +115,29 @@ class ChestPreviewActivity : ComponentActivity() {
                     )
                     return@CizimHafizaTheme
                 }
+                if (state == "qm_search") {
+                    // the player's own avatar in the glass; after a few seconds an opponent (the wolf) is "found"
+                    val foundNow = androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+                    androidx.compose.runtime.LaunchedEffect(Unit) { kotlinx.coroutines.delay(30000); foundNow.value = true }
+                    com.sualtikasifi.cizimhafiza.presentation.quickmatch.SearchingScene(
+                        onBack = { finish() },
+                        myPhoto = com.sualtikasifi.cizimhafiza.presentation.common.AvatarPhoto.Res(com.sualtikasifi.cizimhafiza.R.drawable.avatar_gallery_panda),
+                        found = if (foundNow.value) com.sualtikasifi.cizimhafiza.presentation.common.AvatarPhoto.Res(com.sualtikasifi.cizimhafiza.R.drawable.qm_av_wolf) else null
+                    )
+                    return@CizimHafizaTheme
+                }
+                if (state == "win_rating") {
+                    com.sualtikasifi.cizimhafiza.presentation.common.RatingPromptDialog(onRate = {}, onDismiss = { finish() })
+                    return@CizimHafizaTheme
+                }
+                if (state == "win_signin") {
+                    com.sualtikasifi.cizimhafiza.presentation.common.SignInPromptDialog(onDismiss = { finish() })
+                    return@CizimHafizaTheme
+                }
+                if (state == "win_chestlost") {
+                    com.sualtikasifi.cizimhafiza.presentation.common.ChestLostDialog(onDismiss = { finish() }, onWatchAd = {})
+                    return@CizimHafizaTheme
+                }
                 if (state == "guess") {
                     com.sualtikasifi.cizimhafiza.presentation.game.GuessScreen(
                         state = com.sualtikasifi.cizimhafiza.presentation.game.GamePhase.Guessing(

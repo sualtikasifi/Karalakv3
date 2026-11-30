@@ -180,9 +180,27 @@ fun QuickMatchScreen(
             )
             // While the cancel notice shows, the scene stays fully opaque: the search state is already gone by then, and
             // fading it (or its own alpha) would let the plank background underneath show through the painted scene.
-            val searchingAlpha by animateFloatAsState(if (state is QuickMatchState.Searching || cancelling) 1f else 0f, tween(450), label = "quick_match_search_scene")
+            // When an opponent is found the searching scene stays a moment longer: the magnifier settles on the opponent's face
+            // (see SearchingScene's found), and only then does the found scene take over and its countdown begin.
+            val foundRun = (state as? QuickMatchState.Found)?.opponent
+            var revealed by remember { mutableStateOf(false) }
+            LaunchedEffect(foundRun?.id) {
+                revealed = false
+                if (foundRun != null) {
+                    kotlinx.coroutines.delay(FOUND_LOCK_MS)
+                    revealed = true
+                }
+            }
+            val holding = foundRun != null && !revealed
+            val searchingAlpha by animateFloatAsState(if (state is QuickMatchState.Searching || cancelling || holding) 1f else 0f, tween(450), label = "quick_match_search_scene")
             if (searchingAlpha > 0f) {
-                SearchingScene(onBack = leave, cancelling = cancelling, modifier = Modifier.alpha(searchingAlpha))
+                SearchingScene(
+                    onBack = leave,
+                    cancelling = cancelling,
+                    myPhoto = com.sualtikasifi.cizimhafiza.presentation.common.avatarPhotoOfSource(viewModel.myAvatarSource),
+                    found = foundRun?.let { com.sualtikasifi.cizimhafiza.presentation.common.opponentPhoto(it.photoKey, it.nickname) },
+                    modifier = Modifier.alpha(searchingAlpha)
+                )
             }
             Column(
                 modifier = Modifier
@@ -284,7 +302,7 @@ fun QuickMatchScreen(
                 }
                 }
             }
-            (state as? QuickMatchState.Found)?.let { found ->
+            (state as? QuickMatchState.Found)?.takeIf { revealed }?.let { found ->
                 val sceneAlpha = remember { Animatable(0f) }
                 LaunchedEffect(Unit) { sceneAlpha.animateTo(1f, tween(600)) }
                 FoundScene(
@@ -677,3 +695,6 @@ private fun LockedScene(untilMillis: Long, onUnlocked: () -> Unit) {
 
 /** How long "the search is being cancelled" stays on screen before the screen closes. */
 private const val CANCEL_NOTICE_MS = 1500L
+
+/** How long the magnifier stays locked on a found opponent before the found scene takes over. */
+private const val FOUND_LOCK_MS = 1700L

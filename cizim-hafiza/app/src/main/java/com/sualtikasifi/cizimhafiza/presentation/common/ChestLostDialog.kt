@@ -1,5 +1,6 @@
 package com.sualtikasifi.cizimhafiza.presentation.common
 
+import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -22,21 +23,28 @@ import com.sualtikasifi.cizimhafiza.R
  * of being lost. The dialog was going to be shown anyway, so it costs the player no extra interruption.
  */
 fun ChestLostDialog(onDismiss: () -> Unit, onWatchAd: (() -> Unit)? = null) {
-    AppWindowDialog(title = stringResource(R.string.chest_lost_title), onDismiss = onDismiss) {
-        Column(modifier = Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(text = "📦", style = MaterialTheme.typography.displayMedium)
-            Text(
-                text = stringResource(R.string.chest_lost_body),
-                style = MaterialTheme.typography.bodyLarge,
-                textAlign = TextAlign.Center
-            )
-            Spacer(modifier = Modifier.height(4.dp))
+    PaintedDialog(
+        title = stringResource(R.string.chest_lost_title),
+        onDismiss = onDismiss,
+        buttons = {
             if (onWatchAd != null) {
-                PrimaryButton(text = stringResource(R.string.chest_lost_watch), onClick = onWatchAd, modifier = Modifier.fillMaxWidth())
-                androidx.compose.material3.TextButton(onClick = onDismiss) { Text(stringResource(R.string.close)) }
+                PaintedPillButton(text = stringResource(R.string.chest_lost_watch), onClick = onWatchAd, modifier = Modifier.fillMaxWidth(), attention = true)
+                PaintedPillButton(
+                    text = stringResource(R.string.close), onClick = onDismiss, primary = false, height = 46.dp, textSize = 16.sp,
+                    modifier = Modifier.fillMaxWidth().closeButtonShadow()
+                )
             } else {
-                PrimaryButton(text = stringResource(R.string.chest_won_button), onClick = onDismiss, modifier = Modifier.fillMaxWidth())
+                PaintedPillButton(text = stringResource(R.string.chest_won_button), onClick = onDismiss, modifier = Modifier.fillMaxWidth())
             }
         }
+    ) {
+        androidx.compose.foundation.Image(
+            painter = androidx.compose.ui.res.painterResource(R.drawable.chest_surprise),
+            contentDescription = null,
+            contentScale = androidx.compose.ui.layout.ContentScale.Fit,
+            modifier = Modifier.height(110.dp)
+        )
+        Spacer(modifier = Modifier.height(8.dp))
+        PaintedDialogText(stringResource(R.string.chest_lost_body))
     }
 }

@@ -10,4 +10,9 @@
         <item>165</item><item>1052</item><item>885</item><item>1225</item>
         <item>395</item><item>1262</item><item>650</item><item>1322</item>
     </integer-array>
+    <!-- The cut-out pieces of the two social buttons (coupon_press_ig_* and coupon_press_tt_*): left, top, width, height of each, in the painted window's own pixels. -->
+    <integer-array name="coupon_press_art">
+        <item>93</item><item>832</item><item>864</item><item>207</item>
+        <item>93</item><item>1039</item><item>864</item><item>210</item>
+    </integer-array>
 </resources>

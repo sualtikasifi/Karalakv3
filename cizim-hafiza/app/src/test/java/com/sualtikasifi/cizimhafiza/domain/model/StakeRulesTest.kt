@@ -65,6 +65,11 @@ class StakeRulesTest {
     @Test fun roundLengthFitsTheTenMinutes() {
         assertTrue(StakeRules.roundFits(10))
         assertTrue(StakeRules.roundFits(20))
-        assertFalse(StakeRules.roundFits(30))
+        assertTrue(StakeRules.roundFits(30))
+        assertTrue(StakeRules.roundFits(50))
+        assertFalse(StakeRules.roundFits(51))
+        assertEquals(10L * 60_000, StakeRules.finishMillis(10))
+        assertEquals(10L * 60_000, StakeRules.finishMillis(20))
+        assertEquals(25L * 60_000, StakeRules.finishMillis(50))
     }
 }

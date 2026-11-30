@@ -1,5 +1,6 @@
 package com.sualtikasifi.cizimhafiza.presentation.common
 
+import androidx.compose.ui.unit.sp
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.core.Spring
@@ -58,59 +59,38 @@ fun SignInPromptDialog(onDismiss: () -> Unit, viewModel: AccountViewModel = hilt
         if (uiState.authState is AuthState.Linked) onDismiss()
     }
 
-    Dialog(onDismissRequest = onDismiss) {
-        val visibleState = remember { MutableTransitionState(false).apply { targetState = true } }
-        AnimatedVisibility(
-            visibleState = visibleState,
-            enter = scaleIn(
-                initialScale = 0.85f,
-                animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium)
-            ) + fadeIn(tween(150)),
-            exit = fadeOut(tween(120))
-        ) {
-            RaisedCard(corner = 24.dp, modifier = Modifier.fillMaxWidth()) {
-                Column(
-                    modifier = Modifier.fillMaxWidth().padding(24.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    Text(text = "🎉☁️🏆", style = MaterialTheme.typography.headlineMedium)
-                    Spacer(modifier = Modifier.height(10.dp))
-                    Text(
-                        text = stringResource(R.string.sign_in_prompt_title),
-                        style = MaterialTheme.typography.titleLarge,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        textAlign = TextAlign.Center
-                    )
-                    Spacer(modifier = Modifier.height(6.dp))
-                    Text(
-                        text = stringResource(R.string.sign_in_prompt_body),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        textAlign = TextAlign.Center
-                    )
-                    Spacer(modifier = Modifier.height(20.dp))
-                    if (uiState.isBusy) {
-                        CircularProgressIndicator(modifier = Modifier.size(32.dp))
-                    } else {
-                        GoogleSignInButton(onClick = viewModel::signIn, modifier = Modifier.fillMaxWidth())
-                        Spacer(modifier = Modifier.height(8.dp))
-                        SecondaryButton(
-                            text = stringResource(R.string.sign_in_prompt_later_button),
-                            onClick = onDismiss,
-                            modifier = Modifier.fillMaxWidth()
-                        )
-                    }
-                    uiState.errorMessage?.let { message ->
-                        Spacer(modifier = Modifier.height(8.dp))
-                        Text(
-                            text = message.asString(),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.error,
-                            textAlign = TextAlign.Center
-                        )
-                    }
-                }
+    PaintedDialog(
+        title = stringResource(R.string.sign_in_prompt_title),
+        onDismiss = onDismiss,
+        buttons = {
+            if (!uiState.isBusy) {
+                GoogleSignInButton(onClick = viewModel::signIn, modifier = Modifier.fillMaxWidth())
+                PaintedPillButton(
+                    text = stringResource(R.string.sign_in_prompt_later_button),
+                    onClick = onDismiss,
+                    primary = false,
+                    height = 46.dp,
+                    textSize = 16.sp,
+                    modifier = Modifier.fillMaxWidth().closeButtonShadow()
+                )
             }
+        }
+    ) {
+        Text(text = "🏆", style = MaterialTheme.typography.displaySmall)
+        Spacer(modifier = Modifier.height(8.dp))
+        PaintedDialogText(stringResource(R.string.sign_in_prompt_body))
+        if (uiState.isBusy) {
+            Spacer(modifier = Modifier.height(14.dp))
+            CircularProgressIndicator(modifier = Modifier.size(32.dp))
+        }
+        uiState.errorMessage?.let { message ->
+            Spacer(modifier = Modifier.height(8.dp))
+            Text(
+                text = message.asString(),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.error,
+                textAlign = TextAlign.Center
+            )
         }
     }
 }

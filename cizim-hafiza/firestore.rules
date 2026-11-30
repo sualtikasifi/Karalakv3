@@ -289,7 +289,7 @@ service cloud.firestore {
         return d.stake in [100, 250, 500, 1000]
                && d.keys().hasAll(['stakeAt', 'cOpen', 'oOpen'])
                && d.stakeAt == request.time && d.cOpen == true && d.oOpen == false
-               && d.get('wordIds', []).size() >= 1 && d.get('wordIds', []).size() <= 20
+               && d.get('wordIds', []).size() >= 1 && d.get('wordIds', []).size() <= 50
                && d.challengerScore is int && d.challengerScore >= 0 && d.challengerScore <= 7 * d.get('wordIds', []).size()
                && request.auth.token.firebase.sign_in_provider != 'anonymous'
                && stakeOn()
@@ -329,7 +329,7 @@ service cloud.firestore {
                || (request.auth.uid == resource.data.opponentUid && resource.data.status == 'ACCEPTED'
                    && request.resource.data.status == 'COMPLETE'
                    && diff.hasOnly(['status', 'opponentScore', 'opponentCorrectCount', 'completedAt', 'seenByChallenger'])
-                   && request.time <= resource.data.acceptedAt + duration.value(11, 'm')
+                   && request.time <= resource.data.acceptedAt + duration.value(33 * (words > 20 ? words : 20), 's')
                    && request.resource.data.opponentScore is int && request.resource.data.opponentScore >= 0
                    && request.resource.data.opponentScore <= 7 * words)
                // nobody answered in 24 hours
@@ -339,7 +339,7 @@ service cloud.firestore {
                // accepted but not finished in time
                || (request.auth.uid == resource.data.challengerUid && resource.data.status == 'ACCEPTED'
                    && request.resource.data.status == 'FORFEIT' && diff.hasOnly(['status'])
-                   && request.time > resource.data.acceptedAt + duration.value(11, 'm'))
+                   && request.time > resource.data.acceptedAt + duration.value(33 * (words > 20 ? words : 20), 's'))
                // each side takes what it is owed, once
                || (request.auth.uid == resource.data.challengerUid && isTerminal() && resource.data.cOpen == true
                    && (diff.hasOnly(['cOpen']) || diff.hasOnly(['cOpen', 'seenByChallenger']))

@@ -241,7 +241,7 @@ class DuelRepositoryImpl @Inject constructor(
             // Time passing ends an undecided wager: the challenger is the one who may say so (rules: duels update).
             val next = when {
                 duel.status == DuelStatus.AWAITING_OPPONENT && now - duel.stakeAtMillis > StakeRules.ACCEPT_MILLIS -> DuelStatus.EXPIRED
-                duel.status == DuelStatus.ACCEPTED && now - duel.acceptedAtMillis > StakeRules.FINISH_MILLIS + StakeRules.FINISH_GRACE_MILLIS + 5_000 -> DuelStatus.FORFEIT
+                duel.status == DuelStatus.ACCEPTED && now - duel.acceptedAtMillis > StakeRules.finishMillis(duel.totalWords) + StakeRules.FINISH_GRACE_MILLIS + 5_000 -> DuelStatus.FORFEIT
                 else -> null
             }
             if (next != null) {

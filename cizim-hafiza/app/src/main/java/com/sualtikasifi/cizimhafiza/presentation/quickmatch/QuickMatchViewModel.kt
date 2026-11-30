@@ -66,6 +66,9 @@ class QuickMatchViewModel @Inject constructor(
     private val networkMonitor: com.sualtikasifi.cizimhafiza.util.NetworkMonitor
 ) : ViewModel() {
 
+    /** This phone's own avatar setting, for the searching scene's magnifier. */
+    val myAvatarSource: String get() = settingsRepository.avatarSource.value
+
     private val _state = MutableStateFlow<QuickMatchState>(QuickMatchState.Searching)
     val state: StateFlow<QuickMatchState> = _state.asStateFlow()
 
