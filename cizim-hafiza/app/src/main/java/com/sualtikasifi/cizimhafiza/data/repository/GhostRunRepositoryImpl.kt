@@ -563,7 +563,11 @@ class GhostRunRepositoryImpl @Inject constructor(
                 .limit((GhostRuns.MAX_RUNS_PER_PLAYER + PRUNE_HEADROOM).toLong())
                 .get()
                 .await()
-            val stale = mine.documents.drop(GhostRuns.MAX_RUNS_PER_PLAYER)
+            // Rounds the reviewer switched on are never pruned, and do not count towards the player's cap: they were picked by
+            // hand for the pool, and losing one because its author kept playing would quietly undo that choice.
+            val stale = mine.documents
+                .filter { it.getBoolean("active") != true }
+                .drop(GhostRuns.MAX_RUNS_PER_PLAYER)
             if (stale.isEmpty()) return
             val batch = firestore.batch()
             stale.forEach {
