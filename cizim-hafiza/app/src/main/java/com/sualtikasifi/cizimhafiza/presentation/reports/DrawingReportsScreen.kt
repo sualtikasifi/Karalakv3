@@ -545,7 +545,10 @@ private fun RunLists(
     // Each is read only the first time it is opened, and kept while the reviewer moves between them.
     Column(Modifier.fillMaxSize()) {
         Segmented(
-            options = listOf("passive" to "Pasifler", "active" to "Aktifler"),
+            options = listOf(
+                "passive" to "Pasifler" + (uiState.poolTotal?.let { t -> " (${(t - (uiState.poolActiveTotal ?: 0L)).coerceAtLeast(0L)})" } ?: ""),
+                "active" to "Aktifler" + (uiState.poolActiveTotal?.let { " ($it)" } ?: "")
+            ),
             selected = if (uiState.poolShowsActive) "active" else "passive",
             onSelect = { viewModel.showPool(it == "active") },
             modifier = Modifier.fillMaxWidth()

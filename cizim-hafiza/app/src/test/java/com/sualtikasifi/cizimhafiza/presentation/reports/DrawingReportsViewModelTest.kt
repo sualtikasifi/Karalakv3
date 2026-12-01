@@ -61,6 +61,7 @@ class DrawingReportsViewModelTest {
         override suspend fun poolRuns(limit: Int, after: Long?, active: Boolean) = Result.success(RunPage(emptyList(), null, true))
         override suspend fun setRunActive(runId: String, active: Boolean) = result("active $runId $active")
         override suspend fun deletePoolRun(runId: String) = result("poolDelete $runId")
+        override suspend fun poolCounts() = Result.success(com.sualtikasifi.cizimhafiza.domain.model.PoolCounts(0, 0))
         override suspend fun approve(runId: String) = result("approve $runId")
         override suspend fun rename(runId: String, nickname: String, inPool: Boolean) = result("rename $runId")
         override suspend fun updateIdentity(runId: String, nickname: String, level: Int, frameId: String, photoKey: String?, inPool: Boolean) = result("identity $runId")

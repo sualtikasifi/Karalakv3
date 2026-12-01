@@ -105,6 +105,9 @@ data class DrawingReportsUiState(
     /** The pool's passive rounds (every round that is not switched on), and — read on its own, the first time it is asked for — the active ones. */
     val pool: RunList = RunList(),
     val poolActive: RunList = RunList(),
+    /** How many rounds the pool holds in all and how many are on (the tab labels' figures); null until counted. */
+    val poolTotal: Long? = null,
+    val poolActiveTotal: Long? = null,
     /** Which of the two the Havuz tab is showing. */
     val poolShowsActive: Boolean = false,
     /** The row a decision is currently running for — its buttons go quiet. */
@@ -220,8 +223,10 @@ class DrawingReportsViewModel @Inject constructor(
     fun selectTab(tab: ReportsTab) {
         _uiState.value = _uiState.value.copy(tab = tab, decisionFailed = false)
         when (tab) {
-            ReportsTab.Queue, ReportsTab.Pool ->
+            ReportsTab.Queue, ReportsTab.Pool -> {
                 if (_uiState.value.listFor(tab)?.neverLoaded == true) loadMore(tab)
+                if (tab == ReportsTab.Pool && _uiState.value.poolTotal == null) loadPoolCounts()
+            }
             ReportsTab.Feedback -> if (!_uiState.value.feedbackLoaded) loadFeedback()
             ReportsTab.League -> if (!_uiState.value.leagueLoaded) loadLeagueConfig()
             ReportsTab.XpEvent -> loadXpEvent()
@@ -325,6 +330,7 @@ class DrawingReportsViewModel @Inject constructor(
             ReportsTab.Pool -> {
                 _uiState.value = if (_uiState.value.poolShowsActive) _uiState.value.copy(poolActive = RunList()) else _uiState.value.copy(pool = RunList())
                 loadMore(tab)
+                loadPoolCounts()
             }
             ReportsTab.Feedback -> {
                 _uiState.value = _uiState.value.copy(feedbackLoaded = false)
@@ -378,6 +384,23 @@ class DrawingReportsViewModel @Inject constructor(
         }
     }
 
+    /** Counts the pool (two aggregate reads); after that the figures follow each decision locally, see [poolCountsAfter]. */
+    private fun loadPoolCounts() {
+        viewModelScope.launch {
+            moderationRepository.poolCounts().onSuccess { c ->
+                _uiState.value = _uiState.value.copy(poolTotal = c.total, poolActiveTotal = c.active)
+            }
+        }
+    }
+
+    /** The tab figures after a decision moved a round [totalDelta] in or out of the pool and switched [activeDelta] rounds on (or off). */
+    private fun DrawingReportsUiState.poolCountsAfter(totalDelta: Int, activeDelta: Int): DrawingReportsUiState =
+        if (poolTotal == null || poolActiveTotal == null) this
+        else copy(
+            poolTotal = (poolTotal + totalDelta).coerceAtLeast(0L),
+            poolActiveTotal = (poolActiveTotal + activeDelta).coerceAtLeast(0L)
+        )
+
     /** Switches the Havuz tab between the passive and the active rounds; a list is read the first time it is shown, then kept. */
     fun showPool(active: Boolean) {
         if (_uiState.value.poolShowsActive == active) return
@@ -410,7 +433,7 @@ class DrawingReportsViewModel @Inject constructor(
                 pool = if (active) without(state.pool) else into(state.pool),
                 poolActive = if (active) into(state.poolActive) else without(state.poolActive),
                 decidingId = null
-            )
+            ).poolCountsAfter(0, if (active) 1 else -1)
         }
     }
 
@@ -635,7 +658,7 @@ class DrawingReportsViewModel @Inject constructor(
                             state.pool.copy(runs = listOf(run) + state.pool.runs)
                         } else state.pool,
                         swipeDone = state.swipeDone + 1
-                    )
+                    ).poolCountsAfter(if (action == SwipeAction.Approve) 1 else 0, 0)
                 }
             }
         }
@@ -855,6 +878,10 @@ class DrawingReportsViewModel @Inject constructor(
                 if (list.runs.any { it.id == run.id }) list
                 else list.copy(runs = listOf(run) + list.runs)
             }
+            // a decision on a pool row can only be made from the list that shows it
+            val wasActive = state.poolActive.runs.any { it.id == run.id }
+            val wasInPool = wasActive || state.pool.runs.any { it.id == run.id }
+            val nowInPool = keepsRun && movesToPool
             val queueAfter = if (keepsRun && !movesToPool) with(without(state.queue)) else without(state.queue)
             // the badge follows the round into or out of the queue (the list holds only the pages read so far)
             val delta = (if (queueAfter.runs.any { it.id == run.id }) 1 else 0) - (if (state.queue.runs.any { it.id == run.id }) 1 else 0)
@@ -864,7 +891,7 @@ class DrawingReportsViewModel @Inject constructor(
                 pool = if (keepsRun && movesToPool) with(without(state.pool)) else without(state.pool),
                 poolActive = without(state.poolActive),
                 decidingId = null
-            )
+            ).poolCountsAfter((if (nowInPool) 1 else 0) - (if (wasInPool) 1 else 0), if (wasActive) -1 else 0)
         }
     }
 
