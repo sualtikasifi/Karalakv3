@@ -147,6 +147,19 @@ enum class AvatarFrame(
         /** The level ladder only — league prizes are earned, not reached. */
         fun unlockedFor(level: Int): List<AvatarFrame> = ladder.filter { level >= it.unlockLevel }
 
+        /** What a made-up player may be shown wearing: this many gold of store frame per level (see [fillerChoicesFor]). */
+        const val FILLER_GOLD_PER_LEVEL = 150
+
+        /**
+         * The frames a filler (made-up) player of [level] may wear: the ladder frames its level has reached, and only those
+         * store frames a real player of that level could plausibly have bought — a level-34 filler in a 140000-gold lion
+         * frame gives the whole table away. A store frame costs at most [FILLER_GOLD_PER_LEVEL] gold per level (level 34:
+         * 5100 gold; level 100: 15000), so the dearest frames never appear on a filler at all.
+         */
+        fun fillerChoicesFor(level: Int): List<AvatarFrame> =
+            unlockedFor(level).filter { it != DEFAULT } +
+                entries.filter { it.isSoldInStore && it.storePrice <= level * FILLER_GOLD_PER_LEVEL }
+
         /** The most recently unlocked frame at [level] — used for players whose own pick we don't know (see [presentation.common.LevelAvatar]'s other-player call sites). */
         fun highestUnlockedFor(level: Int): AvatarFrame = ladder.last { level >= it.unlockLevel }
 

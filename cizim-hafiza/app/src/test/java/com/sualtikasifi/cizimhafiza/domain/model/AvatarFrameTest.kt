@@ -158,4 +158,24 @@ class AvatarFrameTest {
         assertTrue(unlockedAt35.all { it.unlockLevel <= 35 })
         assertFalse(unlockedAt35.contains(AvatarFrame.entries.last()))
     }
+
+    @Test
+    fun `a filler of level 34 never wears a frame above its level or beyond its means`() {
+        val choices = AvatarFrame.fillerChoicesFor(34)
+        // no ladder frame above its level (the level-100 grand master in particular)
+        assertFalse(choices.contains(AvatarFrame.GRAND_MASTER))
+        assertTrue(choices.filter { !it.isStoreItem }.all { it.unlockLevel <= 34 })
+        // no store frame dearer than 150 gold a level (5100 at level 34)
+        assertTrue(choices.filter { it.isStoreItem }.all { it.storePrice <= 34 * AvatarFrame.FILLER_GOLD_PER_LEVEL })
+        assertFalse(choices.contains(AvatarFrame.LION_KING))
+        assertFalse(choices.contains(AvatarFrame.ANGEL_HALO))
+    }
+
+    @Test
+    fun `the dearest frames are never worn by a filler`() {
+        val choices = AvatarFrame.fillerChoicesFor(100)
+        assertFalse(choices.contains(AvatarFrame.LION_KING))
+        assertFalse(choices.contains(AvatarFrame.VOID_FLAME))
+        assertTrue(choices.contains(AvatarFrame.GRAND_MASTER))
+    }
 }
