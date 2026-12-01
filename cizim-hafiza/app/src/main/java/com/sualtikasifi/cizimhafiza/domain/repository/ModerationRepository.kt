@@ -45,6 +45,15 @@ interface ModerationRepository {
      */
     suspend fun setRunActive(runId: String, active: Boolean): Result<Unit>
 
+    /** How many rounds the pool holds in all, and how many of them are switched on (two aggregate reads, no documents). */
+    suspend fun poolCounts(): Result<com.sualtikasifi.cizimhafiza.domain.model.PoolCounts>
+
+    /**
+     * Deletes a pool round for good (the round and its drawings), with no penalty for its author: for rounds that were
+     * taken in but are not wanted in the pool. Unlike [sendBackToQueue] nothing is left to decide afterwards.
+     */
+    suspend fun deletePoolRun(runId: String): Result<Unit>
+
     /** Lets a round into the live pool. */
     suspend fun approve(runId: String): Result<Unit>
 

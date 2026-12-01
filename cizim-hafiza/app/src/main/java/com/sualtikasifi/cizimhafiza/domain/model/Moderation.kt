@@ -31,6 +31,11 @@ data class PendingRun(
     val active: Boolean = false
 )
 
+/** The pool's size: every round in it, and how many of them are switched on for Hızlı Eşleş. */
+data class PoolCounts(val total: Long, val active: Long) {
+    val passive: Long get() = (total - active).coerceAtLeast(0L)
+}
+
 /**
  * A penalty applied to one account for one rejected round.
  *
