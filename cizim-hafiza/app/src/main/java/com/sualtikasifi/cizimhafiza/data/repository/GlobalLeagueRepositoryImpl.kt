@@ -137,13 +137,12 @@ class GlobalLeagueRepositoryImpl @Inject constructor(
     }
 
     /**
-     * A filler row's frame: any frame its level could really have unlocked (ladder frames and store
-     * frames alike, never the plain default), picked from its own name so it stays the same on
+     * A filler row's frame: any frame its level could really have (ladder frames it has reached, and store
+     * frames at a price that level could plausibly afford, see AvatarFrame.fillerChoicesFor; never the plain default), picked from its own name so it stays the same on
      * every refresh but differs from row to row.
      */
     private fun botFrameFor(level: Int, seed: String): AvatarFrame {
-        val choices = AvatarFrame.unlockedFor(level).filter { it != AvatarFrame.DEFAULT } +
-            AvatarFrame.entries.filter { it.isSoldInStore }
+        val choices = AvatarFrame.fillerChoicesFor(level)
         if (choices.isEmpty()) return AvatarFrame.highestUnlockedFor(level)
         val hash = seed.fold(7) { acc, c -> acc * 31 + c.code }
         return choices[(hash and Int.MAX_VALUE) % choices.size]
