@@ -73,6 +73,8 @@ import androidx.compose.material.icons.filled.Insights
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Movie
 import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material.icons.filled.Pause
+import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Pool
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Report
@@ -145,6 +147,7 @@ import com.sualtikasifi.cizimhafiza.presentation.reports.console.HeaderIconButto
 import com.sualtikasifi.cizimhafiza.presentation.reports.console.IdentityChip
 import com.sualtikasifi.cizimhafiza.presentation.reports.console.NoticeKind
 import com.sualtikasifi.cizimhafiza.presentation.reports.console.Overline
+import com.sualtikasifi.cizimhafiza.presentation.reports.console.Segmented
 import com.sualtikasifi.cizimhafiza.presentation.reports.console.Tag
 import com.sualtikasifi.cizimhafiza.presentation.reports.console.ToolTile
 import com.sualtikasifi.cizimhafiza.presentation.reports.console.pressScale
@@ -534,6 +537,33 @@ private fun RunLists(
     onDeleteFeedback: (String) -> Unit,
     onUphold: (ReportedDrawing) -> Unit
 ) {
+    if (tab != ReportsTab.Pool) {
+        RunListsBody(tab, uiState, viewModel, onPreview, onDeleteFeedback, onUphold)
+        return
+    }
+    // The pool is two lists: the rounds that are switched off (every round starts here) and the ones Hızlı Eşleş deals.
+    // Each is read only the first time it is opened, and kept while the reviewer moves between them.
+    Column(Modifier.fillMaxSize()) {
+        Segmented(
+            options = listOf("passive" to "Pasifler", "active" to "Aktifler"),
+            selected = if (uiState.poolShowsActive) "active" else "passive",
+            onSelect = { viewModel.showPool(it == "active") },
+            modifier = Modifier.fillMaxWidth()
+        )
+        Spacer(Modifier.height(Console.Gap))
+        Box(Modifier.weight(1f)) { RunListsBody(tab, uiState, viewModel, onPreview, onDeleteFeedback, onUphold) }
+    }
+}
+
+@Composable
+private fun RunListsBody(
+    tab: ReportsTab,
+    uiState: DrawingReportsUiState,
+    viewModel: DrawingReportsViewModel,
+    onPreview: (ResultItem) -> Unit,
+    onDeleteFeedback: (String) -> Unit,
+    onUphold: (ReportedDrawing) -> Unit
+) {
     val list = uiState.listFor(tab)
     val rowCount = when (tab) {
         ReportsTab.Queue, ReportsTab.Pool -> list?.runs?.size ?: 0
@@ -579,7 +609,7 @@ private fun RunLists(
                     ReportsTab.Pool -> Icons.Filled.Pool
                     else -> Icons.Filled.Inbox
                 },
-                title = stringResource(
+                title = if (tab == ReportsTab.Pool && uiState.poolShowsActive) "Aktif tur yok. Pasifler'den bir turu aktif et." else stringResource(
                     when (tab) {
                         ReportsTab.Queue -> R.string.reports_queue_empty
                         ReportsTab.Pool -> R.string.reports_pool_empty
@@ -616,11 +646,12 @@ private fun RunLists(
                         modifier = Modifier.animateItem()
                     )
                 }
-                ReportsTab.Pool -> items(uiState.pool.runs, key = { it.id }) { run ->
+                ReportsTab.Pool -> items(uiState.listFor(ReportsTab.Pool)?.runs.orEmpty(), key = { it.id }) { run ->
                     PendingRunRow(
                         run = run,
                         busy = uiState.decidingId != null,
                         onPreview = onPreview,
+                        onToggleActive = { viewModel.setActive(run, !run.active) },
                         // A round that is already live has one move left. Rejecting it straight from here would take
                         // XP for a round this screen had already passed, so it goes back to the queue and is decided
                         // there.
@@ -1131,6 +1162,8 @@ private fun PendingRunRow(
     onDismiss: (() -> Unit)? = null,
     onSendBack: (() -> Unit)? = null,
     onRename: (() -> Unit)? = null,
+    /** Pool rows only: switches the round on or off for Hızlı Eşleş; the row then shows its state and the button says what it would do. */
+    onToggleActive: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     ConsoleCard(modifier = modifier.fillMaxWidth(), padding = 12.dp) {
@@ -1154,6 +1187,14 @@ private fun PendingRunRow(
                     Icon(Icons.Filled.Edit, contentDescription = stringResource(R.string.reports_rename), tint = Console.InkMuted, modifier = Modifier.size(15.dp))
                 }
             }
+            if (onToggleActive != null) {
+                Tag(
+                    if (run.active) "Aktif" else "Pasif",
+                    fg = if (run.active) Color(0xFF1B5E20) else Console.InkSecondary,
+                    bg = if (run.active) Color(0xFFD7F0DA) else Console.Grid
+                )
+                Spacer(modifier = Modifier.width(6.dp))
+            }
             Tag(stringResource(R.string.reports_queue_summary, run.level, run.correctCount, run.items.size, run.xpEarned))
         }
         Spacer(modifier = Modifier.height(10.dp))
@@ -1173,6 +1214,19 @@ private fun PendingRunRow(
             if (onApprove != null) {
                 ConsoleButton(stringResource(R.string.reports_queue_approve), onApprove, Modifier.weight(1f), enabled = !busy, icon = Icons.Filled.Check, height = 38.dp)
             }
+        }
+        // Under "Onaya gönder": the pool's own switch. Name and level are set with the pencil beside the name, then the round is switched on here.
+        if (onToggleActive != null) {
+            Spacer(modifier = Modifier.height(8.dp))
+            ConsoleButton(
+                text = if (run.active) "Pasife al" else "Aktif et",
+                onClick = onToggleActive,
+                modifier = Modifier.fillMaxWidth(),
+                enabled = !busy,
+                icon = if (run.active) Icons.Filled.Pause else Icons.Filled.PlayArrow,
+                height = 38.dp,
+                style = if (run.active) ConsoleButtonStyle.Secondary else ConsoleButtonStyle.Primary
+            )
         }
     }
 }

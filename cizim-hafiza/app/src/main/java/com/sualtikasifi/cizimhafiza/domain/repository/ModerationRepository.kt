@@ -37,7 +37,13 @@ interface ModerationRepository {
      * a run in the pool is a run that was approved, and the only thing worth
      * doing with one is looking at it again. Paged for the same reason.
      */
-    suspend fun poolRuns(limit: Int, after: Long? = null): Result<RunPage>
+    suspend fun poolRuns(limit: Int, after: Long? = null, active: Boolean = false): Result<RunPage>
+
+    /**
+     * Lets Hızlı Eşleş deal this pool round to players ([active]) or stops it doing so. A round enters the pool
+     * passive; only the reviewer switches it on, so the pool grows under control. Nothing else about it changes.
+     */
+    suspend fun setRunActive(runId: String, active: Boolean): Result<Unit>
 
     /** Lets a round into the live pool. */
     suspend fun approve(runId: String): Result<Unit>

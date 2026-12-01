@@ -260,18 +260,32 @@ class GhostRunRepositoryImpl @Inject constructor(
         // should only face them once there is genuinely no one closer — which
         // is exactly what walking outwards gives, at one query per band and
         // no second composite index to maintain.
-        for (band in bandsByDistanceFrom(ownBand)) {
-            // A pivot per band, not per search: reusing one would keep
-            // landing on the same corner of every band.
-            val pivot = Random.nextInt(GhostRuns.SHARD_COUNT).toLong()
-            val found = candidatesIn(language, band, pivot, above = true)
-                .firstPlayable(uid, exclude)
-            // Wrapping round to the bottom of the shard range matters most in
-            // exactly the case that hurts: a nearly empty band, where a high
-            // pivot would otherwise report the whole band as empty.
-                ?: candidatesIn(language, band, pivot, above = false)
-                    .firstPlayable(uid, exclude)
-            if (found != null) return@runCatching found
+        //
+        // Only rounds the reviewer has switched on ("active") are dealt, and only while the pool is known to hold some: a
+        // search that found none in any band remembers that for [POOL_DRY_MS], so a pool with nothing switched on costs
+        // no reads at all. A pool read that fails (an index still being built, say) is not an error for the player: the
+        // hand-trained set below answers instead.
+        val now = System.currentTimeMillis()
+        if (now - poolDryAtMillis >= POOL_DRY_MS) {
+            val fromPool = runCatching {
+                var found: GhostRun? = null
+                for (band in bandsByDistanceFrom(ownBand)) {
+                    // A pivot per band, not per search: reusing one would keep
+                    // landing on the same corner of every band.
+                    val pivot = Random.nextInt(GhostRuns.SHARD_COUNT).toLong()
+                    found = candidatesIn(language, band, pivot, above = true)
+                        .firstPlayable(uid, exclude)
+                    // Wrapping round to the bottom of the shard range matters most in
+                    // exactly the case that hurts: a nearly empty band, where a high
+                    // pivot would otherwise report the whole band as empty.
+                        ?: candidatesIn(language, band, pivot, above = false)
+                            .firstPlayable(uid, exclude)
+                    if (found != null) break
+                }
+                found
+            }.getOrNull()
+            if (fromPool != null) return@runCatching fromPool
+            poolDryAtMillis = now
         }
         // Nobody in any band. Rather than an empty screen, a round is built
         // out of the hand-trained drawing set — see BotGhostRuns for why an
@@ -392,6 +406,7 @@ class GhostRunRepositoryImpl @Inject constructor(
             .whereEqualTo("mode", GameMode.NORMAL.name)
             .whereEqualTo("wordCount", GhostRuns.RUN_WORD_COUNT.toLong())
             .whereEqualTo("levelBand", band.toLong())
+            .whereEqualTo("active", true)
             // More than one so a player whose own runs happen to sit next to
             // the pivot still gets an opponent without a second round trip.
             // Cheap now that the drawings are not in these documents.
@@ -556,18 +571,19 @@ class GhostRunRepositoryImpl @Inject constructor(
          * How often a match is drawn from the hand-trained set instead of the
          * live pool — see findOpponent.
          *
-         * One, for now: every match comes from the hand-trained set and the
-         * pool is not matched against at all. The pool currently holds a
-         * handful of rounds belonging to one or two accounts, so facing it
-         * means facing the same few people's drawings over and over — which
-         * is more obviously not a real playerbase than a bot ever was.
-         *
-         * The pool still fills in the background (rounds go to the review
-         * queue as before); it just is not served yet. Lower this once there
-         * are enough approved rounds, from enough different accounts, that a
-         * player will not recognise them.
+         * Half of the matches come from the hand-trained set; the other half are dealt from the rounds the reviewer has
+         * switched on in the pool ("Havuz" > Aktifler), and any match where the pool has nothing to offer falls back to the
+         * hand-trained set. The hand-trained set therefore always stays. Rounds enter the pool passive, so nothing from it
+         * is dealt until it is switched on, one at a time, by hand: the pool grows under control. Lower this as more rounds
+         * are switched on.
          */
-        const val BOT_OPPONENT_SHARE = 1f
+        const val BOT_OPPONENT_SHARE = 0.5f
+
+        /** How long a search that found no active round anywhere keeps later searches from asking the pool again. */
+        const val POOL_DRY_MS = 10 * 60 * 1000L
+
+        /** When the pool last turned out to hold nothing to deal (0 = never); shared by every search of this app run. */
+        @Volatile private var poolDryAtMillis = 0L
 
         const val GHOST_UID = "karalak-ghost"
     }

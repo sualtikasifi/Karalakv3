@@ -102,7 +102,11 @@ data class DrawingReportsUiState(
     val queue: RunList = RunList(),
     /** How many rounds wait in the queue in all (the badge's figure; [queue] only holds the pages read so far); null until counted. */
     val queueTotal: Long? = null,
+    /** The pool's passive rounds (every round that is not switched on), and — read on its own, the first time it is asked for — the active ones. */
     val pool: RunList = RunList(),
+    val poolActive: RunList = RunList(),
+    /** Which of the two the Havuz tab is showing. */
+    val poolShowsActive: Boolean = false,
     /** The row a decision is currently running for — its buttons go quiet. */
     val decidingId: String? = null,
     /** The run whose name is being edited, or null while no dialog is open. */
@@ -164,7 +168,7 @@ data class DrawingReportsUiState(
 ) {
     fun listFor(tab: ReportsTab): RunList? = when (tab) {
         ReportsTab.Queue -> queue
-        ReportsTab.Pool -> pool
+        ReportsTab.Pool -> if (poolShowsActive) poolActive else pool
         else -> null
     }
 }
@@ -319,7 +323,7 @@ class DrawingReportsViewModel @Inject constructor(
                 loadQueueTotal()
             }
             ReportsTab.Pool -> {
-                _uiState.value = _uiState.value.copy(pool = RunList())
+                _uiState.value = if (_uiState.value.poolShowsActive) _uiState.value.copy(poolActive = RunList()) else _uiState.value.copy(pool = RunList())
                 loadMore(tab)
             }
             ReportsTab.Feedback -> {
@@ -348,20 +352,65 @@ class DrawingReportsViewModel @Inject constructor(
     fun loadMore(tab: ReportsTab) {
         val current = _uiState.value.listFor(tab) ?: return
         if (current.loading || current.endReached) return
+        // which pool list this read is for is fixed now: the reviewer may switch lists while it runs
+        val showsActive = _uiState.value.poolShowsActive
         update(tab) { it.copy(loading = true) }
         viewModelScope.launch {
             val result = when (tab) {
                 ReportsTab.Pool ->
-                    moderationRepository.poolRuns(Moderation.REVIEW_PAGE_SIZE, current.cursor)
+                    moderationRepository.poolRuns(Moderation.POOL_PAGE_SIZE, current.cursor, active = showsActive)
                 else ->
                     moderationRepository.pendingRuns(Moderation.REVIEW_PAGE_SIZE, current.cursor)
             }
-            update(tab) { list ->
+            val apply = { list: RunList ->
                 result.fold(
                     onSuccess = { list.appending(it) },
                     onFailure = { list.copy(loading = false, neverLoaded = false, failed = true) }
                 )
             }
+            _uiState.value = _uiState.value.let { s ->
+                when {
+                    tab != ReportsTab.Pool -> s.copy(queue = apply(s.queue))
+                    showsActive -> s.copy(poolActive = apply(s.poolActive))
+                    else -> s.copy(pool = apply(s.pool))
+                }
+            }
+        }
+    }
+
+    /** Switches the Havuz tab between the passive and the active rounds; a list is read the first time it is shown, then kept. */
+    fun showPool(active: Boolean) {
+        if (_uiState.value.poolShowsActive == active) return
+        _uiState.value = _uiState.value.copy(poolShowsActive = active, decisionFailed = false)
+        if (_uiState.value.listFor(ReportsTab.Pool)?.neverLoaded == true) loadMore(ReportsTab.Pool)
+    }
+
+    /**
+     * Switches a pool round on or off for Hızlı Eşleş. The row moves to the other list in place (no reload), so a
+     * reviewer can go through the passive rounds one after another.
+     */
+    fun setActive(run: PendingRun, active: Boolean) {
+        if (_uiState.value.decidingId != null) return
+        _uiState.value = _uiState.value.copy(decidingId = run.id, decisionFailed = false, decisionError = null)
+        viewModelScope.launch {
+            val result = moderationRepository.setRunActive(run.id, active)
+            val state = _uiState.value
+            if (result.isFailure) {
+                _uiState.value = state.copy(decidingId = null, decisionFailed = true, decisionError = result.exceptionOrNull()?.describe())
+                return@launch
+            }
+            val moved = run.copy(active = active)
+            val without = { list: RunList -> list.copy(runs = list.runs.filterNot { it.id == run.id }) }
+            // the other list takes it at the right place by date, but only if it has been read: otherwise it is read when opened
+            val into = { list: RunList ->
+                if (list.neverLoaded || list.runs.any { it.id == run.id }) list
+                else list.copy(runs = (list.runs + moved).sortedByDescending { it.createdAtMillis })
+            }
+            _uiState.value = state.copy(
+                pool = if (active) without(state.pool) else into(state.pool),
+                poolActive = if (active) into(state.poolActive) else without(state.poolActive),
+                decidingId = null
+            )
         }
     }
 
@@ -605,7 +654,7 @@ class DrawingReportsViewModel @Inject constructor(
     fun rename(run: PendingRun, nickname: String) {
         val trimmed = nickname.trim()
         if (trimmed.isEmpty()) return
-        val inPool = _uiState.value.pool.runs.any { it.id == run.id }
+        val inPool = _uiState.value.let { s -> s.pool.runs.any { it.id == run.id } || s.poolActive.runs.any { it.id == run.id } }
         _uiState.value = _uiState.value.copy(renaming = null, decidingId = run.id)
         viewModelScope.launch {
             val result = moderationRepository.rename(run.id, trimmed, inPool)
@@ -628,6 +677,7 @@ class DrawingReportsViewModel @Inject constructor(
             _uiState.value = state.copy(
                 queue = renamed(state.queue),
                 pool = renamed(state.pool),
+                poolActive = renamed(state.poolActive),
                 decidingId = null
             )
         }
@@ -641,7 +691,7 @@ class DrawingReportsViewModel @Inject constructor(
         val trimmed = nickname.trim()
         if (trimmed.isEmpty()) return
         val lvl = level.coerceIn(1, com.sualtikasifi.cizimhafiza.domain.model.PlayerLevel.MAX_LEVEL)
-        val inPool = _uiState.value.pool.runs.any { it.id == run.id }
+        val inPool = _uiState.value.let { s -> s.pool.runs.any { it.id == run.id } || s.poolActive.runs.any { it.id == run.id } }
         _uiState.value = _uiState.value.copy(renaming = null, decidingId = run.id)
         viewModelScope.launch {
             val result = moderationRepository.updateIdentity(run.id, trimmed, lvl, frameId, photoKey, inPool)
@@ -661,7 +711,7 @@ class DrawingReportsViewModel @Inject constructor(
                     }
                 )
             }
-            _uiState.value = state.copy(queue = edited(state.queue), pool = edited(state.pool), decidingId = null)
+            _uiState.value = state.copy(queue = edited(state.queue), pool = edited(state.pool), poolActive = edited(state.poolActive), decidingId = null)
         }
     }
 
@@ -807,6 +857,7 @@ class DrawingReportsViewModel @Inject constructor(
                 queue = queueAfter,
                 queueTotal = state.queueTotalAfter(delta),
                 pool = if (keepsRun && movesToPool) with(without(state.pool)) else without(state.pool),
+                poolActive = without(state.poolActive),
                 decidingId = null
             )
         }
@@ -815,7 +866,7 @@ class DrawingReportsViewModel @Inject constructor(
     private fun update(tab: ReportsTab, transform: (RunList) -> RunList) {
         val state = _uiState.value
         _uiState.value = when (tab) {
-            ReportsTab.Pool -> state.copy(pool = transform(state.pool))
+            ReportsTab.Pool -> if (state.poolShowsActive) state.copy(poolActive = transform(state.poolActive)) else state.copy(pool = transform(state.pool))
             else -> state.copy(queue = transform(state.queue))
         }
     }
