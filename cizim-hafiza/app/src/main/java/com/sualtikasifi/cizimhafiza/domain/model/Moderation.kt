@@ -26,7 +26,9 @@ data class PendingRun(
     val createdAtMillis: Long,
     /** The ring and the chosen picture the round is presented with (see ModerationRepository.updateIdentity). */
     val frameId: String = "",
-    val photoKey: String? = null
+    val photoKey: String? = null,
+    /** In the live pool only: whether Hızlı Eşleş may deal this round to players (a round enters the pool passive). */
+    val active: Boolean = false
 )
 
 /**
@@ -175,6 +177,9 @@ object Moderation {
      * asks for the next three when the reviewer reaches the bottom.
      */
     const val REVIEW_PAGE_SIZE = 3
+
+    /** Rounds fetched per page of the pool list: it is scrolled through, so each page is read only when somebody reaches the bottom. */
+    const val POOL_PAGE_SIZE = 6
 
     /**
      * What upholding a player's report costs the drawer at the [strike]-th offence: XP and gold taken back. The base

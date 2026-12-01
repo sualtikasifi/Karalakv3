@@ -67,10 +67,25 @@ class ModerationRepositoryImpl @Inject constructor(
         pendingRuns.count().get(com.google.firebase.firestore.AggregateSource.SERVER).await().count
     }
 
-    override suspend fun poolRuns(limit: Int, after: Long?): Result<RunPage> = runCatching {
+    override suspend fun poolRuns(limit: Int, after: Long?, active: Boolean): Result<RunPage> = runCatching {
         // Newest first: the pool is not a backlog, so what is worth seeing is
         // what most recently got in.
-        read(ghostRuns, ghostRunItems, limit, Query.Direction.DESCENDING, after)
+        if (active) {
+            // Only the live ones, straight from the server: nothing else is read.
+            read(ghostRuns, ghostRunItems, limit, Query.Direction.DESCENDING, after, filter = { it.whereEqualTo("active", true) })
+        } else {
+            // The passive ones are every round that is not switched on, including the older rounds that have no flag at all, and
+            // Firestore cannot ask for "field missing". So the pool is read newest first and the live ones are skipped by their
+            // flag BEFORE their drawings are fetched: a skipped round costs one read, not two.
+            read(ghostRuns, ghostRunItems, limit, Query.Direction.DESCENDING, after, keep = { it.getBoolean("active") != true })
+        }
+    }
+
+    override suspend fun setRunActive(runId: String, active: Boolean): Result<Unit> = runCatching {
+        val batch = firestore.batch()
+        batch.update(ghostRuns.document(runId), "active", active)
+        audit(batch, "run-active", runId, if (active) "havuzda aktif edildi" else "havuzda pasife alındı")
+        batch.commit().await()
     }
 
     /**
@@ -85,18 +100,30 @@ class ModerationRepositoryImpl @Inject constructor(
         items: CollectionReference,
         limit: Int,
         direction: Query.Direction,
-        after: Long?
+        after: Long?,
+        filter: (Query) -> Query = { it },
+        /** Rounds this returns false for are skipped without reading their drawings (a page is then topped up from the next one). */
+        keep: (com.google.firebase.firestore.DocumentSnapshot) -> Boolean = { true }
     ): RunPage {
-        val ordered = runs.orderBy("createdAt", direction)
         // startAfter on the ordering field rather than a document snapshot:
         // the cursor has to travel up into UI state, and a raw millisecond is
         // the only form of it that can.
-        val page = if (after == null) ordered else ordered.startAfter(after)
-        val docs = page
-            .limit(limit.toLong())
-            .get()
-            .await()
-            .documents
+        var cursor = after
+        val docs = mutableListOf<com.google.firebase.firestore.DocumentSnapshot>()
+        var ended = false
+        // At most a few top-up reads, so a long run of skipped rounds can never turn one page into an endless scan.
+        for (attempt in 0 until 4) {
+            val ordered = filter(runs).orderBy("createdAt", direction)
+            val from = cursor
+            val page = if (from == null) ordered else ordered.startAfter(from)
+            val batch = page.limit(limit.toLong()).get().await().documents
+            val last = batch.lastOrNull()?.getLong("createdAt")
+            if (last != null) cursor = last
+            docs += batch.filter(keep)
+            if (batch.size < limit) { ended = true; break }
+            if (docs.size >= limit) break
+        }
+        val lastScannedCursor = cursor
 
         val decoded = docs.mapNotNull { doc ->
             // The drawings live in their own document (they are ~100x the
@@ -123,7 +150,8 @@ class ModerationRepositoryImpl @Inject constructor(
                 goldEarned = (doc.getLong("goldEarned") ?: 0L).toInt(),
                 createdAtMillis = doc.getLong("createdAt") ?: 0L,
                 frameId = doc.getString("frameId").orEmpty(),
-                photoKey = doc.getString("photoKey")
+                photoKey = doc.getString("photoKey"),
+                active = doc.getBoolean("active") == true
             )
         }
 
@@ -132,11 +160,11 @@ class ModerationRepositoryImpl @Inject constructor(
             // Taken from the last DOCUMENT READ, not the last row returned: a
             // row can be dropped above for having no drawings, and cursoring
             // from the last surviving row would read it again forever.
-            nextCursor = docs.lastOrNull()?.getLong("createdAt"),
+            nextCursor = lastScannedCursor,
             // Short page means the collection ended. A page that is full but
             // decoded to nothing is not the end — it just had nothing worth
             // showing, and the next page still has to be asked for.
-            endReached = docs.size < limit
+            endReached = ended
         )
     }
 
@@ -151,7 +179,8 @@ class ModerationRepositoryImpl @Inject constructor(
         // stayed behind — the same reasoning that made the original write a
         // batch.
         val batch = firestore.batch()
-        batch.set(ghostRuns.document(runId), data)
+        // In the pool it starts passive: whether Hızlı Eşleş deals it is a separate, deliberate choice (see setRunActive).
+        batch.set(ghostRuns.document(runId), data + ("active" to false))
         batch.set(ghostRunItems.document(runId), itemsData)
         batch.delete(pendingRuns.document(runId))
         batch.delete(pendingRunItems.document(runId))
@@ -211,7 +240,7 @@ class ModerationRepositoryImpl @Inject constructor(
         // round must never exist in both places at once, or a player could be
         // matched against a run that is supposedly awaiting review.
         val batch = firestore.batch()
-        batch.set(pendingRuns.document(runId), data)
+        batch.set(pendingRuns.document(runId), data - "active")
         batch.set(pendingRunItems.document(runId), itemsData)
         batch.delete(ghostRuns.document(runId))
         batch.delete(ghostRunItems.document(runId))

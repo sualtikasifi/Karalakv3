@@ -97,6 +97,11 @@ await check("the reviewer renames and re-levels a pool round together with its b
 await check("a level change that leaves the band behind is refused", assertFails(updateDoc(doc(reviewer(), "ghostRuns", "g2"), { level: 55 })));
 await check("a level above the top is refused", assertFails(updateDoc(doc(reviewer(), "ghostRuns", "g2"), { level: 101, levelBand: 10 })));
 await check("the score of a pool round cannot be changed", assertFails(updateDoc(doc(reviewer(), "ghostRuns", "g2"), { totalScore: 999 })));
+await check("the reviewer switches a pool round on", assertSucceeds(updateDoc(doc(reviewer(), "ghostRuns", "g2"), { active: true })));
+await check("and off again", assertSucceeds(updateDoc(doc(reviewer(), "ghostRuns", "g2"), { active: false })));
+await check("a flag that is not a boolean is refused", assertFails(updateDoc(doc(reviewer(), "ghostRuns", "g2"), { active: "yes" })));
+await check("the flag cannot ride along with a score change", assertFails(updateDoc(doc(reviewer(), "ghostRuns", "g2"), { active: true, totalScore: 999 })));
+await check("a player cannot switch a pool round on", assertFails(updateDoc(doc(db("u1"), "ghostRuns", "g2"), { active: true })));
 await check("a player cannot re-level a pool round", assertFails(updateDoc(doc(db("u1"), "ghostRuns", "g2"), { level: 10, levelBand: 0 })));
 await seed(["pendingRuns", "q1"], { uid: "u1", nickname: "a", level: 79, levelBand: 7, frameId: "DEFAULT", totalScore: 90 });
 await check("the reviewer edits a queued round before approving it", assertSucceeds(updateDoc(doc(reviewer(), "pendingRuns", "q1"), { nickname: "Kaan", level: 41, levelBand: 4 })));

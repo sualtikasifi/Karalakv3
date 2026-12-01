@@ -63,6 +63,12 @@ service cloud.firestore {
              && (!('photoKey' in after) || (after.photoKey is string && after.photoKey.size() <= 40));
     }
 
+    // Switching a pool round on or off for Hızlı Eşleş: only the reviewer, and nothing but the one flag changes.
+    function runActiveSwitch() {
+      let changed = request.resource.data.diff(resource.data).affectedKeys();
+      return changed.hasOnly(['active']) && request.resource.data.active is bool;
+    }
+
     // The permanent shared practice room driven by BotRoomEngine.kt. The bot
     // has no Firebase Auth identity of its own, so whichever real device is
     // in the room writes its moves on its behalf.
@@ -698,7 +704,7 @@ service cloud.firestore {
       // else's opponent from here on, so editing THAT after the fact would
       // let a player raise the bar (or lower it) for everyone matched
       // against them.
-      allow update: if reviewer() && runIdentityEdit();
+      allow update: if reviewer() && (runIdentityEdit() || runActiveSwitch());
 
       // Deleting your own is what the per-player cap prunes with, and it is
       // also how account deletion takes these with it. The reviewer may also
