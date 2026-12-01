@@ -248,9 +248,9 @@ class GhostRunRepositoryImpl @Inject constructor(
         // purpose became unreachable while a player faced the same nine
         // rounds over and over.
         //
-        // A share rather than a rule: Sude's drawings stay a standing half of the matches (see [botShareFor]) and the rounds
-        // the reviewer switched on get the rest. How many are on is one cheap count, kept for [ACTIVE_COUNT_TTL_MS]; with
-        // none on, every match is Sude's and the pool is not asked at all.
+        // A share rather than a rule: the chance that the opponent comes from the pool is one percent per 100 rounds the
+        // reviewer switched on (see [botShareFor]); every other match is Sude's. How many are on is one cheap count, kept
+        // for [ACTIVE_COUNT_TTL_MS]; with none on, every match is Sude's and the pool is not asked at all.
         val activeCount = activeRoundCount(language)
         if (activeCount == 0L || Random.nextFloat() < botShareFor(activeCount)) {
             botOpponent(level)?.takeIf { it.id !in exclude }?.let { return@runCatching it }
@@ -311,14 +311,14 @@ class GhostRunRepositoryImpl @Inject constructor(
     }
 
     /**
-     * The share of matches answered from the hand-trained set (Sude's drawings).
+     * The share of matches answered from the hand-trained set (Sude's drawings): everything the pool does not take.
      *
-     * Fixed, and never lowered as the pool grows: Sude's drawings make thousands of word combinations, far more than the
-     * pool can offer for a long time, so they stay a standing half of every search until the owner decides to close them
-     * (not before thousands of players). Rounds from players are added ON TOP — they get the other half once any is
-     * switched on — and with none on, every match is Sude's.
+     * The pool's chance grows with it: one percent for every [ROUNDS_PER_POOL_PERCENT] rounds switched on — 100 rounds
+     * give 1%, 1000 give 10%, 10000 or more give every match. Sude's drawings make thousands of word combinations and
+     * stay the rest of the matches (and the answer whenever the pool has nothing fitting) until the owner closes them.
      */
-    private fun botShareFor(active: Long): Float = if (active <= 0L) 1f else BOT_SHARE_WITH_POOL
+    private fun botShareFor(active: Long): Float =
+        1f - (active.coerceAtLeast(0L).toFloat() / (ROUNDS_PER_POOL_PERCENT * 100f)).coerceAtMost(1f)
 
     /**
      * The first candidate that is not the searcher's own, not already tried,
@@ -594,8 +594,8 @@ class GhostRunRepositoryImpl @Inject constructor(
          */
         const val BOT_WORD_WINDOW = 40
 
-        /** Sude's share of the matches once the pool has rounds switched on: fixed, see [botShareFor]. */
-        const val BOT_SHARE_WITH_POOL = 0.5f
+        /** How many switched-on pool rounds add one percent to the pool's chance of being the opponent (see [botShareFor]). */
+        const val ROUNDS_PER_POOL_PERCENT = 100
 
         /** How many bands either side of the player's own the pool is searched in (own band + 2 each way). */
         const val NEAR_BANDS = 5
