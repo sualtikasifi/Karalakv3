@@ -139,7 +139,7 @@ class GhostRunRepositoryImpl @Inject constructor(
         goldEarned: Int
     ) {
         // A player's rounds are only ever filed to grow a pool that the matches do not read yet (every match is drawn from
-        // the hand-trained set, see BOT_OPPONENT_SHARE) and that the reviewer works through by hand: the first few rounds
+        // the hand-trained set, see botShareFor) and that the reviewer works through by hand: the first few rounds
         // of a day are plenty for that, and every one costs two writes (more once the old ones are pruned).
         if (filedToday() >= MAX_FILED_PER_DAY) {
             Log.i(TAG, "Round not recorded: $MAX_FILED_PER_DAY rounds already filed today")
@@ -248,10 +248,11 @@ class GhostRunRepositoryImpl @Inject constructor(
         // purpose became unreachable while a player faced the same nine
         // rounds over and over.
         //
-        // A share rather than a rule, so the real pool still leads. Lower
-        // this as the pool grows; at a few hundred rounds it can go to zero
-        // and the fallback goes back to being a fallback.
-        if (Random.nextFloat() < BOT_OPPONENT_SHARE) {
+        // A share rather than a rule, so the real pool still leads — and the share follows the pool: it is high while few
+        // rounds are switched on (the same few drawings would be recognised) and falls as more are, see [botShareFor].
+        // How many are on is one cheap count, kept for [ACTIVE_COUNT_TTL_MS]; with none on, the pool is not asked at all.
+        val activeCount = activeRoundCount(language)
+        if (activeCount == 0L || Random.nextFloat() < botShareFor(activeCount)) {
             botOpponent(level)?.takeIf { it.id !in exclude }?.let { return@runCatching it }
         }
 
@@ -266,10 +267,12 @@ class GhostRunRepositoryImpl @Inject constructor(
         // no reads at all. A pool read that fails (an index still being built, say) is not an error for the player: the
         // hand-trained set below answers instead.
         val now = System.currentTimeMillis()
-        if (now - poolDryAtMillis >= POOL_DRY_MS) {
+        if (activeCount > 0L && now - poolDryAtMillis >= POOL_DRY_MS) {
             val fromPool = runCatching {
                 var found: GhostRun? = null
-                for (band in bandsByDistanceFrom(ownBand)) {
+                // Only the bands near the player's own (a few levels either side): a far band costs two reads to find
+                // nothing, and a player rarely wants to face somebody many levels away anyway.
+                for (band in bandsByDistanceFrom(ownBand).take(NEAR_BANDS)) {
                     // A pivot per band, not per search: reusing one would keep
                     // landing on the same corner of every band.
                     val pivot = Random.nextInt(GhostRuns.SHARD_COUNT).toLong()
@@ -291,6 +294,32 @@ class GhostRunRepositoryImpl @Inject constructor(
         // out of the hand-trained drawing set — see BotGhostRuns for why an
         // empty pool is the one state that stops a pool from ever filling.
         botOpponent(level)
+    }
+
+    /** How many pool rounds are switched on for [language]: one aggregate read, remembered for [ACTIVE_COUNT_TTL_MS]; 0 when it cannot be read. */
+    private suspend fun activeRoundCount(language: String): Long {
+        val now = System.currentTimeMillis()
+        if (activeCountLanguage == language && now - activeCountAtMillis < ACTIVE_COUNT_TTL_MS) return activeCount
+        val counted = runCatching {
+            ghostRuns.whereEqualTo("active", true).whereEqualTo("language", language)
+                .count().get(com.google.firebase.firestore.AggregateSource.SERVER).await().count
+        }.getOrNull()
+        activeCountLanguage = language
+        activeCountAtMillis = now
+        activeCount = counted ?: 0L
+        return activeCount
+    }
+
+    /**
+     * The share of matches answered from the hand-trained set, by how many pool rounds are on: all of them while none is,
+     * then less and less as the pool grows — so it grows under control and the hand-trained set stays the safety net.
+     */
+    private fun botShareFor(active: Long): Float = when {
+        active <= 0L -> 1f
+        active < 5L -> 0.7f
+        active < 15L -> 0.5f
+        active < 40L -> 0.35f
+        else -> 0.2f
     }
 
     /**
@@ -567,20 +596,18 @@ class GhostRunRepositoryImpl @Inject constructor(
          */
         const val BOT_WORD_WINDOW = 40
 
-        /**
-         * How often a match is drawn from the hand-trained set instead of the
-         * live pool — see findOpponent.
-         *
-         * Half of the matches come from the hand-trained set; the other half are dealt from the rounds the reviewer has
-         * switched on in the pool ("Havuz" > Aktifler), and any match where the pool has nothing to offer falls back to the
-         * hand-trained set. The hand-trained set therefore always stays. Rounds enter the pool passive, so nothing from it
-         * is dealt until it is switched on, one at a time, by hand: the pool grows under control. Lower this as more rounds
-         * are switched on.
-         */
-        const val BOT_OPPONENT_SHARE = 0.5f
+        /** How many bands either side of the player's own the pool is searched in (own band + 2 each way). */
+        const val NEAR_BANDS = 5
 
-        /** How long a search that found no active round anywhere keeps later searches from asking the pool again. */
-        const val POOL_DRY_MS = 10 * 60 * 1000L
+        /** How long the count of switched-on pool rounds is remembered: it costs a read, and it changes only when the reviewer works. */
+        const val ACTIVE_COUNT_TTL_MS = 15 * 60 * 1000L
+
+        /** How long a search that found no round to deal keeps later searches from asking the pool again. */
+        const val POOL_DRY_MS = 5 * 60 * 1000L
+
+        @Volatile private var activeCountLanguage = ""
+        @Volatile private var activeCountAtMillis = 0L
+        @Volatile private var activeCount = 0L
 
         /** When the pool last turned out to hold nothing to deal (0 = never); shared by every search of this app run. */
         @Volatile private var poolDryAtMillis = 0L
