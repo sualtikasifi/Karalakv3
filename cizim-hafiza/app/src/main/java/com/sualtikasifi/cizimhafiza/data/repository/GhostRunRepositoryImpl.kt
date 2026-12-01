@@ -248,9 +248,9 @@ class GhostRunRepositoryImpl @Inject constructor(
         // purpose became unreachable while a player faced the same nine
         // rounds over and over.
         //
-        // A share rather than a rule, so the real pool still leads — and the share follows the pool: it is high while few
-        // rounds are switched on (the same few drawings would be recognised) and falls as more are, see [botShareFor].
-        // How many are on is one cheap count, kept for [ACTIVE_COUNT_TTL_MS]; with none on, the pool is not asked at all.
+        // A share rather than a rule: Sude's drawings stay a standing half of the matches (see [botShareFor]) and the rounds
+        // the reviewer switched on get the rest. How many are on is one cheap count, kept for [ACTIVE_COUNT_TTL_MS]; with
+        // none on, every match is Sude's and the pool is not asked at all.
         val activeCount = activeRoundCount(language)
         if (activeCount == 0L || Random.nextFloat() < botShareFor(activeCount)) {
             botOpponent(level)?.takeIf { it.id !in exclude }?.let { return@runCatching it }
@@ -311,16 +311,14 @@ class GhostRunRepositoryImpl @Inject constructor(
     }
 
     /**
-     * The share of matches answered from the hand-trained set, by how many pool rounds are on: all of them while none is,
-     * then less and less as the pool grows — so it grows under control and the hand-trained set stays the safety net.
+     * The share of matches answered from the hand-trained set (Sude's drawings).
+     *
+     * Fixed, and never lowered as the pool grows: Sude's drawings make thousands of word combinations, far more than the
+     * pool can offer for a long time, so they stay a standing half of every search until the owner decides to close them
+     * (not before thousands of players). Rounds from players are added ON TOP — they get the other half once any is
+     * switched on — and with none on, every match is Sude's.
      */
-    private fun botShareFor(active: Long): Float = when {
-        active <= 0L -> 1f
-        active < 5L -> 0.7f
-        active < 15L -> 0.5f
-        active < 40L -> 0.35f
-        else -> 0.2f
-    }
+    private fun botShareFor(active: Long): Float = if (active <= 0L) 1f else BOT_SHARE_WITH_POOL
 
     /**
      * The first candidate that is not the searcher's own, not already tried,
@@ -595,6 +593,9 @@ class GhostRunRepositoryImpl @Inject constructor(
          * round, and comfortably under SQLite's bind-variable ceiling.
          */
         const val BOT_WORD_WINDOW = 40
+
+        /** Sude's share of the matches once the pool has rounds switched on: fixed, see [botShareFor]. */
+        const val BOT_SHARE_WITH_POOL = 0.5f
 
         /** How many bands either side of the player's own the pool is searched in (own band + 2 each way). */
         const val NEAR_BANDS = 5
