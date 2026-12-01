@@ -81,6 +81,16 @@ class ModerationRepositoryImpl @Inject constructor(
         }
     }
 
+    override suspend fun deletePoolRun(runId: String): Result<Unit> = runCatching {
+        // The round and its drawings go together, in one batch: a drawings document left behind would be invisible to every
+        // query and still be billed for storage.
+        val batch = firestore.batch()
+        batch.delete(ghostRuns.document(runId))
+        batch.delete(ghostRunItems.document(runId))
+        audit(batch, "run-pool-delete", runId, "havuzdan silindi")
+        batch.commit().await()
+    }
+
     override suspend fun setRunActive(runId: String, active: Boolean): Result<Unit> = runCatching {
         val batch = firestore.batch()
         batch.update(ghostRuns.document(runId), "active", active)

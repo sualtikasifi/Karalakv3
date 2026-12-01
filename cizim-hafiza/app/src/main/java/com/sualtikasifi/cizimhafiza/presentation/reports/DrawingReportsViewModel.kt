@@ -567,6 +567,11 @@ class DrawingReportsViewModel @Inject constructor(
         }
     }
 
+    /** Deletes a pool round for good (no penalty): the row leaves whichever list it is in. */
+    fun deleteFromPool(run: PendingRun) = decide(run, movesToPool = false, keepsRun = false) {
+        moderationRepository.deletePoolRun(run.id)
+    }
+
     fun approve(run: PendingRun) = decide(run, movesToPool = true) {
         moderationRepository.approve(run.id)
     }

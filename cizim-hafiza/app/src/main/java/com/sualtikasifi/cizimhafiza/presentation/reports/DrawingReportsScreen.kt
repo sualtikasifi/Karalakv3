@@ -565,6 +565,16 @@ private fun RunListsBody(
     onUphold: (ReportedDrawing) -> Unit
 ) {
     val list = uiState.listFor(tab)
+    // a pool round about to be deleted, until the reviewer has answered
+    var pendingDeletePoolRun by remember { mutableStateOf<PendingRun?>(null) }
+    pendingDeletePoolRun?.let { run ->
+        ConfirmDeleteDialog(
+            title = "Tur havuzdan silinsin mi?",
+            message = "${run.nickname} adlı oyuncunun bu turu ve çizimleri kalıcı olarak silinecek; oyuncuya ceza verilmez. Bu geri alınamaz.",
+            onDismiss = { pendingDeletePoolRun = null },
+            onConfirm = { viewModel.deleteFromPool(run); pendingDeletePoolRun = null }
+        )
+    }
     val rowCount = when (tab) {
         ReportsTab.Queue, ReportsTab.Pool -> list?.runs?.size ?: 0
         ReportsTab.Feedback -> uiState.feedback.size
@@ -652,6 +662,8 @@ private fun RunListsBody(
                         busy = uiState.decidingId != null,
                         onPreview = onPreview,
                         onToggleActive = { viewModel.setActive(run, !run.active) },
+                        // only a round that is switched off can be deleted: a live one is paused first
+                        onDelete = if (run.active) null else ({ pendingDeletePoolRun = run }),
                         // A round that is already live has one move left. Rejecting it straight from here would take
                         // XP for a round this screen had already passed, so it goes back to the queue and is decided
                         // there.
@@ -1164,6 +1176,8 @@ private fun PendingRunRow(
     onRename: (() -> Unit)? = null,
     /** Pool rows only: switches the round on or off for Hızlı Eşleş; the row then shows its state and the button says what it would do. */
     onToggleActive: (() -> Unit)? = null,
+    /** Pool rows that are switched off: deletes the round for good (the caller asks first). */
+    onDelete: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     ConsoleCard(modifier = modifier.fillMaxWidth(), padding = 12.dp) {
@@ -1203,6 +1217,9 @@ private fun PendingRunRow(
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             if (onSendBack != null) {
                 ConsoleButton(stringResource(R.string.reports_pool_send_back), onSendBack, Modifier.weight(1f), enabled = !busy, icon = Icons.Filled.Undo, height = 38.dp, style = ConsoleButtonStyle.Secondary)
+            }
+            if (onDelete != null) {
+                ConsoleButton("Sil", onDelete, Modifier.weight(1f), enabled = !busy, icon = Icons.Filled.Delete, height = 38.dp, style = ConsoleButtonStyle.DangerSoft)
             }
             if (onReject != null) {
                 ConsoleButton(stringResource(R.string.reports_queue_reject), onReject, Modifier.weight(1f), enabled = !busy, icon = Icons.Filled.Block, height = 38.dp, style = ConsoleButtonStyle.DangerSoft)
