@@ -71,6 +71,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -88,6 +89,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import com.sualtikasifi.cizimhafiza.R
 import com.sualtikasifi.cizimhafiza.presentation.common.LetteredText
 import com.sualtikasifi.cizimhafiza.presentation.common.PaintedStyle
+import com.sualtikasifi.cizimhafiza.presentation.common.ButtonLettering
 import com.sualtikasifi.cizimhafiza.presentation.common.CurrentPositionGlow
 import com.sualtikasifi.cizimhafiza.presentation.common.RaisedCard
 import com.sualtikasifi.cizimhafiza.presentation.common.ScreenTopActions
@@ -307,12 +309,12 @@ private val CoinBox = 72.dp
  */
 @Composable
 private fun LevelCoin(level: LevelNodeState, isOpen: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    val rim = Color(0xFF7A4313)
     val pop by animateFloatAsState(if (isOpen) 1.14f else 1f, spring(dampingRatio = 0.45f, stiffness = 380f), label = "coin-pop")
-    val face = when {
-        !level.unlocked -> Brush.verticalGradient(listOf(Color(0xFF6C7686), Color(0xFF3A4250)))
-        level.isNext -> Brush.verticalGradient(listOf(Color(0xFF52B3FF), Color(0xFF1F73D3)))
-        else -> Brush.verticalGradient(listOf(Color(0xFFFFB347), Color(0xFFE9801D)))
+    // One palette per state: the rim's light and dark, the face's light centre and darker edge, and the colour of the number's outline.
+    val palette = when {
+        !level.unlocked -> CoinPalette(Color(0xFFD6DEEA), Color(0xFF59647A), Color(0xFF7C889C), Color(0xFF414B5C), Color(0xFF2B323D))
+        level.isNext -> CoinPalette(Color(0xFFD9F0FF), Color(0xFF1B4F9C), Color(0xFF7CC8FF), Color(0xFF1F73D3), Color(0xFF0B3E86))
+        else -> CoinPalette(Color(0xFFFFF0BE), Color(0xFF8A4A12), Color(0xFFFFC768), Color(0xFFE9801D), Color(0xFF7A3A05))
     }
     Box(
         contentAlignment = Alignment.Center,
@@ -326,20 +328,9 @@ private fun LevelCoin(level: LevelNodeState, isOpen: Boolean, onClick: () -> Uni
             )
     ) {
         if (level.isNext) CurrentPositionGlow(modifier = Modifier.matchParentSize())
-        if (level.unlocked && (level.stars > 0 || level.isNext)) {
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(1.dp),
-                modifier = Modifier.align(Alignment.TopCenter).offset(y = (-6).dp)
-            ) {
-                repeat(3) { i ->
-                    Icon(
-                        imageVector = if (i < level.stars) Icons.Filled.Star else Icons.Outlined.StarOutline,
-                        contentDescription = null,
-                        tint = if (i < level.stars) Color(0xFFFFD43B) else Color(0xFF7A4313),
-                        modifier = Modifier.size(if (i == 1) 20.dp else 17.dp)
-                    )
-                }
-            }
+        // The stars crown the coin on a small dark plate, so they read on any part of the painting; an unearned one is an empty slot.
+        if (level.unlocked) {
+            LevelStars(stars = level.stars, modifier = Modifier.align(Alignment.TopCenter).offset(y = (-13).dp))
         }
         Box(
             contentAlignment = Alignment.Center,
@@ -347,20 +338,18 @@ private fun LevelCoin(level: LevelNodeState, isOpen: Boolean, onClick: () -> Uni
                 .padding(top = 12.dp)
                 .size(CoinSize)
                 .graphicsLayer { scaleX = pop; scaleY = pop }
-                .shadow(4.dp, CircleShape)
+                .shadow(5.dp, CircleShape)
                 .clip(CircleShape)
-                .background(face)
-                .border(3.dp, if (level.unlocked) rim else Color(0xFFAEB9CA), CircleShape)
+                .drawBehind { drawMedal(palette) }
         ) {
             if (level.unlocked) {
-                Text(
+                // lettered like the rest of the game's numbers: a clean outline, centred on the letters themselves
+                ButtonLettering(
                     text = level.levelIndex.toString(),
-                    style = PaintedStyle(
-                        color = Color.White,
-                        fontSize = 26.sp,
-                        fontWeight = FontWeight.ExtraBold,
-                        shadow = androidx.compose.ui.graphics.Shadow(Color(0xFF5A300C), androidx.compose.ui.geometry.Offset(0f, 3f), 3f)
-                    )
+                    sizeSp = 27f,
+                    fill = Color.White,
+                    outline = palette.numberOutline,
+                    modifier = Modifier.fillMaxSize()
                 )
             } else {
                 Padlock(modifier = Modifier.size(30.dp))
@@ -380,6 +369,86 @@ private fun LevelCoin(level: LevelNodeState, isOpen: Boolean, onClick: () -> Uni
             )
         }
     }
+}
+
+private class CoinPalette(val rimLight: Color, val rimDark: Color, val faceLight: Color, val faceDark: Color, val numberOutline: Color)
+
+/** A medal: a bevelled rim (light on top, dark below), a face lit from above, a thin groove between them and a gloss across the top. */
+private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawMedal(c: CoinPalette) {
+    val r = size.minDimension / 2f
+    val centre = androidx.compose.ui.geometry.Offset(size.width / 2f, size.height / 2f)
+    drawCircle(Brush.verticalGradient(listOf(c.rimLight, c.rimDark), startY = 0f, endY = size.height), radius = r, center = centre)
+    val rim = r * 0.17f
+    val face = r - rim
+    drawCircle(
+        Brush.radialGradient(listOf(c.faceLight, c.faceDark), center = androidx.compose.ui.geometry.Offset(centre.x, centre.y - face * 0.3f), radius = face * 1.35f),
+        radius = face, center = centre
+    )
+    // the groove where the face meets the rim
+    drawCircle(Color(0x66000000), radius = face, center = centre, style = androidx.compose.ui.graphics.drawscope.Stroke(width = 1.6.dp.toPx()))
+    // gloss: a pale ellipse across the upper face
+    val gloss = androidx.compose.ui.graphics.Path().apply {
+        addOval(androidx.compose.ui.geometry.Rect(centre.x - face * 0.72f, centre.y - face * 0.92f, centre.x + face * 0.72f, centre.y - face * 0.12f))
+    }
+    drawPath(gloss, Brush.verticalGradient(listOf(Color(0x66FFFFFF), Color(0x00FFFFFF)), startY = centre.y - face * 0.92f, endY = centre.y - face * 0.12f))
+    drawCircle(Color(0x33FFFFFF), radius = r - 0.6.dp.toPx(), center = centre, style = androidx.compose.ui.graphics.drawscope.Stroke(width = 1.2.dp.toPx()))
+}
+
+/** Three stars on a dark plate, the middle one larger and raised; [stars] of them are gold, the rest empty slots. */
+@Composable
+private fun LevelStars(stars: Int, modifier: Modifier = Modifier, scale: Float = 1f) {
+    val plate = RoundedCornerShape(50)
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy((1 * scale).dp),
+        modifier = modifier
+            .shadow(3.dp, plate)
+            .background(Brush.verticalGradient(listOf(Color(0xFF4A2D18), Color(0xFF2B190C))), plate)
+            .border(1.5.dp, Color(0xFFE7B75A), plate)
+            .padding(horizontal = (6 * scale).dp, vertical = (2 * scale).dp)
+    ) {
+        repeat(3) { i ->
+            val big = i == 1
+            Star(
+                earned = i < stars,
+                modifier = Modifier
+                    .size(((if (big) 24 else 19) * scale).dp)
+                    .offset(y = (if (big) (-1.5f * scale) else (1f * scale)).dp)
+            )
+        }
+    }
+}
+
+/** One star: earned ones are gold with a bright top and a white glint, empty ones a dark recess, both with a dark edge. */
+@Composable
+private fun Star(earned: Boolean, modifier: Modifier = Modifier) {
+    androidx.compose.foundation.Canvas(modifier = modifier) {
+        val c = androidx.compose.ui.geometry.Offset(size.width / 2f, size.height * 0.54f)
+        val outer = size.minDimension * 0.5f
+        val star = starPath(c, outer * 0.96f, outer * 0.44f)
+        if (earned) {
+            drawPath(star, Brush.verticalGradient(listOf(Color(0xFFFFF4A3), Color(0xFFFFC21A), Color(0xFFE78A00)), startY = 0f, endY = size.height))
+            drawPath(star, Color(0xFF7A3A05), style = androidx.compose.ui.graphics.drawscope.Stroke(width = size.minDimension * 0.09f, join = androidx.compose.ui.graphics.StrokeJoin.Round))
+            // a small glint on the upper left arm
+            drawCircle(Color(0xCCFFFFFF), radius = size.minDimension * 0.07f, center = androidx.compose.ui.geometry.Offset(c.x - outer * 0.22f, c.y - outer * 0.36f))
+        } else {
+            drawPath(star, Brush.verticalGradient(listOf(Color(0xFF15100B), Color(0xFF3B2A1C)), startY = 0f, endY = size.height))
+            drawPath(star, Color(0x99B98B55), style = androidx.compose.ui.graphics.drawscope.Stroke(width = size.minDimension * 0.07f, join = androidx.compose.ui.graphics.StrokeJoin.Round))
+        }
+    }
+}
+
+private fun starPath(c: androidx.compose.ui.geometry.Offset, outer: Float, inner: Float): androidx.compose.ui.graphics.Path {
+    val path = androidx.compose.ui.graphics.Path()
+    for (k in 0 until 10) {
+        val radius = if (k % 2 == 0) outer else inner
+        val angle = Math.toRadians(-90.0 + k * 36.0)
+        val x = c.x + (kotlin.math.cos(angle) * radius).toFloat()
+        val y = c.y + (kotlin.math.sin(angle) * radius).toFloat()
+        if (k == 0) path.moveTo(x, y) else path.lineTo(x, y)
+    }
+    path.close()
+    return path
 }
 
 /** A steel padlock with a keyhole, drawn rather than taken from the icon set so it can carry a highlight and a shadow. */
@@ -454,16 +523,7 @@ private fun LevelPanel(level: LevelNodeState, worldIconRes: Int, countdown: Int?
                     maxLines = 2
                 )
                 Spacer(modifier = Modifier.height(4.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                    repeat(3) { i ->
-                        Icon(
-                            imageVector = Icons.Filled.Star,
-                            contentDescription = null,
-                            tint = if (i < level.stars) Color(0xFFFFC107) else Color(0xFF8A6A4A),
-                            modifier = Modifier.size(22.dp)
-                        )
-                    }
-                }
+                LevelStars(stars = level.stars, scale = 1.15f)
             }
             Spacer(modifier = Modifier.width(8.dp))
             PlayButton(countdown = countdown, onClick = onPlay)
