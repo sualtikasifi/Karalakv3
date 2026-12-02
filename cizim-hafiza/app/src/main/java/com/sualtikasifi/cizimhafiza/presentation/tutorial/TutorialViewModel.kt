@@ -371,7 +371,7 @@ class TutorialViewModel @Inject constructor(
         )
         val FREE_JOKER_COACH = TutorialCoach(
             R.string.tutorial_joker_free_title, R.string.tutorial_joker_free_body, "🎁", R.string.tutorial_generic_button,
-            imageRes = R.drawable.brand_logo
+            imageRes = R.drawable.tutorial_joker_mascot
         )
         val FINALE_COACH = TutorialCoach(
             R.string.tutorial_finale_title, R.string.tutorial_finale_body, "🎉", R.string.tutorial_finale_button,
