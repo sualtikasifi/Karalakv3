@@ -4,6 +4,9 @@ name: Android lint
 # so the findings can be read and sorted by hand. It never fails the run: an old project has warnings, and this is for looking, not blocking.
 on:
   workflow_dispatch:
+  # also when this file itself changes, so a change to it is tried in its own pull request
+  pull_request:
+    paths: [".github/workflows/lint.yml"]
 
 jobs:
   lint:
