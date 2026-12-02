@@ -312,18 +312,16 @@ fun DrawingScreen(
             longestLine <= 13 -> 30f
             else -> 26f
         } * f
+        // The box is the sign's parchment face, measured off the picture (left 131.6, top 248.5, bottom 401.8, and on the right
+        // up to where the mascot's pencil starts, 569): its centre is (350.3, 325.15). The word is centred on that point by its
+        // own ink (see CenteredInkText), one line or two.
         Box(
-            contentAlignment = Alignment.Center,
-            // no rule under it: the word is centred on the sign's face by itself
-            modifier = Modifier.offset(a(146f), a(272f)).size(a(410f), a(124f)).springIn(key = state.word.id, fromY = -26, stepMs = 0)
+            modifier = Modifier.offset(a(139.8f), a(249f)).size(a(421f), a(152.3f)).springIn(key = state.word.id, fromY = -26, stepMs = 0)
         ) {
-            com.sualtikasifi.cizimhafiza.presentation.common.FitText(
+            com.sualtikasifi.cizimhafiza.presentation.common.CenteredInkText(
                 text = wordText,
-                style = PaintedStyle(color = ink, fontSize = wordSize.sp, textAlign = TextAlign.Center, lineHeight = (wordSize * 1.02f).sp)
-                    .copy(
-                        hyphens = androidx.compose.ui.text.style.Hyphens.Auto,
-                        lineBreak = androidx.compose.ui.text.style.LineBreak.Heading
-                    ),
+                sizeSp = wordSize,
+                color = ink,
                 maxLines = if (wordText.length > 24) 3 else 2,
                 minScale = 0.55f,
                 modifier = Modifier.fillMaxSize()
@@ -629,7 +627,16 @@ private fun TimeJokerPill(count: Int, enabled: Boolean, onClick: () -> Unit, mod
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
                 modifier = Modifier.padding(start = 7.dp, end = 16.dp)
             ) {
-                com.sualtikasifi.cizimhafiza.presentation.common.JokerArt(type, 28.dp)
+                // The joker's picture is a square tile: framed in gold with a soft shadow it sits on the orange button like a
+                // small badge instead of a bare rectangle.
+                val tileShape = RoundedCornerShape(8.dp)
+                com.sualtikasifi.cizimhafiza.presentation.common.JokerArt(
+                    type, 27.dp,
+                    modifier = Modifier
+                        .shadow(2.5.dp, tileShape, clip = false)
+                        .border(2.dp, Brush.verticalGradient(listOf(Color(0xFFFFF3C9), Color(0xFFE0A02E), Color(0xFF9A5A12))), tileShape)
+                        .padding(2.dp)
+                )
                 com.sualtikasifi.cizimhafiza.presentation.common.LetteredText(
                     text = stringResource(R.string.drawing_time_joker),
                     size = 16.sp,

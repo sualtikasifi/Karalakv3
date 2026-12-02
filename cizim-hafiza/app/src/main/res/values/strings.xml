@@ -410,7 +410,7 @@
     <string name="tutorial_joker_count_title">Letter Count joker</string>
     <string name="tutorial_joker_count_body">How long is the word? Tap this button and a line appears for every letter. The clock is paused again. Your turn!</string>
     <string name="tutorial_joker_free_title">The jokers are yours 🎁</string>
-    <string name="tutorial_joker_free_body">On this last word you can use whichever joker you like, or none at all. When you finish the tutorial you get 3 of each joker to keep!</string>
+    <string name="tutorial_joker_free_body">On this last word you can use whichever joker you like, or none at all. When you finish the tutorial, 3 of every joker will be added to your account as a gift!</string>
     <string name="tutorial_finale_title">That\'s it! 🎉</string>
     <string name="tutorial_finale_body">See? It really was that simple. You know how to draw and how to remember. Now for the real thing, race your friends, clear the levels, collect the badges. As a gift, 3 of each joker have been added to your account. Your pen is ready, good luck!</string>
     <string name="tutorial_finale_button">Start playing</string>

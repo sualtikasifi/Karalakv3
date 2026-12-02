@@ -756,3 +756,70 @@ fun ButtonLettering(
     strokeDp = (sizeSp * 0.11f).coerceIn(1.3f, 4.2f), offsetX = 0.dp, offsetY = 0.dp,
     modifier = modifier, optical = true, softShadow = false
 )
+
+/**
+ * A word set in the game's lettering and centred by the INK itself: the box's centre is the centre of the letters as they are drawn
+ * (the left edge of the first letter to the right edge of the last, the top of the tallest letter to the bottom of the lowest, over all
+ * the lines of the block), not of the line boxes the layout would use, which sit visibly off for any word with a descender or a tall
+ * accent. A line too wide for the box is broken at the space nearest its middle (at most [maxLines] lines), and the whole block is then
+ * shrunk, never below [minScale], until it fits.
+ */
+@Composable
+fun CenteredInkText(
+    text: String,
+    sizeSp: Float,
+    color: Color,
+    modifier: Modifier = Modifier,
+    maxLines: Int = 2,
+    minScale: Float = 0.55f,
+    lineSpacing: Float = 1.02f
+) {
+    val context = LocalContext.current
+    val typeface = remember { androidx.core.content.res.ResourcesCompat.getFont(context, R.font.baloo2_extrabold) }
+    androidx.compose.foundation.Canvas(modifier) {
+        val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+            this.typeface = typeface
+            this.color = color.toArgb()
+        }
+        var textPx = sizeSp.sp.toPx()
+        paint.textSize = textPx
+        var lines = text.split('\n')
+        // break the widest line at the space nearest its middle while it is too wide at the smallest allowed size
+        while (lines.size < maxLines) {
+            paint.textSize = textPx * minScale
+            val widest = lines.maxByOrNull { paint.measureText(it) } ?: break
+            if (paint.measureText(widest) <= size.width * 0.96f || !widest.contains(' ')) break
+            val mid = widest.length / 2
+            val cut = widest.indices.filter { widest[it] == ' ' }.minBy { kotlin.math.abs(it - mid) }
+            val at = lines.indexOf(widest)
+            lines = lines.take(at) + listOf(widest.substring(0, cut), widest.substring(cut + 1)) + lines.drop(at + 1)
+        }
+        paint.textSize = textPx
+        // the block's ink, at this size
+        fun inkBounds(px: Float): Triple<List<android.graphics.Rect>, Float, Float> {
+            paint.textSize = px
+            val gap = px * lineSpacing
+            val rects = lines.map { l -> android.graphics.Rect().also { paint.getTextBounds(l, 0, l.length, it) } }
+            val top = rects.first().top.toFloat()                                  // above the first baseline (negative)
+            val bottom = gap * (lines.size - 1) + rects.last().bottom.toFloat()    // below the first baseline
+            val width = rects.maxOf { it.width() }.toFloat()
+            return Triple(rects, bottom - top, width)
+        }
+        var (rects, blockH, blockW) = inkBounds(textPx)
+        val fit = minOf(size.width * 0.98f / blockW.coerceAtLeast(1f), size.height * 0.98f / blockH.coerceAtLeast(1f), 1f).coerceAtLeast(minScale)
+        if (fit < 1f) { textPx *= fit; val r = inkBounds(textPx); rects = r.first; blockH = r.second; blockW = r.third }
+        paint.textSize = textPx
+        val gap = textPx * lineSpacing
+        val top = rects.first().top.toFloat()
+        // the first baseline that puts the middle of the block's ink on the middle of the box
+        val base0 = size.height / 2f - (top + (gap * (lines.size - 1) + rects.last().bottom.toFloat())) / 2f
+        drawIntoCanvas { c ->
+            lines.forEachIndexed { i, line ->
+                val r = rects[i]
+                // each line is centred by its own ink horizontally
+                val x = size.width / 2f - (r.left + r.right) / 2f
+                c.nativeCanvas.drawText(line, x, base0 + gap * i, paint)
+            }
+        }
+    }
+}

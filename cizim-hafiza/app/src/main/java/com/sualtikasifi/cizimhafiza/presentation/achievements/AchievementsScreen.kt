@@ -22,6 +22,8 @@ import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.draw.clip
+import androidx.compose.animation.togetherWith
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.ColorFilter
@@ -263,7 +265,19 @@ fun AchievementsScreen(
 /** The catalog's summary: trophy, how many are open, the percentage and a progress bar, on a painted panel. */
 @Composable
 private fun AchievementProgressHeader(unlockedCount: Int, total: Int, waiting: Int, modifier: Modifier = Modifier) {
-    val fraction = if (total > 0) unlockedCount.toFloat() / total else 0f
+    // The catalog is read a moment after the page opens, and its figures used to jump from "0 / 0" to the real ones. Now the
+    // summary stays hidden until there is something to say, then fades in; a later change (a badge opened) crossfades the count
+    // and slides the bar, and a glint runs across the bar each time the figures move.
+    val loaded = total > 0
+    val shown by androidx.compose.animation.core.animateFloatAsState(if (loaded) 1f else 0f, androidx.compose.animation.core.tween(450), label = "ach_header_fade")
+    val fraction by androidx.compose.animation.core.animateFloatAsState(
+        if (total > 0) unlockedCount.toFloat() / total else 0f,
+        androidx.compose.animation.core.tween(800, easing = androidx.compose.animation.core.FastOutSlowInEasing), label = "ach_header_bar"
+    )
+    val glint = remember { androidx.compose.animation.core.Animatable(1f) }
+    LaunchedEffect(unlockedCount, total) {
+        if (total > 0) { glint.snapTo(0f); glint.animateTo(1f, androidx.compose.animation.core.tween(1100, delayMillis = 150)) }
+    }
     NinePatch(
         res = R.drawable.ach_panel,
         slicePx = 150,
@@ -271,7 +285,8 @@ private fun AchievementProgressHeader(unlockedCount: Int, total: Int, waiting: I
         modifier = modifier.fillMaxWidth()
     ) {
         Column(
-            modifier = Modifier.fillMaxWidth().padding(start = 30.dp, end = 30.dp, top = 40.dp, bottom = 28.dp),
+            modifier = Modifier.fillMaxWidth().padding(start = 30.dp, end = 30.dp, top = 40.dp, bottom = 28.dp)
+                .graphicsLayer { alpha = shown },
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             // Palette and trophy at the two ends, a laurel branch on each side of the count.
@@ -281,21 +296,36 @@ private fun AchievementProgressHeader(unlockedCount: Int, total: Int, waiting: I
                 }
                 Image(androidx.compose.ui.graphics.ImageBitmap.imageResource(R.drawable.ach_laurel_l), null, Modifier.height(64.dp), filterQuality = androidx.compose.ui.graphics.FilterQuality.High)
                 Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(top = 6.dp, start = 12.dp, end = 12.dp)) {
-                    Text(
-                        text = stringResource(R.string.achievements_progress_count_format, unlockedCount, total),
-                        style = PaintedStyle(color = InkBrown, fontSize = 31.sp, textAlign = TextAlign.Center),
-                        maxLines = 1
-                    )
+                    androidx.compose.animation.AnimatedContent(
+                        targetState = unlockedCount to total,
+                        transitionSpec = {
+                            androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(420)) togetherWith
+                                androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(260))
+                        },
+                        label = "ach_header_count"
+                    ) { (open, all) ->
+                        Text(
+                            text = stringResource(R.string.achievements_progress_count_format, open, all),
+                            style = PaintedStyle(color = InkBrown, fontSize = 31.sp, textAlign = TextAlign.Center),
+                            maxLines = 1
+                        )
+                    }
                     Text(
                         text = stringResource(R.string.achievements_progress_caption),
                         style = PaintedStyle(color = DescriptionInk, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center, lineHeight = 16.sp),
                         maxLines = 2
                     )
-                    if (waiting > 0) Text(
-                        text = stringResource(R.string.achievements_waiting_format, waiting),
-                        style = PaintedStyle(color = Color(0xFFB8740A), fontSize = 14.sp, textAlign = TextAlign.Center),
-                        maxLines = 1
-                    )
+                    androidx.compose.animation.AnimatedVisibility(
+                        visible = waiting > 0,
+                        enter = androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(420)),
+                        exit = androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(260))
+                    ) {
+                        Text(
+                            text = stringResource(R.string.achievements_waiting_format, waiting.coerceAtLeast(1)),
+                            style = PaintedStyle(color = Color(0xFFB8740A), fontSize = 14.sp, textAlign = TextAlign.Center),
+                            maxLines = 1
+                        )
+                    }
                 }
                 Image(androidx.compose.ui.graphics.ImageBitmap.imageResource(R.drawable.ach_laurel_r), null, Modifier.height(64.dp), filterQuality = androidx.compose.ui.graphics.FilterQuality.High)
                 Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
@@ -307,6 +337,22 @@ private fun AchievementProgressHeader(unlockedCount: Int, total: Int, waiting: I
             Box(
                 contentAlignment = Alignment.Center,
                 modifier = Modifier.fillMaxWidth().height(22.dp).background(Color(0xFFE2CDAA), PillShape).border(1.5.dp, Color(0xFFB9976A), PillShape)
+                    .clip(PillShape)
+                    .drawWithContent {
+                        drawContent()
+                        // a soft white glint that runs across the bar each time its figures move
+                        val g = glint.value
+                        if (g in 0.001f..0.999f) {
+                            val band = size.width * 0.28f
+                            val x = -band + (size.width + 2f * band) * g
+                            drawRect(
+                                Brush.horizontalGradient(
+                                    listOf(Color.Transparent, Color(0xB3FFFFFF), Color.Transparent),
+                                    startX = x - band, endX = x + band
+                                )
+                            )
+                        }
+                    }
             ) {
                 Box(
                     modifier = Modifier
