@@ -411,7 +411,7 @@
     <string name="tutorial_joker_count_title">Comodín Número de Letras</string>
     <string name="tutorial_joker_count_body">¿Cuántas letras tiene la palabra? Toca este botón y aparece una raya por cada letra. El reloj vuelve a estar en pausa. ¡Tu turno!</string>
     <string name="tutorial_joker_free_title">Los comodines son tuyos 🎁</string>
-    <string name="tutorial_joker_free_body">En esta última palabra puedes usar el comodín que quieras, o ninguno. ¡Al terminar el tutorial te quedas con 3 de cada comodín!</string>
+    <string name="tutorial_joker_free_body">En esta última palabra puedes usar el comodín que quieras, o ninguno. ¡Al terminar el tutorial, se añadirán 3 de cada comodín a tu cuenta como regalo!</string>
     <string name="tutorial_finale_title">¡Listo! 🎉</string>
     <string name="tutorial_finale_body">¿Ves? Era así de simple. Ya sabes dibujar y recordar. Ahora va en serio: compite con tus amigos, supera niveles, colecciona insignias. De regalo, se agregaron 3 de cada comodín a tu cuenta. Tu lápiz está listo, ¡buena suerte!</string>
     <string name="tutorial_finale_button">Empezar a jugar</string>
@@ -588,7 +588,7 @@
     <string name="stats_rank_maxed">%1$,d XP · ¡Estás en el rango más alto!</string>
 
     <!-- Level map ("Bölümler") -->
-    <string name="menu_levels">Niveles</string>
+    <string name="menu_levels">Mundos</string>
     <!-- Difficulty tiers now, not word categories — every level in every
          world mixes all categories together (see World.kt/LevelCatalog).
          Named as stages of an artist's own growth instead of places. -->

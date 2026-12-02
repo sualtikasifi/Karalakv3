@@ -359,23 +359,23 @@ class TutorialViewModel @Inject constructor(
         )
         val TIMED_COACH = TutorialCoach(
             R.string.tutorial_timed_title, R.string.tutorial_timed_body, "⏱️", R.string.tutorial_generic_button,
-            imageRes = R.drawable.qm_mascot
+            imageRes = R.drawable.tutorial_timed_mascot
         )
         val LAST_WORD_COACH = TutorialCoach(
             R.string.tutorial_last_word_title, R.string.tutorial_last_word_body, "🎨", R.string.tutorial_generic_button,
-            imageRes = R.drawable.brand_logo
+            imageRes = R.drawable.tutorial_last_word_mascot
         )
         val GUESS_INTRO_COACH = TutorialCoach(
             R.string.tutorial_guess_title, R.string.tutorial_guess_body, "🤔", R.string.tutorial_generic_button,
-            imageRes = R.drawable.qm_mascot
+            imageRes = R.drawable.tutorial_guess_mascot
         )
         val FREE_JOKER_COACH = TutorialCoach(
             R.string.tutorial_joker_free_title, R.string.tutorial_joker_free_body, "🎁", R.string.tutorial_generic_button,
-            imageRes = R.drawable.brand_logo
+            imageRes = R.drawable.tutorial_joker_mascot
         )
         val FINALE_COACH = TutorialCoach(
             R.string.tutorial_finale_title, R.string.tutorial_finale_body, "🎉", R.string.tutorial_finale_button,
-            imageRes = R.drawable.brand_logo
+            imageRes = R.drawable.tutorial_finale_mascot
         )
     }
 }

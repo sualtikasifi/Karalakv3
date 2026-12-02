@@ -411,7 +411,7 @@
     <string name="tutorial_joker_count_title">Curinga Número de Letras</string>
     <string name="tutorial_joker_count_body">Quantas letras tem a palavra? Toque neste botão e aparece um traço para cada letra. O relógio está parado de novo. Sua vez!</string>
     <string name="tutorial_joker_free_title">Os curingas são seus 🎁</string>
-    <string name="tutorial_joker_free_body">Nesta última palavra você pode usar o curinga que quiser, ou nenhum. Ao terminar o tutorial, você ganha 3 de cada curinga para ficar!</string>
+    <string name="tutorial_joker_free_body">Nesta última palavra você pode usar o curinga que quiser, ou nenhum. Ao terminar o tutorial, 3 de cada curinga serão adicionados à sua conta de presente!</string>
     <string name="tutorial_finale_title">Pronto! 🎉</string>
     <string name="tutorial_finale_body">Viu? Era simples assim mesmo. Você já sabe desenhar e lembrar. Agora é pra valer: desafie seus amigos, passe de fase, colecione medalhas. De presente, 3 de cada curinga foram adicionados à sua conta. Seu lápis está pronto, boa sorte!</string>
     <string name="tutorial_finale_button">Começar a jogar</string>
@@ -588,7 +588,7 @@
     <string name="stats_rank_maxed">%1$,d XP · Você está no nível máximo!</string>
 
     <!-- Level map ("Bölümler") -->
-    <string name="menu_levels">Fases</string>
+    <string name="menu_levels">Mundos</string>
     <!-- Difficulty tiers now, not word categories — every level in every
          world mixes all categories together (see World.kt/LevelCatalog).
          Named as stages of an artist's own growth instead of places. -->
