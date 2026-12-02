@@ -32,6 +32,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.painterResource
+import com.sualtikasifi.cizimhafiza.presentation.common.closeButtonShadow
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.shadow
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -190,10 +194,16 @@ private fun CoachOverlay(
                 verticalArrangement = Arrangement.Center
             ) {
                 if (showImage) {
+                    // The picture keeps its own proportions: a wide one (the dog at his desk) is wider than tall, a square one as before.
+                    val art = painterResource(coach.imageRes!!)
+                    val aspect = art.intrinsicSize.let { if (it.height > 0f && it.width > 0f) it.width / it.height else 1f }
                     Image(
-                        painter = painterResource(coach.imageRes!!),
+                        painter = art,
                         contentDescription = null,
-                        modifier = Modifier.size(if (body.length > 120) 92.dp else 84.dp).floating(amplitude = 4f, tilt = 3f)
+                        modifier = Modifier
+                            .height(if (body.length > 120) (if (aspect > 1.2f) 104.dp else 92.dp) else 84.dp)
+                            .aspectRatio(aspect)
+                            .floating(amplitude = 4f, tilt = 3f)
                     )
                     Spacer(modifier = Modifier.height(6.dp))
                 }
@@ -214,20 +224,29 @@ private fun CoachOverlay(
                     modifier = Modifier.weight(1f, fill = false).fillMaxWidth()
                 )
                 Spacer(modifier = Modifier.height(14.dp))
+                // The main button: the glossy orange pill with its slow glint and breath, lifted off the parchment by a wide shadow.
                 com.sualtikasifi.cizimhafiza.presentation.common.PaintedPillButton(
                     text = stringResource(coach.buttonRes),
                     onClick = onContinue,
-                    height = 52.dp,
-                    textSize = 19.sp,
-                    modifier = Modifier.fillMaxWidth()
+                    height = 54.dp,
+                    textSize = 20.sp,
+                    attention = true,
+                    modifier = Modifier.fillMaxWidth(0.94f).closeButtonShadow()
                 )
                 if (showSkip) {
-                    TextButton(onClick = onSkip) {
-                        Text(
-                            text = stringResource(R.string.tutorial_skip),
-                            style = com.sualtikasifi.cizimhafiza.presentation.common.PaintedStyle(color = Color(0xFF3A2410), fontSize = 17.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
-                        )
-                    }
+                    Spacer(modifier = Modifier.height(10.dp))
+                    // The quiet way out: a cream pill with brown lettering and a soft shadow of its own, clearly a button but
+                    // clearly the lesser one.
+                    com.sualtikasifi.cizimhafiza.presentation.common.PaintedPillButton(
+                        text = stringResource(R.string.tutorial_skip),
+                        onClick = onSkip,
+                        primary = false,
+                        height = 40.dp,
+                        textSize = 15.sp,
+                        modifier = Modifier
+                            .fillMaxWidth(0.58f)
+                            .shadow(5.dp, RoundedCornerShape(50), clip = false, ambientColor = Color(0x33000000), spotColor = Color(0x66000000))
+                    )
                 }
             }
         }

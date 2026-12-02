@@ -359,7 +359,7 @@ class TutorialViewModel @Inject constructor(
         )
         val TIMED_COACH = TutorialCoach(
             R.string.tutorial_timed_title, R.string.tutorial_timed_body, "⏱️", R.string.tutorial_generic_button,
-            imageRes = R.drawable.qm_mascot
+            imageRes = R.drawable.tutorial_timed_mascot
         )
         val LAST_WORD_COACH = TutorialCoach(
             R.string.tutorial_last_word_title, R.string.tutorial_last_word_body, "🎨", R.string.tutorial_generic_button,
