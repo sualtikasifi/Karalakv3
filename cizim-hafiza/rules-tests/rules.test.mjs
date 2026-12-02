@@ -612,6 +612,8 @@ await check("a player cannot mark a report seen", assertFails(updateDoc(doc(db("
     b.set(doc(d, "users", C, "stakeStats", day + "_" + opp), { gold: c.pair ?? g.stake, lastDuel: id });
     return b.commit();
   };
+  await check("wagers are closed until the developer switches them on", assertFails(create("d0")));
+  await seed(["config", "stakes"], { enabled: true });
   await check("a staked duel to a friend of level 10 goes through", assertSucceeds(create("d1")));
   await check("a stake outside the four amounts is refused", assertFails(create("d2", { stake: 300 })));
   await check("a stake against a player under level 10 is refused", assertFails(create("d3", {}, "low2")));

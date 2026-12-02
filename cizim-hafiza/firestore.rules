@@ -276,10 +276,12 @@ service cloud.firestore {
       // cOpen / oOpen are "this side has not yet taken what the document says it is owed": each side clears its own
       // flag once, and a wager cannot be deleted while either is set. The stake leaves the challenger when the duel is
       // created and the opponent when it is accepted — before the opponent plays, so quitting a lost round pays nothing back.
-      // Daily ceilings live in users/{uid}/stakeStats (below); config/stakes {enabled:false} stops new wagers.
+      // Daily ceilings live in users/{uid}/stakeStats (below); config/stakes {enabled:true} opens them (off by default).
       function stakeOn() {
-        return !exists(/databases/$(database)/documents/config/stakes)
-               || get(/databases/$(database)/documents/config/stakes).data.get('enabled', true) != false;
+        // CLOSED unless the developer switches it on (config/stakes {enabled: true}): the opponent's score is self-reported and the
+        // words are on their phone, so a cheat-proof wager needs a server that checks the answers (Blaze plan). Until then it stays off.
+        return exists(/databases/$(database)/documents/config/stakes)
+               && get(/databases/$(database)/documents/config/stakes).data.get('enabled', false) == true;
       }
 
       // The account conditions every wager shares with a gift: level 10, not banned from wagers (users/{uid}.stakeBan,
