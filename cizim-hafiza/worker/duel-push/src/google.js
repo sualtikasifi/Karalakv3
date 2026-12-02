@@ -81,6 +81,11 @@ export async function session(env) {
       });
       if (!res.ok) throw new Error(`patch ${path} ${res.status}: ${await res.text()}`);
     },
+    /** Deletes a document (no error when it is already gone). */
+    async delete(path) {
+      const res = await fetch(`${api}/${path}`, { method: "DELETE", headers: auth });
+      if (!res.ok && res.status !== 404) throw new Error(`delete ${path} ${res.status}: ${await res.text()}`);
+    },
     /** Replaces a whole document. */
     async put(path, fields) {
       const res = await fetch(`${api}/${path}`, {

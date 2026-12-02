@@ -135,10 +135,10 @@ class DuelRepositoryImpl @Inject constructor(
         }
     }
 
-    /** Whether the wager switch (config/stakes) is on; true when it cannot be read — the rules hold it in any case. */
+    /** Whether the wager switch (config/stakes) is on. Off unless the developer set enabled = true (or when it cannot be read) — the rules say the same. */
     private suspend fun wagersOn(): Boolean =
         runCatching { firestore.collection("config").document("stakes").get(Source.SERVER).await() }.getOrNull()
-            ?.let { !it.exists() || it.getBoolean("enabled") != false } ?: true
+            ?.let { it.exists() && it.getBoolean("enabled") == true } ?: false
 
     private suspend fun createWager(
         uid: String, opponentUid: String, opponentName: String, items: List<ResultItem>,

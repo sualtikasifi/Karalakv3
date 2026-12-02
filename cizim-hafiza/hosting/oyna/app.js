@@ -357,10 +357,11 @@ function layout() {
   const fullB = SAFE_TOP + vh / (vw / ART_W);
   const want = Math.round(fill ? Math.max(fixed + SAFE_BELOW / 2, fullB) : fixed + (SAFE_BELOW_OF[current] ?? SAFE_BELOW));
   if (!fixed && !fill) return;
-  if (want >= ART_H - 40) { if (have) { delete safeRows[current]; layoutOnce(); } return; }
+  // layoutOnce() draws the screen's content again (the store, for one), so the labels are fitted again after it
+  if (want >= ART_H - 40) { if (have) { delete safeRows[current]; layoutOnce(); fitAll(); } return; }
   if (have && Math.abs(have.b - want) < 6) return;
   safeRows[current] = { t: SAFE_TOP, b: want };
-  layoutOnce();
+  layoutOnce(); fitAll();
 }
 addEventListener("resize", layout);
 // a font that finishes loading after the text was fitted makes it wider: fit again then
