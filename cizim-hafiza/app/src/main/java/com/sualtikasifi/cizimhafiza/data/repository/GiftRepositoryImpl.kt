@@ -7,6 +7,7 @@ import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.FirebaseFirestoreException
 import com.google.firebase.firestore.SetOptions
 import com.google.firebase.firestore.Source
+import com.sualtikasifi.cizimhafiza.domain.model.AvatarFrame
 import com.sualtikasifi.cizimhafiza.domain.model.EarnSource
 import com.sualtikasifi.cizimhafiza.domain.model.GiftBlock
 import com.sualtikasifi.cizimhafiza.domain.model.GiftException
@@ -16,6 +17,7 @@ import com.sualtikasifi.cizimhafiza.domain.model.GiftRules
 import com.sualtikasifi.cizimhafiza.domain.model.GiftUsage
 import com.sualtikasifi.cizimhafiza.domain.model.IncomingGift
 import com.sualtikasifi.cizimhafiza.domain.model.JokerType
+import com.sualtikasifi.cizimhafiza.domain.model.PenSkin
 import com.sualtikasifi.cizimhafiza.domain.repository.GiftRepository
 import com.sualtikasifi.cizimhafiza.util.LegalConsentStore
 import com.sualtikasifi.cizimhafiza.util.SettingsRepository
@@ -159,6 +161,14 @@ class GiftRepositoryImpl @Inject constructor(
                 GiftRepository.ClaimResult.Gold(gift.gold)
             }
             GiftKind.PEN, GiftKind.FRAME -> {
+                // A modified sender can write any text here; only items that really exist may be put into the collection.
+                val known = if (gift.kind == GiftKind.PEN) PenSkin.entries.any { it.name == gift.itemId }
+                else AvatarFrame.entries.any { it.name == gift.itemId }
+                if (!known) {
+                    prefs.edit().putStringSet(KEY_CLAIMED, (claimed + gift.id).toList().takeLast(200).toSet()).apply()
+                    if (uid != null) runCatching { users().document(uid).collection("giftInbox").document(gift.id).delete().await() }
+                    return GiftRepository.ClaimResult.Converted(0)
+                }
                 val storeId = (if (gift.kind == GiftKind.PEN) "pen:" else "frame:") + gift.itemId
                 if (storeId in settings.ownedStoreIds.value) {
                     val back = GiftRules.ownedPayout(gift.cost)

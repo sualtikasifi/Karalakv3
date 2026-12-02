@@ -150,6 +150,9 @@ await env.withSecurityRulesDisabled((c) => setDoc(doc(c.firestore(), "users", "g
 await check("a save grows within the hourly allowance", assertSucceeds(setDoc(doc(db("g"), "users", "g", "backup", "state"), { goldBalance: 5000, lifetimeXp: 3000, sealedAt: serverTimestamp() })));
 await check("a first save is held to the first-save ceiling", assertFails(setDoc(doc(db("g2"), "users", "g2", "backup", "state"), { goldBalance: 1500000, lifetimeXp: 5000000, sealedAt: serverTimestamp() })));
 await check("an ordinary first save goes through", assertSucceeds(setDoc(doc(db("g3"), "users", "g3", "backup", "state"), { goldBalance: 20000, lifetimeXp: 40000, sealedAt: serverTimestamp() })));
+await check("a daily activity marker in the app's shape is accepted", assertSucceeds(setDoc(doc(db("g"), "adminStats", "2026-12-02", "users", "g"), { at: serverTimestamp(), uid: "g" })));
+await check("a marker carrying other data is refused", assertFails(setDoc(doc(db("g2"), "adminStats", "2026-12-02", "users", "g2"), { at: serverTimestamp(), uid: "g2", junk: "x" })));
+await check("a marker under a made-up day is refused", assertFails(setDoc(doc(db("g3"), "adminStats", "spam-day", "users", "g3"), { at: serverTimestamp(), uid: "g3" })));
 await check("a save cannot be deleted from a client", assertFails(deleteDoc(doc(db("g"), "users", "g", "backup", "state"))));
 
 // ---- moderation

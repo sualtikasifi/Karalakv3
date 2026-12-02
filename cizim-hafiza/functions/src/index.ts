@@ -158,7 +158,9 @@ export async function runCleanupAbandonedRooms(): Promise<void> {
   const cutoff = Date.now() - MAX_AGE_MS;
   const db = admin.firestore();
 
-  const rooms = await db.collection("rooms").get();
+  // Only rooms created before the cutoff can be abandoned: reading them all would cost a read per live room on every run,
+  // and rooms are cheap for anyone to create. 500 per run; the rest waits for the next day's run.
+  const rooms = await db.collection("rooms").where("createdAt", "<", cutoff).limit(500).get();
   let deleted = 0;
 
   for (const room of rooms.docs) {

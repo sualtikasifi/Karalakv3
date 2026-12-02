@@ -1667,7 +1667,11 @@ service cloud.firestore {
       // day's distinct active players (read with a count() query, no document reads).
       match /users/{uid} {
         allow read: if reviewer();
-        allow create: if signedIn() && request.auth.uid == uid;
+        // Same shape the app writes (AdminStats.kt: at, uid) — nothing else may be stored, and the day must be a real date string.
+        allow create: if signedIn() && request.auth.uid == uid
+                      && day.matches('[0-9]{4}-[0-9]{2}-[0-9]{2}')
+                      && request.resource.data.keys().hasOnly(['at', 'uid'])
+                      && request.resource.data.get('uid', uid) == uid;
         allow update, delete: if false;
       }
     }

@@ -4,6 +4,8 @@
 import { session } from "./google.js";
 
 export const BROADCAST_TOPIC = "news";
+/** How long a finished command or started XP plan stays in the developer panel's history before the job deletes it. */
+const KEEP_DONE_MS = 14 * 24 * 3_600_000;
 export const BROADCAST_LANGS = ["tr", "en", "pt", "es"];
 export const SEEN_MARKER = "seen_v1";
 const MAX_GRANT = 100_000;
@@ -63,7 +65,7 @@ export async function runProcessAdminCommands(env) {
   const g = await session(env);
   let done = 0;
 
-  // The newest 200, handled oldest first (a command that is not done has no doneAt, so a query cannot pick just those)
+  // The newest 200, handled oldest first (a command that is not done has no doneAt at all, which no query can select; finished ones are pruned below instead)
   const commands = (await g.query({
     from: [{ collectionId: "adminCommands" }],
     orderBy: [{ field: { fieldPath: "createdAt" }, direction: "DESCENDING" }],
@@ -72,7 +74,11 @@ export async function runProcessAdminCommands(env) {
 
   for (const cmd of commands) {
     const c = cmd.data;
-    if (c.doneAt) continue;
+    if (c.doneAt) {
+      // Handled long ago: delete it, or the 200 newest commands are read on every run for ever (Firestore's free tier allows 50,000 reads a day).
+      if (Date.now() - c.doneAt > KEEP_DONE_MS) await g.delete(`adminCommands/${cmd.id}`).catch((e) => console.error("prune", e));
+      continue;
+    }
     if (Number(c.sendAtMillis ?? 0) > Date.now()) continue;
     try {
       if (c.type === "grant") {
@@ -131,7 +137,10 @@ export async function runProcessAdminCommands(env) {
   let started = 0;
   for (const plan of plans) {
     const p = plan.data;
-    if (p.startedAt) continue;
+    if (p.startedAt) {
+      if (now - p.startedAt > KEEP_DONE_MS) await g.delete(`xpEventPlans/${plan.id}`).catch((e) => console.error("prune", e));
+      continue;
+    }
     const startAt = Number(p.startAtMillis ?? 0);
     const hours = Math.min(Math.max(Number(p.durationHours ?? 0), 1), 168);
     const multiplier = Math.min(Math.max(Number(p.multiplier ?? 2), 1), 10);
