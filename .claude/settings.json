@@ -2,10 +2,14 @@
   "extraKnownMarketplaces": {
     "ponytail": {
       "source": { "source": "github", "repo": "DietrichGebert/ponytail" }
+    },
+    "egm": {
+      "source": { "source": "github", "repo": "google/elephant-goldfish-model" }
     }
   },
   "enabledPlugins": {
-    "ponytail@ponytail": true
+    "ponytail@ponytail": true,
+    "egm@egm": true
   },
   "env": {
     "PONYTAIL_DEFAULT_MODE": "lite"
