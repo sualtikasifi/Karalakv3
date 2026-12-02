@@ -36,6 +36,10 @@ jobs:
         run: npm ci && npm test
         working-directory: cizim-hafiza/functions
 
+      # A string missing from tr/pt/es silently shows in English.
+      - name: Translations are complete
+        run: node scripts/check_translations.js
+
       # The web game reads the app's own texts and rune map from files generated out of the Android sources; a text
       # renamed in the app but not regenerated shows up on the web as its bare key.
       - name: Web texts match the app
