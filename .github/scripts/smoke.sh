@@ -15,6 +15,10 @@ echo "APK: $APK"
 
 adb wait-for-device
 adb shell input keyevent 82 || true
+# A freshly booted emulator's launcher can show "Pixel Launcher isn't responding" over everything: every screenshot of an earlier run was that
+# dialog and the run still passed. Hide the system's error dialogs and let the emulator settle first (titles_preview.sh does the same).
+adb shell settings put global hide_error_dialogs 1 || true
+sleep 20
 adb install -r -t "$APK"
 # The app asks for the notification permission a few seconds after its first launch; that system dialog
 # would swallow the scripted taps below, so it is granted up front (the dialog itself is covered by the
@@ -114,6 +118,7 @@ PY
   [ -n "$xy" ] && { echo "tap '$1' at $xy"; adb shell input tap $xy; return 0; }
   echo "no '$1' on screen"; return 1
 }
+tap_exact "Wait" || true   # a system "isn't responding" dialog, if one is still up, would swallow the consent tap
 tap_exact "Consent" || tap_exact "Accept" || tap_exact "Kabul ediyorum" || true
 sleep 3
 shot 02_main_menu_after_consent
