@@ -363,7 +363,7 @@ class TutorialViewModel @Inject constructor(
         )
         val LAST_WORD_COACH = TutorialCoach(
             R.string.tutorial_last_word_title, R.string.tutorial_last_word_body, "🎨", R.string.tutorial_generic_button,
-            imageRes = R.drawable.brand_logo
+            imageRes = R.drawable.tutorial_last_word_mascot
         )
         val GUESS_INTRO_COACH = TutorialCoach(
             R.string.tutorial_guess_title, R.string.tutorial_guess_body, "🤔", R.string.tutorial_generic_button,
