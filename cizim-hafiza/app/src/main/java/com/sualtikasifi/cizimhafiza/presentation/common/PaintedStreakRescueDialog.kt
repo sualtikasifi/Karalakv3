@@ -129,6 +129,9 @@ fun PaintedStreakRescueDialog(
                     outline = RescueTitleOutline,
                     maxLines = 2,
                     minScale = 0.5f,
+                    // a title like the others: curved along the board, and found by the title tuning (the day count changes, the tuning does not)
+                    title = true,
+                    tuneKey = stringResource(R.string.streak_rescue_title, 0).replaceFirst("0", "…"),
                     modifier = Modifier
                         .offset(u * TitleRect[0], u * TitleRect[1])
                         .size(u * (TitleRect[2] - TitleRect[0]), u * (TitleRect[3] - TitleRect[1]))

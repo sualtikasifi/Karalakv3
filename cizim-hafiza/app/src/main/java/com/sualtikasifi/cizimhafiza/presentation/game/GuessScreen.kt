@@ -473,8 +473,8 @@ fun GuessScreen(
                     .size(a(754f), (canvasBottom - canvasTop).coerceAtLeast(60.dp))
                     .clip(RoundedCornerShape(a(16f)))
             ) {
-                StrokeCanvas(strokes = state.strokes, modifier = Modifier.fillMaxSize(), penSkin = penSkin, animated = true)
-                // The puppy and the paint pots stand in front of the page: drawn over the strokes, under the answer strip.
+                // The puppy and the paint pots are part of the scenery: they are drawn first and the drawing is laid over them, so
+                // a line that runs behind the puppy or a pot is still seen in full (the pictures are transparent where they are not painted).
                 androidx.compose.foundation.Image(
                     painter = androidx.compose.ui.res.painterResource(R.drawable.guess_fg_dog),
                     contentDescription = null,
@@ -487,6 +487,7 @@ fun GuessScreen(
                     contentScale = androidx.compose.ui.layout.ContentScale.FillBounds,
                     modifier = Modifier.offset(a(545f - 44f), yBottom(1035f) - canvasTop).size(a(265f), a(245f))
                 )
+                StrokeCanvas(strokes = state.strokes, modifier = Modifier.fillMaxSize(), penSkin = penSkin, animated = true)
 
                 // Correct/wrong feedback is drawn ON TOP of the canvas rather than appended below it, so the layout
                 // never moves when an answer lands.
@@ -542,7 +543,7 @@ fun GuessScreen(
                     LetterBlanks(
                         groups = blankGroups,
                         firstLetter = firstLetterShown,
-                        modifier = Modifier.align(Alignment.TopCenter).padding(horizontal = 12.dp, vertical = 10.dp)
+                        modifier = Modifier.align(Alignment.TopCenter).padding(horizontal = 12.dp, vertical = 6.dp)
                     )
                 } else if (firstLetterShown != null) {
                     // Capitalized the same way the word itself is displayed everywhere else — a Turkish "i" has to
@@ -908,18 +909,18 @@ private fun LetterBlanks(groups: List<Int>, firstLetter: String?, modifier: Modi
     val ink = MaterialTheme.colorScheme.primary
     FlowRow(
         modifier = modifier
-            .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.94f), RoundedCornerShape(16.dp))
-            .border(1.5.dp, ink.copy(alpha = 0.35f), RoundedCornerShape(16.dp))
-            .padding(horizontal = 14.dp, vertical = 8.dp),
-        horizontalArrangement = Arrangement.spacedBy(16.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp)
+            .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.55f), RoundedCornerShape(12.dp))
+            .border(1.dp, ink.copy(alpha = 0.3f), RoundedCornerShape(12.dp))
+            .padding(horizontal = 9.dp, vertical = 4.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        verticalArrangement = Arrangement.spacedBy(3.dp)
     ) {
         groups.forEachIndexed { groupIndex, length ->
-            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
                 repeat(length) { letterIndex ->
                     val letter = if (groupIndex == 0 && letterIndex == 0) firstLetter else null
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Box(modifier = Modifier.width(20.dp).height(26.dp), contentAlignment = Alignment.BottomCenter) {
+                        Box(modifier = Modifier.width(15.dp).height(19.dp), contentAlignment = Alignment.BottomCenter) {
                             if (letter != null) {
                                 val pop = remember { androidx.compose.animation.core.Animatable(0.3f) }
                                 LaunchedEffect(letter) {
@@ -934,7 +935,7 @@ private fun LetterBlanks(groups: List<Int>, firstLetter: String?, modifier: Modi
                                     modifier = Modifier.graphicsLayer { scaleX = pop.value; scaleY = pop.value },
                                     text = letter,
                                     fontWeight = androidx.compose.ui.text.font.FontWeight.ExtraBold,
-                                    fontSize = 21.sp,
+                                    fontSize = 16.sp,
                                     color = ink,
                                     maxLines = 1
                                 )
@@ -942,8 +943,8 @@ private fun LetterBlanks(groups: List<Int>, firstLetter: String?, modifier: Modi
                         }
                         Box(
                             modifier = Modifier
-                                .width(20.dp)
-                                .height(3.dp)
+                                .width(15.dp)
+                                .height(2.5.dp)
                                 .clip(RoundedCornerShape(2.dp))
                                 .background(ink)
                         )

@@ -588,7 +588,7 @@
     <string name="stats_rank_maxed">%1$,d XP · ¡Estás en el rango más alto!</string>
 
     <!-- Level map ("Bölümler") -->
-    <string name="menu_levels">Niveles</string>
+    <string name="menu_levels">Mundos</string>
     <!-- Difficulty tiers now, not word categories — every level in every
          world mixes all categories together (see World.kt/LevelCatalog).
          Named as stages of an artist's own growth instead of places. -->

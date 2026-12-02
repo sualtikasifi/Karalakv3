@@ -595,7 +595,7 @@
     <string name="stats_rank_maxed">%1$,d XP · En yüksek kademedesin!</string>
 
     <!-- Level map ("Bölümler") -->
-    <string name="menu_levels">Bölümler</string>
+    <string name="menu_levels">Dünyalar</string>
     <!-- Difficulty tiers now, not word categories — every level in every
          world mixes all categories together (see World.kt/LevelCatalog).
          Named as stages of an artist's own growth instead of places. -->

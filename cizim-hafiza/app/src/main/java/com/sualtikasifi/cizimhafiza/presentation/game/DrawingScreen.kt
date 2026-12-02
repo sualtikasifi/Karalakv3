@@ -87,6 +87,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.sualtikasifi.cizimhafiza.R
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import com.sualtikasifi.cizimhafiza.domain.model.DrawingStroke
 import com.sualtikasifi.cizimhafiza.domain.model.PenSkin
 import com.sualtikasifi.cizimhafiza.presentation.common.CircularCountdown
@@ -382,7 +383,11 @@ fun DrawingScreen(
         val toolRects = listOf(floatArrayOf(44f, 1431f, 103f, 98f), floatArrayOf(166f, 1432f, 101f, 97f), floatArrayOf(290f, 1432f, 101f, 97f), floatArrayOf(415f, 1432f, 100f, 97f))
         val toolOn = listOf(true, true, state.strokes.isNotEmpty(), state.strokes.isNotEmpty())
         val toolSel = listOf(tool == DrawTool.PEN, tool == DrawTool.ERASER, false, false)
-        val toolAct = listOf<() -> Unit>({ tool = DrawTool.PEN }, { tool = DrawTool.ERASER }, onUndoLastStroke, onClearCanvas)
+        // The eraser, undo and clear change what the canvas shows (every stroke is drawn again), and that work used to land in the
+        // middle of the button's release, so the spring stuttered and read as a second press. They now act once the button has settled.
+        val trayScope = androidx.compose.runtime.rememberCoroutineScope()
+        val afterRelease = { act: () -> Unit -> { trayScope.launch { delay(TrayActionDelayMs); act() }; Unit } }
+        val toolAct = listOf<() -> Unit>({ tool = DrawTool.PEN }, afterRelease { tool = DrawTool.ERASER }, afterRelease(onUndoLastStroke), afterRelease(onClearCanvas))
         val toolDesc = listOf(R.string.tool_pen, R.string.tool_eraser, R.string.tool_undo, R.string.clear_canvas)
         val descriptions = toolDesc.map { stringResource(it) }
         Box(Modifier.offset(0.dp, screenHeight - a(ArtHeight)).wrapContentSize(Alignment.TopStart, unbounded = true).requiredSize(a(ArtWidth), a(ArtHeight))) {
@@ -524,6 +529,9 @@ private val DrawPressBoxes = listOf(
 
 private const val ArtWidth = 841f
 private const val ArtHeight = 1870f
+
+/** How long the eraser, undo and clear wait after the tap, so their button finishes its press before the canvas redraws. */
+private const val TrayActionDelayMs = 160L
 
 /**
  * The scene picture cut into three bands: the top and bottom are drawn at their natural proportions (header, sign,

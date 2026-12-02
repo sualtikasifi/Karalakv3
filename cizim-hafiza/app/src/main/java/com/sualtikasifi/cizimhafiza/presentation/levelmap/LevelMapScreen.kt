@@ -419,7 +419,7 @@ private fun LevelStars(stars: Int, modifier: Modifier = Modifier, scale: Float =
     }
 }
 
-/** One star: earned ones are gold with a bright top and a white glint, empty ones a dark recess, both with a dark edge. */
+/** One star: earned ones are gold with a bright top, empty ones a dark recess, both with a dark edge. */
 @Composable
 private fun Star(earned: Boolean, modifier: Modifier = Modifier) {
     androidx.compose.foundation.Canvas(modifier = modifier) {
@@ -429,8 +429,6 @@ private fun Star(earned: Boolean, modifier: Modifier = Modifier) {
         if (earned) {
             drawPath(star, Brush.verticalGradient(listOf(Color(0xFFFFF4A3), Color(0xFFFFC21A), Color(0xFFE78A00)), startY = 0f, endY = size.height))
             drawPath(star, Color(0xFF7A3A05), style = androidx.compose.ui.graphics.drawscope.Stroke(width = size.minDimension * 0.09f, join = androidx.compose.ui.graphics.StrokeJoin.Round))
-            // a small glint on the upper left arm
-            drawCircle(Color(0xCCFFFFFF), radius = size.minDimension * 0.07f, center = androidx.compose.ui.geometry.Offset(c.x - outer * 0.22f, c.y - outer * 0.36f))
         } else {
             drawPath(star, Brush.verticalGradient(listOf(Color(0xFF15100B), Color(0xFF3B2A1C)), startY = 0f, endY = size.height))
             drawPath(star, Color(0x99B98B55), style = androidx.compose.ui.graphics.drawscope.Stroke(width = size.minDimension * 0.07f, join = androidx.compose.ui.graphics.StrokeJoin.Round))
