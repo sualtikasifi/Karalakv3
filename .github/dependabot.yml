@@ -1,0 +1,27 @@
+version: 2
+# Monthly and few at a time, so update pull requests do not bury the real work.
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: monthly }
+    open-pull-requests-limit: 3
+  - package-ecosystem: gradle
+    directory: /cizim-hafiza
+    schedule: { interval: monthly }
+    open-pull-requests-limit: 3
+  - package-ecosystem: npm
+    directory: /cizim-hafiza/functions
+    schedule: { interval: monthly }
+    open-pull-requests-limit: 2
+  - package-ecosystem: npm
+    directory: /cizim-hafiza/worker/duel-push
+    schedule: { interval: monthly }
+    open-pull-requests-limit: 2
+  - package-ecosystem: npm
+    directory: /cizim-hafiza/web-tests
+    schedule: { interval: monthly }
+    open-pull-requests-limit: 2
+  - package-ecosystem: npm
+    directory: /cizim-hafiza/rules-tests
+    schedule: { interval: monthly }
+    open-pull-requests-limit: 2
