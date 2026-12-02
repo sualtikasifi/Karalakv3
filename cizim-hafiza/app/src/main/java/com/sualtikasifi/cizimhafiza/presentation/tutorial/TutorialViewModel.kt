@@ -367,7 +367,7 @@ class TutorialViewModel @Inject constructor(
         )
         val GUESS_INTRO_COACH = TutorialCoach(
             R.string.tutorial_guess_title, R.string.tutorial_guess_body, "🤔", R.string.tutorial_generic_button,
-            imageRes = R.drawable.qm_mascot
+            imageRes = R.drawable.tutorial_guess_mascot
         )
         val FREE_JOKER_COACH = TutorialCoach(
             R.string.tutorial_joker_free_title, R.string.tutorial_joker_free_body, "🎁", R.string.tutorial_generic_button,
