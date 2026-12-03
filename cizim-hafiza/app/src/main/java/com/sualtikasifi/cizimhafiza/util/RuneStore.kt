@@ -6,6 +6,7 @@ import androidx.core.content.edit
 import com.sualtikasifi.cizimhafiza.domain.model.JokerType
 import com.sualtikasifi.cizimhafiza.domain.model.RuneEffect
 import com.sualtikasifi.cizimhafiza.domain.model.RuneEffects
+import com.sualtikasifi.cizimhafiza.domain.model.RuneGates
 import com.sualtikasifi.cizimhafiza.domain.model.RuneLive
 import com.sualtikasifi.cizimhafiza.domain.model.RuneRewards
 import com.sualtikasifi.cizimhafiza.domain.model.RuneTree
@@ -117,7 +118,8 @@ class RuneStore @Inject constructor(
      */
     fun reset(): Int = synchronized(ledger) {
         val current = _runeLevels.value
-        val refund = RuneTree.all.filter { it.id != RuneTree.ROOT_ID }.sumOf { r -> r.costs.take(RuneTree.levelOf(current, r.id)).sum() }
+        // What was actually paid: the price of each level with the server's factor applied (the same figure buy() charged), not the designed one.
+        val refund = RuneTree.all.filter { it.id != RuneTree.ROOT_ID }.sumOf { r -> (0 until RuneTree.levelOf(current, r.id)).sumOf { RuneGates.price(r, it) ?: 0 } }
         ledger.write(gold = ledger.goldBalance.value + refund) {
             stageRunes(emptyMap())
             stageAbilityClear()
@@ -161,6 +163,10 @@ class RuneStore @Inject constructor(
     }
 
     // --- The keystones' abilities ---
+    //
+    // Each is "unused since the day (month) it was last used", compared with < rather than !=: the phone's clock is the only
+    // calendar there is, and with != a player who set it forward, used the ability, and set it back was handed it again each time.
+    // With < a day used "in the future" stays spent until the real date gets there, so moving the clock only borrows days.
 
     private fun todayEpoch(): Long = TurkeyTime.today().toEpochDay()
 
@@ -168,7 +174,7 @@ class RuneStore @Inject constructor(
 
     /** The Anahtarcı rune is bought and today's instant open is still unused. */
     fun instantChestAvailable(): Boolean =
-        has(RuneEffect.INSTANT) && prefs.getLong(SettingsRepository.KEY_INSTANT_CHEST_DAY, -1L) != todayEpoch()
+        has(RuneEffect.INSTANT) && prefs.getLong(SettingsRepository.KEY_INSTANT_CHEST_DAY, -1L) < todayEpoch()
 
     /** Marks today's instant open as used, on [this] editor (the chest store writes it with the chest). */
     fun SharedPreferences.Editor.stageInstantUsed() {
@@ -177,7 +183,7 @@ class RuneStore @Inject constructor(
 
     /** The Dostluk Bağı rune is bought and today's +50% is still unused. */
     fun bestFriendBonusAvailable(): Boolean =
-        has(RuneEffect.BEST) && prefs.getLong(SettingsRepository.KEY_BEST_FRIEND_DAY, -1L) != todayEpoch()
+        has(RuneEffect.BEST) && prefs.getLong(SettingsRepository.KEY_BEST_FRIEND_DAY, -1L) < todayEpoch()
 
     /** The Dostluk Bağı +50% for a room round: true (and spent for today) when it is still available. */
     fun takeBestFriendBonus(): Boolean = synchronized(ledger) {
@@ -190,7 +196,7 @@ class RuneStore @Inject constructor(
 
     /** The Seri Sigortası rune is bought and this month's cover is still unused. */
     fun streakInsuranceAvailable(): Boolean =
-        has(RuneEffect.INSURE) && prefs.getInt(SettingsRepository.KEY_INSURANCE_MONTH, 0) != insuranceMonth()
+        has(RuneEffect.INSURE) && prefs.getInt(SettingsRepository.KEY_INSURANCE_MONTH, 0) < insuranceMonth()
 
     /** Spends this month's Seri Sigortası cover; true when it was available. */
     fun useStreakInsurance(): Boolean = synchronized(ledger) {

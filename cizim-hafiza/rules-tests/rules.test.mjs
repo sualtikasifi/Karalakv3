@@ -153,6 +153,10 @@ await check("an ordinary first save goes through", assertSucceeds(setDoc(doc(db(
 await check("a daily activity marker in the app's shape is accepted", assertSucceeds(setDoc(doc(db("g"), "adminStats", "2026-12-02", "users", "g"), { at: serverTimestamp(), uid: "g" })));
 await check("a marker carrying other data is refused", assertFails(setDoc(doc(db("g2"), "adminStats", "2026-12-02", "users", "g2"), { at: serverTimestamp(), uid: "g2", junk: "x" })));
 await check("a marker under a made-up day is refused", assertFails(setDoc(doc(db("g3"), "adminStats", "spam-day", "users", "g3"), { at: serverTimestamp(), uid: "g3" })));
+await check("a save with rune levels inside the map goes through", assertSucceeds(setDoc(doc(db("g"), "users", "g", "backup", "state"), { goldBalance: 5000, lifetimeXp: 3000, sealedAt: serverTimestamp(), runeLevels: { word_gold: 5, xp_1: 2, streak_key: 1 } })));
+await check("a save cannot name a rune the map does not have", assertFails(setDoc(doc(db("g"), "users", "g", "backup", "state"), { goldBalance: 5000, lifetimeXp: 3000, sealedAt: serverTimestamp(), runeLevels: { made_up_rune: 1 } })));
+await check("a save cannot hold a rune above its top level", assertFails(setDoc(doc(db("g"), "users", "g", "backup", "state"), { goldBalance: 5000, lifetimeXp: 3000, sealedAt: serverTimestamp(), runeLevels: { word_gold: 6 } })));
+await check("a save cannot hold a negative or fractional rune level", assertFails(setDoc(doc(db("g"), "users", "g", "backup", "state"), { goldBalance: 5000, lifetimeXp: 3000, sealedAt: serverTimestamp(), runeLevels: { word_gold: 2.5 } })));
 await check("a save cannot be deleted from a client", assertFails(deleteDoc(doc(db("g"), "users", "g", "backup", "state"))));
 
 // ---- moderation

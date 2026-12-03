@@ -943,6 +943,40 @@ service cloud.firestore {
     // measure against) is held to a fixed ceiling instead. Rune levels and
     // jokers are bounded too; the game itself clamps rune levels to each rune's
     // top on restore.
+    // One rune's saved level: absent, or a whole number from 0 up to the rune's top. The ids and tops mirror
+    // domain/model/Rune.kt (RuneTree.all); RuneRulesParityTest fails when the two drift apart, because a rune the rules
+    // do not know would make every cloud save of a player who owns it fail.
+    function runeLevel(m, id, top) {
+      return !(id in m) || (m[id] is int && m[id] >= 0 && m[id] <= top);
+    }
+
+    // The saved rune levels: only the map's own runes, none above its top. (They cannot be tied to gold spent, so this only stops
+    // a hand-written save from naming levels the map does not have.)
+    function plausibleRuneLevels(m) {
+      return m is map && m.size() <= 40
+             && runeLevel(m, 'root', 1)
+             && runeLevel(m, 'word_gold', 5)
+             && runeLevel(m, 'win_gold', 4)
+             && runeLevel(m, 'streak_key', 1)
+             && runeLevel(m, 'chest_gold', 5)
+             && runeLevel(m, 'chest_joker', 4)
+             && runeLevel(m, 'chest_key2', 1)
+             && runeLevel(m, 'disc_1', 4)
+             && runeLevel(m, 'dj_1', 3)
+             && runeLevel(m, 'luck_key', 1)
+             && runeLevel(m, 'login_gold', 5)
+             && runeLevel(m, 'daily_1', 5)
+             && runeLevel(m, 'ins_key', 1)
+             && runeLevel(m, 'time_1', 4)
+             && runeLevel(m, 'ad_1', 3)
+             && runeLevel(m, 'slot_key', 1)
+             && runeLevel(m, 'fr_1', 4)
+             && runeLevel(m, 'fr_2', 3)
+             && runeLevel(m, 'fr_key', 1)
+             && runeLevel(m, 'xp_1', 5)
+             && m.keys().hasOnly(['root', 'word_gold', 'win_gold', 'streak_key', 'chest_gold', 'chest_joker', 'chest_key2', 'disc_1', 'dj_1', 'luck_key', 'login_gold', 'daily_1', 'ins_key', 'time_1', 'ad_1', 'slot_key', 'fr_1', 'fr_2', 'fr_key', 'xp_1']);
+    }
+
     function plausibleBackup() {
       let after = request.resource.data;
       let existing = resource != null;
@@ -959,7 +993,7 @@ service cloud.firestore {
                  // A first save has nothing to measure growth against. Saves can no longer be deleted (delete: false
                  // below), so this is once per account; held to what a long-standing honest player could hold.
                  : (after.goldBalance <= 500000 && after.lifetimeXp <= 1000000))
-             && (!('runeLevels' in after) || (after.runeLevels is map && after.runeLevels.size() <= 40))
+             && (!('runeLevels' in after) || plausibleRuneLevels(after.runeLevels))
              && (!('jokerCounts' in after) || (after.jokerCounts is list && after.jokerCounts.size() <= 20));
     }
 
