@@ -47,7 +47,7 @@ async function apply(c, list) {
   if (applied) { c.saveP(); c.refreshHome && c.refreshHome(); }
 }
 
-/** One painted window for the newest outstanding penalty; closing it (button or tap outside) applies every outstanding one. */
+/** The older penalty card (the angry dog): no longer shown, ViolationNoticeDialog/noticeDialog carry the penalty now. Kept for reference. */
 export function penaltyDialog(c, list) {
   const top = list[0], { message, warning } = penaltyTexts(top);
   let done = false; const finish = () => { if (!done) { done = true; apply(c, list); } };
@@ -79,43 +79,70 @@ function evidenceCanvas(json) {
   return cv;
 }
 
-/** True when a penalty came with the reviewer's reason, drawings or the offending name (ViolationNoticeDialog in the app). */
-const hasNotice = (p) => !!(p.reasonCode || (p.evidence && p.evidence.length) || p.badName);
+/** One amount taken, as a tile: its icon, the number with a minus, what it is. */
+function statTile(icon, value, label) {
+  const t = el("div", "vn-stat"), txt = el("div", "vn-stat-t"), v = el("p", "vn-stat-v"), l = el("p", "vn-stat-l");
+  v.textContent = "−" + Number(value).toLocaleString(getLang()); l.textContent = label; txt.append(v, l); t.append(icon, txt); return t;
+}
 
-/** The "why" window shown before the penalty card: the reason(s), the drawings with their words, the name. [next] runs once, however it closes. */
-export function noticeDialog(c, list, next) {
+/** A soft box with its caption pill on the top edge (the reason, the penalty), as on Android. */
+function captioned(cls, caption) { const box = el("div", "vn-box " + cls), cap = el("p", "vn-cap"); cap.textContent = caption; box.append(cap); return box; }
+
+/**
+ * The one window a penalized player sees (ViolationNoticeDialog in the app): why (the reason, the drawings, the name), what it costs (the
+ * XP and gold taken, a reset streak) and what comes next (strikes, a lockout, the ban). Closing it ("Anladım" or outside) applies them all.
+ */
+export function noticeDialog(c, list) {
   const body = el("div", "vn");
-  const siren = el("img", "vn-siren"); siren.src = "img/violation_siren.webp"; siren.alt = ""; body.append(siren);
-  const intro = el("p", "vn-intro"); intro.textContent = S("violation_intro"); body.append(intro, el("div", "vn-rule"));
+  const hero = el("div", "vn-hero"), siren = el("img", "vn-siren"); siren.src = "img/violation_siren.webp"; siren.alt = ""; hero.append(el("div", "vn-glow"), siren); body.append(hero);
+  const intro = el("p", "vn-intro"); intro.textContent = S("violation_intro"); body.append(intro);
   const reasons = [...new Set(list.map((p) => p.reasonCode).filter((r) => REASONS.includes(r)))];
   if (reasons.length) {
-    // the reviewer's reason in its own soft red box, under a small caption (as on Android)
-    const box = el("div", "vn-rbox"), cap = el("p", "vn-rcap"), gavel = el("img", "vn-gavel"), txt = el("div", "vn-rtxt");
-    cap.textContent = S("violation_reason_label"); gavel.src = "img/violation_gavel.webp"; gavel.alt = "";
+    const box = captioned("vn-rbox", S("violation_reason_label")), row = el("div", "vn-row"), gavel = el("img", "vn-gavel"), txt = el("div", "vn-rtxt");
+    gavel.src = "img/violation_gavel.webp"; gavel.alt = "";
     reasons.forEach((r) => { const e = el("p", "vn-reason"); e.textContent = S("violation_reason_" + r); txt.append(e); });
-    box.append(cap, gavel, txt); body.append(box);
+    row.append(gavel, txt); box.append(row); body.append(box);
   }
-  const drawings = list.flatMap((p) => p.evidence || []).slice(0, 10);
+  // the penalty, added up over everything outstanding (the app's MainMenuViewModel does the same)
+  const top = list[0], sum = (k) => list.reduce((n, p) => n + (p[k] || 0), 0);
+  const p = { ...top, xpRevoked: sum("xpRevoked"), goldRevoked: sum("goldRevoked"), strike: Math.max(...list.map((x) => x.strike || 0)), lockedUntil: Math.max(...list.map((x) => x.lockedUntil || 0)), breaksDailyStreak: list.every((x) => x.breaksDailyStreak), doubled: list.every((x) => x.doubled) };
+  const pen = captioned("vn-pbox", S("violation_penalty_label"));
+  if (p.xpRevoked > 0 || p.goldRevoked > 0) {
+    const stats = el("div", "vn-stats");
+    if (p.xpRevoked > 0) { const disc = el("div", "vn-xp"); disc.textContent = "XP"; stats.append(statTile(disc, p.xpRevoked, "XP")); }
+    if (p.goldRevoked > 0) { const coin = el("img", "vn-coin"); coin.src = "img/icon_gold_coin.webp"; coin.alt = ""; stats.append(statTile(coin, p.goldRevoked, S("chests_reward_gold_label"))); }
+    pen.append(stats);
+  }
+  const lines = [];
+  if (list.every(warningOnly)) lines.push(S("violation_penalty_warning_only"));
+  else if (p.doubled) lines.push(S("violation_penalty_doubled"));
+  else if (p.xpRevoked > 0 || p.goldRevoked > 0) lines.push(S("violation_penalty_revoked"));
+  if (list.length > 1) lines.push(S("violation_penalty_rounds", list.length));
+  if (p.breaksDailyStreak) lines.push(S("violation_penalty_daily"));
+  if (lines.length) { const cap = el("p", "vn-pcap"); cap.textContent = lines.join(" "); pen.append(cap); }
+  const warn = el("div", "vn-warn"), bang = el("span", "vn-bang"), wt = el("p", "vn-wtxt"); bang.textContent = "!"; wt.textContent = penaltyTexts(p).warning; warn.append(bang, wt); pen.append(warn);
+  body.append(pen);
+  const drawings = list.flatMap((x) => x.evidence || []).slice(0, 10);
   if (drawings.length) {
-    const h = el("p", "vn-h"); h.textContent = S(drawings.length > 1 ? "violation_drawings_many" : "violation_drawings"); body.append(h);
+    const h = el("div", "vn-h"), hs = el("span"); hs.textContent = S(drawings.length > 1 ? "violation_drawings_many" : "violation_drawings"); h.append(hs); body.append(h);
     const grid = el("div", "vn-grid");
     drawings.forEach((d) => { const card = el("div", "vn-card"), paper = el("div", "vn-paper"); paper.append(evidenceCanvas(d.s)); card.append(paper); if (d.w) { const w = el("p", "vn-word"); w.textContent = S("violation_word", d.w); card.append(w); } grid.append(card); });
     body.append(grid);
   }
-  const name = (list.find((p) => p.badName) || {}).badName;
-  if (name) { const h = el("p", "vn-h"); h.textContent = S("violation_name"); const n = el("p", "vn-name"); n.textContent = name; body.append(h, n); }
-  let done = false; const go = () => { if (!done) { done = true; next(); } };
+  const name = (list.find((x) => x.badName) || {}).badName;
+  if (name) { const h = el("div", "vn-h"), hs = el("span"); hs.textContent = S("violation_name"); h.append(hs); const n = el("p", "vn-name"); n.textContent = name; body.append(h, n); }
+  let done = false; const finish = () => { if (!done) { done = true; apply(c, list); } };
   const btn = primary("", () => win.close());
-  btn.firstChild.textContent = S("violation_continue");
-  const win = appWindow(c.$("stage"), { title: S("violation_title"), body, footer: btn, centerTitle: true, onClose: go, cls: "vn-win" });
+  btn.firstChild.textContent = S("penalty_understood");
+  const win = appWindow(c.$("stage"), { title: S("violation_title"), body, footer: btn, centerTitle: true, onClose: finish, cls: "vn-win" });
+  // a heading too long for the brush's solid middle shrinks until it fits there (as the app's lettering does)
+  requestAnimationFrame(() => body.querySelectorAll(".vn-h span").forEach((sp) => { const room = sp.parentElement.clientWidth * 0.72; if (sp.scrollWidth > room && room > 0) sp.style.fontSize = parseFloat(getComputedStyle(sp).fontSize) * Math.max(0.5, room / sp.scrollWidth) + "px"; }));
   return win;
 }
 
-/** The notice first when there is one, then the penalty card; a warning that takes nothing ends with the notice (and is applied there). */
+/** Every penalty is shown in the one window above, with or without a reason attached. */
 export function showPenalties(c, list) {
-  if (!list.some(hasNotice)) return penaltyDialog(c, list);
-  const takesNothing = list.every(warningOnly);
-  return noticeDialog(c, list, () => (takesNothing ? apply(c, list) : penaltyDialog(c, list)));
+  return noticeDialog(c, list);
 }
 
 /** Looks for unacknowledged penalties at most every half hour (a penalty waits for its device) and shows them. Quiet when there is none or the read fails. */

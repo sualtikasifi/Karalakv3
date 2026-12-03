@@ -64,6 +64,7 @@ on:
           - framedialogpreview.sh
           - chestinfopreview.sh
           - rankladderpreview.sh
+          - violationpreview.sh
           - xpeventhome.sh
           - xpbannerpreview.sh
           - doublexppreview.sh
