@@ -45,6 +45,20 @@ internal fun StudioViewModel.recordMadeVideo(s: StudioState) {
     } else changeLog { PublishLog.record(it, entry) }
 }
 
+/** Reads how many times the codes of the log's newest lines were used: the number of people each video brought (one read per code, on the button only). */
+fun StudioViewModel.refreshCodeUses() {
+    if (_state.value.codeUsesLoading) return
+    val codes = _state.value.publishLog.filter { !it.draft && it.code.isNotBlank() }.map { it.code }.distinct().take(CODE_USES_SHOWN)
+    if (codes.isEmpty()) return
+    _state.update { it.copy(codeUsesLoading = true) }
+    viewModelScope.launch {
+        val found = codes.mapNotNull { code -> couponRepository.find(code).getOrNull()?.let { code to it.usedCount } }.toMap()
+        _state.update { it.copy(codeUses = it.codeUses + found, codeUsesLoading = false) }
+    }
+}
+
+const val CODE_USES_SHOWN = 15
+
 /** Marks a line posted (or takes it back). */
 fun StudioViewModel.togglePublished(id: Long) = changeLog { PublishLog.toggle(it, id, System.currentTimeMillis()) }
 

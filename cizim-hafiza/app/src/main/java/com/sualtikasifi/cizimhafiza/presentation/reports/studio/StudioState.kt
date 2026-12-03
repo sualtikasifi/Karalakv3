@@ -323,6 +323,9 @@ data class StudioState(
     val riddle: RiddleUi = RiddleUi(),
     /** The log of videos made on this phone, newest first (see [PublishLog]). */
     val publishLog: List<PublishEntry> = emptyList(),
+    /** How many times each code of the log was used (read on the button: one document read per code), and whether that read is running. */
+    val codeUses: Map<String, Int> = emptyMap(),
+    val codeUsesLoading: Boolean = false,
     /** Finished videos and story pictures kept for posting (the "Kayıtlar" page). */
     val saved: List<SavedMedia> = emptyList(),
     /** What making videos costs, as OpenRouter and ElevenLabs report it. */

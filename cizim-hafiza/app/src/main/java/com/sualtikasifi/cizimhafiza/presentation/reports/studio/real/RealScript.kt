@@ -233,6 +233,9 @@ data class CardLayout(val scale: Float = DEFAULT_SCALE, val x: Float = DEFAULT_X
  */
 object CaptionPlace {
     const val DEFAULT = 0.8375f
+    /** TikTok and Reels cover about the lowest fifth of the frame with their own text and buttons: up to here a two-line subtitle stays clear of it. */
+    const val SAFE = 0.70f
+    const val SAFE_MAX = 0.76f
     const val MIN = 0.04f
     const val MAX = 0.96f
     fun clamp(v: Float) = v.coerceIn(MIN, MAX)
@@ -303,7 +306,7 @@ object RealTimeline {
     const val HOOK_VOICE_MAX = 4_500L
 
     /**
-     * How long the opening lasts. Its hook is never written on screen, only said: silent, a fixed beat for the drawing;
+     * How long the opening lasts: silent, a fixed beat for the drawing (its hook comes in as a subtitle at a reading pace);
      * voiced ([voiceMs] above 0), until the voice has finished.
      */
     fun hookMs(voiceMs: Long = 0L, teaser: Boolean = false): Long =

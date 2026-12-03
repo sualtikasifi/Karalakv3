@@ -508,8 +508,15 @@ internal fun LazyListScope.stepCard(st: StudioState, vm: StudioViewModel) {
             Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                 SmallLink("Üstte") { vm.setCaptionY(0.12f) }
                 SmallLink("Ortada") { vm.setCaptionY(0.5f) }
+                SmallLink("Güvenli") { vm.setCaptionY(CaptionPlace.SAFE) }
                 SmallLink("Altta") { vm.setCaptionY(CaptionPlace.DEFAULT) }
                 SmallLink("Sıfırla") { vm.resetCaptionY() }
+            }
+            if (r.captionY > CaptionPlace.SAFE_MAX) {
+                Text(
+                    "Bu yükseklikte TikTok ve Instagram'ın kendi yazıları (kullanıcı adı, açıklama, müzik) altyazıyı kapatabilir. \"Güvenli\" bunun üstünde tutar.",
+                    style = Console.Small.copy(color = Console.WarningText), modifier = Modifier.padding(top = 6.dp)
+                )
             }
         }
     }

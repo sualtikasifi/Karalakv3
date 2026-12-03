@@ -47,7 +47,7 @@ internal fun LazyListScope.trackingItems(st: StudioState, vm: StudioViewModel) {
         SpendCard(st.spend, st.aiCost, vm)
     }
     item { Step("🗓", "Yayın günlüğü", if (st.publishLog.isEmpty()) null else "${st.publishLog.count { !it.published }} bekliyor") }
-    item { PublishLogCard(st.publishLog, vm) }
+    item { PublishLogCard(st.publishLog, st.codeUses, st.codeUsesLoading, vm) }
 }
 
 @Composable
@@ -91,7 +91,7 @@ private fun SpendCard(spend: SpendUi, lastWrite: Double?, vm: StudioViewModel) {
 }
 
 @Composable
-private fun PublishLogCard(log: List<PublishEntry>, vm: StudioViewModel) {
+private fun PublishLogCard(log: List<PublishEntry>, uses: Map<String, Int>, usesLoading: Boolean, vm: StudioViewModel) {
     ConsoleCard(Modifier.fillMaxWidth(), padding = 4.dp) {
         if (log.isEmpty()) {
             Text("Bir video oluşturunca burada görünür: hangi gün, hangi kodla, yayınlandı mı.", style = Console.Small, modifier = Modifier.padding(10.dp))
@@ -109,7 +109,7 @@ private fun PublishLogCard(log: List<PublishEntry>, vm: StudioViewModel) {
                     Text(listOf(day(e.madeAt), e.detail).filter { it.isNotBlank() }.joinToString(" · "), style = Console.Small, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     if (e.code.isNotBlank() || e.reward.isNotBlank()) {
                         Text(
-                            listOf(e.code.takeIf { it.isNotBlank() }, e.reward.takeIf { it.isNotBlank() }).filterNotNull().joinToString(" · "),
+                            listOf(e.code.takeIf { it.isNotBlank() }, e.reward.takeIf { it.isNotBlank() }, uses[e.code]?.let { "$it kullanım" }).filterNotNull().joinToString(" · "),
                             style = Console.Small.copy(color = Console.AccentInk, fontFamily = FontFamily.Monospace), maxLines = 1, overflow = TextOverflow.Ellipsis
                         )
                     }
@@ -135,6 +135,13 @@ private fun PublishLogCard(log: List<PublishEntry>, vm: StudioViewModel) {
                 }
                 ConsoleIconButton(Icons.Filled.Delete, "Günlükten sil", { vm.deletePublishEntry(e.id) }, size = 32.dp, tint = Console.Critical)
             }
+        }
+        if (log.any { it.code.isNotBlank() && !it.draft }) {
+            Text(
+                if (usesLoading) "Kullanımlar okunuyor…" else "Kodların kaç kez kullanıldığını oku (kod başına 1 okuma)",
+                style = Console.Small.copy(color = Console.AccentInk),
+                modifier = Modifier.clickable(enabled = !usesLoading) { vm.refreshCodeUses() }.padding(horizontal = 10.dp, vertical = 8.dp)
+            )
         }
         if (log.size > SHOWN) Text("+${log.size - SHOWN} eski kayıt", style = Console.Small, modifier = Modifier.padding(10.dp))
         Text(
