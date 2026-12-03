@@ -635,7 +635,8 @@ internal fun PaintedHome(
 
         // ── A running XP event, floated along the top ──
         xpEvent?.let { event ->
-            Box(Modifier.fillMaxWidth().statusBarsPadding().padding(top = 0.dp), contentAlignment = Alignment.TopCenter) { XpEventBanner(event = event, modifier = Modifier.fillMaxWidth(0.78f)) }
+            // lifted so its lower edge stays above the gold / pen / runes row
+            Box(Modifier.fillMaxWidth().statusBarsPadding().offset(y = (-10).dp), contentAlignment = Alignment.TopCenter) { XpEventBanner(event = event, modifier = Modifier.fillMaxWidth(0.75f)) }
         }
     }
 }
