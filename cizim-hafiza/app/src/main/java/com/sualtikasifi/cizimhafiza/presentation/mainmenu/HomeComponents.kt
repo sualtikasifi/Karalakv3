@@ -586,13 +586,14 @@ internal fun XpEventBanner(event: com.sualtikasifi.cizimhafiza.domain.repository
         val w = maxWidth
         val h = maxHeight
         Box(
-            Modifier.align(Alignment.TopStart).offset(x = w * 0.198f, y = h * 0.265f).size(width = w * 0.268f, height = h * 0.185f),
+            Modifier.align(Alignment.TopStart).offset(x = w * 0.198f, y = h * 0.253f).size(width = w * 0.268f, height = h * 0.185f),
             contentAlignment = Alignment.Center
         ) {
-            LetteredText(text = name, size = (w.value * 0.055f).sp, fill = Color(0xFFFFE04A), outline = Color(0xFF4A1070), maxLines = 1, minScale = 0.45f, modifier = Modifier.fillMaxWidth())
+            // set along the ribbon's arch (see TitleNudge.BEND_DEFAULTS["xp_event_banner"]); tuned under a fixed key because the name changes per event
+            LetteredText(text = name, size = (w.value * 0.055f).sp, fill = Color(0xFFFFE04A), outline = Color(0xFF4A1070), maxLines = 1, minScale = 0.45f, title = true, tuneKey = "xp_event_banner", modifier = Modifier.fillMaxWidth())
         }
         Box(
-            Modifier.align(Alignment.TopStart).offset(x = w * 0.165f, y = h * 0.53f).size(width = w * 0.335f, height = h * 0.235f),
+            Modifier.align(Alignment.TopStart).offset(x = w * 0.165f, y = h * 0.55f).size(width = w * 0.335f, height = h * 0.235f),
             contentAlignment = Alignment.Center
         ) {
             Text(

@@ -10,6 +10,17 @@ const countdown = (ms) => { const s = Math.max(0, Math.floor(ms / 1000)), h = Ma
 /** "2x" for a double, "%30" for a 1.3 (the same label the app writes). */
 export const multiplierLabel = (m) => (m >= 2 - 1e-6 ? Math.round(m) + "x" : "%" + Math.round((m - 1) * 100));
 
+/** The event's name set along the ribbon's arch (an SVG text on a path, shrunk to fit long names), like the app's curved lettering. */
+function ribbonText(box, text) {
+  const NS = "http://www.w3.org/2000/svg", size = Math.max(28, Math.min(58, 500 / Math.max(1, text.length * 0.58)));
+  box.textContent = "";
+  const svg = document.createElementNS(NS, "svg"); svg.setAttribute("viewBox", "0 0 580 130");
+  const path = document.createElementNS(NS, "path"); path.setAttribute("id", "xb-arc"); path.setAttribute("d", "M10 92 Q290 28 570 92"); path.setAttribute("fill", "none");
+  const t = document.createElementNS(NS, "text"), tp = document.createElementNS(NS, "textPath");
+  tp.setAttribute("href", "#xb-arc"); tp.setAttribute("startOffset", "50%"); tp.setAttribute("text-anchor", "middle"); tp.textContent = text;
+  t.setAttribute("font-size", size); t.append(tp); svg.append(path, t); box.append(svg);
+}
+
 export async function paintXpEvent(c) {
   const { $ } = c, sign = $("h-xpsign"), badge = $("h-xpbadge"), banner = $("h-xpbanner"); if (!sign || !banner) return;
   const hide = () => { sign.classList.add("hidden"); badge.classList.add("hidden"); banner.classList.add("hidden"); clearInterval(tick); tick = null; };
@@ -20,7 +31,7 @@ export async function paintXpEvent(c) {
   if (!dbl) badge.textContent = `✦ ${multiplierLabel(ev.mult)} XP`;
   {
     banner.classList.remove("hidden");
-    banner.querySelector(".xb-name").textContent = ev.label || S("xp_event_default_name");
+    ribbonText(banner.querySelector(".xb-name"), ev.label || S("xp_event_default_name"));
     banner.querySelector(".xb-sub").textContent = S(dbl ? "xp_event_banner_sub" : "xp_event_banner_sub_percent", multiplierLabel(ev.mult));
     banner.style.animation = "none"; void banner.offsetWidth;
     banner.style.animation = `xpb ${SHOW_MS}ms linear forwards`;
