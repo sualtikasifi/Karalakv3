@@ -72,6 +72,7 @@ class DrawingReportsViewModelTest {
         override suspend fun pendingDailyChallenges(limit: Int): Result<List<PendingDailyChallenge>> = Result.success(emptyList())
         override suspend fun approveDailyChallenge(id: String) = result("daily-approve $id")
         override suspend fun rejectDailyChallenge(id: String, xpToRevoke: Int, goldToRevoke: Int, notice: com.sualtikasifi.cizimhafiza.domain.model.ViolationNotice?) = result("daily-reject $id")
+        override suspend fun pendingRoomRuns(limit: Int) = Result.success(emptyList<com.sualtikasifi.cizimhafiza.domain.model.PendingRun>())
         override suspend fun upholdReport(report: DrawingReport, notice: com.sualtikasifi.cizimhafiza.domain.model.ViolationNotice?) = result("uphold ${report.id}")
         override suspend fun activeLocks() = Result.success(emptyList<com.sualtikasifi.cizimhafiza.domain.model.ActiveLock>())
         override suspend fun cancelLock(lock: com.sualtikasifi.cizimhafiza.domain.model.ActiveLock) = result("cancelLock")
@@ -259,6 +260,14 @@ class DrawingReportsViewModelTest {
         assertTrue(v.uiState.value.decisionFailed)
         v.markSeen("1")
         assertFalse(v.uiState.value.feedback.first().report.isSeen)
+    }
+
+    @Test
+    fun roundsPlayedInARoomComeBeforeTheOthersInTheQueue() {
+        val room = run("r").copy(source = "room", createdAtMillis = 9L)
+        val quick = run("q").copy(createdAtMillis = 1L)
+        val v = vm(FakeModeration(queue = listOf(quick, room)))
+        assertEquals(listOf("r", "q"), v.uiState.value.queueOrdered().map { it.id })
     }
 
     // ---- reports and the detector

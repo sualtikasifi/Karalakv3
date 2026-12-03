@@ -1,5 +1,6 @@
 package com.sualtikasifi.cizimhafiza.presentation.reports
 
+import com.sualtikasifi.cizimhafiza.domain.model.GhostRuns
 import com.sualtikasifi.cizimhafiza.domain.model.ViolationNotice
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -179,6 +180,20 @@ data class DrawingReportsUiState(
     /** Swipe-deck runs whose last write was refused and that have not been decided again since. */
     val swipeFailedIds: Set<String> = emptySet()
 ) {
+    /**
+     * The queue's rounds in the order they are worked through: rooms played with a friend first, then everything else, each
+     * group oldest first. The paged list holds them in the order they were read, so the order is made here.
+     */
+    fun queueOrdered(): List<PendingRun> = queue.runs.sortedWith(
+        compareBy<PendingRun>({ if (it.source == GhostRuns.SOURCE_ROOM) 0 else 1 }, { it.createdAtMillis })
+    )
+
+    /** Everything that waits in the one queue: reports, daily attempts and rounds. */
+    fun queueRowCount(): Int = reports.size + dailyChallengeQueue.size + queue.runs.size
+
+    /** The badge on the Kuyruk tab: the rounds counted on the server (the list only holds the pages read so far) plus the reports and daily attempts. */
+    fun queueBadge(): Int = ((queueTotal ?: queue.runs.size.toLong()) + reports.size + dailyChallengeQueue.size).toInt()
+
     fun listFor(tab: ReportsTab): RunList? = when (tab) {
         ReportsTab.Queue -> queue
         ReportsTab.Pool -> if (poolShowsActive) poolActive else pool
@@ -213,6 +228,22 @@ class DrawingReportsViewModel @Inject constructor(
         _uiState.value = _uiState.value.copy(identity = moderationRepository.identity())
         loadMore(ReportsTab.Queue)
         loadQueueTotal()
+        // the queue is one list: its reports and daily attempts are read along with the rounds
+        loadRoomRuns()
+        loadEvidence()
+        loadDailyChallengeQueue()
+    }
+
+    /** Reads the rounds played in a room and puts them into the queue list, so they come before the quick-match ones whatever page the list is on. */
+    private fun loadRoomRuns() {
+        viewModelScope.launch {
+            moderationRepository.pendingRoomRuns().onSuccess { rooms ->
+                _uiState.value = _uiState.value.let { s ->
+                    val have = s.queue.runs.mapTo(HashSet()) { it.id }
+                    s.copy(queue = s.queue.copy(runs = s.queue.runs + rooms.filter { it.id !in have }))
+                }
+            }
+        }
     }
 
     /** Looks at who this phone is signed in as again (after signing in elsewhere, or the e-mail address was verified). */
@@ -234,6 +265,10 @@ class DrawingReportsViewModel @Inject constructor(
         _uiState.value = _uiState.value.copy(tab = tab, decisionFailed = false)
         when (tab) {
             ReportsTab.Queue, ReportsTab.Pool -> {
+                if (tab == ReportsTab.Queue) {
+                    if (!_uiState.value.evidenceLoaded && !_uiState.value.evidenceLoading) loadEvidence()
+                    if (!_uiState.value.dailyChallengeLoaded && !_uiState.value.dailyChallengeLoading) loadDailyChallengeQueue()
+                }
                 if (_uiState.value.listFor(tab)?.neverLoaded == true) loadMore(tab)
                 if (tab == ReportsTab.Pool && _uiState.value.poolTotal == null) loadPoolCounts()
             }
@@ -333,9 +368,12 @@ class DrawingReportsViewModel @Inject constructor(
     fun refresh() {
         when (val tab = _uiState.value.tab) {
             ReportsTab.Queue -> {
-                _uiState.value = _uiState.value.copy(queue = RunList())
+                _uiState.value = _uiState.value.copy(queue = RunList(), evidenceLoaded = false, dailyChallengeLoaded = false)
                 loadMore(tab)
                 loadQueueTotal()
+                loadRoomRuns()
+                loadEvidence()
+                loadDailyChallengeQueue()
             }
             ReportsTab.Pool -> {
                 _uiState.value = if (_uiState.value.poolShowsActive) _uiState.value.copy(poolActive = RunList()) else _uiState.value.copy(pool = RunList())

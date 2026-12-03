@@ -31,6 +31,12 @@ interface ModerationRepository {
     suspend fun pendingRunCount(): Result<Long>
 
     /**
+     * The queued rounds that were played in a room with a friend (at most [limit]), so the panel can put them ahead of the rest.
+     * One equality filter and no ordering (an ordered one would need an index that is not deployed): the caller sorts them.
+     */
+    suspend fun pendingRoomRuns(limit: Int = 30): Result<List<PendingRun>>
+
+    /**
      * What is already in the live pool, newest first.
      *
      * Read back in the same shape as the queue so the same row can show it:

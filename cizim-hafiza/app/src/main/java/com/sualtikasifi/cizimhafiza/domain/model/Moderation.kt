@@ -28,7 +28,9 @@ data class PendingRun(
     val frameId: String = "",
     val photoKey: String? = null,
     /** In the live pool only: whether Hızlı Eşleş may deal this round to players (a round enters the pool passive). */
-    val active: Boolean = false
+    val active: Boolean = false,
+    /** Where it was played (GhostRuns.SOURCE_ROOM or SOURCE_QUICK); a round filed before this was recorded counts as quick. */
+    val source: String = GhostRuns.SOURCE_QUICK
 )
 
 /** The pool's size: every round in it, and how many of them are switched on for Hızlı Eşleş. */

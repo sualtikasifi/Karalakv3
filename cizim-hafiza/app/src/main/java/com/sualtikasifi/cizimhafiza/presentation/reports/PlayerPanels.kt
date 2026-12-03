@@ -473,16 +473,9 @@ private fun PlayerCard(p: PlayerInfo, state: PlayersState, viewModel: PlayersVie
         Spacer(Modifier.height(8.dp))
         Overline("Oyuncuya gösterilecek sebep")
         Spacer(Modifier.height(4.dp))
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            com.sualtikasifi.cizimhafiza.domain.model.ViolationReason.entries.forEach { r ->
-                com.sualtikasifi.cizimhafiza.presentation.reports.console.ConsoleChip(r.panelLabel, selected = state.penaltyNotice == r, onClick = {
-                    viewModel.edit {
-                        val next = if (penaltyNotice == r) null else r
-                        copy(penaltyNotice = next, penaltyShowName = penaltyShowName || next == com.sualtikasifi.cizimhafiza.domain.model.ViolationReason.NAME)
-                    }
-                })
-            }
-        }
+        ReasonDropdown(state.penaltyNotice, onSelect = { r ->
+            viewModel.edit { copy(penaltyNotice = r, penaltyShowName = penaltyShowName || r == com.sualtikasifi.cizimhafiza.domain.model.ViolationReason.NAME) }
+        })
         if (state.penaltyNotice != null) {
             com.sualtikasifi.cizimhafiza.presentation.reports.console.ConsoleSwitchRow(
                 title = "Kullanıcı adını göster", subtitle = p.nickname, checked = state.penaltyShowName,

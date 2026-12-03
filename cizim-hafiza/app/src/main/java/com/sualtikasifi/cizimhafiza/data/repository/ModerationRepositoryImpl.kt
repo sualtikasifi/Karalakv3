@@ -65,6 +65,11 @@ class ModerationRepositoryImpl @Inject constructor(
         read(pendingRuns, pendingRunItems, limit, Query.Direction.ASCENDING, after)
     }
 
+    override suspend fun pendingRoomRuns(limit: Int): Result<List<PendingRun>> = runCatching {
+        val docs = pendingRuns.whereEqualTo("source", GhostRuns.SOURCE_ROOM).limit(limit.toLong()).get().await().documents
+        docs.sortedBy { it.getLong("createdAt") ?: 0L }.mapNotNull { decodeRun(it, pendingRunItems) }
+    }
+
     override suspend fun pendingRunCount(): Result<Long> = runCatching {
         pendingRuns.count().get(com.google.firebase.firestore.AggregateSource.SERVER).await().count
     }
@@ -107,6 +112,35 @@ class ModerationRepositoryImpl @Inject constructor(
         batch.commit().await()
     }
 
+    /** One queued or pooled round with its drawings, or null when the drawings did not survive (it cannot be reviewed). */
+    private suspend fun decodeRun(doc: com.google.firebase.firestore.DocumentSnapshot, items: CollectionReference): PendingRun? {
+        // The drawings live in their own document (they are ~100x the size of the round), so a row costs two reads. Worth
+        // it: a row without its drawings cannot be judged, which is the entire point of the screen.
+        val itemsDoc = runCatching { items.document(doc.id).get().await() }.getOrNull()
+        val decoded = runCatching {
+            json.decodeFromString<List<ResultItem>>(itemsDoc?.getString("itemsJson").orEmpty())
+        }.getOrDefault(emptyList())
+        // A round whose drawings did not survive is not offered: it is cleaned up with the rest of the queue rather than
+        // sitting here unreviewable forever.
+        if (decoded.isEmpty()) return null
+        return PendingRun(
+            id = doc.id,
+            uid = doc.getString("uid").orEmpty(),
+            nickname = doc.getString("nickname").orEmpty(),
+            level = (doc.getLong("level") ?: 1L).toInt(),
+            items = decoded,
+            totalScore = (doc.getLong("totalScore") ?: 0L).toInt(),
+            correctCount = (doc.getLong("correctCount") ?: 0L).toInt(),
+            xpEarned = (doc.getLong("xpEarned") ?: 0L).toInt(),
+            goldEarned = (doc.getLong("goldEarned") ?: 0L).toInt(),
+            createdAtMillis = doc.getLong("createdAt") ?: 0L,
+            frameId = doc.getString("frameId").orEmpty(),
+            photoKey = doc.getString("photoKey"),
+            active = doc.getBoolean("active") == true,
+            source = doc.getString("source") ?: GhostRuns.SOURCE_QUICK
+        )
+    }
+
     /**
      * Reads a run collection and its sibling drawings collection into the
      * shape the review screen shows.
@@ -144,35 +178,7 @@ class ModerationRepositoryImpl @Inject constructor(
         }
         val lastScannedCursor = cursor
 
-        val decoded = docs.mapNotNull { doc ->
-            // The drawings live in their own document (they are ~100x the
-            // size of the round), so the queue costs two reads a row. Worth
-            // it: a row without its drawings cannot be judged, which is the
-            // entire point of the screen.
-            val itemsDoc = runCatching { items.document(doc.id).get().await() }.getOrNull()
-            val decoded = runCatching {
-                json.decodeFromString<List<ResultItem>>(itemsDoc?.getString("itemsJson").orEmpty())
-            }.getOrDefault(emptyList())
-            // A round whose drawings did not survive cannot be reviewed, so it
-            // is not offered — it will be cleaned up with the rest of the
-            // queue rather than sitting here unreviewable forever.
-            if (decoded.isEmpty()) return@mapNotNull null
-            PendingRun(
-                id = doc.id,
-                uid = doc.getString("uid").orEmpty(),
-                nickname = doc.getString("nickname").orEmpty(),
-                level = (doc.getLong("level") ?: 1L).toInt(),
-                items = decoded,
-                totalScore = (doc.getLong("totalScore") ?: 0L).toInt(),
-                correctCount = (doc.getLong("correctCount") ?: 0L).toInt(),
-                xpEarned = (doc.getLong("xpEarned") ?: 0L).toInt(),
-                goldEarned = (doc.getLong("goldEarned") ?: 0L).toInt(),
-                createdAtMillis = doc.getLong("createdAt") ?: 0L,
-                frameId = doc.getString("frameId").orEmpty(),
-                photoKey = doc.getString("photoKey"),
-                active = doc.getBoolean("active") == true
-            )
-        }
+        val decoded = docs.mapNotNull { doc -> decodeRun(doc, items) }
 
         return RunPage(
             runs = decoded,

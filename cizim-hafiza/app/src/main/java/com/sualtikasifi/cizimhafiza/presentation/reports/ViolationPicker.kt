@@ -6,7 +6,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
@@ -21,7 +20,10 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -43,7 +45,7 @@ import com.sualtikasifi.cizimhafiza.domain.model.ViolationNotice
 import com.sualtikasifi.cizimhafiza.domain.model.ViolationReason
 import com.sualtikasifi.cizimhafiza.presentation.common.StrokeCanvas
 import com.sualtikasifi.cizimhafiza.presentation.reports.console.Console
-import com.sualtikasifi.cizimhafiza.presentation.reports.console.ConsoleChip
+import com.sualtikasifi.cizimhafiza.presentation.reports.console.ConsoleSurface
 import com.sualtikasifi.cizimhafiza.presentation.reports.console.ConsoleSwitchRow
 import com.sualtikasifi.cizimhafiza.presentation.reports.console.Overline
 
@@ -78,14 +80,10 @@ fun ViolationPickerDialog(
             Column(Modifier.heightIn(max = 560.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (body != null) Text(body, style = Console.Small)
                 Overline("Oyuncuya gösterilecek sebep")
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    ViolationReason.entries.forEach { r ->
-                        ConsoleChip(r.panelLabel, selected = reason == r, onClick = {
-                            reason = if (reason == r) null else r
-                            if (reason == ViolationReason.NAME && nickname != null) withName = true
-                        })
-                    }
-                }
+                ReasonDropdown(reason, onSelect = { r ->
+                    reason = r
+                    if (r == ViolationReason.NAME && nickname != null) withName = true
+                })
                 if (reason == null) Text("Sebep seçmezsen oyuncu yalnızca cezayı görür.", style = Console.Small.copy(color = Console.InkMuted))
                 if (drawings.isNotEmpty()) {
                     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
@@ -94,14 +92,14 @@ fun ViolationPickerDialog(
                             Text(if (picked.size == drawings.size) "Hiçbiri" else "Tümü", style = Console.Label.copy(color = Console.Accent))
                         }
                     }
-                    drawings.indices.chunked(4).forEach { row ->
+                    drawings.indices.chunked(5).forEach { row ->
                         Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
                             row.forEach { i ->
                                 DrawingTile(drawings[i], selected = i in picked, modifier = Modifier.weight(1f)) {
                                     picked = if (i in picked) picked - i else picked + i
                                 }
                             }
-                            repeat(4 - row.size) { Spacer(Modifier.weight(1f)) }
+                            repeat(5 - row.size) { Spacer(Modifier.weight(1f)) }
                         }
                     }
                 }
@@ -124,6 +122,30 @@ fun ViolationPickerDialog(
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Vazgeç") } }
     )
+}
+
+/** The reason as one field that opens a list, so ten choices take one line of the page instead of ten. */
+@Composable
+fun ReasonDropdown(selected: ViolationReason?, onSelect: (ViolationReason?) -> Unit, modifier: Modifier = Modifier) {
+    var open by remember { mutableStateOf(false) }
+    Box(modifier.fillMaxWidth()) {
+        ConsoleSurface(Modifier.fillMaxWidth(), onClick = { open = true }) {
+            Row(Modifier.padding(horizontal = 12.dp, vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    selected?.panelLabel ?: "Sebep seç (isteğe bağlı)",
+                    style = Console.Body.copy(color = if (selected == null) Console.InkMuted else Console.Ink),
+                    maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f)
+                )
+                Icon(Icons.Filled.ArrowDropDown, contentDescription = null, tint = Console.InkSecondary)
+            }
+        }
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }, containerColor = Console.Surface) {
+            if (selected != null) DropdownMenuItem(text = { Text("Sebep yok", style = Console.Body) }, onClick = { onSelect(null); open = false })
+            ViolationReason.entries.forEach { r ->
+                DropdownMenuItem(text = { Text(r.panelLabel, style = Console.Body) }, onClick = { onSelect(r); open = false })
+            }
+        }
+    }
 }
 
 @Composable

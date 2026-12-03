@@ -848,7 +848,8 @@ class OnlineGameViewModel @Inject constructor(
                 )
             },
             items = items,
-            xpEarned = roundXpEarned
+            xpEarned = roundXpEarned,
+            source = com.sualtikasifi.cizimhafiza.domain.model.GhostRuns.SOURCE_ROOM
         )
 
         val resultPhase = GamePhase.Result(

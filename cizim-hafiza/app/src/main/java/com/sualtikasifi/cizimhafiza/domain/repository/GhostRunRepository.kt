@@ -39,7 +39,9 @@ interface GhostRunRepository {
          */
         xpEarned: Int,
         /** The gold the round paid, stored for the same reason: a rejection takes it back too. */
-        goldEarned: Int = 0
+        goldEarned: Int = 0,
+        /** Where the round was played: [com.sualtikasifi.cizimhafiza.domain.model.GhostRuns.SOURCE_ROOM] (a room with a friend) or [com.sualtikasifi.cizimhafiza.domain.model.GhostRuns.SOURCE_QUICK] (everything else). The review queue works through rooms first. */
+        source: String = com.sualtikasifi.cizimhafiza.domain.model.GhostRuns.SOURCE_QUICK
     )
 
     /**

@@ -193,8 +193,8 @@ fun DrawingReportsScreen(
     var pendingUpholdReport by remember { mutableStateOf<ReportedDrawing?>(null) }
     val rejectPrompt by viewModel.rejectPrompt.collectAsState()
     var deleteAllFeedbackRequested by remember { mutableStateOf(false) }
-    // The queue opens as a swipe deck; the old list stays one tap away.
-    var queueListMode by rememberSaveable { mutableStateOf(false) }
+    // The queue opens as the one list that holds everything to review, in priority order; the swipe deck (runs only) is one tap away.
+    var queueListMode by rememberSaveable { mutableStateOf(true) }
     // A special day tapped on the dashboard, waiting for the assistant to plan it.
     var pendingPlan by remember { mutableStateOf<com.sualtikasifi.cizimhafiza.presentation.reports.console.SpecialDay?>(null) }
     var identityShown by remember { mutableStateOf(false) }
@@ -209,7 +209,6 @@ fun DrawingReportsScreen(
     val place = Place(uiState.tab, uiState.tab == ReportsTab.Queue && queueListMode)
     val goBack: () -> Unit = {
         if (place.depth > 0) {
-            if (uiState.tab == ReportsTab.Queue) queueListMode = false
             viewModel.selectTab(ReportsTab.Tools)
         } else {
             exitAsk = true
@@ -305,8 +304,8 @@ fun DrawingReportsScreen(
                 AnimatedVisibility(visible = !imeOpen, enter = fadeIn() + expandVertically(), exit = fadeOut() + shrinkVertically()) {
                     ConsoleNav(
                         tab = uiState.tab,
-                        queueBadge = (uiState.queueTotal ?: uiState.queue.runs.size.toLong()).toInt(),
-                        onSelect = { t -> if (t == ReportsTab.Queue) queueListMode = false; viewModel.selectTab(t) }
+                        queueBadge = uiState.queueBadge(),
+                        onSelect = { t -> if (t == ReportsTab.Queue) queueListMode = true; viewModel.selectTab(t) }
                     )
                 }
             }
@@ -428,14 +427,14 @@ private fun UnauthorizedCard(identity: ReviewerIdentity?, onRecheck: () -> Unit,
  * main places and the tools drawer, 1 for anything opened from the drawer — what decides which way a change slides.
  */
 private data class Place(val tab: ReportsTab, val queueList: Boolean) {
-    val legacyList: Boolean get() = tab.isLegacyTool() || (tab == ReportsTab.Queue && queueList)
+    val legacyList: Boolean get() = tab.isLegacyTool()
     val refreshable: Boolean get() = (tab == ReportsTab.Queue && queueList) || tab in setOf(
         ReportsTab.Pool, ReportsTab.Feedback, ReportsTab.Reports, ReportsTab.Detector, ReportsTab.DailyChallenge, ReportsTab.League, ReportsTab.XpEvent
     )
     val depth: Int get() = if (legacyList || tab == ReportsTab.Studio) 1 else 0
     val title: String get() = when (tab) {
         ReportsTab.Dashboard -> "Genel bakış"
-        ReportsTab.Queue -> if (queueList) "Kuyruk (liste)" else "Onay kuyruğu"
+        ReportsTab.Queue -> if (queueList) "Kuyruk" else "Onay destesi"
         ReportsTab.Stats -> "İstatistik"
         ReportsTab.Assistant -> "Asistan"
         ReportsTab.Tools -> "Araçlar"
@@ -462,12 +461,12 @@ private fun PlaceContent(
     val tab = at.tab
     when {
         tab == ReportsTab.Dashboard -> com.sualtikasifi.cizimhafiza.presentation.reports.console.DashboardPanel(
-            onOpenQueue = { onQueueList(false); viewModel.selectTab(ReportsTab.Queue) },
+            onOpenQueue = { onQueueList(true); viewModel.selectTab(ReportsTab.Queue) },
             onOpenTool = { key ->
                 viewModel.selectTab(
                     when (key) {
-                        "daily" -> ReportsTab.DailyChallenge
-                        "reports" -> ReportsTab.Reports
+                        // daily attempts and drawing reports are part of the one queue now
+                        "daily", "reports" -> { onQueueList(true); ReportsTab.Queue }
                         "jobs" -> ReportsTab.Jobs
                         else -> ReportsTab.Feedback
                     }
@@ -484,13 +483,13 @@ private fun PlaceContent(
 
         tab == ReportsTab.Tools -> ToolsGrid(
             onOpen = { viewModel.selectTab(it) },
-            onQueueList = { onQueueList(true); viewModel.selectTab(ReportsTab.Queue) },
+            onQueueList = { onQueueList(false); viewModel.selectTab(ReportsTab.Queue) },
             onBotNames = onBotNames,
-            queueCount = (uiState.queueTotal ?: uiState.queue.runs.size.toLong()).toInt()
+            queueCount = uiState.queueBadge()
         )
 
         tab == ReportsTab.Queue && !at.queueList -> com.sualtikasifi.cizimhafiza.presentation.reports.console.SwipeQueue(
-            runs = uiState.queue.runs,
+            runs = uiState.queueOrdered(),
             loading = uiState.queue.loading,
             endReached = uiState.queue.endReached,
             failed = uiState.queue.failed,
@@ -573,6 +572,94 @@ private fun RunLists(
     }
 }
 
+/** The player reports of the queue: the bulk bar, then a row for each. In the queue they sit on a light red ground, because they come first. */
+private fun androidx.compose.foundation.lazy.LazyListScope.reportItems(
+    uiState: DrawingReportsUiState, viewModel: DrawingReportsViewModel, onUphold: (ReportedDrawing) -> Unit, tinted: Boolean
+) {
+    if (uiState.reports.isEmpty()) return
+    if (tinted) item(key = "h-reports") { QueueHeader("Şikayetler", uiState.reports.size, Console.Critical) }
+    item(key = "bulk-reports") {
+        if (uiState.reportSelection.isEmpty()) Text("Birden fazlasını seçmek için bir karta uzun bas.", style = Console.Small)
+        else BulkBar(
+            count = uiState.reportSelection.size, total = uiState.reports.size,
+            onSelectAll = viewModel::selectAllReports, onClear = viewModel::clearReportSelection,
+            onMarkSeen = null,
+            dangerLabel = "Haksız say",
+            confirmMessage = "Seçilen ${uiState.reportSelection.size} şikayet haksız sayılacak ve silinecek; çizenlere hiçbir şey olmaz. Ceza vermek için şikayetleri tek tek aç.",
+            onDanger = viewModel::dismissSelectedReports,
+            busy = uiState.decidingReportId != null
+        )
+    }
+    items(uiState.reports, key = { it.report.id }) { entry ->
+        val row = @Composable { modifier: Modifier ->
+            ReportRow(
+                entry,
+                busy = uiState.decidingReportId != null,
+                onDismiss = { viewModel.dismissReport(entry) },
+                onUphold = { onUphold(entry) },
+                selected = entry.report.id in uiState.reportSelection,
+                selecting = uiState.reportSelection.isNotEmpty(),
+                onToggle = { viewModel.toggleReportSelect(entry.report.id) },
+                modifier = modifier
+            )
+        }
+        if (tinted) {
+            Box(Modifier.animateItem().fillMaxWidth().background(QueueReportTint, RoundedCornerShape(Console.CardCorner.coerceAtMost(16.dp))).padding(4.dp)) { row(Modifier) }
+        } else {
+            row(Modifier.animateItem())
+        }
+    }
+}
+
+/** Daily-challenge attempts waiting for a decision (second in the queue). */
+private fun androidx.compose.foundation.lazy.LazyListScope.dailyItems(
+    uiState: DrawingReportsUiState, viewModel: DrawingReportsViewModel, onPreview: (ResultItem) -> Unit, headed: Boolean
+) {
+    if (uiState.dailyChallengeQueue.isEmpty()) return
+    if (headed) item(key = "h-daily") { QueueHeader("Günlük meydan okuma", uiState.dailyChallengeQueue.size, Console.Accent) }
+    items(uiState.dailyChallengeQueue, key = { it.id }) { pending ->
+        PendingDailyChallengeRow(
+            pending = pending,
+            busy = uiState.decidingDailyChallengeId != null,
+            onPreview = onPreview,
+            onApprove = { viewModel.approveDailyChallenge(pending) },
+            onReject = { viewModel.askRejectDaily(pending) },
+            modifier = Modifier.animateItem()
+        )
+    }
+}
+
+/** One group of queued rounds under its heading; [group] keeps the keys of the two groups apart. */
+private fun androidx.compose.foundation.lazy.LazyListScope.queueRunItems(
+    runs: List<PendingRun>, title: String, group: String,
+    uiState: DrawingReportsUiState, viewModel: DrawingReportsViewModel, onPreview: (ResultItem) -> Unit
+) {
+    if (runs.isEmpty()) return
+    item(key = "h-$group") { QueueHeader(title, runs.size, Console.InkSecondary) }
+    items(runs, key = { it.id }) { run ->
+        PendingRunRow(
+            run = run,
+            busy = uiState.decidingId != null,
+            onPreview = onPreview,
+            onApprove = { viewModel.approve(run) },
+            onReject = { viewModel.askReject(run) },
+            onDismiss = { viewModel.dismiss(run) },
+            onRename = { viewModel.startRename(run) },
+            modifier = Modifier.animateItem()
+        )
+    }
+}
+
+private val QueueReportTint = Color(0xFFFDECEA)
+
+@Composable
+private fun QueueHeader(title: String, count: Int, tint: Color) {
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(top = 6.dp)) {
+        Text(title, style = Console.Subtitle.copy(color = tint), modifier = Modifier.weight(1f))
+        Tag("$count", fg = tint, bg = Console.Grid)
+    }
+}
+
 @Composable
 private fun RunListsBody(
     tab: ReportsTab,
@@ -594,7 +681,8 @@ private fun RunListsBody(
         )
     }
     val rowCount = when (tab) {
-        ReportsTab.Queue, ReportsTab.Pool -> list?.runs?.size ?: 0
+        ReportsTab.Queue -> uiState.queueRowCount()
+        ReportsTab.Pool -> list?.runs?.size ?: 0
         ReportsTab.Feedback -> uiState.feedback.size
         ReportsTab.Reports -> uiState.reports.size
         ReportsTab.Detector -> uiState.refusals.size
@@ -662,17 +750,16 @@ private fun RunListsBody(
                 item(key = "stale") { ConsoleNotice("Liste yenilenemedi; son okunan hâli gösteriliyor.", kind = NoticeKind.Warning) }
             }
             when (tab) {
-                ReportsTab.Queue -> items(uiState.queue.runs, key = { it.id }) { run ->
-                    PendingRunRow(
-                        run = run,
-                        busy = uiState.decidingId != null,
-                        onPreview = onPreview,
-                        onApprove = { viewModel.approve(run) },
-                        onReject = { viewModel.askReject(run) },
-                        onDismiss = { viewModel.dismiss(run) },
-                        onRename = { viewModel.startRename(run) },
-                        modifier = Modifier.animateItem()
-                    )
+                // One list for everything that needs a decision, most urgent first: player reports, daily attempts, then the
+                // rounds played in a room with a friend, and last the quick-match and solo rounds.
+                ReportsTab.Queue -> {
+                    reportItems(uiState, viewModel, onUphold, tinted = true)
+                    dailyItems(uiState, viewModel, onPreview, headed = true)
+                    val runs = uiState.queueOrdered()
+                    val rooms = runs.filter { it.source == com.sualtikasifi.cizimhafiza.domain.model.GhostRuns.SOURCE_ROOM }
+                    val others = runs.filter { it.source != com.sualtikasifi.cizimhafiza.domain.model.GhostRuns.SOURCE_ROOM }
+                    queueRunItems(rooms, "Arkadaşla oynananlar", "room", uiState, viewModel, onPreview)
+                    queueRunItems(others, "Hızlı Eşleş ve tek kişilik", "quick", uiState, viewModel, onPreview)
                 }
                 ReportsTab.Pool -> items(uiState.listFor(ReportsTab.Pool)?.runs.orEmpty(), key = { it.id }) { run ->
                     PendingRunRow(
@@ -714,43 +801,9 @@ private fun RunListsBody(
                         )
                     }
                 }
-                ReportsTab.Reports -> {
-                    item(key = "bulk-reports") {
-                        if (uiState.reportSelection.isEmpty()) Text("Birden fazlasını seçmek için bir karta uzun bas.", style = Console.Small)
-                        else BulkBar(
-                            count = uiState.reportSelection.size, total = uiState.reports.size,
-                            onSelectAll = viewModel::selectAllReports, onClear = viewModel::clearReportSelection,
-                            onMarkSeen = null,
-                            dangerLabel = "Haksız say",
-                            confirmMessage = "Seçilen ${uiState.reportSelection.size} şikayet haksız sayılacak ve silinecek; çizenlere hiçbir şey olmaz. Ceza vermek için şikayetleri tek tek aç.",
-                            onDanger = viewModel::dismissSelectedReports,
-                            busy = uiState.decidingReportId != null
-                        )
-                    }
-                    items(uiState.reports, key = { it.report.id }) { entry ->
-                        ReportRow(
-                            entry,
-                            busy = uiState.decidingReportId != null,
-                            onDismiss = { viewModel.dismissReport(entry) },
-                            onUphold = { onUphold(entry) },
-                            selected = entry.report.id in uiState.reportSelection,
-                            selecting = uiState.reportSelection.isNotEmpty(),
-                            onToggle = { viewModel.toggleReportSelect(entry.report.id) },
-                            modifier = Modifier.animateItem()
-                        )
-                    }
-                }
+                ReportsTab.Reports -> reportItems(uiState, viewModel, onUphold, tinted = false)
                 ReportsTab.Detector -> items(uiState.refusals, key = { it.event.id }) { RefusalRow(it, Modifier.animateItem()) }
-                ReportsTab.DailyChallenge -> items(uiState.dailyChallengeQueue, key = { it.id }) { pending ->
-                    PendingDailyChallengeRow(
-                        pending = pending,
-                        busy = uiState.decidingDailyChallengeId != null,
-                        onPreview = onPreview,
-                        onApprove = { viewModel.approveDailyChallenge(pending) },
-                        onReject = { viewModel.askRejectDaily(pending) },
-                        modifier = Modifier.animateItem()
-                    )
-                }
+                ReportsTab.DailyChallenge -> dailyItems(uiState, viewModel, onPreview, headed = false)
                 else -> Unit
             }
 
@@ -1429,10 +1482,8 @@ private enum class ToolGroup(val title: String, val tint: Color, val soft: Color
 private data class ToolSpec(val key: String, val tab: ReportsTab?, val icon: ImageVector, val title: String, val sub: String, val group: ToolGroup)
 
 private val TOOLS = listOf(
-    ToolSpec("queueList", null, Icons.AutoMirrored.Filled.List, "Kuyruk (liste)", "Onay kuyruğunun klasik görünümü", ToolGroup.Moderation),
+    ToolSpec("queueList", null, Icons.AutoMirrored.Filled.List, "Onay destesi", "Turları kaydırarak onayla veya reddet", ToolGroup.Moderation),
     ToolSpec("pool", ReportsTab.Pool, Icons.Filled.Pool, "Havuz", "Hızlı Eşleş'teki onaylı turlar", ToolGroup.Moderation),
-    ToolSpec("daily", ReportsTab.DailyChallenge, Icons.Filled.Today, "Günlük meydan okuma", "Günlük denemelerin incelemesi", ToolGroup.Moderation),
-    ToolSpec("reports", ReportsTab.Reports, Icons.Filled.Flag, "Çizim şikayetleri", "Bildirilen çizimler ve karar", ToolGroup.Moderation),
     ToolSpec("detector", ReportsTab.Detector, Icons.Filled.Visibility, "Dedektör", "Otomatik reddedilen turlar", ToolGroup.Moderation),
     ToolSpec("feedback", ReportsTab.Feedback, Icons.Filled.Feedback, "Geri bildirim", "Oyuncu önerileri ve şikayetleri", ToolGroup.Moderation),
     ToolSpec("players", ReportsTab.Players, Icons.Filled.Search, "Oyuncu ara", "Profil, ceza, ad sıfırlama, telafi", ToolGroup.People),
