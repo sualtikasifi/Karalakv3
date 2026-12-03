@@ -65,7 +65,7 @@ sleep 15
 # the second start can open the "What's new" window over the menu: close it with its X
 clear_overlays
 for _ in 1 2 3 4 5 6 7 8; do
-  if [ -n "$(find_xy "What's new")" ]; then echo "closing What's new"; adb shell input keyevent 4; sleep 2; break; fi
+  if [ -n "$(find_xy "What's new")" ]; then echo "closing What's new"; sleep 2; adb shell input tap 974 504; sleep 2; break; fi
   sleep 4
 done
 adb shell input tap 540 1678
