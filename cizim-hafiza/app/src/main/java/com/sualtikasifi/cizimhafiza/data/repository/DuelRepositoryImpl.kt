@@ -126,6 +126,9 @@ class DuelRepositoryImpl @Inject constructor(
     }
 
     override suspend fun friendStakeBlock(friendUid: String): StakeBlock? {
+        // The wager switch is checked here too: this is what the gold duel's window runs before it shows its rows, so a closed switch
+        // is said up front instead of after the player has picked an amount and pressed Start.
+        if (!wagersOn()) return StakeBlock.DISABLED
         val doc = runCatching { firestore.collection("users").document(friendUid).get(Source.SERVER).await() }.getOrNull() ?: return StakeBlock.OFFLINE
         return when {
             doc.getBoolean("stakeBan") == true -> StakeBlock.BANNED
