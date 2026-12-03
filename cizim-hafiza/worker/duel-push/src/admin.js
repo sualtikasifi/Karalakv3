@@ -5,7 +5,7 @@ import { session } from "./google.js";
 
 export const BROADCAST_TOPIC = "news";
 /** How long a finished command or started XP plan stays in the developer panel's history before the job deletes it. */
-const KEEP_DONE_MS = 14 * 24 * 3_600_000;
+const KEEP_DONE_MS = 2 * 24 * 3_600_000;
 export const BROADCAST_LANGS = ["tr", "en", "pt", "es"];
 export const SEEN_MARKER = "seen_v1";
 const MAX_GRANT = 100_000;
