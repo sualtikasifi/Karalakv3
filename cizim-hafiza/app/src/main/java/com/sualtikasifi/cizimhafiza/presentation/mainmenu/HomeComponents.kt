@@ -594,7 +594,7 @@ internal fun XpEventBanner(event: com.sualtikasifi.cizimhafiza.domain.repository
             LetteredText(text = name, size = (w.value * 0.055f).sp, fill = Color(0xFFFFE04A), outline = Color(0xFF4A1070), maxLines = 1, minScale = 0.45f, title = true, tuneKey = "xp_event_banner", modifier = Modifier.fillMaxWidth())
         }
         Box(
-            Modifier.align(Alignment.TopStart).offset(x = w * 0.165f, y = h * 0.55f).size(width = w * 0.335f, height = h * 0.235f),
+            Modifier.align(Alignment.TopStart).offset(x = w * 0.165f, y = h * 0.52f).size(width = w * 0.335f, height = h * 0.235f),
             contentAlignment = Alignment.Center
         ) {
             // two lines, shrunk to the plate's width (FitText measures the real font), so neither a long language nor a big
