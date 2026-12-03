@@ -19,7 +19,8 @@ import javax.inject.Singleton
 class XpEventRepositoryImpl @Inject constructor(
     private val firestore: FirebaseFirestore,
     private val auth: com.google.firebase.auth.FirebaseAuth,
-    private val xpBoost: com.sualtikasifi.cizimhafiza.util.XpBoostStore
+    private val xpBoost: com.sualtikasifi.cizimhafiza.util.XpBoostStore,
+    @dagger.hilt.android.qualifiers.ApplicationContext private val context: android.content.Context
 ) : XpEventRepository {
 
     private val eventDoc get() = firestore.document("config/xpEvent")
@@ -37,6 +38,7 @@ class XpEventRepositoryImpl @Inject constructor(
     override fun startListening() {
         if (listening) return
         listening = true
+        if (debugEvent()) return
         scope.launch {
             firestoreFlow<XpEvent?>("xpEvent") { emit, onError ->
                 eventDoc.addSnapshotListener { snapshot, error ->
@@ -51,6 +53,24 @@ class XpEventRepositoryImpl @Inject constructor(
                 liveReady = true
             }
         }
+    }
+
+    /**
+     * Debug builds only: an event given in files/debug_xp_event.txt ("multiplier|minutes|label", written with run-as) stands in for the
+     * one in Firestore, so the emulator tests can open the real home screen with an event running.
+     */
+    private fun debugEvent(): Boolean {
+        if (!com.sualtikasifi.cizimhafiza.BuildConfig.DEBUG) return false
+        val parts = runCatching { java.io.File(context.filesDir, "debug_xp_event.txt").readText().trimEnd('\n').split('|', limit = 3) }.getOrNull() ?: return false
+        if (parts.size < 2) return false
+        _live.value = XpEvent(
+            active = true,
+            multiplier = parts[0].toDoubleOrNull() ?: 2.0,
+            endsAtMillis = System.currentTimeMillis() + (parts[1].toLongOrNull() ?: 15L) * 60_000L,
+            label = parts.getOrNull(2)
+        )
+        liveReady = true
+        return true
     }
 
     // Same cache-with-a-window shape as GlobalLeagueRepositoryImpl — this is
