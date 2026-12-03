@@ -605,7 +605,17 @@ internal fun XpEventBanner(event: com.sualtikasifi.cizimhafiza.domain.repository
             Modifier.align(Alignment.TopStart).offset(x = w * 0.866f, y = h * 0.48f).size(width = w * 0.096f, height = h * 0.17f),
             contentAlignment = Alignment.Center
         ) {
-            FitText(text = formatCountdown(remaining), color = Color.White, maxSp = w.value * 0.036f, minSp = 6f)
+            // no font padding + centered line box, otherwise the digits sit above the pill's middle
+            FitText(
+                text = formatCountdown(remaining), color = Color.White, maxSp = w.value * 0.036f, minSp = 6f,
+                style = androidx.compose.ui.text.TextStyle(
+                    platformStyle = androidx.compose.ui.text.PlatformTextStyle(includeFontPadding = false),
+                    lineHeightStyle = androidx.compose.ui.text.style.LineHeightStyle(
+                        androidx.compose.ui.text.style.LineHeightStyle.Alignment.Center,
+                        androidx.compose.ui.text.style.LineHeightStyle.Trim.Both
+                    )
+                )
+            )
         }
     }
 }
