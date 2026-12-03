@@ -30,6 +30,8 @@ clear_overlays() {
     xy=$(find_xy "$label")
     if [ -n "$xy" ]; then echo "overlay: tapping '$label' at $xy"; adb shell input tap $xy; sleep 2; fi
   done
+  # the "What's new" window can open late, over any screen: close it with its X
+  if [ -n "$(find_xy "What's new")" ]; then echo "closing What's new"; adb shell input tap 974 504; sleep 2; fi
 }
 
 # Centre of the first node whose text / description contains $1 ("" when there is none).
@@ -70,6 +72,7 @@ for _ in 1 2 3 4 5 6 7 8; do
 done
 adb shell input tap 540 1678
 sleep 4
+clear_overlays
 shot 00_menu
 adb shell input tap 200 1488
 sleep 4
