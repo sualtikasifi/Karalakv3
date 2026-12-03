@@ -1,5 +1,5 @@
-// The running XP event on the home screen, as in the app: a painted "2x" sign on the Hızlı Eşleş card, and a banner along the top that
-// shows for 5 seconds on every return to the home screen (it fades in, holds still, fades out; it does not blink). Other multipliers get a plain badge and strip.
+// The running XP event on the home screen, as in the app: a banner along the top that shows for 5 seconds on every return to the home
+// screen (it fades in, holds still, fades out; it does not blink). The Hızlı Eşleş card carries no sign or badge of its own any more.
 import * as net from "./firebase.js";
 import { S, loadStrings } from "./i18n.js";
 
@@ -27,8 +27,6 @@ export async function paintXpEvent(c) {
   let ev; try { [ev] = await Promise.all([net.xpEventInfo(), loadStrings().catch(() => {})]); } catch { return hide(); }
   if (!ev || ev.mult <= 1 || Date.now() >= ev.endsAt) return hide();
   const dbl = Math.abs(ev.mult - 2) < 1e-6;
-  sign.classList.toggle("hidden", !dbl); badge.classList.toggle("hidden", dbl);
-  if (!dbl) badge.textContent = `✦ ${multiplierLabel(ev.mult)} XP`;
   {
     banner.classList.remove("hidden");
     ribbonText(banner.querySelector(".xb-name"), ev.label || S("xp_event_default_name"));
