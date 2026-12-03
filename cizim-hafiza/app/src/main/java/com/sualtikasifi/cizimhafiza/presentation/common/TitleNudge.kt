@@ -198,6 +198,29 @@ object TitleNudge {
     /** Hand-tuned curves, written back from the developer panel the same way as [DEFAULTS]. */
     private val BEND_DEFAULTS: Map<String, Int> = mapOf(
         "Profili Düzenle" to 24,
+        // the double-XP window's purple ribbon (arched like the picture's), both of its states
+        "Çift XP Fırsatı!" to 26,
+        "Double XP Chance!" to 26,
+        "¡Oportunidad de XP doble!" to 26,
+        "Chance de XP em dobro!" to 26,
+        "Çift XP Başladı!" to 26,
+        "Double XP started!" to 26,
+        "¡XP doble activado!" to 26,
+        "XP em dobro ativado!" to 26,
+        // the gift window's banner (same picture as "Gift for …"), and the locked-gift window's
+        "Hediye gönderildi" to 30,
+        "Gift sent" to 30,
+        "Regalo enviado" to 30,
+        "Presente enviado" to 30,
+        "Hediye kilitli" to 14,
+        "Gift locked" to 14,
+        "Regalo bloqueado" to 14,
+        "Presente bloqueado" to 14,
+        // "you finished": on the same painted sign as the lobby's title
+        "Bitirdin!" to 17,
+        "You finished!" to 17,
+        "¡Terminaste!" to 17,
+        "Você terminou!" to 17,
         "Edit Profile" to 24,
         "Editar perfil" to 24,
         "Altın Düellosu" to 15,
