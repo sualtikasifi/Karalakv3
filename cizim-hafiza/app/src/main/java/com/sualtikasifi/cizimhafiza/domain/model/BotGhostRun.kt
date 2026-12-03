@@ -1,6 +1,8 @@
 package com.sualtikasifi.cizimhafiza.domain.model
 
 import com.sualtikasifi.cizimhafiza.util.GameConstants
+import kotlin.math.exp
+import kotlin.math.log10
 import kotlin.random.Random
 
 /**
@@ -155,6 +157,20 @@ object GhostPersonas {
     /** The most a stranger may sit above the challenger: a level-79 player is not matched with a level-100 "stranger". */
     private const val MAX_ABOVE_CHALLENGER = 8
     private const val FRAME_SALT = 0x2545_F491L
+    private const val PEN_SALT = 0x5851_F42DL
+
+    /** Rough gold a player of a level has had to spend on pens: grows with the square of the level (gold per game grows too). */
+    private const val PEN_BUDGET_PER_LEVEL_SQUARED = 25
+
+    /** The rune-map pens (SUNRISE, DIAMOND, AURORA) are owned mostly by players far enough in to have reached the rune map. */
+    private const val RUNE_PEN_MIN_LEVEL = 30
+
+    /** How much a player likes the plain classic pen: a floor that never goes (some keep it for good), plus a beginner's share. */
+    private const val CLASSIC_FLOOR = 2.0
+    private const val CLASSIC_EARLY = 3.0
+    private const val CLASSIC_FADE_LEVELS = 14.0
+    private const val NEWEST_LADDER_PULL = 1.3
+    private const val EFFECT_PULL = 1.5
 
     /**
      * How far above the challenger a synthesised opponent sits, by how much
@@ -409,6 +425,51 @@ object GhostPersonas {
         }
         val top = minOf(PlayerLevel.MAX_LEVEL, challengerLevel + MAX_ABOVE_CHALLENGER).coerceAtLeast(1)
         return (challengerLevel + bonus + spread).coerceIn(1, top)
+    }
+
+    /**
+     * The pen a synthesised opponent of [level] drew their round with.
+     *
+     * Every bot round used to come back in the plain starting pen, which a real pool never does: half the point of seeing
+     * somebody else's drawing is noticing a pen you don't have. There are no hard tiers here, because real players have none:
+     * the opponent first OWNS a set of pens — everything the level ladder gave them, and each store pen with a chance that
+     * fades smoothly as its price climbs past what their level could have saved (rune pens likelier once the rune map is
+     * reached) — and then wears one of those by personal TASTE. Dearer pens and pens with an effect pull a little, the newest
+     * ladder pen a little, but a level-90 player may well keep the grey pen or the plain classic, and a level-12 one may have
+     * saved for a sapphire. So the level shifts the odds (a richer, showier mix as it rises) without fixing the answer.
+     *
+     * One pen for the whole round, derived from the run's seed, so the result screen and a restored one agree. The web game
+     * (ghost.js ghostPenFor) follows the same rule.
+     */
+    fun penFor(seed: Long, level: Int): PenSkin {
+        val lv = level.coerceIn(1, PlayerLevel.MAX_LEVEL)
+        val random = Random(seed + PEN_SALT)
+        val budget = (lv * lv * PEN_BUDGET_PER_LEVEL_SQUARED).toDouble()
+        val ladderTop = PenSkin.unlockedFor(lv).maxOfOrNull { it.unlockLevel } ?: 0
+        val owned = mutableListOf<PenSkin>()
+        val weights = mutableListOf<Double>()
+        for (pen in PenSkin.entries) {
+            if (pen.retired || pen.isLeagueReward || pen.isFriendReward) continue
+            val appeal = if (!pen.isStoreItem) {
+                if (pen.unlockLevel > lv) continue
+                when {
+                    pen == PenSkin.DEFAULT -> CLASSIC_FLOOR + CLASSIC_EARLY * exp(-lv / CLASSIC_FADE_LEVELS)
+                    pen.unlockLevel == ladderTop -> NEWEST_LADDER_PULL
+                    else -> 1.0
+                }
+            } else {
+                val runeReach = if (!pen.isRuneReward) 1.0 else if (lv >= RUNE_PEN_MIN_LEVEL) 1.0 else if (lv >= 20) 0.35 else 0.0
+                val ownChance = runeReach / (1 + exp((pen.storePrice - budget) / (0.3 * budget + 400)))
+                if (random.nextDouble() >= ownChance) continue
+                (1 + 0.5 * log10(pen.storePrice / 1500.0 + 1)) * (if (pen.effect.isPremium) EFFECT_PULL else 1.0)
+            }
+            owned += pen
+            weights += appeal * (0.25 + 1.5 * random.nextDouble())
+        }
+        if (owned.isEmpty()) return PenSkin.DEFAULT
+        var r = random.nextDouble() * weights.sum()
+        owned.forEachIndexed { i, pen -> r -= weights[i]; if (r <= 0) return pen }
+        return owned.last()
     }
 
     /**

@@ -22,6 +22,7 @@ import com.sualtikasifi.cizimhafiza.domain.model.LevelProgressState
 import com.sualtikasifi.cizimhafiza.domain.model.PenSkin
 import com.sualtikasifi.cizimhafiza.domain.model.ResultItem
 import com.sualtikasifi.cizimhafiza.domain.model.BotGhostRuns
+import com.sualtikasifi.cizimhafiza.domain.model.GhostPersonas
 import com.sualtikasifi.cizimhafiza.domain.model.DrawingReportReason
 import com.sualtikasifi.cizimhafiza.domain.model.Word
 import com.sualtikasifi.cizimhafiza.domain.model.XpAwards
@@ -413,7 +414,7 @@ class GameViewModel @Inject constructor(
                 // GhostMatchSummary), so a result screen that survived a
                 // process death comes back without them. One document read
                 // to put them back.
-                recovery.result.ghost?.let { loadGhostItems(it.runId) }
+                recovery.result.ghost?.let { loadGhostItems(it.runId, it.level) }
             }
             recovery?.active != null -> resumeFrom(recovery.active)
             else -> startSession()
@@ -468,10 +469,20 @@ class GameViewModel @Inject constructor(
 
     fun dismissReport() { _reportState.value = ReportSendState.Idle }
 
-    private fun loadGhostItems(runId: String) {
+    private fun loadGhostItems(runId: String, level: Int) {
         viewModelScope.launch {
-            ghostRunRepository.loadItems(runId).onSuccess { _ghostItems.value = it }
+            ghostRunRepository.loadItems(runId).onSuccess { _ghostItems.value = withBotPen(runId, level, it) }
         }
+    }
+
+    /**
+     * A synthesised opponent's trained drawings carry no pen of their own; they are shown in the pen a player of the
+     * opponent's level would draw with (GhostPersonas.penFor), not all in the plain starting one. Real rounds keep theirs.
+     */
+    private fun withBotPen(runId: String, level: Int, items: List<ResultItem>): List<ResultItem> {
+        val seed = BotGhostRuns.parse(runId)?.first ?: return items
+        val pen = GhostPersonas.penFor(seed, level).name
+        return items.map { if (it.penSkin == null) it.copy(penSkin = pen) else it }
     }
 
     /** Rebuilds every in-memory field from a checkpoint and resumes the exact sub-phase it was taken in. */
@@ -1340,7 +1351,7 @@ class GameViewModel @Inject constructor(
         // Only now, once there is finally something to compare them with:
         // the opponent's drawings are the heaviest thing in a recorded round
         // and a match abandoned halfway should never have paid for them.
-        ghost?.let { loadGhostItems(it.id) }
+        ghost?.let { loadGhostItems(it.id, it.level) }
         // Everything above (session save, XP, streak) already ran exactly
         // once by this point — checkpointing the finished result itself
         // means a process death on the result screen redisplays it as-is

@@ -66,6 +66,7 @@ on:
           - rankladderpreview.sh
           - doublexppreview.sh
           - xpofferpreview.sh
+          - wordsignpreview.sh
           - duelresultpreview.sh
           - friendchoicepreview.sh
           - finalpreview.sh

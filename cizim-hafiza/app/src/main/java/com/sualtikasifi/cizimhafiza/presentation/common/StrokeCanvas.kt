@@ -120,7 +120,10 @@ internal class StrokeFit(
  * far would rescale the picture on every frame, so the first stroke would
  * fill the canvas and then shrink as the rest arrived.
  */
-internal fun DrawScope.strokeFitFor(strokes: List<DrawingStroke>): StrokeFit? {
+internal fun DrawScope.strokeFitFor(strokes: List<DrawingStroke>): StrokeFit? = strokeFitFor(strokes, size.width, size.height)
+
+/** [strokeFitFor] for a canvas of a known pixel size, so a screen can ask where the drawing will land without drawing it. */
+internal fun strokeFitFor(strokes: List<DrawingStroke>, width: Float, height: Float): StrokeFit? {
     val allPoints = strokes.asSequence().flatten()
     val minX = allPoints.minOfOrNull { it.x } ?: return null
     val maxX = allPoints.maxOf { it.x }
@@ -129,18 +132,46 @@ internal fun DrawScope.strokeFitFor(strokes: List<DrawingStroke>): StrokeFit? {
     val contentWidth = (maxX - minX).coerceAtLeast(1f)
     val contentHeight = (maxY - minY).coerceAtLeast(1f)
 
-    val paddingPx = size.minDimension * 0.08f
-    val availableWidth = (size.width - paddingPx * 2).coerceAtLeast(1f)
-    val availableHeight = (size.height - paddingPx * 2).coerceAtLeast(1f)
+    val paddingPx = minOf(width, height) * 0.08f
+    val availableWidth = (width - paddingPx * 2).coerceAtLeast(1f)
+    val availableHeight = (height - paddingPx * 2).coerceAtLeast(1f)
     val scale = minOf(availableWidth / contentWidth, availableHeight / contentHeight)
 
     return StrokeFit(
         minX = minX,
         minY = minY,
         scale = scale,
-        offsetX = (size.width - contentWidth * scale) / 2f,
-        offsetY = (size.height - contentHeight * scale) / 2f
+        offsetX = (width - contentWidth * scale) / 2f,
+        offsetY = (height - contentHeight * scale) / 2f
     )
+}
+
+/**
+ * Whether any stroke, once fitted through [fit], runs through [rect] (the lines between the sampled points count too: a fast
+ * stroke has few samples, so it can cross a small rectangle without a single sample landing in it).
+ */
+internal fun strokesCross(strokes: List<DrawingStroke>, fit: StrokeFit, rect: androidx.compose.ui.geometry.Rect): Boolean {
+    val step = (minOf(rect.width, rect.height) / 4f).coerceAtLeast(2f)
+    for (stroke in strokes) {
+        var prev: Offset? = null
+        for (point in stroke) {
+            val cur = fit.map(point)
+            val from = prev
+            if (from == null) {
+                if (rect.contains(cur)) return true
+            } else {
+                val dx = cur.x - from.x
+                val dy = cur.y - from.y
+                val n = kotlin.math.ceil(kotlin.math.hypot(dx, dy) / step).toInt().coerceAtLeast(1)
+                for (i in 1..n) {
+                    val t = i / n.toFloat()
+                    if (rect.contains(Offset(from.x + dx * t, from.y + dy * t))) return true
+                }
+            }
+            prev = cur
+        }
+    }
+    return false
 }
 
 /**

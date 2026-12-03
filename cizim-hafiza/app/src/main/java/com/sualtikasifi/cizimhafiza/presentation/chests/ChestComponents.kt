@@ -569,7 +569,7 @@ private fun ChestOpeningScene(reward: ChestReward, onDismiss: () -> Unit, double
 
 /**
  * The green "Reklam izle: +N altın daha" button (a painted picture, the play icon on its left; the words are laid over it). While the
- * ad runs a spinner takes the words' place; once it has paid, the icon becomes a tick and the words say so.
+ * ad runs a spinner takes the words' place; once it has paid, the picture without the icon is shown and the words say so.
  */
 @Composable
 private fun DoubleGoldPill(state: Int, gold: Int, u: Dp, fs: (Float) -> androidx.compose.ui.unit.TextUnit, onClick: () -> Unit, modifier: Modifier) {
@@ -579,20 +579,10 @@ private fun DoubleGoldPill(state: Int, gold: Int, u: Dp, fs: (Float) -> androidx
             .then(if (state == 0) Modifier.breathing(0.02f, 1400).pressable(pressedScale = 0.95f, onClick = onClick) else Modifier),
         contentAlignment = Alignment.Center
     ) {
-        Image(painterResource(R.drawable.chest_ad_btn), null, contentScale = ContentScale.FillBounds, modifier = Modifier.fillMaxSize())
-        if (done) {
-            // the play icon becomes a tick
-            Box(
-                Modifier.align(Alignment.CenterStart).offset(x = maxWidth * 0.073f).size(maxHeight * 0.62f)
-                    .background(Color(0xFF1F8F3A), androidx.compose.foundation.shape.CircleShape)
-                    .border(u * 4f, Color.White, androidx.compose.foundation.shape.CircleShape),
-                contentAlignment = Alignment.Center
-            ) {
-                Text("✓", style = com.sualtikasifi.cizimhafiza.presentation.common.PaintedStyle(color = Color.White, fontSize = fs(46f), textAlign = TextAlign.Center))
-            }
-        }
+        // once it has paid, the same button without its play icon: just the words, nothing behind them
+        Image(painterResource(if (done) R.drawable.chest_ad_btn_done else R.drawable.chest_ad_btn), null, contentScale = ContentScale.FillBounds, modifier = Modifier.fillMaxSize())
         // the words are centred in the whole button (the play icon sits far enough left to leave them room), not in what is left of it
-        Box(Modifier.align(Alignment.Center).fillMaxWidth(0.74f).fillMaxHeight(), contentAlignment = Alignment.Center) {
+        Box(Modifier.align(Alignment.Center).fillMaxWidth(if (done) 0.88f else 0.74f).fillMaxHeight(), contentAlignment = Alignment.Center) {
             if (state == 1) {
                 androidx.compose.material3.CircularProgressIndicator(color = Color.White, strokeWidth = 3.dp, modifier = Modifier.size(u * 52f))
             } else {

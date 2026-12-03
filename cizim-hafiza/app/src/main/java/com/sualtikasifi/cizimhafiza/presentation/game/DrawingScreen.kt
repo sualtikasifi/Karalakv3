@@ -313,10 +313,11 @@ fun DrawingScreen(
             else -> 26f
         } * f
         // The box is the sign's parchment face, measured off the picture (left 131.6, top 248.5, bottom 401.8, and on the right
-        // up to where the mascot's pencil starts, 569): its centre is (350.3, 325.15). The word is centred on that point by its
+        // up to where the mascot's pencil starts, 569): its centre is (350.3, 325.15); the box sits 1.5 units lower, where the face
+        // measures on the picture (its parchment runs 248..406, centre 327). The word is centred on that point by its
         // own ink (see CenteredInkText), one line or two.
         Box(
-            modifier = Modifier.offset(a(139.8f), a(249f)).size(a(421f), a(152.3f)).springIn(key = state.word.id, fromY = -26, stepMs = 0)
+            modifier = Modifier.offset(a(139.8f), a(250.5f)).size(a(421f), a(152.3f)).springIn(key = state.word.id, fromY = -26, stepMs = 0)
         ) {
             com.sualtikasifi.cizimhafiza.presentation.common.CenteredInkText(
                 text = wordText,

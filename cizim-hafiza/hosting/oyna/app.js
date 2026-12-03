@@ -24,7 +24,7 @@ import { syncNow, scheduleBackup } from "./sync.js";
 import { openRankLadder } from "./ranks.js";
 import { startSearch, stopSearch } from "./search.js";
 import { exitDialog, appOnlyDialog, sparkFlight, PLAY_URL } from "./ui.js";
-import { makeGhostRun, loadGhostNames } from "./ghost.js";
+import { makeGhostRun, loadGhostNames, parseGhostId, ghostPenFor } from "./ghost.js";
 import { needsPrompt as legalNeeded, childMode, adultOnly, openAgeGate } from "./agegate.js";
 import { checkPenalties, lockGate } from "./penalty.js";
 import { checkStreakPrompt } from "./fstreak.js";
@@ -527,7 +527,29 @@ function fxLoop() {
 }
 fxLoop();
 const paintLive = () => current === "draw" && round[idx] && paint($("pad"), round[idx].strokes, true, P.pen);
-const paintGuess = () => current === "guess" && gOrder.length && gw() && paint($("view"), gw().strokes, false, P.pen);
+const paintGuess = () => current === "guess" && gOrder.length && gw() && (paint($("view"), gw().strokes, false, P.pen), fadeGuessDog(gw().strokes));
+// The pup's head is drawn above the paper, so a line that runs behind it is hidden and looks untidy: while the drawing on screen runs
+// through the head, the head steps back (a ghost); a drawing that keeps clear of it leaves it in full colour (as in the app).
+let dogKey = "", dogStrokes = null;
+function fadeGuessDog(strokes) {
+  const dog = $("g-dog"), cv = $("view"); if (!dog || !cv) return;
+  const c = cv.getBoundingClientRect(), r = dog.getBoundingClientRect(), key = `${strokes.length}:${strokes[0] && strokes[0].length}:${Math.round(c.width)}x${Math.round(c.height)}:${Math.round(r.left)},${Math.round(r.top)}`;
+  if (key === dogKey && strokes === dogStrokes) return;
+  dogKey = key; dogStrokes = strokes;
+  const pts = strokes.flat(); let hit = false;
+  if (pts.length && c.width && c.height) {
+    const xs = pts.map((p) => p.x), ys = pts.map((p) => p.y), minX = Math.min(...xs), minY = Math.min(...ys), cw = Math.max(1, Math.max(...xs) - minX), ch = Math.max(1, Math.max(...ys) - minY);
+    const pad = Math.min(c.width, c.height) * 0.08, sc = Math.min((c.width - 2 * pad) / cw, (c.height - 2 * pad) / ch), ox = (c.width - cw * sc) / 2 - minX * sc, oy = (c.height - ch * sc) / 2 - minY * sc, m = 8;
+    const L = r.left - c.left - m, T = r.top - c.top - m, R = r.right - c.left + m, B = r.bottom - c.top + m;
+    const inside = (x, y) => x >= L && x <= R && y >= T && y <= B;
+    outer: for (const st of strokes) for (let i = 0; i < st.length; i++) {
+      const x = st[i].x * sc + ox, y = st[i].y * sc + oy;
+      if (inside(x, y)) { hit = true; break outer; }
+      if (i) { const px = st[i - 1].x * sc + ox, py = st[i - 1].y * sc + oy, n = Math.ceil(Math.hypot(x - px, y - py) / 6); for (let k = 1; k < n; k++) if (inside(px + ((x - px) * k) / n, py + ((y - py) * k) / n)) { hit = true; break outer; } }
+    }
+  }
+  dog.style.transition = "opacity .35s"; dog.style.opacity = hit ? "0.14" : "1";
+}
 
 (() => {
   const c = $("pad"); let cur = null;
@@ -665,7 +687,10 @@ async function startQuick() {
   const byId = new Map(words.map((w) => [w.id, w]));
   const picked = quickOpp ? (quickOpp.wordIds || []).map((id) => byId.get(id)).filter(Boolean) : [];
   if (!quickOpp || picked.length < 10) { quickOpp = null; quickMessage(failed || navigator.onLine === false ? "failed" : "empty"); return; }
-  quickItemsP = net.loadItems(quickOpp.id, new Map(words.map((w) => [w.id, w.text])), POINTS, SPEED_BONUS).then((it) => (quickItems = it)).catch(() => quickItems);
+  // a synthesized opponent's drawings carry no pen: they get the one a player of their level would draw with (ghost.js ghostPenFor)
+  const gp = parseGhostId(quickOpp.id), botPen = gp ? ghostPenFor(gp.seed, quickOpp.level || 1) : null;
+  quickItemsP = net.loadItems(quickOpp.id, new Map(words.map((w) => [w.id, w.text])), POINTS, SPEED_BONUS)
+    .then((it) => (quickItems = botPen ? it.map((x) => (x.penSkin ? x : { ...x, penSkin: botPen })) : it)).catch(() => quickItems);
   showFound(quickOpp, () => begin(picked));
 }
 let quickRun = 0, searchCancelled = false;
