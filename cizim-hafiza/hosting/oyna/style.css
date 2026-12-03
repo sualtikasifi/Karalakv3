@@ -1123,7 +1123,7 @@ canvas{width:100%;height:100%;display:block;touch-action:none}
 .of-wait{margin-top:calc(var(--u)*10);font-size:calc(var(--u)*30);font-weight:700;animation:ofp 1.8s ease-in-out infinite alternate}@keyframes ofp{from{opacity:.45}to{opacity:1}}
 .of-cnt{font-size:calc(var(--u)*26);font-weight:700;color:#8a6a50}
 
-/* XP event: painted 2x sign on the Hızlı Eşleş card, badge for other multipliers, banner along the top */
+/* XP event: painted sign (+%30, +%50, 2x, 3x) on the Hızlı Eşleş card, banner along the top */
 #h-xpsign{animation:xps 1.1s ease-in-out infinite alternate;pointer-events:none;object-fit:contain;z-index:3}
 @keyframes xps{from{transform:scale(.94) rotate(-4deg)}to{transform:scale(1.06) rotate(4deg)}}
 #h-xpbadge{display:flex;align-items:center;justify-content:center;z-index:3;pointer-events:none;color:#5a2e00;font-weight:800;font-size:calc(var(--u)*27);background:linear-gradient(#ffe566,#ffb300);border:calc(var(--u)*3) solid #b36b00;border-radius:99px;animation:xps 1.3s ease-in-out infinite alternate;white-space:nowrap}

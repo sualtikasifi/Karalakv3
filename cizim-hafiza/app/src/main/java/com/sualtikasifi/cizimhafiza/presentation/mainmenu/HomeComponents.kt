@@ -512,12 +512,23 @@ private const val XP_BANNER_SHOW_MS = 5_000L
 private const val XP_BANNER_FADE_IN_MS = 250
 private const val XP_BANNER_FADE_OUT_MS = 400
 
+/** The painted sign for an event's multiplier: +%30, +%50, 2x or 3x (any other multiplier gets the nearest one). */
+internal fun boostSignRes(multiplier: Double): Int = when {
+    multiplier < 1.4 -> R.drawable.xp_badge_30
+    multiplier < 1.75 -> R.drawable.xp_badge_50
+    multiplier < 2.5 -> R.drawable.xp_badge_2x
+    else -> R.drawable.xp_badge_3x
+}
+
+/** The "+%30" and "+%50" signs are wider than the "2x" and "3x" ones, so they get a wider box. */
+internal fun boostSignIsWide(multiplier: Double): Boolean = multiplier < 1.75
+
 /**
- * The painted "2x" sign (crown, stars and leaves) on the boosted mode card. It fills [modifier] whole, so the caller
- * centres it by placing the box; it breathes and tilts a little.
+ * The painted sign (crown, stars and leaves) of a running event on the boosted mode card. It fills [modifier] whole, so the
+ * caller centres it by placing the box; it breathes and tilts a little.
  */
 @Composable
-internal fun BoostSign(modifier: Modifier = Modifier) {
+internal fun BoostSign(multiplier: Double, modifier: Modifier = Modifier) {
     val t = rememberInfiniteTransition(label = "boostSign")
     val pulse = t.animateFloat(
         initialValue = 0.94f,
@@ -532,7 +543,7 @@ internal fun BoostSign(modifier: Modifier = Modifier) {
         label = "boostSignTilt"
     )
     Image(
-        painterResource(R.drawable.xp_badge_2x),
+        painterResource(boostSignRes(multiplier)),
         contentDescription = null,
         contentScale = androidx.compose.ui.layout.ContentScale.Fit,
         modifier = modifier.graphicsLayer { scaleX = pulse.value; scaleY = pulse.value; rotationZ = tilt.value }

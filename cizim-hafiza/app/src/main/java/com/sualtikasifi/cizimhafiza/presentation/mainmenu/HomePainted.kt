@@ -613,7 +613,13 @@ internal fun PaintedHome(
             content()
         }
         Tile(30f, 776f, 288f, 1012f, 50f, 922f, 274f, 996f, stringResource(R.string.menu_play_online).replaceFirst(' ', '\n'), onPlayOnline, needsNet = true)
-        Tile(294f, 776f, 552f, 1012f, 330f, 940f, 520f, 986f, stringResource(R.string.quick_match_title), onQuickMatch, needsNet = true)
+        Tile(294f, 776f, 552f, 1012f, 330f, 940f, 520f, 986f, stringResource(R.string.quick_match_title), onQuickMatch, needsNet = true) {
+            if (xpEvent != null && xpEvent.endsAtMillis > System.currentTimeMillis()) {
+                // centred on the card, half over its top edge, above the picture's own top
+                if (boostSignIsWide(xpEvent.multiplier)) BoostSign(xpEvent.multiplier, box(371f, 745f, 475f, 829f))
+                else BoostSign(xpEvent.multiplier, box(381f, 750f, 465f, 824f))
+            }
+        }
         // two lines like the card beside it ("Arkadaşınla / Yarış"): the first word on top, the rest below (a language
         // whose name for it is one word stays on one line)
         Tile(558f, 776f, 816f, 1012f, 578f, 922f, 798f, 996f, stringResource(R.string.menu_play).replaceFirst(' ', '\n'), onPlay)
