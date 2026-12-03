@@ -168,7 +168,7 @@ fun XpBoostOfferDialog(step: XpOfferStep, onWatch: () -> Unit, onSkip: () -> Uni
 /** Body text that shrinks until it fits its box, keeping a highlighted word. */
 @Composable
 private fun FitAnnotated(text: androidx.compose.ui.text.AnnotatedString, style: androidx.compose.ui.text.TextStyle) {
-    androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+    androidx.compose.foundation.layout.Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         var scale by remember(text) { mutableFloatStateOf(1f) }
         Text(
             text = text,

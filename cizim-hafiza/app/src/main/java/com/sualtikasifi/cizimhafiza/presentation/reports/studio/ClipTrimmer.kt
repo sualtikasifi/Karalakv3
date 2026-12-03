@@ -59,6 +59,7 @@ import kotlin.math.roundToInt
  * is used. Dragging a handle shows the frame it stands on in the video above; "Oynat" plays just the chosen part.
  * [onCut] gets the start and end in milliseconds when a handle is let go (or nudged).
  */
+@androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
 @Composable
 internal fun ClipTrimmer(file: File, fullMs: Long, startMs: Long, endMs: Long, onCut: (Long, Long) -> Unit) {
     val context = LocalContext.current
