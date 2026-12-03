@@ -270,6 +270,16 @@ class DrawingReportsViewModelTest {
         assertEquals(listOf("r", "q"), v.uiState.value.queueOrdered().map { it.id })
     }
 
+    @Test
+    fun theDeckHoldsRoundsInPriorityOrderAndCardsKeepTheirKind() {
+        val room = run("r").copy(source = "room", createdAtMillis = 9L)
+        val quick = run("q").copy(createdAtMillis = 1L)
+        val v = vm(FakeModeration(queue = listOf(quick, room)))
+        val cards = v.uiState.value.queueCards()
+        assertEquals(listOf("r", "q"), cards.map { it.id })
+        assertEquals(listOf(QueueKind.Room, QueueKind.Quick), cards.map { it.kind })
+    }
+
     // ---- reports and the detector
 
     @Test

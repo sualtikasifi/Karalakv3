@@ -57,6 +57,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.sualtikasifi.cizimhafiza.domain.model.PendingRun
+import com.sualtikasifi.cizimhafiza.presentation.reports.QueueCard
+import com.sualtikasifi.cizimhafiza.presentation.reports.QueueKind
 import com.sualtikasifi.cizimhafiza.domain.model.ResultItem
 import com.sualtikasifi.cizimhafiza.presentation.common.StrokeCanvas
 import com.sualtikasifi.cizimhafiza.presentation.reports.SwipeAction
@@ -66,7 +68,7 @@ import kotlin.math.abs
 import kotlin.math.min
 
 /** A decision made on the deck but not yet sent: it waits a moment so it can be taken back. */
-private data class Staged(val run: PendingRun, val action: SwipeAction)
+private data class Staged(val card: QueueCard, val action: SwipeAction)
 
 private const val UNDO_WINDOW_MS = 2600L
 
@@ -78,7 +80,7 @@ private const val UNDO_WINDOW_MS = 2600L
  */
 @Composable
 fun SwipeQueue(
-    runs: List<PendingRun>,
+    cards: List<QueueCard>,
     loading: Boolean,
     endReached: Boolean,
     /** The last read of the queue was refused (no network, or this phone is not the reviewer). */
@@ -88,12 +90,12 @@ fun SwipeQueue(
     failedIds: Set<String>,
     done: Int,
     onNeedMore: () -> Unit,
-    onDecide: (PendingRun, SwipeAction) -> Unit,
+    onDecide: (QueueCard, SwipeAction) -> Unit,
     /**
      * An up-swipe (a penalty) goes here instead of the undo window when given: the reviewer picks the reason and the
      * drawings first. The second argument puts the card back if they back out.
      */
-    onPunish: ((PendingRun, () -> Unit) -> Unit)? = null,
+    onPunish: ((QueueCard, () -> Unit) -> Unit)? = null,
     onPreview: (ResultItem) -> Unit,
     onRename: (PendingRun) -> Unit,
     onListMode: () -> Unit
@@ -103,9 +105,9 @@ fun SwipeQueue(
     var sessionCount by remember { mutableStateOf(0) }
     val decide by rememberUpdatedState(onDecide)
 
-    fun commit(s: Staged) = decide(s.run, s.action)
+    fun commit(s: Staged) = decide(s.card, s.action)
 
-    fun stage(run: PendingRun, action: SwipeAction) {
+    fun stage(run: QueueCard, action: SwipeAction) {
         val punish = onPunish
         if (action == SwipeAction.Reject && punish != null) {
             staged?.let { commit(it) }
@@ -130,9 +132,9 @@ fun SwipeQueue(
     DisposableEffect(Unit) { onDispose { staged?.let { commit(it) } } }
     // A refused write puts its card back on the deck (the banner above says what happened). Only
     // that card: the others still hidden are waiting to be sent or already on their way.
-    LaunchedEffect(failures) { if (failures > 0) hidden = hidden - (failedIds - setOfNotNull(staged?.run?.id)) }
+    LaunchedEffect(failures) { if (failures > 0) hidden = hidden - (failedIds - setOfNotNull(staged?.card?.id)) }
 
-    val visible = runs.filterNot { it.id in hidden }
+    val visible = cards.filterNot { it.id in hidden }
     LaunchedEffect(visible.size, loading, endReached) {
         if (visible.size <= 2 && !loading && !endReached) onNeedMore()
     }
@@ -165,13 +167,13 @@ fun SwipeQueue(
                     }
                     Spacer(Modifier.height(12.dp))
                     Text("Hepsi incelendi", style = Console.Title)
-                    Text("Yeni turlar geldikçe burada görünecek.", style = Console.Small)
+                    Text("Yeni şikayetler, denemeler ve turlar geldikçe burada görünecek.", style = Console.Small)
                 }
                 else -> {
                     // the next card peeks out behind, so the deck reads as a deck
                     visible.getOrNull(1)?.let { next ->
                         Box(Modifier.fillMaxSize().padding(top = 10.dp).graphicsLayer { scaleX = 0.95f; scaleY = 0.95f; alpha = 0.7f }) {
-                            RunCard(next, interactive = false, onPreview = {}, onRename = {})
+                            CardView(next, interactive = false, onPreview = {}, onRename = {})
                         }
                     }
                     androidx.compose.runtime.key(visible.first().id) {
@@ -179,7 +181,7 @@ fun SwipeQueue(
                             run = visible.first(),
                             onSwiped = { action -> stage(visible.first(), action) },
                             onPreview = onPreview,
-                            onRename = { onRename(visible.first()) }
+                            onRename = { visible.first().run?.let(onRename) }
                         )
                     }
                 }
@@ -199,10 +201,10 @@ fun SwipeQueue(
             Surface(shape = RoundedCornerShape(12.dp), color = Console.Dark, modifier = Modifier.fillMaxWidth()) {
                 Row(Modifier.padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text(
-                        "${s.run.nickname}: " + when (s.action) {
+                        "${s.card.title}: " + when (s.action) {
                             SwipeAction.Approve -> "onaylanıyor"
                             SwipeAction.Dismiss -> "reddediliyor"
-                            SwipeAction.Reject -> "cezalı ret (−${s.run.xpEarned} XP)"
+                            SwipeAction.Reject -> "cezalı ret"
                         },
                         style = Console.Small.copy(color = Color.White),
                         modifier = Modifier.weight(1f),
@@ -210,7 +212,7 @@ fun SwipeQueue(
                         overflow = TextOverflow.Ellipsis
                     )
                     Row(
-                        Modifier.clip(RoundedCornerShape(8.dp)).clickable { hidden = hidden - s.run.id; staged = null; sessionCount-- }.padding(horizontal = 8.dp, vertical = 4.dp),
+                        Modifier.clip(RoundedCornerShape(8.dp)).clickable { hidden = hidden - s.card.id; staged = null; sessionCount-- }.padding(horizontal = 8.dp, vertical = 4.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Icon(Icons.Filled.Undo, contentDescription = null, tint = Console.Warning, modifier = Modifier.size(16.dp))
@@ -224,7 +226,7 @@ fun SwipeQueue(
 }
 
 @Composable
-private fun SwipeCard(run: PendingRun, onSwiped: (SwipeAction) -> Unit, onPreview: (ResultItem) -> Unit, onRename: () -> Unit) {
+private fun SwipeCard(run: QueueCard, onSwiped: (SwipeAction) -> Unit, onPreview: (ResultItem) -> Unit, onRename: () -> Unit) {
     val scope = rememberCoroutineScope()
     val dx = remember { Animatable(0f) }
     val dy = remember { Animatable(0f) }
@@ -276,7 +278,7 @@ private fun SwipeCard(run: PendingRun, onSwiped: (SwipeAction) -> Unit, onPrevie
                 }
             }
     ) {
-        RunCard(run, interactive = true, onPreview = onPreview, onRename = onRename)
+        CardView(run, interactive = true, onPreview = onPreview, onRename = onRename)
         Stamp("ONAYLA", Console.Good, approveP, Alignment.TopStart, -12f)
         Stamp("REDDET", Console.InkSecondary, dismissP, Alignment.TopEnd, 12f)
         Stamp("CEZALI RET", Console.Critical, rejectP, Alignment.Center, 0f)
@@ -299,32 +301,33 @@ private fun androidx.compose.foundation.layout.BoxScope.Stamp(text: String, colo
     )
 }
 
-/** One round on a card: who, how it went, and the ten drawings big enough to judge. */
+/** One card: what it is, who, how it went, and its drawings big enough to judge. */
 @Composable
-private fun RunCard(run: PendingRun, interactive: Boolean, onPreview: (ResultItem) -> Unit, onRename: () -> Unit) {
-    Surface(shape = RoundedCornerShape(20.dp), color = Console.Surface, border = BorderStroke(1.dp, Console.Border), shadowElevation = 6.dp, modifier = Modifier.fillMaxSize()) {
+private fun CardView(card: QueueCard, interactive: Boolean, onPreview: (ResultItem) -> Unit, onRename: () -> Unit) {
+    val renamable = interactive && card.run != null
+    Surface(shape = RoundedCornerShape(20.dp), color = if (card.kind == QueueKind.Report) Color(0xFFFDECEA) else Console.Surface, border = BorderStroke(1.dp, Console.Border), shadowElevation = 6.dp, modifier = Modifier.fillMaxSize()) {
         Column(Modifier.padding(14.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Row(verticalAlignment = Alignment.CenterVertically, modifier = if (interactive) Modifier.clickable(onClick = onRename) else Modifier) {
-                        Text(run.nickname, style = Console.Title, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
-                        if (interactive) {
+                    Row(verticalAlignment = Alignment.CenterVertically, modifier = if (renamable) Modifier.clickable(onClick = onRename) else Modifier) {
+                        Text(card.title, style = Console.Title, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                        if (renamable) {
                             Spacer(Modifier.width(4.dp))
                             Icon(Icons.Filled.Edit, contentDescription = "Adı değiştir", tint = Console.InkMuted, modifier = Modifier.size(15.dp))
                         }
                     }
-                    Text(ago(run.createdAtMillis), style = Console.Small)
+                    Text(listOfNotNull(ago(card.createdAtMillis).ifEmpty { null }, card.note).joinToString(" · "), style = Console.Small)
                 }
-                Tag("Sv. ${run.level}")
-                Spacer(Modifier.width(6.dp))
-                Tag("${run.correctCount}/${run.items.size} doğru", fg = Console.GoodText, bg = Console.GoodSoft)
-                Spacer(Modifier.width(6.dp))
-                Tag("+${run.xpEarned} XP", fg = Console.Accent, bg = Console.AccentSoft)
+                Tag(card.kind.label, fg = if (card.kind == QueueKind.Report) Console.Critical else Console.Accent, bg = if (card.kind == QueueKind.Report) Console.CriticalSoft else Console.AccentSoft)
+                card.level?.let { Spacer(Modifier.width(6.dp)); Tag("Sv. $it") }
+                card.correct?.let { Spacer(Modifier.width(6.dp)); Tag("$it/${card.drawings.size}", fg = Console.GoodText, bg = Console.GoodSoft) }
+                if (card.xp > 0) { Spacer(Modifier.width(6.dp)); Tag("+${card.xp} XP", fg = Console.Accent, bg = Console.AccentSoft) }
             }
             Spacer(Modifier.height(12.dp))
             BoxWithConstraints(Modifier.fillMaxWidth().weight(1f)) {
-                val cols = 3
-                val rows = (run.items.size + cols - 1) / cols
+                val n = card.drawings.size
+                val cols = when { n <= 1 -> 1; n <= 4 -> 2; else -> 3 }
+                val rows = (n + cols - 1) / cols
                 val gap = 8.dp
                 val labelH = 16.dp
                 val cell = min(
@@ -332,7 +335,7 @@ private fun RunCard(run: PendingRun, interactive: Boolean, onPreview: (ResultIte
                     ((maxHeight - gap * (rows - 1)) / rows - labelH).value
                 ).dp
                 Column(verticalArrangement = Arrangement.spacedBy(gap), modifier = Modifier.align(Alignment.TopCenter)) {
-                    run.items.chunked(cols).forEach { line ->
+                    card.drawings.chunked(cols).forEach { line ->
                         Row(horizontalArrangement = Arrangement.spacedBy(gap)) {
                             line.forEach { item ->
                                 Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.width(cell)) {

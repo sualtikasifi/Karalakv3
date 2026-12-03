@@ -40,6 +40,7 @@ import javax.inject.Inject
 data class RejectPrompt(
     val run: PendingRun? = null,
     val daily: PendingDailyChallenge? = null,
+    val report: ReportedDrawing? = null,
     /** Started by an up-swipe on the deck: the card is already off the deck, and [onCancel] puts it back. */
     val fromSwipe: Boolean = false,
     val onCancel: () -> Unit = {}
@@ -187,6 +188,12 @@ data class DrawingReportsUiState(
     fun queueOrdered(): List<PendingRun> = queue.runs.sortedWith(
         compareBy<PendingRun>({ if (it.source == GhostRuns.SOURCE_ROOM) 0 else 1 }, { it.createdAtMillis })
     )
+
+    /** The deck, in priority order: reports first, then daily attempts, then rooms played with a friend, then the rest; each oldest first. */
+    fun queueCards(): List<QueueCard> =
+        reports.sortedBy { it.report.submittedAtMillis }.map { QueueCard.of(it) } +
+            dailyChallengeQueue.sortedBy { it.createdAtMillis }.map { QueueCard.of(it) } +
+            queueOrdered().map { QueueCard.of(it) }
 
     /** Everything that waits in the one queue: reports, daily attempts and rounds. */
     fun queueRowCount(): Int = reports.size + dailyChallengeQueue.size + queue.runs.size
@@ -678,6 +685,11 @@ class DrawingReportsViewModel @Inject constructor(
         _rejectPrompt.value = RejectPrompt(daily = item)
     }
 
+    /** An up-swipe on any card: opens the reason picker for that kind of card (the card is already off the deck; [onCancel] puts it back). */
+    fun askPunish(card: QueueCard, onCancel: () -> Unit) {
+        _rejectPrompt.value = RejectPrompt(run = card.run, daily = card.daily, report = card.report, fromSwipe = true, onCancel = onCancel)
+    }
+
     fun cancelRejectPrompt() {
         val p = _rejectPrompt.value ?: return
         _rejectPrompt.value = null
@@ -688,6 +700,8 @@ class DrawingReportsViewModel @Inject constructor(
         val p = _rejectPrompt.value ?: return
         _rejectPrompt.value = null
         when {
+            p.fromSwipe && p.daily != null -> swipeDecideCard(QueueCard.of(p.daily), SwipeAction.Reject, notice)
+            p.fromSwipe && p.report != null -> swipeDecideCard(QueueCard.of(p.report), SwipeAction.Reject, notice)
             p.daily != null -> rejectDailyChallenge(p.daily, notice)
             p.run != null && p.fromSwipe -> swipeDecide(p.run, SwipeAction.Reject, notice)
             p.run != null -> reject(p.run, notice)
@@ -736,6 +750,50 @@ class DrawingReportsViewModel @Inject constructor(
                         } else state.pool,
                         swipeDone = state.swipeDone + 1
                     ).poolCountsAfter(if (action == SwipeAction.Approve) 1 else 0, 0)
+                }
+            }
+        }
+    }
+
+    /**
+     * A decision on a deck card of any kind. A round goes the way it always did; a report or a daily attempt is written
+     * here under the same lock, with the same "put the card back if the write is refused" bookkeeping.
+     * Right and left both clear a report as unfounded and a daily attempt as honest (neither has a separate dismissal); up is the penalty.
+     */
+    fun swipeDecideCard(card: QueueCard, action: SwipeAction, notice: ViolationNotice? = null) {
+        card.run?.let { return swipeDecide(it, action, notice) }
+        _uiState.value = _uiState.value.let { it.copy(swipeFailedIds = it.swipeFailedIds - card.id) }
+        viewModelScope.launch {
+            swipeLock.withLock {
+                val daily = card.daily
+                val entry = card.report
+                val result = when {
+                    daily != null -> if (action == SwipeAction.Reject) moderationRepository.rejectDailyChallenge(daily.id, daily.xpEarned, daily.goldEarned, notice)
+                        else moderationRepository.approveDailyChallenge(daily.id)
+                    entry != null -> if (action == SwipeAction.Reject) moderationRepository.upholdReport(entry.report, notice)
+                        else moderationRepository.dismissReport(entry.report.id)
+                    else -> return@withLock
+                }
+                val state = _uiState.value
+                _uiState.value = if (result.isFailure) {
+                    state.copy(
+                        decisionFailed = true,
+                        decisionError = result.exceptionOrNull()?.describe(),
+                        swipeFailures = state.swipeFailures + 1,
+                        swipeFailedIds = state.swipeFailedIds + card.id
+                    )
+                } else {
+                    val upheld = action == SwipeAction.Reject
+                    val gone = if (entry == null) emptySet() else state.reports.filter {
+                        it.report.id == entry.report.id ||
+                            (upheld && it.report.reportedUid == entry.report.reportedUid && it.report.word == entry.report.word && it.report.runId == entry.report.runId)
+                    }.map { it.report.id }.toSet()
+                    state.copy(
+                        reports = state.reports.filterNot { it.report.id in gone },
+                        reportSelection = state.reportSelection - gone,
+                        dailyChallengeQueue = state.dailyChallengeQueue.filterNot { it.id == daily?.id },
+                        swipeDone = state.swipeDone + 1
+                    )
                 }
             }
         }
