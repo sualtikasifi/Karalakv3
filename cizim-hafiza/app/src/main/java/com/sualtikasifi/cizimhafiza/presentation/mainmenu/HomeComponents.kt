@@ -112,6 +112,7 @@ import com.sualtikasifi.cizimhafiza.presentation.chests.ChestsViewModel
 import com.sualtikasifi.cizimhafiza.presentation.chests.accent
 import com.sualtikasifi.cizimhafiza.presentation.chests.glow
 import com.sualtikasifi.cizimhafiza.presentation.chests.remainingMillis
+import com.sualtikasifi.cizimhafiza.presentation.common.LetteredText
 import com.sualtikasifi.cizimhafiza.presentation.common.LevelAvatar
 import com.sualtikasifi.cizimhafiza.presentation.common.a11yButton
 import com.sualtikasifi.cizimhafiza.presentation.common.nameRes
