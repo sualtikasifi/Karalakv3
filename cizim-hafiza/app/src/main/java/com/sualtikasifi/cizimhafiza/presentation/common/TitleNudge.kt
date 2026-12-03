@@ -197,6 +197,8 @@ object TitleNudge {
 
     /** Hand-tuned curves, written back from the developer panel the same way as [DEFAULTS]. */
     private val BEND_DEFAULTS: Map<String, Int> = mapOf(
+        // the home event banner's ribbon (its text is the event's own name, so it is tuned under this fixed key)
+        "xp_event_banner" to 23,
         // the violation notice: arched to follow the window ribbon
         "İhlal Bildirimi" to 20,
         "Rule Violation" to 20,
