@@ -93,6 +93,10 @@
         <activity
             android:name="com.sualtikasifi.cizimhafiza.debug.XpBannerPreviewActivity"
             android:exported="true" />
+        <!-- Debug builds only: the violation window (see ViolationPreviewActivity). -->
+        <activity
+            android:name="com.sualtikasifi.cizimhafiza.debug.ViolationPreviewActivity"
+            android:exported="true" />
         <!-- Debug builds only: the result screen's "x2 XP" ad button (see DoubleXpPreviewActivity). -->
         <activity
             android:name="com.sualtikasifi.cizimhafiza.debug.DoubleXpPreviewActivity"

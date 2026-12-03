@@ -496,17 +496,8 @@ fun MainMenuScreen(
 
     }
     penaltyWarning?.takeIf { splashDone }?.let { penalty ->
-        // First why (the reviewer's reason, the drawings, the name), then what it costs. A warning that takes nothing
-        // ends with the first window.
-        var noticeRead by androidx.compose.runtime.saveable.rememberSaveable(penalty.id) { mutableStateOf(!penalty.hasNotice) }
-        val takesNothing = penalty.isWarningOnly
-        if (!noticeRead) {
-            ViolationNoticeDialog(penalty = penalty, onContinue = {
-                if (takesNothing) viewModel.dismissPenaltyWarning() else noticeRead = true
-            })
-        } else {
-            PenaltyDialog(penalty = penalty, onDismiss = viewModel::dismissPenaltyWarning)
-        }
+        // One window for all of it: why (reason, drawings, name), what it costs and what comes next. "Anladım" applies it.
+        ViolationNoticeDialog(penalty = penalty, onDismiss = viewModel::dismissPenaltyWarning)
     }
     // The win reward a player is owed because a rival cheated: shown once any penalty window of their own is closed.
     val compensation by viewModel.compensation.collectAsState()
@@ -522,50 +513,6 @@ fun MainMenuScreen(
             }
         )
     }
-}
-
-/**
- * What the player is told when a round of theirs was rejected in review.
- *
- * Says the number out loud rather than letting the XP quietly differ from
- * what they remember: a penalty nobody notices deters nobody, and a level
- * that dropped without explanation reads as a bug.
- */
-@Composable
-private fun PenaltyDialog(penalty: Penalty, onDismiss: () -> Unit) {
-    val message = when {
-        penalty.doubled -> stringResource(R.string.penalty_body_double, penalty.xpRevoked / 2, penalty.goldRevoked / 2, penalty.xpRevoked, penalty.goldRevoked)
-        penalty.goldRevoked > 0 -> stringResource(R.string.penalty_body_report, penalty.xpRevoked, penalty.goldRevoked)
-        penalty.rounds > 1 -> stringResource(R.string.penalty_body_many, penalty.rounds, penalty.xpRevoked)
-        penalty.breaksDailyStreak -> stringResource(R.string.penalty_body_daily, penalty.xpRevoked)
-        else -> stringResource(R.string.penalty_body, penalty.xpRevoked)
-    }
-    // What happens NEXT is the part that changes behaviour. A penalty that only reports what was taken reads as a
-    // fine; saying how close the lockout is turns it into a warning, which is the point.
-    val warning = if (com.sualtikasifi.cizimhafiza.domain.model.Moderation.isPermanent(penalty.lockedUntilMillis)) {
-        stringResource(R.string.penalty_banned_warning)
-    } else if (penalty.lockedUntilMillis > 0L) {
-        val lockMillis = (penalty.lockedUntilMillis - penalty.createdAtMillis).coerceAtLeast(0L)
-        val minutes = ((lockMillis + 59_999L) / 60_000L).toInt().coerceAtLeast(1)
-        val duration = when {
-            minutes < 60 -> stringResource(if (minutes == 1) R.string.lock_duration_minutes_one else R.string.lock_duration_minutes, minutes)
-            minutes >= 24 * 60 && minutes % (24 * 60) == 0 -> (minutes / (24 * 60)).let { stringResource(if (it == 1) R.string.lock_duration_days_one else R.string.lock_duration_days, it) }
-            else -> ((minutes + 59) / 60).let { stringResource(if (it == 1) R.string.lock_duration_hours_one else R.string.lock_duration_hours, it) }
-        }
-        stringResource(R.string.penalty_locked, penalty.strike, duration)
-    } else if (penalty.strike > 0) {
-        stringResource(R.string.penalty_strikes, penalty.strike)
-    } else {
-        // a daily-challenge penalty is not counted as an offence, so there is no number to give
-        stringResource(R.string.penalty_warn_next)
-    }
-    com.sualtikasifi.cizimhafiza.presentation.common.PaintedPenaltyDialog(
-        title = stringResource(R.string.penalty_title),
-        message = message,
-        warning = warning,
-        buttonText = stringResource(R.string.penalty_understood),
-        onDismiss = onDismiss
-    )
 }
 
 /**
