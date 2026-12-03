@@ -244,7 +244,10 @@ class MainMenuViewModel @Inject constructor(
                 lockedUntilMillis = found.maxOf { it.lockedUntilMillis },
                 // the window names the mode only when every one of them came from the daily challenge
                 breaksDailyStreak = found.all { it.breaksDailyStreak },
-                rounds = found.size
+                rounds = found.size,
+                reasons = found.flatMap { it.reasons }.distinct(),
+                evidence = found.flatMap { it.evidence }.take(com.sualtikasifi.cizimhafiza.util.ViolationFields.MAX_EVIDENCE),
+                badName = found.firstNotNullOfOrNull { it.badName }
             )
         }
     }

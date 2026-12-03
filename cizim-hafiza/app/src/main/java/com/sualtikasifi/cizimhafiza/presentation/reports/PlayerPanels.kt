@@ -201,6 +201,10 @@ data class PlayersState(
     val penaltyXp: String = "",
     val penaltyGold: String = "",
     val penaltyReason: String = "",
+    /** The reason the player is shown (see ViolationNoticeDialog); null sends the penalty without one. */
+    val penaltyNotice: com.sualtikasifi.cizimhafiza.domain.model.ViolationReason? = null,
+    /** Whether the player's current name goes with it, for a name that broke the rules. */
+    val penaltyShowName: Boolean = false,
     val confirmBan: String? = null
 )
 
@@ -297,9 +301,15 @@ class PlayersViewModel @Inject constructor(private val admin: PlayerAdmin) : Vie
             PlayerAdmin.Action.BAN -> "Kalıcı ban yazıldı: oyuncunun uygulaması bir sonraki açılışında uygular."
         }
         act(p.uid, done) {
-            admin.penalize(p.uid, action, s.penaltyXp.toIntOrNull() ?: 0, s.penaltyGold.toIntOrNull() ?: 0, s.penaltyReason.ifBlank { "panel" })
+            val notice = s.penaltyNotice?.let { r ->
+                com.sualtikasifi.cizimhafiza.domain.model.ViolationNotice(r, badName = p.nickname.takeIf { s.penaltyShowName && it.isNotBlank() })
+            }
+            admin.penalize(
+                p.uid, action, s.penaltyXp.toIntOrNull() ?: 0, s.penaltyGold.toIntOrNull() ?: 0,
+                s.penaltyReason.ifBlank { s.penaltyNotice?.panelLabel ?: "panel" }, notice
+            )
         }
-        _state.update { it.copy(confirmBan = null, penaltyXp = "", penaltyGold = "", penaltyReason = "") }
+        _state.update { it.copy(confirmBan = null, penaltyXp = "", penaltyGold = "", penaltyReason = "", penaltyNotice = null, penaltyShowName = false) }
     }
 
     fun grant(p: PlayerInfo) {
@@ -460,9 +470,29 @@ private fun PlayerCard(p: PlayerInfo, state: PlayersState, viewModel: PlayersVie
             placeholder = "Neden (denetim kaydına yazılır)", modifier = Modifier.fillMaxWidth()
         )
         Spacer(Modifier.height(8.dp))
+        Overline("Oyuncuya gösterilecek sebep")
+        Spacer(Modifier.height(4.dp))
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            com.sualtikasifi.cizimhafiza.domain.model.ViolationReason.entries.forEach { r ->
+                com.sualtikasifi.cizimhafiza.presentation.reports.console.ConsoleChip(r.panelLabel, selected = state.penaltyNotice == r, onClick = {
+                    viewModel.edit {
+                        val next = if (penaltyNotice == r) null else r
+                        copy(penaltyNotice = next, penaltyShowName = penaltyShowName || next == com.sualtikasifi.cizimhafiza.domain.model.ViolationReason.NAME)
+                    }
+                })
+            }
+        }
+        if (state.penaltyNotice != null) {
+            com.sualtikasifi.cizimhafiza.presentation.reports.console.ConsoleSwitchRow(
+                title = "Kullanıcı adını göster", subtitle = p.nickname, checked = state.penaltyShowName,
+                onChange = { v -> viewModel.edit { copy(penaltyShowName = v) } }
+            )
+        }
+        Spacer(Modifier.height(8.dp))
         val anyRevoke = ((state.penaltyGold.toIntOrNull() ?: 0) + (state.penaltyXp.toIntOrNull() ?: 0)) > 0
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-            ConsoleSecondaryButton("Yalnız geri al", { viewModel.penalize(p, PlayerAdmin.Action.REVOKE) }, Modifier.weight(1f), enabled = !state.busy && anyRevoke, height = 38.dp)
+            // with a reason and nothing to take, this is a warning: the player only sees why
+            ConsoleSecondaryButton(if (!anyRevoke && state.penaltyNotice != null) "Yalnız uyar" else "Yalnız geri al", { viewModel.penalize(p, PlayerAdmin.Action.REVOKE) }, Modifier.weight(1f), enabled = !state.busy && (anyRevoke || state.penaltyNotice != null), height = 38.dp)
             ConsoleButton("Ceza ver", { viewModel.penalize(p, PlayerAdmin.Action.STRIKE) }, Modifier.weight(1f), enabled = !state.busy, height = 38.dp, style = ConsoleButtonStyle.DangerSoft)
         }
         Spacer(Modifier.height(8.dp))

@@ -191,6 +191,7 @@ fun DrawingReportsScreen(
     // Delete is irreversible, so both the single-row and "delete all" taps stage a confirmation rather than firing.
     var pendingDeleteFeedbackId by remember { mutableStateOf<String?>(null) }
     var pendingUpholdReport by remember { mutableStateOf<ReportedDrawing?>(null) }
+    val rejectPrompt by viewModel.rejectPrompt.collectAsState()
     var deleteAllFeedbackRequested by remember { mutableStateOf(false) }
     // The queue opens as a swipe deck; the old list stays one tap away.
     var queueListMode by rememberSaveable { mutableStateOf(false) }
@@ -321,19 +322,32 @@ fun DrawingReportsScreen(
 
             pendingUpholdReport?.let { entry ->
                 val (xp, gold) = com.sualtikasifi.cizimhafiza.domain.model.Moderation.reportPenalty(entry.report.reason, 1)
-                AlertDialog(
-                    onDismissRequest = { pendingUpholdReport = null },
-                    title = { Text(stringResource(R.string.reports_uphold_title)) },
-                    text = { Text(stringResource(R.string.reports_uphold_body, xp, gold)) },
-                    confirmButton = {
-                        TextButton(onClick = {
-                            viewModel.upholdReport(entry)
-                            pendingUpholdReport = null
-                        }) { Text(stringResource(R.string.reports_uphold_confirm), color = Console.Critical) }
-                    },
-                    dismissButton = {
-                        TextButton(onClick = { pendingUpholdReport = null }) { Text(stringResource(R.string.reports_feedback_delete_confirm_cancel)) }
+                ViolationPickerDialog(
+                    title = stringResource(R.string.reports_uphold_title),
+                    body = stringResource(R.string.reports_uphold_body, xp, gold),
+                    drawings = listOf(PickableDrawing(entry.report.word, entry.strokes)),
+                    confirmLabel = stringResource(R.string.reports_uphold_confirm),
+                    initialReason = com.sualtikasifi.cizimhafiza.domain.model.ViolationReason.forReport(entry.report.reason),
+                    preselectAll = true,
+                    onDismiss = { pendingUpholdReport = null },
+                    onConfirm = { notice ->
+                        viewModel.upholdReport(entry, notice)
+                        pendingUpholdReport = null
                     }
+                )
+            }
+            rejectPrompt?.let { prompt ->
+                val run = prompt.run
+                val daily = prompt.daily
+                ViolationPickerDialog(
+                    title = run?.let { "${it.nickname} · tur reddedilsin mi?" } ?: "${daily?.nickname.orEmpty()} · günlük deneme reddedilsin mi?",
+                    body = if (run != null) "${run.xpEarned} XP ve ${run.goldEarned} altın geri alınır, oyuncu bir ceza puanı alır."
+                        else "${daily?.xpEarned ?: 0} XP ve ${daily?.goldEarned ?: 0} altın geri alınır, günlük seri bozulur.",
+                    drawings = (run?.items ?: daily?.items).orEmpty().map { PickableDrawing(it.word, it.strokes) },
+                    confirmLabel = "Reddet",
+                    nickname = run?.nickname ?: daily?.nickname,
+                    onDismiss = viewModel::cancelRejectPrompt,
+                    onConfirm = viewModel::confirmRejectPrompt
                 )
             }
             pendingDeleteFeedbackId?.let { id ->
@@ -486,6 +500,7 @@ private fun PlaceContent(
             done = uiState.swipeDone,
             onNeedMore = { viewModel.loadMore(ReportsTab.Queue) },
             onDecide = { run, action -> viewModel.swipeDecide(run, action) },
+            onPunish = { run, putBack -> viewModel.askReject(run, fromSwipe = true, onCancel = putBack) },
             onPreview = onPreview,
             onRename = { viewModel.startRename(it) },
             onListMode = { onQueueList(true) }
@@ -653,7 +668,7 @@ private fun RunListsBody(
                         busy = uiState.decidingId != null,
                         onPreview = onPreview,
                         onApprove = { viewModel.approve(run) },
-                        onReject = { viewModel.reject(run) },
+                        onReject = { viewModel.askReject(run) },
                         onDismiss = { viewModel.dismiss(run) },
                         onRename = { viewModel.startRename(run) },
                         modifier = Modifier.animateItem()
@@ -732,7 +747,7 @@ private fun RunListsBody(
                         busy = uiState.decidingDailyChallengeId != null,
                         onPreview = onPreview,
                         onApprove = { viewModel.approveDailyChallenge(pending) },
-                        onReject = { viewModel.rejectDailyChallenge(pending) },
+                        onReject = { viewModel.askRejectDaily(pending) },
                         modifier = Modifier.animateItem()
                     )
                 }

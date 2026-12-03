@@ -11,6 +11,7 @@ import com.sualtikasifi.cizimhafiza.domain.model.Penalty
 import com.sualtikasifi.cizimhafiza.domain.repository.PenaltyRepository
 import com.sualtikasifi.cizimhafiza.util.DailyChallengeRepository
 import com.sualtikasifi.cizimhafiza.util.SettingsRepository
+import com.sualtikasifi.cizimhafiza.util.ViolationFields
 import kotlinx.coroutines.tasks.await
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -63,7 +64,10 @@ class PenaltyRepositoryImpl @Inject constructor(
                 lockedUntilMillis = doc.getLong("lockedUntil") ?: 0L,
                 createdAtMillis = doc.getLong("createdAt") ?: 0L,
                 breaksDailyStreak = doc.getBoolean("breaksDailyStreak") ?: false,
-                goldRevoked = (doc.getLong("goldRevoked") ?: 0L).toInt()
+                goldRevoked = (doc.getLong("goldRevoked") ?: 0L).toInt(),
+                reasons = listOfNotNull(ViolationFields.reason(doc)),
+                evidence = ViolationFields.evidence(doc),
+                badName = ViolationFields.badName(doc)
             )
         }.sortedByDescending { it.createdAtMillis }
     }

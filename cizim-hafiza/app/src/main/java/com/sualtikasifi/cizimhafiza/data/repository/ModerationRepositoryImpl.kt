@@ -1,5 +1,7 @@
 package com.sualtikasifi.cizimhafiza.data.repository
 
+import com.sualtikasifi.cizimhafiza.domain.model.ViolationNotice
+import com.sualtikasifi.cizimhafiza.util.ViolationFields
 import com.sualtikasifi.cizimhafiza.domain.model.GhostRuns
 import com.sualtikasifi.cizimhafiza.domain.model.PlayerLevel
 import com.google.firebase.auth.FirebaseAuth
@@ -273,7 +275,7 @@ class ModerationRepositoryImpl @Inject constructor(
         batch.commit().await()
     }
 
-    override suspend fun reject(runId: String, xpToRevoke: Int, goldToRevoke: Int): Result<Unit> = runCatching {
+    override suspend fun reject(runId: String, xpToRevoke: Int, goldToRevoke: Int, notice: ViolationNotice?): Result<Unit> = runCatching {
         val runDoc = pendingRuns.document(runId).get().await()
         val uid = runDoc.getString("uid").orEmpty()
         require(uid.isNotEmpty()) { "Pending run $runId has no author" }
@@ -309,7 +311,7 @@ class ModerationRepositoryImpl @Inject constructor(
                 // field, and Firestore cannot ask for "missing".
                 "appliedAt" to 0L,
                 "createdAt" to System.currentTimeMillis()
-            )
+            ) + ViolationFields.of(notice)
         )
         batch.set(
             strikes.document(uid),
@@ -407,7 +409,7 @@ class ModerationRepositoryImpl @Inject constructor(
         batch.commit().await()
     }
 
-    override suspend fun rejectDailyChallenge(id: String, xpToRevoke: Int, goldToRevoke: Int): Result<Unit> = runCatching {
+    override suspend fun rejectDailyChallenge(id: String, xpToRevoke: Int, goldToRevoke: Int, notice: ViolationNotice?): Result<Unit> = runCatching {
         val doc = pendingDailyChallenges.document(id).get().await()
         val uid = doc.getString("uid").orEmpty()
         require(uid.isNotEmpty()) { "Pending daily challenge $id has no author" }
@@ -428,13 +430,13 @@ class ModerationRepositoryImpl @Inject constructor(
                 "breaksDailyStreak" to true,
                 "appliedAt" to 0L,
                 "createdAt" to System.currentTimeMillis()
-            )
+            ) + ViolationFields.of(notice)
         )
         audit(batch, "daily-reject", id, "oyuncu ${uid.take(8)}, $xpToRevoke XP + $goldToRevoke altın geri alındı, seri bozuldu")
         batch.commit().await()
     }
 
-    override suspend fun upholdReport(report: DrawingReport): Result<Unit> = runCatching {
+    override suspend fun upholdReport(report: DrawingReport, notice: ViolationNotice?): Result<Unit> = runCatching {
         val uid = report.reportedUid
         require(uid.isNotEmpty()) { "Report ${report.id} has no drawer" }
         val previous = runCatching {
@@ -464,7 +466,7 @@ class ModerationRepositoryImpl @Inject constructor(
                 "lockedUntil" to lockedUntil,
                 "appliedAt" to 0L,
                 "createdAt" to System.currentTimeMillis()
-            )
+            ) + ViolationFields.of(notice)
         )
         batch.set(strikes.document(uid), mapOf("count" to strike.toLong(), "updatedAt" to System.currentTimeMillis()))
         audit(batch, "report-uphold", report.id, "oyuncu ${uid.take(8)}, ${report.word}, ${report.reason.name}, ceza $strike")

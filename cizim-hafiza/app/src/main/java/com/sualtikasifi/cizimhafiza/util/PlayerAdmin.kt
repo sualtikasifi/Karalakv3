@@ -195,9 +195,10 @@ class PlayerAdmin @Inject constructor(
      * rejected round writes, see PenaltyRepositoryImpl): [xp] and [gold] taken back, and by [action] no lock, the next lockout or a
      * permanent one. Audited in the same write. Nothing is taken beyond what the account holds: the app floors at zero.
      */
-    suspend fun penalize(uid: String, action: Action, xp: Int, gold: Int, reason: String): Result<Unit> = runCatching {
+    suspend fun penalize(uid: String, action: Action, xp: Int, gold: Int, reason: String, notice: com.sualtikasifi.cizimhafiza.domain.model.ViolationNotice? = null): Result<Unit> = runCatching {
         require(xp in 0..MAX_REVOKE && gold in 0..MAX_REVOKE) { "Miktar geçersiz" }
-        require(action != Action.REVOKE || xp + gold > 0) { "Geri alınacak bir miktar yaz" }
+        // a reason alone is a warning: nothing taken, no strike, but the player is told why
+        require(action != Action.REVOKE || xp + gold > 0 || notice != null) { "Geri alınacak bir miktar yaz ya da bir sebep seç" }
         val strikes = firestore.collection("moderationStrikes").document(uid)
         val previous = (strikes.get().await().getLong("count") ?: 0L).toInt()
         val strike = if (action == Action.REVOKE) previous else previous + 1
@@ -213,7 +214,7 @@ class PlayerAdmin @Inject constructor(
             mapOf(
                 "uid" to uid, "xpRevoked" to xp.toLong(), "goldRevoked" to gold.toLong(), "strike" to strike.toLong(),
                 "lockedUntil" to until, "appliedAt" to 0L, "createdAt" to now, "by" to "panel", "reason" to reason.take(80)
-            )
+            ) + ViolationFields.of(notice)
         )
         if (action != Action.REVOKE) batch.set(strikes, mapOf("count" to strike.toLong(), "updatedAt" to now))
         val what = when (action) {

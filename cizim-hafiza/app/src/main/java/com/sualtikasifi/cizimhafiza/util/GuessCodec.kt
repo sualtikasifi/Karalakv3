@@ -103,7 +103,7 @@ object GuessCodec {
      * The strokes as the link carries them: fitted into a [SPACE] x [SPACE] square (aspect kept), whole numbers, each
      * stroke one flat list `[x0, y0, x1, y1, …]`: `{"v":1,"s":[[…],[…]]}`. A busy drawing is thinned, never cut.
      */
-    fun encodeStrokes(strokes: List<DrawingStroke>): String {
+    fun encodeStrokes(strokes: List<DrawingStroke>, maxPoints: Int = MAX_POINTS): String {
         val drawn = strokes.filter { it.isNotEmpty() }
         val all = drawn.flatten()
         if (all.isEmpty()) return """{"v":1,"s":[]}"""
@@ -111,7 +111,7 @@ object GuessCodec {
         val minY = all.minOf { it.y }
         val span = max(max(all.maxOf { it.x } - minX, all.maxOf { it.y } - minY), 1f)
         val scale = SPACE / span
-        val keepEvery = max(1, (all.size + MAX_POINTS - 1) / MAX_POINTS)
+        val keepEvery = max(1, (all.size + maxPoints - 1) / maxPoints)
         val out = JsonArray(
             drawn.map { stroke ->
                 val picked = stroke.filterIndexed { i, _ -> i % keepEvery == 0 || i == stroke.lastIndex }

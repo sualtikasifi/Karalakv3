@@ -496,7 +496,17 @@ fun MainMenuScreen(
 
     }
     penaltyWarning?.takeIf { splashDone }?.let { penalty ->
-        PenaltyDialog(penalty = penalty, onDismiss = viewModel::dismissPenaltyWarning)
+        // First why (the reviewer's reason, the drawings, the name), then what it costs. A warning that takes nothing
+        // ends with the first window.
+        var noticeRead by androidx.compose.runtime.saveable.rememberSaveable(penalty.id) { mutableStateOf(!penalty.hasNotice) }
+        val takesNothing = penalty.xpRevoked <= 0 && penalty.goldRevoked <= 0 && penalty.lockedUntilMillis <= 0L && !penalty.breaksDailyStreak
+        if (!noticeRead) {
+            ViolationNoticeDialog(penalty = penalty, onContinue = {
+                if (takesNothing) viewModel.dismissPenaltyWarning() else noticeRead = true
+            })
+        } else {
+            PenaltyDialog(penalty = penalty, onDismiss = viewModel::dismissPenaltyWarning)
+        }
     }
 }
 

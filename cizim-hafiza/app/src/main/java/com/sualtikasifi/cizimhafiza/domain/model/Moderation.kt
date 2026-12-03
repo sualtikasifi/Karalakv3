@@ -73,8 +73,17 @@ data class Penalty(
     /** Gold taken back on top of [xpRevoked] — only a penalty decided from a player report carries any. */
     val goldRevoked: Int = 0,
     /** How many penalties the home window adds up into this one (it shows them all at once); 1 for a single one. */
-    val rounds: Int = 1
-)
+    val rounds: Int = 1,
+    /** Why, as the reviewer picked it (one per penalty; several once the home window adds them up). Empty for an older penalty. */
+    val reasons: List<ViolationReason> = emptyList(),
+    /** The offending drawings the reviewer chose to show. */
+    val evidence: List<PenaltyEvidence> = emptyList(),
+    /** The name that broke the rules, when that was the problem. */
+    val badName: String? = null
+) {
+    /** True when there is something to explain before the penalty card: a reason, a drawing or a name. */
+    val hasNotice: Boolean get() = reasons.isNotEmpty() || evidence.isNotEmpty() || badName != null
+}
 
 /**
  * One finished Günlük Meydan Okuma attempt waiting to be reviewed — see

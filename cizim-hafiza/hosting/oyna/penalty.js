@@ -2,7 +2,7 @@
 // A reviewer (or the developer panel) writes penalties/{id}; this device acknowledges each once (appliedAt), takes the XP/gold, and
 // from then on Hızlı Eşleş and the online rooms stay shut until the lock runs out (or for good, for a ban).
 import { S, getLang } from "./i18n.js";
-import { el, paintedCard } from "./ui.js";
+import { el, paintedCard, appWindow, primary } from "./ui.js";
 import * as net from "./firebase.js";
 import * as eco from "./economy.js";
 
@@ -59,13 +59,62 @@ export function penaltyDialog(c, list) {
   return card;
 }
 
+const REASONS = ["written", "letters", "sexual", "profanity", "hate", "violence", "scribble", "empty", "personal", "name"];
+
+/** One drawing as the panel stores it (GuessCodec: {"v":1,"s":[[x0,y0,x1,y1,…],…]}), fitted into a square canvas. */
+function evidenceCanvas(json) {
+  const cv = el("canvas", "vn-cv"), px = 240; cv.width = px; cv.height = px;
+  let strokes = []; try { strokes = (JSON.parse(json).s || []).map((a) => { const out = []; for (let i = 0; i + 1 < a.length; i += 2) out.push([+a[i], +a[i + 1]]); return out; }).filter((s) => s.length); } catch {}
+  const pts = strokes.flat(); if (!pts.length) return cv;
+  const xs = pts.map((p) => p[0]), ys = pts.map((p) => p[1]), x0 = Math.min(...xs), y0 = Math.min(...ys);
+  const span = Math.max(Math.max(...xs) - x0, Math.max(...ys) - y0, 1), pad = 16, k = (px - 2 * pad) / span;
+  const ox = pad + ((px - 2 * pad) - (Math.max(...xs) - x0) * k) / 2, oy = pad + ((px - 2 * pad) - (Math.max(...ys) - y0) * k) / 2;
+  const g = cv.getContext("2d"); g.strokeStyle = "#1f1a17"; g.lineWidth = 5; g.lineCap = "round"; g.lineJoin = "round";
+  for (const s of strokes) {
+    g.beginPath(); s.forEach(([x, y], i) => { const X = ox + (x - x0) * k, Y = oy + (y - y0) * k; i ? g.lineTo(X, Y) : g.moveTo(X, Y); });
+    if (s.length === 1) g.lineTo(ox + (s[0][0] - x0) * k + 0.1, oy + (s[0][1] - y0) * k); g.stroke();
+  }
+  return cv;
+}
+
+/** True when a penalty came with the reviewer's reason, drawings or the offending name (ViolationNoticeDialog in the app). */
+const hasNotice = (p) => !!(p.reasonCode || (p.evidence && p.evidence.length) || p.badName);
+
+/** The "why" window shown before the penalty card: the reason(s), the drawings with their words, the name. [next] runs once, however it closes. */
+export function noticeDialog(c, list, next) {
+  const body = el("div", "vn");
+  const intro = el("p", "vn-intro"); intro.textContent = S("violation_intro"); body.append(intro);
+  [...new Set(list.map((p) => p.reasonCode).filter((r) => REASONS.includes(r)))].forEach((r) => { const e = el("p", "vn-reason"); e.textContent = S("violation_reason_" + r); body.append(e); });
+  const drawings = list.flatMap((p) => p.evidence || []).slice(0, 10);
+  if (drawings.length) {
+    const h = el("p", "vn-h"); h.textContent = S(drawings.length > 1 ? "violation_drawings_many" : "violation_drawings"); body.append(h);
+    const grid = el("div", "vn-grid");
+    drawings.forEach((d) => { const card = el("div", "vn-card"), paper = el("div", "vn-paper"); paper.append(evidenceCanvas(d.s)); card.append(paper); if (d.w) { const w = el("p", "vn-word"); w.textContent = S("violation_word", d.w); card.append(w); } grid.append(card); });
+    body.append(grid);
+  }
+  const name = (list.find((p) => p.badName) || {}).badName;
+  if (name) { const h = el("p", "vn-h"); h.textContent = S("violation_name"); const n = el("p", "vn-name"); n.textContent = name; body.append(h, n); }
+  let done = false; const go = () => { if (!done) { done = true; next(); } };
+  const btn = primary("", () => win.close());
+  btn.firstChild.textContent = S("violation_continue");
+  const win = appWindow(c.$("stage"), { title: S("violation_title"), body, footer: btn, centerTitle: true, onClose: go, cls: "vn-win" });
+  return win;
+}
+
+/** The notice first when there is one, then the penalty card; a warning that takes nothing ends with the notice (and is applied there). */
+export function showPenalties(c, list) {
+  if (!list.some(hasNotice)) return penaltyDialog(c, list);
+  const takesNothing = list.every((p) => p.xpRevoked <= 0 && p.goldRevoked <= 0 && p.lockedUntil <= 0 && !p.breaksDailyStreak);
+  return noticeDialog(c, list, () => (takesNothing ? apply(c, list) : penaltyDialog(c, list)));
+}
+
 /** Looks for unacknowledged penalties at most every half hour (a penalty waits for its device) and shows them. Quiet when there is none or the read fails. */
 export async function checkPenalties(c) {
   let last = 0; try { last = Number(localStorage.getItem("penaltyCheck")) || 0; } catch {}
   if (Date.now() - last < CHECK_EVERY_MS) return;
   let list; try { list = await net.outstandingPenalties(); } catch { return; }
   if (!list.length) { try { localStorage.setItem("penaltyCheck", String(Date.now())); } catch {} return; }
-  penaltyDialog(c, list);
+  showPenalties(c, list);
 }
 
 // bg_locked (841 x 1870, one per language): [countdown top, countdown height, reason top, reason height] on that language's picture
