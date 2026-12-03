@@ -19,11 +19,11 @@ import com.sualtikasifi.cizimhafiza.R
 import com.sualtikasifi.cizimhafiza.presentation.common.CenteredInkText
 import com.sualtikasifi.cizimhafiza.presentation.theme.CizimHafizaTheme
 
-/** Debug builds only: the drawing screen's word sign (the top of bg_draw) with a word set the way DrawingScreen sets it. Extra "word" is the text; "\n" breaks a line. */
+/** Debug builds only: the drawing screen's word sign (the top of bg_draw) with a word set the way DrawingScreen sets it. Extra "word" is the text; "|" breaks a line. */
 class WordSignPreviewActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val word = (intent.getStringExtra("word") ?: "Salyangoz\nkabuğu").replace("\\n", "\n")
+        val word = (intent.getStringExtra("word") ?: "Salyangoz\nkabuğu").replace("|", "\n")
         setContent {
             CizimHafizaTheme {
                 BoxWithConstraints(Modifier.fillMaxSize().offset(y = androidx.compose.ui.unit.Dp(0f))) {
