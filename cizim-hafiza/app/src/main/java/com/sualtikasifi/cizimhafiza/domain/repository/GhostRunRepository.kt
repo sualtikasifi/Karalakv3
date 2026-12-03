@@ -39,8 +39,21 @@ interface GhostRunRepository {
          */
         xpEarned: Int,
         /** The gold the round paid, stored for the same reason: a rejection takes it back too. */
-        goldEarned: Int = 0
+        goldEarned: Int = 0,
+        /** Where the round was played: [com.sualtikasifi.cizimhafiza.domain.model.GhostRuns.SOURCE_ROOM] (a room with a friend) or [com.sualtikasifi.cizimhafiza.domain.model.GhostRuns.SOURCE_QUICK] (everything else). The review queue works through rooms first. */
+        source: String = com.sualtikasifi.cizimhafiza.domain.model.GhostRuns.SOURCE_QUICK,
+        /** The room the round was played in (rooms only): lets a rejection find the players who lost to it. */
+        roomCode: String? = null
     )
+
+    /** Raises the amounts the last filed room round paid (the match and win parts are only known once the standings are in). */
+    fun reportRoomEarnings(xp: Int, gold: Int)
+
+    /**
+     * Leaves a note that this player lost a room round to [winnerUid], with the win reward they missed. Only paid out if
+     * that winner's round is later rejected in review (see ModerationRepository.reject).
+     */
+    fun noteRoomLoss(roomCode: String, winnerUid: String, xp: Int, gold: Int)
 
     /**
      * Picks one recorded round for a player at [level] to face, or null when

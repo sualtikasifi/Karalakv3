@@ -31,6 +31,12 @@ interface ModerationRepository {
     suspend fun pendingRunCount(): Result<Long>
 
     /**
+     * The queued rounds that were played in a room with a friend (at most [limit]), so the panel can put them ahead of the rest.
+     * One equality filter and no ordering (an ordered one would need an index that is not deployed): the caller sorts them.
+     */
+    suspend fun pendingRoomRuns(limit: Int = 30): Result<List<PendingRun>>
+
+    /**
      * What is already in the live pool, newest first.
      *
      * Read back in the same shape as the queue so the same row can show it:
@@ -99,7 +105,7 @@ interface ModerationRepository {
      * stored as an absolute time. A device could otherwise sit out its
      * lockout by moving its own clock forward.
      */
-    suspend fun reject(runId: String, xpToRevoke: Int, goldToRevoke: Int = 0): Result<Unit>
+    suspend fun reject(runId: String, xpToRevoke: Int, goldToRevoke: Int = 0, notice: com.sualtikasifi.cizimhafiza.domain.model.ViolationNotice? = null): Result<Unit>
 
     /**
      * Turns a round down without judging its author: the round is deleted from
@@ -156,14 +162,14 @@ interface ModerationRepository {
      * streak — see PenaltyRepositoryImpl, which is what actually resets it
      * once this device's own penalty write is applied.
      */
-    suspend fun rejectDailyChallenge(id: String, xpToRevoke: Int, goldToRevoke: Int = 0): Result<Unit>
+    suspend fun rejectDailyChallenge(id: String, xpToRevoke: Int, goldToRevoke: Int = 0, notice: com.sualtikasifi.cizimhafiza.domain.model.ViolationNotice? = null): Result<Unit>
 
     /**
      * Upholds a player's report: writes a penalty (XP and gold back, one more strike, a lockout on
      * every third) against the drawer and clears every report of that same drawing, so it cannot be
      * punished twice. Amounts and lockout come from the drawer's strike count — see Moderation.reportPenalty and Moderation.lockoutMillisFor.
      */
-    suspend fun upholdReport(report: DrawingReport): Result<Unit>
+    suspend fun upholdReport(report: DrawingReport, notice: com.sualtikasifi.cizimhafiza.domain.model.ViolationNotice? = null): Result<Unit>
 
     /** Accounts locked out of the online modes right now, longest lockout first. */
     suspend fun activeLocks(): Result<List<com.sualtikasifi.cizimhafiza.domain.model.ActiveLock>>

@@ -90,6 +90,10 @@ object GhostRuns {
      */
     const val RUN_WORD_COUNT = 10
 
+    /** Values of a queued round's `source`: what the review queue sorts by (rooms before everything else). */
+    const val SOURCE_ROOM = "room"
+    const val SOURCE_QUICK = "quick"
+
     /**
      * Levels are matched in bands of ten rather than as a range.
      *

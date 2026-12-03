@@ -109,7 +109,7 @@ private fun CutOutPress(
     val pressed by source.collectIsPressedAsState()
     val press by animateFloatAsState(
         targetValue = if (pressed && enabled) 1f else 0f,
-        animationSpec = if (pressed) tween(90) else spring(dampingRatio = 1f, stiffness = 700f),
+        animationSpec = if (pressed) tween(40) else spring(dampingRatio = 1f, stiffness = 700f),
         label = "painted_press"
     )
     val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
@@ -159,7 +159,7 @@ fun rememberPressProgress(source: MutableInteractionSource, enabled: Boolean = t
     val pressed by source.collectIsPressedAsState()
     val press by animateFloatAsState(
         targetValue = if (pressed && enabled) 1f else 0f,
-        animationSpec = if (pressed) tween(90) else spring(dampingRatio = 1f, stiffness = 700f),
+        animationSpec = if (pressed) tween(40) else spring(dampingRatio = 1f, stiffness = 700f),
         label = "painted_press"
     )
     val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current

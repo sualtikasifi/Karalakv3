@@ -496,6 +496,21 @@ fun GuessScreen(
                 }
                 val dogAlpha by androidx.compose.animation.core.animateFloatAsState(if (dogHit) 0.14f else 1f, androidx.compose.animation.core.tween(350), label = "guessDogAlpha")
                 val propsAlpha by androidx.compose.animation.core.animateFloatAsState(if (propsHit) 0.14f else 1f, androidx.compose.animation.core.tween(350), label = "guessPropsAlpha")
+                // The background picture has the puppy and the pots painted into it, so fading only the cut-outs below would just show them
+                // again underneath. These two plates are the same patches of paper without them: they sit behind the cut-outs, invisible
+                // while the cut-outs are in full colour, and what is left when one fades.
+                androidx.compose.foundation.Image(
+                    painter = androidx.compose.ui.res.painterResource(R.drawable.guess_plate_dog),
+                    contentDescription = null,
+                    contentScale = androidx.compose.ui.layout.ContentScale.FillBounds,
+                    modifier = Modifier.offset(a(-44f), yBottom(1040f) - canvasTop).size(a(300f), a(240f))
+                )
+                androidx.compose.foundation.Image(
+                    painter = androidx.compose.ui.res.painterResource(R.drawable.guess_plate_props),
+                    contentDescription = null,
+                    contentScale = androidx.compose.ui.layout.ContentScale.FillBounds,
+                    modifier = Modifier.offset(a(545f - 44f), yBottom(1035f) - canvasTop).size(a(265f), a(245f))
+                )
                 androidx.compose.foundation.Image(
                     painter = androidx.compose.ui.res.painterResource(R.drawable.guess_fg_dog),
                     contentDescription = null,

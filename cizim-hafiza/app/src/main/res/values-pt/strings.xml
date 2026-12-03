@@ -806,8 +806,8 @@
 
     <!-- 2v2 team mode (C5) -->
     <string name="online_room_mode_title">Modo da Sala</string>
-    <string name="online_room_mode_free_for_all">Todos contra todos</string>
-    <string name="online_room_mode_team">Equipes 2x2</string>
+    <string name="online_room_mode_free_for_all">🎨 Todos contra todos</string>
+    <string name="online_room_mode_team">👥 Equipes 2x2</string>
     <string name="online_team_a">Equipe A</string>
     <string name="online_team_b">Equipe B</string>
     <string name="online_switch_team">Trocar de equipe</string>
@@ -1187,6 +1187,9 @@
     <string name="penalty_strikes">Essa foi a infração nº %1$d. A próxima custa mais.</string>
     <string name="penalty_warn_next">Se fizer de novo, custa mais.</string>
     <string name="penalty_locked">Essa foi a infração nº %1$d. Partida Rápida e Jogar com Amigos ficam fechados por %2$s.</string>
+    <string name="penalty_body_double">Numa rodada que você jogou, as regras foram quebradas. Os %1$d XP e %2$d de ouro que você ganhou são retirados, e a mesma quantia é descontada de novo como penalidade. Total: %3$d XP e %4$d de ouro.</string>
+    <string name="compensation_title">Sua vitória, revisada</string>
+    <string name="compensation_body">Um rival quebrou as regras numa rodada de sala que você perdeu. A equipe revisou e o resultado é claro: você não perdeu de forma justa. Você recebe a recompensa de vencer: +%1$d XP e +%2$d de ouro. Seus direitos estão protegidos.</string>
     <string name="penalty_body_report">Um desenho seu foi denunciado por outros jogadores e considerado contra as regras. %1$d XP e %2$d de ouro serão descontados da sua conta.</string>
     <string name="reports_dismiss">Sem fundamento</string>
     <string name="reports_uphold">Penalizar</string>
@@ -1208,6 +1211,23 @@
     <string name="locks_cancel_title">Cancelar esta infração?</string>
     <string name="locks_cancel_body">O bloqueio termina agora e o número de infrações cai 1. O XP e o ouro já descontados não são devolvidos.</string>
     <string name="penalty_understood">Entendi</string>
+    <string name="violation_title">Violação das regras</string>
+    <string name="violation_intro">Uma das suas partidas foi analisada e não segue as regras da comunidade.</string>
+    <string name="violation_drawings">Seu desenho que violou as regras</string>
+    <string name="violation_drawings_many">Seus desenhos que violaram as regras</string>
+    <string name="violation_name">Seu nome de usuário</string>
+    <string name="violation_word">Palavra: %1$s</string>
+    <string name="violation_continue">Continuar</string>
+    <string name="violation_reason_written">Você escreveu a palavra em vez de desenhá-la.</string>
+    <string name="violation_reason_letters">Você usou letras, números ou símbolos no desenho.</string>
+    <string name="violation_reason_sexual">Você fez um desenho sexual ou obsceno.</string>
+    <string name="violation_reason_profanity">Você fez um desenho com palavrões, gírias ofensivas ou insultos.</string>
+    <string name="violation_reason_hate">Você fez um desenho com ódio ou discriminação.</string>
+    <string name="violation_reason_violence">Você fez um desenho violento ou perturbador.</string>
+    <string name="violation_reason_scribble">Você fez um rabisco sem sentido, sem relação com a palavra.</string>
+    <string name="violation_reason_empty">Você deixou o desenho vazio ou desenhou algo sem relação com a palavra.</string>
+    <string name="violation_reason_personal">Você compartilhou dados pessoais, uma rede social ou propaganda no desenho.</string>
+    <string name="violation_reason_name">Seu nome de usuário viola as regras da comunidade. Por favor, mude-o.</string>
     <string name="quick_match_locked_title">Este modo está fechado temporariamente</string>
     <string name="quick_match_locked_body">Este modo está fechado por um tempo por causa de uma infração. Partida Rápida e Jogar com Amigos reabrem em cerca de %1$s.</string>
     <string name="quick_match_banned_title">Conta encerrada</string>

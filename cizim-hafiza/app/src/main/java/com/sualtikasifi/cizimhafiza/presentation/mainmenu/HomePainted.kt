@@ -29,6 +29,7 @@ import com.sualtikasifi.cizimhafiza.presentation.common.glint
 import com.sualtikasifi.cizimhafiza.presentation.common.pressable
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.ui.draw.shadow
@@ -914,8 +915,15 @@ private fun HomeChip(
     iconContent: (@Composable androidx.compose.foundation.layout.BoxScope.() -> Unit)? = null,
     content: @Composable androidx.compose.foundation.layout.BoxScope.() -> Unit
 ) {
+    // The scene's own painted gold and pen pills end in a dark lip about 6 art-px under the rim; the pill laid over them hides everything
+    // but that lip, which then showed under those two chips and not under the Rünler sign. Every chip draws the lip, so all three
+    // have the same bottom edge.
     Box(
         modifier
+            .drawBehind {
+                val lip = 6f * us * density
+                drawRoundRect(Color(0xFF400A06), topLeft = androidx.compose.ui.geometry.Offset(0f, lip), size = size, cornerRadius = androidx.compose.ui.geometry.CornerRadius(size.height / 2f))
+            }
             .background(Brush.verticalGradient(listOf(Color(0xFFFFB73E), Color(0xFFE5670B))), RoundedCornerShape(50))
             .border((1.5f).dp, Color(0xFFB04A08), RoundedCornerShape(50))
             .padding((7f * us).dp)

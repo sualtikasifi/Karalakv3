@@ -11,6 +11,7 @@ import com.sualtikasifi.cizimhafiza.domain.model.Penalty
 import com.sualtikasifi.cizimhafiza.domain.repository.PenaltyRepository
 import com.sualtikasifi.cizimhafiza.util.DailyChallengeRepository
 import com.sualtikasifi.cizimhafiza.util.SettingsRepository
+import com.sualtikasifi.cizimhafiza.util.ViolationFields
 import kotlinx.coroutines.tasks.await
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -54,7 +55,16 @@ class PenaltyRepositoryImpl @Inject constructor(
         // Only a query that actually answered AND found nothing counts as a check: a penalty that was found but not yet
         // acknowledged is shown again on the next launch.
         if (queried != null && queried.isEmpty()) settingsRepository.lastPenaltyCheckMillis = now
-        return queried.orEmpty().map { doc ->
+        val all = queried.orEmpty()
+        compensations = all.filter { it.getString("kind") == KIND_COMPENSATION }.map { doc ->
+            com.sualtikasifi.cizimhafiza.domain.model.Compensation(
+                id = doc.id,
+                xpGranted = (doc.getLong("xpGranted") ?: 0L).toInt().coerceIn(0, MAX_COMPENSATION_XP),
+                goldGranted = (doc.getLong("goldGranted") ?: 0L).toInt().coerceIn(0, MAX_COMPENSATION_GOLD),
+                createdAtMillis = doc.getLong("createdAt") ?: 0L
+            )
+        }
+        return all.filter { it.getString("kind") != KIND_COMPENSATION }.map { doc ->
             Penalty(
                 id = doc.id,
                 uid = uid,
@@ -63,9 +73,29 @@ class PenaltyRepositoryImpl @Inject constructor(
                 lockedUntilMillis = doc.getLong("lockedUntil") ?: 0L,
                 createdAtMillis = doc.getLong("createdAt") ?: 0L,
                 breaksDailyStreak = doc.getBoolean("breaksDailyStreak") ?: false,
-                goldRevoked = (doc.getLong("goldRevoked") ?: 0L).toInt()
+                goldRevoked = (doc.getLong("goldRevoked") ?: 0L).toInt(),
+                reasons = listOfNotNull(ViolationFields.reason(doc)),
+                evidence = ViolationFields.evidence(doc),
+                badName = ViolationFields.badName(doc),
+                doubled = doc.getBoolean("doubled") ?: false
             )
         }.sortedByDescending { it.createdAtMillis }
+    }
+
+    private var compensations: List<com.sualtikasifi.cizimhafiza.domain.model.Compensation> = emptyList()
+
+    override fun pendingCompensations() = compensations
+
+    override suspend fun applyCompensations(compensations: List<com.sualtikasifi.cizimhafiza.domain.model.Compensation>) {
+        for (c in compensations) {
+            // Marked first, like a penalty: a failed write means it is paid on the next launch, never twice.
+            val marked = runCatching {
+                penalties.document(c.id).update("appliedAt", System.currentTimeMillis()).await()
+            }.onFailure { NonFatal.report(TAG, "Could not mark compensation ${c.id} applied", it) }.isSuccess
+            if (!marked) continue
+            if (c.xpGranted > 0) settingsRepository.addXp(c.xpGranted, com.sualtikasifi.cizimhafiza.domain.model.EarnSource.OTHER)
+            if (c.goldGranted > 0) settingsRepository.earnGold(c.goldGranted, com.sualtikasifi.cizimhafiza.domain.model.EarnSource.OTHER)
+        }
     }
 
     override suspend fun apply(penalties: List<Penalty>) {
@@ -83,7 +113,9 @@ class PenaltyRepositoryImpl @Inject constructor(
             com.sualtikasifi.cizimhafiza.util.HomeShownStats.pendingGoldLoss += minOf(penalty.goldRevoked, settingsRepository.goldBalance.value)
             settingsRepository.revokeXp(penalty.xpRevoked)
             settingsRepository.revokeGold(penalty.goldRevoked)
-            settingsRepository.penaltiesApplied = settingsRepository.penaltiesApplied + 1
+            // A warning (a reason, nothing taken) is not counted: this count lets a backup with lower totals through as a
+            // penalty rather than data loss, and a warning lowers nothing.
+            if (!penalty.isWarningOnly) settingsRepository.penaltiesApplied = settingsRepository.penaltiesApplied + 1
             if (com.sualtikasifi.cizimhafiza.domain.model.Moderation.isPermanent(penalty.lockedUntilMillis)) settingsRepository.leagueBanned = true
             if (penalty.breaksDailyStreak) dailyChallengeRepository.breakStreak()
             applied++
@@ -155,6 +187,10 @@ class PenaltyRepositoryImpl @Inject constructor(
 
     private companion object {
         const val TAG = "Penalties"
+        const val KIND_COMPENSATION = "compensation"
+        // A ceiling on what one document can pay, so a bad write cannot mint an account.
+        const val MAX_COMPENSATION_XP = 2_000
+        const val MAX_COMPENSATION_GOLD = 5_000
 
         /** How often the launch-time penalty check actually asks the server. */
         const val PENALTY_CHECK_INTERVAL_MILLIS = 30 * 60 * 1000L

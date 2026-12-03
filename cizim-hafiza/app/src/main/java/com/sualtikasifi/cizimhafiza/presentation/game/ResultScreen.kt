@@ -365,30 +365,32 @@ fun ResultScreen(
                 var consolationState by remember { androidx.compose.runtime.mutableIntStateOf(0) } // 0 offered, 1 ad on screen, 2 taken
                 var consolationChest by remember { mutableStateOf<com.sualtikasifi.cizimhafiza.domain.model.Chest?>(null) }
                 if (onClaimConsolation != null && consolationState != 2) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.Center,
+                    // The picture carries the clapper and the chest at its two ends; the words are live text between them (four languages).
+                    Box(
+                        contentAlignment = Alignment.Center,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(46.dp)
-                            .clip(RoundedCornerShape(50))
-                            .background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color(0xFFFFF3D6), Color(0xFFFFD98A))))
-                            .border(2.dp, Color(0xFFE08A1B), RoundedCornerShape(50))
+                            .aspectRatio(1624f / 205f)
+                            .graphicsLayer { alpha = if (consolationState == 0) 1f else 0.6f }
                             .clickable(enabled = consolationState == 0) {
                                 consolationState = 1
                                 onClaimConsolation { chest ->
                                     if (chest != null) { consolationChest = chest; consolationState = 2 } else consolationState = 0
                                 }
                             }
-                            .padding(horizontal = 12.dp)
                     ) {
-                        Icon(Icons.Filled.PlayArrow, contentDescription = null, tint = Color(0xFFF58A1F), modifier = Modifier.size(22.dp))
-                        Spacer(Modifier.width(8.dp))
-                        FitText(
+                        androidx.compose.foundation.Image(
+                            painter = androidx.compose.ui.res.painterResource(R.drawable.rs_btn_chest_ad),
+                            contentDescription = null,
+                            contentScale = androidx.compose.ui.layout.ContentScale.FillBounds,
+                            modifier = Modifier.matchParentSize()
+                        )
+                        com.sualtikasifi.cizimhafiza.presentation.common.LetteredText(
                             text = stringResource(R.string.result_consolation_chest),
-                            style = PaintedStyle(color = Color(0xFF5A321F), fontSize = 15.sp, textAlign = TextAlign.Center),
-                            maxLines = 1, minScale = 0.6f,
-                            modifier = Modifier.weight(1f, fill = false)
+                            size = 17.sp,
+                            outline = Color(0xFF6B2A0A),
+                            minScale = 0.6f,
+                            modifier = Modifier.fillMaxWidth(0.58f)
                         )
                     }
                     Spacer(Modifier.height(8.dp))

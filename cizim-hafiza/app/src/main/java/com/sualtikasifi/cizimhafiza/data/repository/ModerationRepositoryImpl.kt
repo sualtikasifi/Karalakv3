@@ -1,5 +1,7 @@
 package com.sualtikasifi.cizimhafiza.data.repository
 
+import com.sualtikasifi.cizimhafiza.domain.model.ViolationNotice
+import com.sualtikasifi.cizimhafiza.util.ViolationFields
 import com.sualtikasifi.cizimhafiza.domain.model.GhostRuns
 import com.sualtikasifi.cizimhafiza.domain.model.PlayerLevel
 import com.google.firebase.auth.FirebaseAuth
@@ -63,6 +65,11 @@ class ModerationRepositoryImpl @Inject constructor(
         read(pendingRuns, pendingRunItems, limit, Query.Direction.ASCENDING, after)
     }
 
+    override suspend fun pendingRoomRuns(limit: Int): Result<List<PendingRun>> = runCatching {
+        val docs = pendingRuns.whereEqualTo("source", GhostRuns.SOURCE_ROOM).limit(limit.toLong()).get().await().documents
+        docs.sortedBy { it.getLong("createdAt") ?: 0L }.mapNotNull { decodeRun(it, pendingRunItems) }
+    }
+
     override suspend fun pendingRunCount(): Result<Long> = runCatching {
         pendingRuns.count().get(com.google.firebase.firestore.AggregateSource.SERVER).await().count
     }
@@ -105,6 +112,35 @@ class ModerationRepositoryImpl @Inject constructor(
         batch.commit().await()
     }
 
+    /** One queued or pooled round with its drawings, or null when the drawings did not survive (it cannot be reviewed). */
+    private suspend fun decodeRun(doc: com.google.firebase.firestore.DocumentSnapshot, items: CollectionReference): PendingRun? {
+        // The drawings live in their own document (they are ~100x the size of the round), so a row costs two reads. Worth
+        // it: a row without its drawings cannot be judged, which is the entire point of the screen.
+        val itemsDoc = runCatching { items.document(doc.id).get().await() }.getOrNull()
+        val decoded = runCatching {
+            json.decodeFromString<List<ResultItem>>(itemsDoc?.getString("itemsJson").orEmpty())
+        }.getOrDefault(emptyList())
+        // A round whose drawings did not survive is not offered: it is cleaned up with the rest of the queue rather than
+        // sitting here unreviewable forever.
+        if (decoded.isEmpty()) return null
+        return PendingRun(
+            id = doc.id,
+            uid = doc.getString("uid").orEmpty(),
+            nickname = doc.getString("nickname").orEmpty(),
+            level = (doc.getLong("level") ?: 1L).toInt(),
+            items = decoded,
+            totalScore = (doc.getLong("totalScore") ?: 0L).toInt(),
+            correctCount = (doc.getLong("correctCount") ?: 0L).toInt(),
+            xpEarned = (doc.getLong("xpEarned") ?: 0L).toInt(),
+            goldEarned = (doc.getLong("goldEarned") ?: 0L).toInt(),
+            createdAtMillis = doc.getLong("createdAt") ?: 0L,
+            frameId = doc.getString("frameId").orEmpty(),
+            photoKey = doc.getString("photoKey"),
+            active = doc.getBoolean("active") == true,
+            source = doc.getString("source") ?: GhostRuns.SOURCE_QUICK
+        )
+    }
+
     /**
      * Reads a run collection and its sibling drawings collection into the
      * shape the review screen shows.
@@ -142,35 +178,7 @@ class ModerationRepositoryImpl @Inject constructor(
         }
         val lastScannedCursor = cursor
 
-        val decoded = docs.mapNotNull { doc ->
-            // The drawings live in their own document (they are ~100x the
-            // size of the round), so the queue costs two reads a row. Worth
-            // it: a row without its drawings cannot be judged, which is the
-            // entire point of the screen.
-            val itemsDoc = runCatching { items.document(doc.id).get().await() }.getOrNull()
-            val decoded = runCatching {
-                json.decodeFromString<List<ResultItem>>(itemsDoc?.getString("itemsJson").orEmpty())
-            }.getOrDefault(emptyList())
-            // A round whose drawings did not survive cannot be reviewed, so it
-            // is not offered — it will be cleaned up with the rest of the
-            // queue rather than sitting here unreviewable forever.
-            if (decoded.isEmpty()) return@mapNotNull null
-            PendingRun(
-                id = doc.id,
-                uid = doc.getString("uid").orEmpty(),
-                nickname = doc.getString("nickname").orEmpty(),
-                level = (doc.getLong("level") ?: 1L).toInt(),
-                items = decoded,
-                totalScore = (doc.getLong("totalScore") ?: 0L).toInt(),
-                correctCount = (doc.getLong("correctCount") ?: 0L).toInt(),
-                xpEarned = (doc.getLong("xpEarned") ?: 0L).toInt(),
-                goldEarned = (doc.getLong("goldEarned") ?: 0L).toInt(),
-                createdAtMillis = doc.getLong("createdAt") ?: 0L,
-                frameId = doc.getString("frameId").orEmpty(),
-                photoKey = doc.getString("photoKey"),
-                active = doc.getBoolean("active") == true
-            )
-        }
+        val decoded = docs.mapNotNull { doc -> decodeRun(doc, items) }
 
         return RunPage(
             runs = decoded,
@@ -273,7 +281,7 @@ class ModerationRepositoryImpl @Inject constructor(
         batch.commit().await()
     }
 
-    override suspend fun reject(runId: String, xpToRevoke: Int, goldToRevoke: Int): Result<Unit> = runCatching {
+    override suspend fun reject(runId: String, xpToRevoke: Int, goldToRevoke: Int, notice: ViolationNotice?): Result<Unit> = runCatching {
         val runDoc = pendingRuns.document(runId).get().await()
         val uid = runDoc.getString("uid").orEmpty()
         require(uid.isNotEmpty()) { "Pending run $runId has no author" }
@@ -290,18 +298,47 @@ class ModerationRepositoryImpl @Inject constructor(
         // onwards.
         // The reviewer's clock, stored absolute. Computing it on the offending device would let somebody sit out a
         // lockout by moving their own clock forward.
-        val lockMillis = Moderation.lockoutMillisFor(strike)
-        val lockedUntil = if (lockMillis > 0L) System.currentTimeMillis() + lockMillis else 0L
+        // No automatic lockout any more: the modes are what the game earns from, so a rejected round costs what it
+        // paid twice over (revoked, then the same again) and a strike, and the player keeps playing. Only the
+        // developer panel's explicit ban closes a mode.
+        val lockedUntil = 0L
+        val earnedXp = xpToRevoke.coerceAtLeast(0)
+        val earnedGold = goldToRevoke.coerceAtLeast(0)
+        val roomCode = runDoc.getString("roomCode").orEmpty()
+        val isRoom = runDoc.getString("source") == GhostRuns.SOURCE_ROOM && roomCode.isNotEmpty()
+        // The players who lost this room round to the cheater (each filed a note when the round ended).
+        val losses = if (isRoom) runCatching {
+            firestore.collection("roomLosses").whereEqualTo("winnerUid", uid).get().await().documents
+                .filter { it.getString("roomCode") == roomCode }
+        }.getOrDefault(emptyList()) else emptyList()
 
         val batch = firestore.batch()
+        losses.forEach { loss ->
+            val loserUid = loss.getString("uid").orEmpty()
+            if (loserUid.isEmpty() || loserUid == uid) return@forEach
+            batch.set(
+                penalties.document("comp_${roomCode}_$loserUid"),
+                mapOf(
+                    "uid" to loserUid,
+                    "kind" to "compensation",
+                    "xpGranted" to (loss.getLong("xp") ?: 0L).coerceIn(0L, 2_000L),
+                    "goldGranted" to (loss.getLong("gold") ?: 0L).coerceIn(0L, 5_000L),
+                    "appliedAt" to 0L,
+                    "createdAt" to System.currentTimeMillis()
+                )
+            )
+            batch.delete(loss.reference)
+        }
         batch.delete(pendingRuns.document(runId))
         batch.delete(pendingRunItems.document(runId))
         batch.set(
             penalties.document(),
             mapOf(
                 "uid" to uid,
-                "xpRevoked" to xpToRevoke.coerceAtLeast(0).toLong(),
-                "goldRevoked" to goldToRevoke.coerceAtLeast(0).toLong(),
+                // Twice what the round paid: that amount taken back, and the same again as the penalty.
+                "xpRevoked" to earnedXp * 2L,
+                "goldRevoked" to earnedGold * 2L,
+                "doubled" to true,
                 "strike" to strike.toLong(),
                 "lockedUntil" to lockedUntil,
                 // Seeded at zero rather than left absent: the offending device
@@ -309,7 +346,7 @@ class ModerationRepositoryImpl @Inject constructor(
                 // field, and Firestore cannot ask for "missing".
                 "appliedAt" to 0L,
                 "createdAt" to System.currentTimeMillis()
-            )
+            ) + ViolationFields.of(notice)
         )
         batch.set(
             strikes.document(uid),
@@ -407,7 +444,7 @@ class ModerationRepositoryImpl @Inject constructor(
         batch.commit().await()
     }
 
-    override suspend fun rejectDailyChallenge(id: String, xpToRevoke: Int, goldToRevoke: Int): Result<Unit> = runCatching {
+    override suspend fun rejectDailyChallenge(id: String, xpToRevoke: Int, goldToRevoke: Int, notice: ViolationNotice?): Result<Unit> = runCatching {
         val doc = pendingDailyChallenges.document(id).get().await()
         val uid = doc.getString("uid").orEmpty()
         require(uid.isNotEmpty()) { "Pending daily challenge $id has no author" }
@@ -428,21 +465,20 @@ class ModerationRepositoryImpl @Inject constructor(
                 "breaksDailyStreak" to true,
                 "appliedAt" to 0L,
                 "createdAt" to System.currentTimeMillis()
-            )
+            ) + ViolationFields.of(notice)
         )
         audit(batch, "daily-reject", id, "oyuncu ${uid.take(8)}, $xpToRevoke XP + $goldToRevoke altın geri alındı, seri bozuldu")
         batch.commit().await()
     }
 
-    override suspend fun upholdReport(report: DrawingReport): Result<Unit> = runCatching {
+    override suspend fun upholdReport(report: DrawingReport, notice: ViolationNotice?): Result<Unit> = runCatching {
         val uid = report.reportedUid
         require(uid.isNotEmpty()) { "Report ${report.id} has no drawer" }
         val previous = runCatching {
             (strikes.document(uid).get().await().getLong("count") ?: 0L).toInt()
         }.getOrDefault(0)
         val strike = previous + 1
-        val lockMillis = Moderation.lockoutMillisFor(strike, report.reason)
-        val lockedUntil = if (lockMillis > 0L) System.currentTimeMillis() + lockMillis else 0L
+        val lockedUntil = 0L // no automatic lockout; see reject()
         val (xpToRevoke, goldToRevoke) = Moderation.reportPenalty(report.reason, strike)
         // Every report of this same drawing goes with it (same drawer, same word, same run) — one
         // drawing is one offence however many players reported it.
@@ -464,7 +500,7 @@ class ModerationRepositoryImpl @Inject constructor(
                 "lockedUntil" to lockedUntil,
                 "appliedAt" to 0L,
                 "createdAt" to System.currentTimeMillis()
-            )
+            ) + ViolationFields.of(notice)
         )
         batch.set(strikes.document(uid), mapOf("count" to strike.toLong(), "updatedAt" to System.currentTimeMillis()))
         audit(batch, "report-uphold", report.id, "oyuncu ${uid.take(8)}, ${report.word}, ${report.reason.name}, ceza $strike")

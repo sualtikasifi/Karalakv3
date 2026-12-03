@@ -1,5 +1,7 @@
 package com.sualtikasifi.cizimhafiza.presentation.reports
 
+import com.sualtikasifi.cizimhafiza.domain.model.GhostRuns
+import com.sualtikasifi.cizimhafiza.domain.model.ViolationNotice
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.sualtikasifi.cizimhafiza.domain.model.DrawingPoint
@@ -34,6 +36,15 @@ import javax.inject.Inject
  * One report as the review screen shows it: the report itself, the drawing
  * decoded back into strokes, and what the detector made of it.
  */
+/** A penalty the reviewer has started but not yet given its reason: a queued round ([run]) or a daily attempt ([daily]). */
+data class RejectPrompt(
+    val run: PendingRun? = null,
+    val daily: PendingDailyChallenge? = null,
+    /** Started by an up-swipe on the deck: the card is already off the deck, and [onCancel] puts it back. */
+    val fromSwipe: Boolean = false,
+    val onCancel: () -> Unit = {}
+)
+
 data class ReportedDrawing(
     val report: DrawingReport,
     val strokes: List<DrawingStroke>,
@@ -169,6 +180,20 @@ data class DrawingReportsUiState(
     /** Swipe-deck runs whose last write was refused and that have not been decided again since. */
     val swipeFailedIds: Set<String> = emptySet()
 ) {
+    /**
+     * The queue's rounds in the order they are worked through: rooms played with a friend first, then everything else, each
+     * group oldest first. The paged list holds them in the order they were read, so the order is made here.
+     */
+    fun queueOrdered(): List<PendingRun> = queue.runs.sortedWith(
+        compareBy<PendingRun>({ if (it.source == GhostRuns.SOURCE_ROOM) 0 else 1 }, { it.createdAtMillis })
+    )
+
+    /** Everything that waits in the one queue: reports, daily attempts and rounds. */
+    fun queueRowCount(): Int = reports.size + dailyChallengeQueue.size + queue.runs.size
+
+    /** The badge on the Kuyruk tab: the rounds counted on the server (the list only holds the pages read so far) plus the reports and daily attempts. */
+    fun queueBadge(): Int = ((queueTotal ?: queue.runs.size.toLong()) + reports.size + dailyChallengeQueue.size).toInt()
+
     fun listFor(tab: ReportsTab): RunList? = when (tab) {
         ReportsTab.Queue -> queue
         ReportsTab.Pool -> if (poolShowsActive) poolActive else pool
@@ -203,6 +228,22 @@ class DrawingReportsViewModel @Inject constructor(
         _uiState.value = _uiState.value.copy(identity = moderationRepository.identity())
         loadMore(ReportsTab.Queue)
         loadQueueTotal()
+        // the queue is one list: its reports and daily attempts are read along with the rounds
+        loadRoomRuns()
+        loadEvidence()
+        loadDailyChallengeQueue()
+    }
+
+    /** Reads the rounds played in a room and puts them into the queue list, so they come before the quick-match ones whatever page the list is on. */
+    private fun loadRoomRuns() {
+        viewModelScope.launch {
+            moderationRepository.pendingRoomRuns().onSuccess { rooms ->
+                _uiState.value = _uiState.value.let { s ->
+                    val have = s.queue.runs.mapTo(HashSet()) { it.id }
+                    s.copy(queue = s.queue.copy(runs = s.queue.runs + rooms.filter { it.id !in have }))
+                }
+            }
+        }
     }
 
     /** Looks at who this phone is signed in as again (after signing in elsewhere, or the e-mail address was verified). */
@@ -224,6 +265,10 @@ class DrawingReportsViewModel @Inject constructor(
         _uiState.value = _uiState.value.copy(tab = tab, decisionFailed = false)
         when (tab) {
             ReportsTab.Queue, ReportsTab.Pool -> {
+                if (tab == ReportsTab.Queue) {
+                    if (!_uiState.value.evidenceLoaded && !_uiState.value.evidenceLoading) loadEvidence()
+                    if (!_uiState.value.dailyChallengeLoaded && !_uiState.value.dailyChallengeLoading) loadDailyChallengeQueue()
+                }
                 if (_uiState.value.listFor(tab)?.neverLoaded == true) loadMore(tab)
                 if (tab == ReportsTab.Pool && _uiState.value.poolTotal == null) loadPoolCounts()
             }
@@ -323,9 +368,12 @@ class DrawingReportsViewModel @Inject constructor(
     fun refresh() {
         when (val tab = _uiState.value.tab) {
             ReportsTab.Queue -> {
-                _uiState.value = _uiState.value.copy(queue = RunList())
+                _uiState.value = _uiState.value.copy(queue = RunList(), evidenceLoaded = false, dailyChallengeLoaded = false)
                 loadMore(tab)
                 loadQueueTotal()
+                loadRoomRuns()
+                loadEvidence()
+                loadDailyChallengeQueue()
             }
             ReportsTab.Pool -> {
                 _uiState.value = if (_uiState.value.poolShowsActive) _uiState.value.copy(poolActive = RunList()) else _uiState.value.copy(pool = RunList())
@@ -613,8 +661,37 @@ class DrawingReportsViewModel @Inject constructor(
      * Rejects the round and takes back exactly the XP it paid — the figure
      * stored with the round, not a guess.
      */
-    fun reject(run: PendingRun) = decide(run, movesToPool = false, keepsRun = false) {
-        moderationRepository.reject(run.id, run.xpEarned, run.goldEarned)
+    fun reject(run: PendingRun, notice: ViolationNotice? = null) = decide(run, movesToPool = false, keepsRun = false) {
+        moderationRepository.reject(run.id, run.xpEarned, run.goldEarned, notice)
+    }
+
+    private val _rejectPrompt = MutableStateFlow<RejectPrompt?>(null)
+
+    /** A penalty waiting for its reason and drawings (see ViolationPickerDialog), or null. */
+    val rejectPrompt: StateFlow<RejectPrompt?> = _rejectPrompt.asStateFlow()
+
+    fun askReject(run: PendingRun, fromSwipe: Boolean = false, onCancel: () -> Unit = {}) {
+        _rejectPrompt.value = RejectPrompt(run = run, fromSwipe = fromSwipe, onCancel = onCancel)
+    }
+
+    fun askRejectDaily(item: PendingDailyChallenge) {
+        _rejectPrompt.value = RejectPrompt(daily = item)
+    }
+
+    fun cancelRejectPrompt() {
+        val p = _rejectPrompt.value ?: return
+        _rejectPrompt.value = null
+        p.onCancel()
+    }
+
+    fun confirmRejectPrompt(notice: ViolationNotice?) {
+        val p = _rejectPrompt.value ?: return
+        _rejectPrompt.value = null
+        when {
+            p.daily != null -> rejectDailyChallenge(p.daily, notice)
+            p.run != null && p.fromSwipe -> swipeDecide(p.run, SwipeAction.Reject, notice)
+            p.run != null -> reject(p.run, notice)
+        }
     }
 
     /**
@@ -633,14 +710,14 @@ class DrawingReportsViewModel @Inject constructor(
      * The run leaves the queue only once its write went through; a refused one stays, and the deck
      * shows it again along with the banner.
      */
-    fun swipeDecide(run: PendingRun, action: SwipeAction) {
+    fun swipeDecide(run: PendingRun, action: SwipeAction, notice: ViolationNotice? = null) {
         _uiState.value = _uiState.value.let { it.copy(swipeFailedIds = it.swipeFailedIds - run.id) }
         viewModelScope.launch {
             swipeLock.withLock {
                 val result = when (action) {
                     SwipeAction.Approve -> moderationRepository.approve(run.id)
                     SwipeAction.Dismiss -> moderationRepository.dismiss(run.id)
-                    SwipeAction.Reject -> moderationRepository.reject(run.id, run.xpEarned, run.goldEarned)
+                    SwipeAction.Reject -> moderationRepository.reject(run.id, run.xpEarned, run.goldEarned, notice)
                 }
                 val state = _uiState.value
                 _uiState.value = if (result.isFailure) {
@@ -759,8 +836,8 @@ class DrawingReportsViewModel @Inject constructor(
 
     /** The word was drawn honestly — just clears the row, no penalty. */
     /** Upholds a player report: XP and gold taken back from the drawer, a strike, and the drawing's reports cleared. */
-    fun upholdReport(entry: ReportedDrawing) {
-        decideReport(entry, upheld = true) { moderationRepository.upholdReport(entry.report) }
+    fun upholdReport(entry: ReportedDrawing, notice: ViolationNotice? = null) {
+        decideReport(entry, upheld = true) { moderationRepository.upholdReport(entry.report, notice) }
     }
 
     /** Throws a report out as unfounded; nothing happens to the drawer. */
@@ -798,8 +875,8 @@ class DrawingReportsViewModel @Inject constructor(
         decideDailyChallenge(item) { moderationRepository.approveDailyChallenge(item.id) }
 
     /** The word was typed, not drawn — takes back its XP and breaks the streak (see ModerationRepository.rejectDailyChallenge). */
-    fun rejectDailyChallenge(item: PendingDailyChallenge) =
-        decideDailyChallenge(item) { moderationRepository.rejectDailyChallenge(item.id, item.xpEarned, item.goldEarned) }
+    fun rejectDailyChallenge(item: PendingDailyChallenge, notice: ViolationNotice? = null) =
+        decideDailyChallenge(item) { moderationRepository.rejectDailyChallenge(item.id, item.xpEarned, item.goldEarned, notice) }
 
     private fun decideDailyChallenge(item: PendingDailyChallenge, action: suspend () -> Result<Unit>) {
         if (_uiState.value.decidingDailyChallengeId != null) return

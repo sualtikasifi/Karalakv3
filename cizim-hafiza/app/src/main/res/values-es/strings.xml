@@ -806,8 +806,8 @@
 
     <!-- 2v2 team mode (C5) -->
     <string name="online_room_mode_title">Modo de Sala</string>
-    <string name="online_room_mode_free_for_all">Todos contra todos</string>
-    <string name="online_room_mode_team">Equipos 2v2</string>
+    <string name="online_room_mode_free_for_all">🎨 Todos contra todos</string>
+    <string name="online_room_mode_team">👥 Equipos 2v2</string>
     <string name="online_team_a">Equipo A</string>
     <string name="online_team_b">Equipo B</string>
     <string name="online_switch_team">Cambiar de equipo</string>
@@ -1187,6 +1187,9 @@
     <string name="penalty_strikes">Esa fue la infracción n.º %1$d. La próxima cuesta más.</string>
     <string name="penalty_warn_next">Si lo vuelves a hacer, cuesta más.</string>
     <string name="penalty_locked">Esa fue la infracción n.º %1$d. Partida Rápida y Jugar con Amigos quedan cerrados durante %2$s.</string>
+    <string name="penalty_body_double">En una ronda que jugaste se rompieron las reglas. Los %1$d XP y %2$d de oro que ganaste se te quitan, y la misma cantidad se descuenta otra vez como sanción. Total: %3$d XP y %4$d de oro.</string>
+    <string name="compensation_title">Tu victoria, revisada</string>
+    <string name="compensation_body">Un rival rompió las reglas en una ronda de sala que perdiste. El equipo la revisó y el resultado es claro: no perdiste de forma justa. Recibes la recompensa de ganar: +%1$d XP y +%2$d de oro. Tus derechos están protegidos.</string>
     <string name="penalty_body_report">Otros jugadores denunciaron un dibujo tuyo y se consideró contrario a las reglas. Se descontarán %1$d XP y %2$d de oro de tu cuenta.</string>
     <string name="reports_dismiss">Infundada</string>
     <string name="reports_uphold">Penalizar</string>
@@ -1208,6 +1211,23 @@
     <string name="locks_cancel_title">¿Cancelar esta infracción?</string>
     <string name="locks_cancel_body">El bloqueo termina ahora y el número de infracciones baja en 1. El XP y el oro ya descontados no se devuelven.</string>
     <string name="penalty_understood">Entendido</string>
+    <string name="violation_title">Infracción de normas</string>
+    <string name="violation_intro">Una de tus partidas fue revisada y no cumple las normas de la comunidad.</string>
+    <string name="violation_drawings">Tu dibujo que infringió las normas</string>
+    <string name="violation_drawings_many">Tus dibujos que infringieron las normas</string>
+    <string name="violation_name">Tu nombre de usuario</string>
+    <string name="violation_word">Palabra: %1$s</string>
+    <string name="violation_continue">Continuar</string>
+    <string name="violation_reason_written">Escribiste la palabra en lugar de dibujarla.</string>
+    <string name="violation_reason_letters">Usaste letras, números o símbolos en tu dibujo.</string>
+    <string name="violation_reason_sexual">Hiciste un dibujo sexual u obsceno.</string>
+    <string name="violation_reason_profanity">Hiciste un dibujo con palabrotas, jerga ofensiva o insultos.</string>
+    <string name="violation_reason_hate">Hiciste un dibujo con odio o discriminación.</string>
+    <string name="violation_reason_violence">Hiciste un dibujo violento o perturbador.</string>
+    <string name="violation_reason_scribble">Hiciste un garabato sin sentido que no tiene que ver con la palabra.</string>
+    <string name="violation_reason_empty">Dejaste el dibujo vacío o dibujaste algo sin relación con la palabra.</string>
+    <string name="violation_reason_personal">Compartiste datos personales, una cuenta de redes sociales o publicidad en tu dibujo.</string>
+    <string name="violation_reason_name">Tu nombre de usuario infringe las normas de la comunidad. Cámbialo, por favor.</string>
     <string name="quick_match_locked_title">Este modo está cerrado temporalmente</string>
     <string name="quick_match_locked_body">Este modo está cerrado por un tiempo debido a una infracción. Partida Rápida y Jugar con Amigos vuelven a abrir en unos %1$s.</string>
     <string name="quick_match_banned_title">Cuenta cerrada</string>

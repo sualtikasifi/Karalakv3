@@ -89,6 +89,11 @@ fun SwipeQueue(
     done: Int,
     onNeedMore: () -> Unit,
     onDecide: (PendingRun, SwipeAction) -> Unit,
+    /**
+     * An up-swipe (a penalty) goes here instead of the undo window when given: the reviewer picks the reason and the
+     * drawings first. The second argument puts the card back if they back out.
+     */
+    onPunish: ((PendingRun, () -> Unit) -> Unit)? = null,
     onPreview: (ResultItem) -> Unit,
     onRename: (PendingRun) -> Unit,
     onListMode: () -> Unit
@@ -101,6 +106,15 @@ fun SwipeQueue(
     fun commit(s: Staged) = decide(s.run, s.action)
 
     fun stage(run: PendingRun, action: SwipeAction) {
+        val punish = onPunish
+        if (action == SwipeAction.Reject && punish != null) {
+            staged?.let { commit(it) }
+            staged = null
+            hidden = hidden + run.id
+            sessionCount++
+            punish(run) { hidden = hidden - run.id; sessionCount-- }
+            return
+        }
         staged?.let { commit(it) }
         hidden = hidden + run.id
         staged = Staged(run, action)

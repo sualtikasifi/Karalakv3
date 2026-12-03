@@ -805,8 +805,8 @@
 
     <!-- 2v2 team mode (C5) -->
     <string name="online_room_mode_title">Room Mode</string>
-    <string name="online_room_mode_free_for_all">Free-for-all</string>
-    <string name="online_room_mode_team">2v2 Team</string>
+    <string name="online_room_mode_free_for_all">🎨 Free-for-all</string>
+    <string name="online_room_mode_team">👥 2v2 Team</string>
     <string name="online_team_a">Team A</string>
     <string name="online_team_b">Team B</string>
     <string name="online_switch_team">Switch team</string>
@@ -1186,6 +1186,9 @@
     <string name="penalty_strikes">That was offence %1$d. The next one costs more.</string>
     <string name="penalty_warn_next">Doing it again costs more.</string>
     <string name="penalty_locked">That was offence %1$d. Quick Match and Play with Friends are closed for %2$s.</string>
+    <string name="penalty_body_double">In a round you played, the rules were broken. The %1$d XP and %2$d gold you earned from it are taken back, and the same amount is deducted again as a penalty. Total: %3$d XP and %4$d gold.</string>
+    <string name="compensation_title">Your win, reviewed</string>
+    <string name="compensation_body">A rival broke the rules in a room round you lost. The team reviewed it and the result is clear: you did not lose fairly. You get the win reward: +%1$d XP and +%2$d gold. Your rights are protected.</string>
     <string name="penalty_body_report">A drawing of yours was reported by other players and found against the rules. %1$d XP and %2$d gold will be taken from your account.</string>
     <string name="reports_dismiss">Unfounded</string>
     <string name="reports_uphold">Penalize</string>
@@ -1207,6 +1210,23 @@
     <string name="locks_cancel_title">Cancel this violation?</string>
     <string name="locks_cancel_body">The lockout ends now and the offence count drops by 1. XP and gold already taken are not given back.</string>
     <string name="penalty_understood">Understood</string>
+    <string name="violation_title">Rule violation</string>
+    <string name="violation_intro">One of your games was reviewed and found to break the community rules.</string>
+    <string name="violation_drawings">Your drawing that broke the rules</string>
+    <string name="violation_drawings_many">Your drawings that broke the rules</string>
+    <string name="violation_name">Your username</string>
+    <string name="violation_word">Word: %1$s</string>
+    <string name="violation_continue">Continue</string>
+    <string name="violation_reason_written">You wrote the word instead of drawing it.</string>
+    <string name="violation_reason_letters">You used letters, numbers or symbols in your drawing.</string>
+    <string name="violation_reason_sexual">You made a sexual or obscene drawing.</string>
+    <string name="violation_reason_profanity">You made a drawing with swearing, slurs or insults.</string>
+    <string name="violation_reason_hate">You made a drawing with hate or discrimination.</string>
+    <string name="violation_reason_violence">You made a violent or disturbing drawing.</string>
+    <string name="violation_reason_scribble">You made a meaningless scribble unrelated to the word.</string>
+    <string name="violation_reason_empty">You left the drawing empty or drew something unrelated to the word.</string>
+    <string name="violation_reason_personal">You shared personal info, a social media account or an ad in your drawing.</string>
+    <string name="violation_reason_name">Your username breaks the community rules. Please change it.</string>
     <string name="quick_match_locked_title">This mode is temporarily closed</string>
     <string name="quick_match_locked_body">This mode is closed for a while because of a violation. Quick Match and Play with Friends reopen in about %1$s.</string>
     <string name="quick_match_banned_title">Account closed</string>

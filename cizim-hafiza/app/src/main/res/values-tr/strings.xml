@@ -820,8 +820,8 @@
 
     <!-- 2v2 team mode (C5) -->
     <string name="online_room_mode_title">Oda Modu</string>
-    <string name="online_room_mode_free_for_all">Serbest</string>
-    <string name="online_room_mode_team">2v2 Takım</string>
+    <string name="online_room_mode_free_for_all">🎨 Serbest</string>
+    <string name="online_room_mode_team">👥 2v2 Takım</string>
     <string name="online_team_a">Takım A</string>
     <string name="online_team_b">Takım B</string>
     <string name="online_switch_team">Takım değiştir</string>
@@ -1199,6 +1199,9 @@
     <string name="penalty_strikes">Bu senin %1$d. ihlalin. Tekrarlarsan ceza ağırlaşır.</string>
     <string name="penalty_warn_next">Tekrarlarsan ceza ağırlaşır.</string>
     <string name="penalty_locked">Bu senin %1$d. ihlalin. Hızlı Eşleş ve Arkadaşınla Yarış %2$s boyunca kapalı.</string>
+    <string name="penalty_body_double">Oynadığın bir turda kurallar ihlal edildi. Bu turdan kazandığın %1$d XP ve %2$d altın geri alınıyor, ceza olarak aynı miktar da hesabından ayrıca düşülüyor. Toplam: %3$d XP ve %4$d altın.</string>
+    <string name="compensation_title">Kazancın incelendi</string>
+    <string name="compensation_body">Kaybettiğin bir oda turunda rakibin kuralları ihlal etti. Ekibimiz inceledi ve sonuç belli: bu turu haksız yere kaybettin. Kazanmış gibi ödülün hesabına yazıldı: +%1$d XP ve +%2$d altın. Hakkın yenmedi.</string>
     <string name="penalty_body_report">Bir çizimin başka oyuncular tarafından bildirildi ve incelemede kurallara aykırı bulundu. Hesabından %1$d XP ve %2$d altın düşülecek.</string>
     <string name="reports_dismiss">Haksız</string>
     <string name="reports_uphold">Cezalandır</string>
@@ -1220,6 +1223,23 @@
     <string name="locks_cancel_title">İhlal iptal edilsin mi?</string>
     <string name="locks_cancel_body">Kilit hemen kalkar, ihlal sayacı 1 azalır. Zaten alınmış XP ve altın geri verilmez.</string>
     <string name="penalty_understood">Anladım</string>
+    <string name="violation_title">İhlal bildirimi</string>
+    <string name="violation_intro">Bir oyunun incelendi ve topluluk kurallarına uymadığı görüldü.</string>
+    <string name="violation_drawings">İhlal içeren çizimin</string>
+    <string name="violation_drawings_many">İhlal içeren çizimlerin</string>
+    <string name="violation_name">Kullanıcı adın</string>
+    <string name="violation_word">Kelime: %1$s</string>
+    <string name="violation_continue">Devam</string>
+    <string name="violation_reason_written">Kelimeyi çizmek yerine yazdın.</string>
+    <string name="violation_reason_letters">Çizimde harf, rakam veya işaret kullandın.</string>
+    <string name="violation_reason_sexual">Cinsel veya müstehcen içerikli bir çizim yaptın.</string>
+    <string name="violation_reason_profanity">Küfür, argo veya hakaret içeren bir çizim yaptın.</string>
+    <string name="violation_reason_hate">Nefret veya ayrımcılık içeren bir çizim yaptın.</string>
+    <string name="violation_reason_violence">Şiddet içeren veya rahatsız edici bir çizim yaptın.</string>
+    <string name="violation_reason_scribble">Kelimeyle ilgisi olmayan anlamsız bir karalama yaptın.</string>
+    <string name="violation_reason_empty">Çizimi boş bıraktın ya da kelimeyle alakasız bir şey çizdin.</string>
+    <string name="violation_reason_personal">Çizimde kişisel bilgi, sosyal medya hesabı veya reklam paylaştın.</string>
+    <string name="violation_reason_name">Kullanıcı adın topluluk kurallarına uygun değil. Lütfen değiştir.</string>
     <string name="quick_match_locked_title">Bu mod geçici olarak kapalı</string>
     <string name="quick_match_locked_body">İhlal nedeniyle bu mod geçici olarak kapalı. Hızlı Eşleş ve Arkadaşınla Yarış yaklaşık %1$s sonra tekrar açılacak.</string>
     <string name="quick_match_banned_title">Hesap kapatıldı</string>

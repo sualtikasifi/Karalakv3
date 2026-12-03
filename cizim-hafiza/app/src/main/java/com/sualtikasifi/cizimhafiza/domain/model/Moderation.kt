@@ -28,7 +28,9 @@ data class PendingRun(
     val frameId: String = "",
     val photoKey: String? = null,
     /** In the live pool only: whether Hızlı Eşleş may deal this round to players (a round enters the pool passive). */
-    val active: Boolean = false
+    val active: Boolean = false,
+    /** Where it was played (GhostRuns.SOURCE_ROOM or SOURCE_QUICK); a round filed before this was recorded counts as quick. */
+    val source: String = GhostRuns.SOURCE_QUICK
 )
 
 /** The pool's size: every round in it, and how many of them are switched on for Hızlı Eşleş. */
@@ -45,6 +47,17 @@ data class PoolCounts(val total: Long, val active: Long) {
  * for a week still applies it when it comes back, and a device that already
  * applied it never applies it twice.
  */
+/**
+ * What a player is owed because a rival cheated in a room round they lost: the win reward they missed. Stored as a
+ * `penalties` document with `kind = "compensation"` so it travels the same way (read at launch, marked applied once).
+ */
+data class Compensation(
+    val id: String,
+    val xpGranted: Int,
+    val goldGranted: Int,
+    val createdAtMillis: Long
+)
+
 data class Penalty(
     val id: String,
     val uid: String,
@@ -73,8 +86,22 @@ data class Penalty(
     /** Gold taken back on top of [xpRevoked] — only a penalty decided from a player report carries any. */
     val goldRevoked: Int = 0,
     /** How many penalties the home window adds up into this one (it shows them all at once); 1 for a single one. */
-    val rounds: Int = 1
-)
+    val rounds: Int = 1,
+    /** Why, as the reviewer picked it (one per penalty; several once the home window adds them up). Empty for an older penalty. */
+    val reasons: List<ViolationReason> = emptyList(),
+    /** The offending drawings the reviewer chose to show. */
+    val evidence: List<PenaltyEvidence> = emptyList(),
+    /** The name that broke the rules, when that was the problem. */
+    val badName: String? = null,
+    /** True when [xpRevoked]/[goldRevoked] already hold the earned amount twice (revoked + the same again as penalty). */
+    val doubled: Boolean = false
+) {
+    /** True when there is something to explain before the penalty card: a reason, a drawing or a name. */
+    val hasNotice: Boolean get() = reasons.isNotEmpty() || evidence.isNotEmpty() || badName != null
+
+    /** Takes nothing and locks nothing: only the notice is shown (the panel's "Yalnız uyar"). */
+    val isWarningOnly: Boolean get() = xpRevoked <= 0 && goldRevoked <= 0 && lockedUntilMillis <= 0L && !breaksDailyStreak
+}
 
 /**
  * One finished Günlük Meydan Okuma attempt waiting to be reviewed — see

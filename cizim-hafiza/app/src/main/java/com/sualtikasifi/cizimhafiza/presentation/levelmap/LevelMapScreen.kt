@@ -405,7 +405,7 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawMedal(c: CoinPa
 
 /**
  * Three stars in a small arc, the middle one larger and raised, the side ones tilted out: no plate behind them, each star
- * carries its own dark edge and shadow so it reads on any part of the painting. [stars] of them are gold; the rest are
+ * carries its own dark edge and shadow so it reads on any part of the painting. [stars] of them are magenta; the rest are
  * see-through slots with a light rim.
  */
 @Composable
@@ -428,7 +428,7 @@ private fun LevelStars(stars: Int, modifier: Modifier = Modifier, scale: Float =
     }
 }
 
-/** One star: earned ones gold with a bright top and a brown edge, empty ones a dark see-through slot with a cream rim; both cast a soft shadow. */
+/** One star: earned ones pink-magenta (gold vanished against the yellow path) with a bright top and a plum edge, empty ones a dark see-through slot with a cream rim; both cast a soft shadow. */
 @Composable
 private fun Star(earned: Boolean, modifier: Modifier = Modifier) {
     androidx.compose.foundation.Canvas(modifier = modifier) {
@@ -440,8 +440,8 @@ private fun Star(earned: Boolean, modifier: Modifier = Modifier) {
         drawPath(shadow, Color(0x59000000))
         val star = starPath(c, outer, inner)
         if (earned) {
-            drawPath(star, Brush.verticalGradient(listOf(Color(0xFFFFF6B0), Color(0xFFFFCB2E), Color(0xFFF09000)), startY = c.y - outer, endY = c.y + outer))
-            drawPath(star, Color(0xFF8A4300), style = androidx.compose.ui.graphics.drawscope.Stroke(width = size.minDimension * 0.1f, join = join))
+            drawPath(star, Brush.verticalGradient(listOf(Color(0xFFFFC2EC), Color(0xFFFF4DB8), Color(0xFFC4107E)), startY = c.y - outer, endY = c.y + outer))
+            drawPath(star, Color(0xFF5E0B3D), style = androidx.compose.ui.graphics.drawscope.Stroke(width = size.minDimension * 0.1f, join = join))
             // a small shine on the upper left
             drawCircle(Color(0x99FFFFFF), radius = outer * 0.16f, center = c + androidx.compose.ui.geometry.Offset(-outer * 0.2f, -outer * 0.22f))
         } else {

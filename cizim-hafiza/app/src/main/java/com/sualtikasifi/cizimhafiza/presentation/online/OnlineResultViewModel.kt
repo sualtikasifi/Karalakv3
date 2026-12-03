@@ -75,7 +75,8 @@ class OnlineResultViewModel @Inject constructor(
     private val adManager: AdManager,
     private val settingsRepository: SettingsRepository,
     private val authRepository: AuthRepository,
-    private val botRoomEngine: BotRoomEngine
+    private val botRoomEngine: BotRoomEngine,
+    private val ghostRunRepository: com.sualtikasifi.cizimhafiza.domain.repository.GhostRunRepository
 ) : ViewModel() {
 
     val roomCode: String = checkNotNull(savedStateHandle[Screen.ArgRoomCode])
@@ -277,6 +278,22 @@ class OnlineResultViewModel @Inject constructor(
                     val roundXp = settingsRepository.lastOnlineRoundXp
                     val matchXp = XpAwards.ONLINE_MATCH + if (won) XpAwards.ONLINE_WIN else 0
                     settingsRepository.lastOnlineRoundXp = 0
+                    // What this round paid is now known, so the filed round carries it (a rejection takes it back twice).
+                    ghostRunRepository.reportRoomEarnings(roundXp + matchXp, gold)
+                    // Lost to somebody else: leave a note with the win reward missed. It pays out only if that
+                    // winner's round is rejected in review.
+                    val leader = ranked.firstOrNull()
+                    val leaderUnique = leader != null && ranked.count { it.totalScore == leader.totalScore } == 1
+                    if (placement > 1 && leaderUnique && leader != null && leader.uid != BotRoomEngine.BOT_UID && roundPlayers.size >= 2) {
+                        val asWin = RoundRewards.room(
+                            levels = settingsRepository.runeLevels.value,
+                            correctCount = me.correctCount,
+                            won = true,
+                            asHost = room.hostUid == myUidLocal,
+                            bestFriendBonus = false
+                        ).total
+                        ghostRunRepository.noteRoomLoss(roomCode, leader.uid, XpAwards.ONLINE_WIN, (asWin - gold).coerceAtLeast(0))
+                    }
                     val chestAward = if (placement == 1 && !tiedForFirst) settingsRepository.awardChestForWinOrPay() else null
                     val chestWon = chestAward?.chest
                     val chestLost = placement == 1 && !tiedForFirst && chestWon == null
