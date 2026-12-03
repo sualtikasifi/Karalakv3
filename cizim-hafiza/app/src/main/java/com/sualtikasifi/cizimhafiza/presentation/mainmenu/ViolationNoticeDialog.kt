@@ -34,10 +34,10 @@ import com.sualtikasifi.cizimhafiza.presentation.common.PaintedPillButton
 import com.sualtikasifi.cizimhafiza.presentation.common.PaintedStyle
 import com.sualtikasifi.cizimhafiza.presentation.common.StrokeCanvas
 
-private val Ink = Color(0xFF3B2314)
-private val InkSoft = Color(0xFF7A5A40)
-private val Alert = Color(0xFFB3261E)
-private val CardEdge = Color(0xFFE2C28A)
+private val NoticeInk = Color(0xFF3B2314)
+private val NoticeInkSoft = Color(0xFF7A5A40)
+private val NoticeAlert = Color(0xFFB3261E)
+private val NoticeCardEdge = Color(0xFFE2C28A)
 
 /** The sentence the player reads for each reason the reviewer can pick in the panel. */
 fun violationReasonText(reason: ViolationReason): Int = when (reason) {
@@ -78,18 +78,18 @@ fun ViolationNoticeDialog(penalty: Penalty, onContinue: () -> Unit) {
         Column(verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth().padding(top = 6.dp)) {
             Text(
                 stringResource(R.string.violation_intro),
-                style = PaintedStyle(color = InkSoft, fontSize = 15.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center),
+                style = PaintedStyle(color = NoticeInkSoft, fontSize = 15.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center),
                 modifier = Modifier.fillMaxWidth()
             )
             penalty.reasons.forEach { reason ->
                 Text(
                     stringResource(violationReasonText(reason)),
-                    style = PaintedStyle(color = Alert, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold, textAlign = TextAlign.Center),
+                    style = PaintedStyle(color = NoticeAlert, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold, textAlign = TextAlign.Center),
                     modifier = Modifier.fillMaxWidth()
                 )
             }
             if (penalty.evidence.isNotEmpty()) {
-                SectionLabel(stringResource(if (penalty.evidence.size > 1) R.string.violation_drawings_many else R.string.violation_drawings))
+                NoticeSectionLabel(stringResource(if (penalty.evidence.size > 1) R.string.violation_drawings_many else R.string.violation_drawings))
                 // two to a row: big enough to recognise the drawing, small enough that four fit without much scrolling
                 penalty.evidence.chunked(2).forEach { pair ->
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
@@ -99,14 +99,14 @@ fun ViolationNoticeDialog(penalty: Penalty, onContinue: () -> Unit) {
                 }
             }
             penalty.badName?.let { name ->
-                SectionLabel(stringResource(R.string.violation_name))
+                NoticeSectionLabel(stringResource(R.string.violation_name))
                 val shape = RoundedCornerShape(14.dp)
                 Text(
                     name,
-                    style = PaintedStyle(color = Alert, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, textAlign = TextAlign.Center),
+                    style = PaintedStyle(color = NoticeAlert, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, textAlign = TextAlign.Center),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.fillMaxWidth().background(Color(0xFFFFF6E4), shape).border(2.dp, CardEdge, shape).padding(vertical = 10.dp, horizontal = 12.dp)
+                    modifier = Modifier.fillMaxWidth().background(Color(0xFFFFF6E4), shape).border(2.dp, NoticeCardEdge, shape).padding(vertical = 10.dp, horizontal = 12.dp)
                 )
             }
         }
@@ -114,10 +114,10 @@ fun ViolationNoticeDialog(penalty: Penalty, onContinue: () -> Unit) {
 }
 
 @Composable
-private fun SectionLabel(text: String) {
+private fun NoticeSectionLabel(text: String) {
     Text(
         text,
-        style = PaintedStyle(color = Ink, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold, textAlign = TextAlign.Start),
+        style = PaintedStyle(color = NoticeInk, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold, textAlign = TextAlign.Start),
         modifier = Modifier.fillMaxWidth().padding(top = 4.dp)
     )
 }
@@ -126,7 +126,7 @@ private fun SectionLabel(text: String) {
 @Composable
 private fun EvidenceCard(item: PenaltyEvidence, modifier: Modifier) {
     val shape = RoundedCornerShape(14.dp)
-    Column(modifier.background(Color(0xFFFFF6E4), shape).border(2.dp, CardEdge, shape).padding(6.dp)) {
+    Column(modifier.background(Color(0xFFFFF6E4), shape).border(2.dp, NoticeCardEdge, shape).padding(6.dp)) {
         Box(Modifier.fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(10.dp)).background(Color.White)) {
             StrokeCanvas(strokes = item.strokes, modifier = Modifier.fillMaxSize().padding(8.dp), strokeWidthPx = 6f)
         }
@@ -134,7 +134,7 @@ private fun EvidenceCard(item: PenaltyEvidence, modifier: Modifier) {
             Spacer(Modifier.height(4.dp))
             Text(
                 stringResource(R.string.violation_word, item.word),
-                style = PaintedStyle(color = InkSoft, fontSize = 14.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center),
+                style = PaintedStyle(color = NoticeInkSoft, fontSize = 14.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.fillMaxWidth()
