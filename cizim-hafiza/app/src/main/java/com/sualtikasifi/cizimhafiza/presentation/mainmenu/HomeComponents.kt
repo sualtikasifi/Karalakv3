@@ -575,7 +575,7 @@ internal fun XpEventBanner(event: com.sualtikasifi.cizimhafiza.domain.repository
     }
     // The painted board carries a "2x" sign, so it is only for a double; any other multiplier gets the plain strip.
     if (event.multiplier < 2.0 - 1e-6 || event.multiplier > 2.0 + 1e-6) {
-        XpEventStrip(name = name, sub = sub, countdown = formatCountdown(remaining), blink = blink, modifier = modifier)
+        XpEventStrip(name = name, sub = sub, countdown = formatCountdown(remaining), blink = blink.asState(), modifier = modifier)
         return
     }
     // the picture is 2029 x 565; the parchment is x 0.29-0.74, y 0.30-0.76 of it, the pill's dark part x 0.83-0.975, y 0.42-0.69
