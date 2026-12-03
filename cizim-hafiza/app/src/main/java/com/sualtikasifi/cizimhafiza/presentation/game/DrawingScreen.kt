@@ -1,5 +1,6 @@
 package com.sualtikasifi.cizimhafiza.presentation.game
 
+import com.sualtikasifi.cizimhafiza.presentation.common.breathing
 import com.sualtikasifi.cizimhafiza.presentation.common.pressable
 
 import androidx.compose.foundation.Image
@@ -189,6 +190,13 @@ fun DrawingScreen(
 
         // The "+10 Saniye" joker: a spark flies from its button to the countdown ring, and the ten seconds are added when it
         // lands (the ring pops and a "+10" rises), like the XP spark on the way home.
+        // The "+10 seconds" nudge: in the last five seconds, while the player is still drawing (a line added or under the finger in the last
+        // 2.5 s) and has not stopped to look at it, the offer that is open to them breathes gently: the joker if they hold one, otherwise
+        // the rewarded-ad button. Someone who put the pen down several seconds ago has most likely finished, and is left alone.
+        var lastDrawAt by remember { androidx.compose.runtime.mutableLongStateOf(0L) }
+        LaunchedEffect(state.strokes) { lastDrawAt = android.os.SystemClock.elapsedRealtime() }
+        val stillDrawing = state.strokes.isNotEmpty() && android.os.SystemClock.elapsedRealtime() - lastDrawAt <= 2500L
+        val nudgeTime = !state.isUntimed && state.secondsLeft in 1..5 && stillDrawing && !state.jokerTimeUsed
         var flyTrigger by remember { androidx.compose.runtime.mutableIntStateOf(0) }
         var flying by remember { mutableStateOf(false) }
         val flight = remember { androidx.compose.animation.core.Animatable(0f) }
@@ -346,7 +354,7 @@ fun DrawingScreen(
                 DrawableCanvas(
                     liveStrokes = state.strokes,
                     onStrokeFinished = { onStrokeFinished(wordId, it) },
-                    onStrokeProgress = { onStrokeProgress(wordId, it) },
+                    onStrokeProgress = { lastDrawAt = android.os.SystemClock.elapsedRealtime(); onStrokeProgress(wordId, it) },
                     tool = tool,
                     onEraseStroke = onEraseStroke,
                     penSkin = penSkin,
@@ -360,6 +368,7 @@ fun DrawingScreen(
                         modifier = Modifier
                             .align(Alignment.TopEnd)
                             .padding(top = a(8f), end = a(10f))
+                            .then(if (nudgeTime && timeJokerCount > 0 && !flying) Modifier.breathing(0.05f, 1000) else Modifier)
                             .onGloballyPositioned { c ->
                                 val pos = c.positionInRoot()
                                 pillCenter = pos + androidx.compose.ui.geometry.Offset(c.size.width * 0.4f, c.size.height / 2f)
@@ -470,6 +479,7 @@ fun DrawingScreen(
                     modifier = Modifier
                         .graphicsLayer { alpha = if (hintOnline && !hintRequested) 1f else 0.55f }
                         .size(a(270f), a(270f / 2.736f))
+                        .then(if (nudgeTime && timeJokerCount <= 0 && !hintRequested && hintOnline) Modifier.breathing(0.05f, 1000) else Modifier)
                         .pressable(enabled = !hintRequested, pressedScale = 0.92f, onClick = hintTap)
                 )
             }
