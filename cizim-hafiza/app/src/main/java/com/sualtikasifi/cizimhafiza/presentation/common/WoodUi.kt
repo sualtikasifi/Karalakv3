@@ -775,7 +775,13 @@ fun CenteredInkText(
     modifier: Modifier = Modifier,
     maxLines: Int = 2,
     minScale: Float = 0.55f,
-    lineSpacing: Float = 1.02f
+    lineSpacing: Float = 1.02f,
+    /**
+     * How much of the last line's descenders (the tails of g, y, p, ğ, ç …) count when the block is centred. The eye centres a word on its
+     * letter bodies, so centring on the full ink, tails included, sat any word that ends in a tail visibly high — most of all a two-line
+     * phrase, whose tail-bearing last line drags the whole block up. 1 centres on the full ink.
+     */
+    descenderWeight: Float = 0.4f
 ) {
     val context = LocalContext.current
     val typeface = remember { androidx.core.content.res.ResourcesCompat.getFont(context, R.font.baloo2_extrabold) }
@@ -815,7 +821,7 @@ fun CenteredInkText(
         val gap = textPx * lineSpacing
         val top = rects.first().top.toFloat()
         // the first baseline that puts the middle of the block's ink on the middle of the box
-        val base0 = size.height / 2f - (top + (gap * (lines.size - 1) + rects.last().bottom.toFloat())) / 2f
+        val base0 = size.height / 2f - (top + (gap * (lines.size - 1) + rects.last().bottom.coerceAtLeast(0) * descenderWeight)) / 2f
         drawIntoCanvas { c ->
             lines.forEachIndexed { i, line ->
                 val r = rects[i]

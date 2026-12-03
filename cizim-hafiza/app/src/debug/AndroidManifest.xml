@@ -105,5 +105,9 @@
         <activity
             android:name="com.sualtikasifi.cizimhafiza.debug.RunePromoPreviewActivity"
             android:exported="true" />
+        <!-- Debug builds only: the drawing screen's word sign with a word on it (see WordSignPreviewActivity). -->
+        <activity
+            android:name="com.sualtikasifi.cizimhafiza.debug.WordSignPreviewActivity"
+            android:exported="true" />
     </application>
 </manifest>
