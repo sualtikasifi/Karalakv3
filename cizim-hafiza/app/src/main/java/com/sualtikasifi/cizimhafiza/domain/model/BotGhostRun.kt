@@ -1,6 +1,8 @@
 package com.sualtikasifi.cizimhafiza.domain.model
 
 import com.sualtikasifi.cizimhafiza.util.GameConstants
+import kotlin.math.exp
+import kotlin.math.log10
 import kotlin.random.Random
 
 /**
@@ -160,8 +162,15 @@ object GhostPersonas {
     /** Rough gold a player of a level has had to spend on pens: grows with the square of the level (gold per game grows too). */
     private const val PEN_BUDGET_PER_LEVEL_SQUARED = 25
 
-    /** The rune-map pens (SUNRISE, DIAMOND, AURORA) only show on players far enough in to have reached the rune map. */
+    /** The rune-map pens (SUNRISE, DIAMOND, AURORA) are owned mostly by players far enough in to have reached the rune map. */
     private const val RUNE_PEN_MIN_LEVEL = 30
+
+    /** How much a player likes the plain classic pen: a floor that never goes (some keep it for good), plus a beginner's share. */
+    private const val CLASSIC_FLOOR = 2.0
+    private const val CLASSIC_EARLY = 3.0
+    private const val CLASSIC_FADE_LEVELS = 14.0
+    private const val NEWEST_LADDER_PULL = 1.3
+    private const val EFFECT_PULL = 1.5
 
     /**
      * How far above the challenger a synthesised opponent sits, by how much
@@ -419,66 +428,55 @@ object GhostPersonas {
     }
 
     /**
-     * The frame a synthesised opponent of [level] wears: one they have actually unlocked, not always the default.
-     * Most players wear the newest one they have earned, many the one before it, and some an older favourite — so
-     * a level-60 stranger shows a level-60 frame and a level-5 one a level-5 frame.
-     */
-    /**
-     * The pen a synthesised opponent of [level] drew their round with — one a real player of that level could own.
+     * The pen a synthesised opponent of [level] drew their round with.
      *
-     * Every bot round used to come back in the plain starting pen, which a real pool never does: half the point of
-     * seeing somebody else's drawing is noticing a pen you don't have. So the pen follows the opponent's level and what
-     * that level could have afforded: a level-12 stranger draws with the grey or teal ladder pen or a cheap copper one,
-     * a level-55 one often with a glinting gold or a flowing prism, and only the highest levels with the dearest pens.
-     * Some players never change pen, so the default still turns up, less often the higher the level.
+     * Every bot round used to come back in the plain starting pen, which a real pool never does: half the point of seeing
+     * somebody else's drawing is noticing a pen you don't have. There are no hard tiers here, because real players have none:
+     * the opponent first OWNS a set of pens — everything the level ladder gave them, and each store pen with a chance that
+     * fades smoothly as its price climbs past what their level could have saved (rune pens likelier once the rune map is
+     * reached) — and then wears one of those by personal TASTE. Dearer pens and pens with an effect pull a little, the newest
+     * ladder pen a little, but a level-90 player may well keep the grey pen or the plain classic, and a level-12 one may have
+     * saved for a sapphire. So the level shifts the odds (a richer, showier mix as it rises) without fixing the answer.
      *
-     * One pen for the whole round (a player draws a match with the pen they have on), derived from the run's seed so the
-     * result screen and a restored one agree.
+     * One pen for the whole round, derived from the run's seed, so the result screen and a restored one agree. The web game
+     * (ghost.js ghostPenFor) follows the same rule.
      */
     fun penFor(seed: Long, level: Int): PenSkin {
         val lv = level.coerceIn(1, PlayerLevel.MAX_LEVEL)
         val random = Random(seed + PEN_SALT)
-        val ladder = PenSkin.unlockedFor(lv).filter { it != PenSkin.DEFAULT }
-        val budget = lv * lv * PEN_BUDGET_PER_LEVEL_SQUARED
-        val bought = PenSkin.entries.filter { pen ->
-            !pen.retired && pen.storePrice in 1..budget &&
-                (pen.isSoldInStore || (pen.isRuneReward && lv >= RUNE_PEN_MIN_LEVEL))
+        val budget = (lv * lv * PEN_BUDGET_PER_LEVEL_SQUARED).toDouble()
+        val ladderTop = PenSkin.unlockedFor(lv).maxOfOrNull { it.unlockLevel } ?: 0
+        val owned = mutableListOf<PenSkin>()
+        val weights = mutableListOf<Double>()
+        for (pen in PenSkin.entries) {
+            if (pen.retired || pen.isLeagueReward || pen.isFriendReward) continue
+            val appeal = if (!pen.isStoreItem) {
+                if (pen.unlockLevel > lv) continue
+                when {
+                    pen == PenSkin.DEFAULT -> CLASSIC_FLOOR + CLASSIC_EARLY * exp(-lv / CLASSIC_FADE_LEVELS)
+                    pen.unlockLevel == ladderTop -> NEWEST_LADDER_PULL
+                    else -> 1.0
+                }
+            } else {
+                val runeReach = if (!pen.isRuneReward) 1.0 else if (lv >= RUNE_PEN_MIN_LEVEL) 1.0 else if (lv >= 20) 0.35 else 0.0
+                val ownChance = runeReach / (1 + exp((pen.storePrice - budget) / (0.3 * budget + 400)))
+                if (random.nextDouble() >= ownChance) continue
+                (1 + 0.5 * log10(pen.storePrice / 1500.0 + 1)) * (if (pen.effect.isPremium) EFFECT_PULL else 1.0)
+            }
+            owned += pen
+            weights += appeal * (0.25 + 1.5 * random.nextDouble())
         }
-        // Share of players still on the default pen, and of those who show off a bought one, by level.
-        val (keepDefault, showBought) = when {
-            lv < 10 -> 45 to 15
-            lv < 20 -> 25 to 35
-            lv < 40 -> 15 to 50
-            else -> 8 to 62
-        }
-        val roll = random.nextInt(100)
-        return when {
-            ladder.isEmpty() && bought.isEmpty() -> PenSkin.DEFAULT
-            roll < keepDefault -> PenSkin.DEFAULT
-            roll < keepDefault + showBought && bought.isNotEmpty() -> pickBought(random, bought)
-            ladder.isNotEmpty() -> pickFromLadder(random, ladder)
-            else -> pickBought(random, bought)
-        }
-    }
-
-    /** Dearer pens a little likelier among those affordable: whoever saved up for one wears it. */
-    private fun pickBought(random: Random, pens: List<PenSkin>): PenSkin {
-        val weights = pens.map { Math.pow(it.storePrice.toDouble(), 0.5) }
+        if (owned.isEmpty()) return PenSkin.DEFAULT
         var r = random.nextDouble() * weights.sum()
-        pens.forEachIndexed { i, pen -> r -= weights[i]; if (r <= 0) return pen }
-        return pens.last()
+        owned.forEachIndexed { i, pen -> r -= weights[i]; if (r <= 0) return pen }
+        return owned.last()
     }
 
-    /** Like a frame: mostly the newest ladder pen, often the one before it, sometimes an older favourite. */
-    private fun pickFromLadder(random: Random, ladder: List<PenSkin>): PenSkin {
-        val roll = random.nextInt(100)
-        return when {
-            roll < 55 || ladder.size == 1 -> ladder.last()
-            roll < 80 -> ladder[ladder.size - 2]
-            else -> ladder[random.nextInt(ladder.size)]
-        }
-    }
-
+    /**
+     * The frame a synthesised opponent of [level] wears: one they have actually unlocked, not always the default.
+     * Most players wear the newest one they have earned, many the one before it, and some an older favourite — so
+     * a level-60 stranger shows a level-60 frame and a level-5 one a level-5 frame.
+     */
     fun frameFor(seed: Long, level: Int): AvatarFrame {
         val unlocked = AvatarFrame.unlockedFor(level)
         if (unlocked.isEmpty()) return AvatarFrame.DEFAULT

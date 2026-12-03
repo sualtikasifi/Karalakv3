@@ -42,20 +42,31 @@ export function makeGhostRun({ trainedIds, hasWord, language, level, points, spe
   return { id: ghostId(seed, wordIds), uid: GHOST_UID, nickname: list[Math.floor(rng(seed + NAME_SALT)() * list.length)], level: lvl, frameId: frameFor ? frameFor(lvl) : "SCRIBBLER", wordIds, totalScore: o.totalScore, correctCount: o.correctCount, fastestCorrectMs: o.fastestCorrectMs };
 }
 
-// The pen a synthesized opponent of [level] drew with, as in the app (GhostPersonas.penFor): one a player of that level could own,
-// richer as the level rises (a level-12 stranger a grey or copper pen, a level-55 one often a glinting gold), never all the plain
-// starting pen. One pen per round, derived from the seed. Null when pens.json is not loaded (the drawings then stay in plain ink).
-const PEN_SALT = 0x5851f42d, PEN_BUDGET = 25, RUNE_PEN_MIN_LEVEL = 30;
+// The pen a synthesized opponent of [level] drew with, as in the app (GhostPersonas.penFor). No hard tiers: like a real player,
+// the opponent OWNS a set of pens (everything the level ladder gave them, and store pens with a chance that fades smoothly as the
+// price climbs past what their level could have saved; rune pens likelier once the rune map is reached), then wears one of them
+// by personal TASTE: dearer and effect pens pull a little, the newest ladder pen a little, but a level-90 player may well keep
+// the grey pen or the plain classic. One pen per round, from the seed. Null when pens.json is not loaded (plain ink).
+const PEN_SALT = 0x5851f42d, PEN_BUDGET = 25;
 export function ghostPenFor(seed, level) {
   if (!pens) return null;
   const lv = Math.min(100, Math.max(1, level | 0)), r = rng(seed + PEN_SALT), budget = lv * lv * PEN_BUDGET;
-  const ladder = pens.filter((p) => !p.league && !p.price && p.level > 1 && p.level <= lv && !p.retired);
-  const bought = pens.filter((p) => !p.retired && !p.league && p.price > 0 && p.price <= budget && (!p.rune || lv >= RUNE_PEN_MIN_LEVEL));
-  const [keep, show] = lv < 10 ? [45, 15] : lv < 20 ? [25, 35] : lv < 40 ? [15, 50] : [8, 62];
-  const pickBought = () => { const w = bought.map((p) => Math.sqrt(p.price)); let x = r() * w.reduce((a, b) => a + b, 0); for (let i = 0; i < bought.length; i++) if ((x -= w[i]) <= 0) return bought[i].id; return bought[bought.length - 1].id; };
-  const pickLadder = () => { const k = Math.floor(r() * 100); return (k < 55 || ladder.length === 1 ? ladder[ladder.length - 1] : k < 80 ? ladder[ladder.length - 2] : ladder[Math.floor(r() * ladder.length)]).id; };
-  const roll = Math.floor(r() * 100);
-  if ((!ladder.length && !bought.length) || roll < keep) return "CLASSIC";
-  if (roll < keep + show && bought.length) return pickBought();
-  return ladder.length ? pickLadder() : pickBought();
+  const owned = [], weights = [], ladderTop = Math.max(0, ...pens.filter((p) => !p.league && !p.price && p.level <= lv).map((p) => p.level));
+  for (const p of pens) {
+    if (p.retired || p.league) continue;
+    let w;
+    if (!p.price) {
+      if (p.level > lv) continue;
+      w = p.id === "CLASSIC" ? 2 + 3 * Math.exp(-lv / 14) : p.level === ladderTop ? 1.3 : 1;
+    } else {
+      const own = 1 / (1 + Math.exp((p.price - budget) / (0.3 * budget + 400))) * (p.rune ? (lv >= 30 ? 1 : lv >= 20 ? 0.35 : 0) : 1);
+      if (r() >= own) continue;
+      w = (1 + 0.5 * Math.log10(p.price / 1500 + 1)) * (p.effect && p.effect !== "NONE" ? 1.5 : 1);
+    }
+    owned.push(p.id); weights.push(w * (0.25 + 1.5 * r()));
+  }
+  if (!owned.length) return "CLASSIC";
+  let x = r() * weights.reduce((a, b) => a + b, 0);
+  for (let i = 0; i < owned.length; i++) if ((x -= weights[i]) <= 0) return owned[i];
+  return owned[owned.length - 1];
 }
