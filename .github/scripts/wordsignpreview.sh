@@ -13,7 +13,7 @@ adb shell settings put global hide_error_dialogs 1 || true
 sleep 20
 adb install -r -t "$APK"
 i=0
-for w in 'Salyangoz|kabuğu' 'Papağan' 'Kedi' 'Yağmur|bulutu' 'Dağ evi'; do
+for w in 'Salyangoz~kabuğu' 'Papağan' 'Kedi' 'Yağmur~bulutu' 'Dağ~evi'; do
   i=$((i+1))
   adb shell am force-stop "$PKG"
   adb shell am start -W -n "$PKG/com.sualtikasifi.cizimhafiza.debug.WordSignPreviewActivity" --es word "$w"
