@@ -1211,11 +1211,12 @@
     <string name="locks_cancel_title">Cancelar esta infração?</string>
     <string name="locks_cancel_body">O bloqueio termina agora e o número de infrações cai 1. O XP e o ouro já descontados não são devolvidos.</string>
     <string name="penalty_understood">Entendi</string>
-    <string name="violation_title">Violação das regras</string>
-    <string name="violation_intro">Uma das suas partidas foi analisada e não segue as regras da comunidade.</string>
-    <string name="violation_drawings">Seu desenho que violou as regras</string>
-    <string name="violation_drawings_many">Seus desenhos que violaram as regras</string>
-    <string name="violation_name">Seu nome de usuário</string>
+    <string name="violation_title">Violação das Regras</string>
+    <string name="violation_intro">Nossa equipe analisou uma das suas partidas e concluiu que ela não segue as regras da comunidade.</string>
+    <string name="violation_reason_label">Motivo</string>
+    <string name="violation_drawings">Desenho que viola as regras</string>
+    <string name="violation_drawings_many">Desenhos que violam as regras</string>
+    <string name="violation_name">Nome de usuário inadequado</string>
     <string name="violation_word">Palavra: %1$s</string>
     <string name="violation_continue">Continuar</string>
     <string name="violation_reason_written">Você escreveu a palavra em vez de desenhá-la.</string>

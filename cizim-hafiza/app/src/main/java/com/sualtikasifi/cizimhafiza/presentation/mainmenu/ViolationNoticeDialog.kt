@@ -38,6 +38,8 @@ private val NoticeInk = Color(0xFF3B2314)
 private val NoticeInkSoft = Color(0xFF7A5A40)
 private val NoticeAlert = Color(0xFFB3261E)
 private val NoticeCardEdge = Color(0xFFE2C28A)
+private val NoticeAlertSoft = Color(0xFFFDECEA)
+private val NoticeAlertEdge = Color(0xFFF2B8B5)
 
 /** The sentence the player reads for each reason the reviewer can pick in the panel. */
 fun violationReasonText(reason: ViolationReason): Int = when (reason) {
@@ -75,26 +77,42 @@ fun ViolationNoticeDialog(penalty: Penalty, onContinue: () -> Unit) {
             )
         }
     ) {
-        Column(verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth().padding(top = 6.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(14.dp), modifier = Modifier.fillMaxWidth().padding(top = 4.dp)) {
             Text(
                 stringResource(R.string.violation_intro),
-                style = PaintedStyle(color = NoticeInkSoft, fontSize = 15.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center),
-                modifier = Modifier.fillMaxWidth()
+                style = PaintedStyle(color = NoticeInkSoft, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center, lineHeight = 21.sp),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp)
             )
-            penalty.reasons.forEach { reason ->
-                Text(
-                    stringResource(violationReasonText(reason)),
-                    style = PaintedStyle(color = NoticeAlert, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold, textAlign = TextAlign.Center),
-                    modifier = Modifier.fillMaxWidth()
-                )
+            if (penalty.reasons.isNotEmpty()) {
+                // the reviewer's reason in its own soft red box, under a small caption
+                val shape = RoundedCornerShape(16.dp)
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                    modifier = Modifier.fillMaxWidth().background(NoticeAlertSoft, shape).border(1.5.dp, NoticeAlertEdge, shape).padding(horizontal = 14.dp, vertical = 12.dp)
+                ) {
+                    Text(
+                        stringResource(R.string.violation_reason_label).uppercase(),
+                        style = PaintedStyle(color = NoticeAlert.copy(alpha = 0.75f), fontSize = 12.sp, fontWeight = FontWeight.ExtraBold, textAlign = TextAlign.Center, letterSpacing = 1.2.sp)
+                    )
+                    penalty.reasons.forEach { reason ->
+                        Text(
+                            stringResource(violationReasonText(reason)),
+                            style = PaintedStyle(color = NoticeAlert, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold, textAlign = TextAlign.Center, lineHeight = 22.sp),
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
+                }
             }
             if (penalty.evidence.isNotEmpty()) {
                 NoticeSectionLabel(stringResource(if (penalty.evidence.size > 1) R.string.violation_drawings_many else R.string.violation_drawings))
                 // two to a row: big enough to recognise the drawing, small enough that four fit without much scrolling
-                penalty.evidence.chunked(2).forEach { pair ->
-                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
-                        pair.forEach { EvidenceCard(it, Modifier.weight(1f)) }
-                        if (pair.size == 1) Spacer(Modifier.weight(1f))
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    penalty.evidence.chunked(2).forEach { pair ->
+                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
+                            pair.forEach { EvidenceCard(it, Modifier.weight(1f)) }
+                            if (pair.size == 1) Spacer(Modifier.weight(1f))
+                        }
                     }
                 }
             }
@@ -113,13 +131,18 @@ fun ViolationNoticeDialog(penalty: Penalty, onContinue: () -> Unit) {
     }
 }
 
+/** A centred section heading between two thin rules. */
 @Composable
 private fun NoticeSectionLabel(text: String) {
-    Text(
-        text,
-        style = PaintedStyle(color = NoticeInk, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold, textAlign = TextAlign.Start),
-        modifier = Modifier.fillMaxWidth().padding(top = 4.dp)
-    )
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth().padding(top = 2.dp)) {
+        Box(Modifier.weight(1f).height(1.dp).background(NoticeCardEdge))
+        Text(
+            text,
+            style = PaintedStyle(color = NoticeInk, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold, textAlign = TextAlign.Center),
+            maxLines = 2
+        )
+        Box(Modifier.weight(1f).height(1.dp).background(NoticeCardEdge))
+    }
 }
 
 /** One offending drawing on white paper, with the word it was meant to be underneath. */
@@ -134,8 +157,8 @@ private fun EvidenceCard(item: PenaltyEvidence, modifier: Modifier) {
             Spacer(Modifier.height(4.dp))
             Text(
                 stringResource(R.string.violation_word, item.word),
-                style = PaintedStyle(color = NoticeInkSoft, fontSize = 14.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center),
-                maxLines = 1,
+                style = PaintedStyle(color = NoticeInkSoft, fontSize = 13.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, lineHeight = 17.sp),
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.fillMaxWidth()
             )

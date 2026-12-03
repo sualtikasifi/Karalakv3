@@ -1210,11 +1210,12 @@
     <string name="locks_cancel_title">Cancel this violation?</string>
     <string name="locks_cancel_body">The lockout ends now and the offence count drops by 1. XP and gold already taken are not given back.</string>
     <string name="penalty_understood">Understood</string>
-    <string name="violation_title">Rule violation</string>
-    <string name="violation_intro">One of your games was reviewed and found to break the community rules.</string>
-    <string name="violation_drawings">Your drawing that broke the rules</string>
-    <string name="violation_drawings_many">Your drawings that broke the rules</string>
-    <string name="violation_name">Your username</string>
+    <string name="violation_title">Rule Violation</string>
+    <string name="violation_intro">Our team reviewed one of your games and found that it breaks the community rules.</string>
+    <string name="violation_reason_label">Reason</string>
+    <string name="violation_drawings">Drawing found in violation</string>
+    <string name="violation_drawings_many">Drawings found in violation</string>
+    <string name="violation_name">Username found inappropriate</string>
     <string name="violation_word">Word: %1$s</string>
     <string name="violation_continue">Continue</string>
     <string name="violation_reason_written">You wrote the word instead of drawing it.</string>

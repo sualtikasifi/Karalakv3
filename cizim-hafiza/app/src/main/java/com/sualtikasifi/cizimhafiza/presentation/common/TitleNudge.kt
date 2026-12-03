@@ -197,6 +197,11 @@ object TitleNudge {
 
     /** Hand-tuned curves, written back from the developer panel the same way as [DEFAULTS]. */
     private val BEND_DEFAULTS: Map<String, Int> = mapOf(
+        // the violation notice: arched to follow the window ribbon
+        "İhlal Bildirimi" to 20,
+        "Rule Violation" to 20,
+        "Infracción de las normas" to 20,
+        "Violação das Regras" to 20,
         "Profili Düzenle" to 24,
         // the double-XP window's purple ribbon (arched like the picture's), both of its states
         "Çift XP Fırsatı!" to 26,
