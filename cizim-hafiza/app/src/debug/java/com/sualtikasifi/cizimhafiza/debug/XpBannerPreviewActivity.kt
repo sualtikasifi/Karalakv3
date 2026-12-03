@@ -18,13 +18,13 @@ import com.sualtikasifi.cizimhafiza.domain.repository.XpEvent
 import com.sualtikasifi.cizimhafiza.presentation.mainmenu.XpEventBanner
 import com.sualtikasifi.cizimhafiza.presentation.theme.CizimHafizaTheme
 
-/** Debug builds only: the home event banners (`--es label "Hafta Sonu" --ed mult 2.0 --el minutes 15`); with no extras, three examples. */
+/** Debug builds only: the home event banners (`--es label "Hafta Sonu" --es mult 2.0 --es minutes 15`); with no extras, three examples. */
 class XpBannerPreviewActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val now = System.currentTimeMillis()
         val events = if (intent.hasExtra("mult")) {
-            listOf(XpEvent(true, intent.getDoubleExtra("mult", 2.0), now + intent.getLongExtra("minutes", 15L) * 60_000L, intent.getStringExtra("label")))
+            listOf(XpEvent(true, (intent.getStringExtra("mult")?.toDoubleOrNull() ?: 2.0), now + (intent.getStringExtra("minutes")?.toLongOrNull() ?: 15L) * 60_000L, intent.getStringExtra("label")))
         } else listOf(
             XpEvent(true, 2.0, now + 15 * 60_000L + 42_000L, "Hafta Sonu Şöleni"),
             XpEvent(true, 1.5, now + 74 * 60_000L + 42_000L, null),
