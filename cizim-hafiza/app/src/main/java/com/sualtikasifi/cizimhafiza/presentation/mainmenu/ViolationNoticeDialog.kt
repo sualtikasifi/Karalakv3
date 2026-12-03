@@ -1,5 +1,6 @@
 package com.sualtikasifi.cizimhafiza.presentation.mainmenu
 
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
