@@ -65,6 +65,7 @@ on:
           - chestinfopreview.sh
           - rankladderpreview.sh
           - doublexppreview.sh
+          - xpofferpreview.sh
           - duelresultpreview.sh
           - friendchoicepreview.sh
           - finalpreview.sh

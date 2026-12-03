@@ -229,6 +229,19 @@ fun LevelMapScreen(
                         modifier = Modifier.offset(x = (centreX - CoinBox.value / 2f).dp, y = (centreY - CoinBox.value / 2f).dp)
                     )
                 }
+                // The stars, in a pass of their own after every coin: two stops close together on the path would otherwise
+                // have the upper coin cover the stars of the one below it.
+                levels.filter { it.unlocked }.forEach { level ->
+                    val (px, py) = positions[level.levelIndex - 1]
+                    val centreX = screenWidth.value / 2f + ArtWidth * scale * (px / 100f - 0.5f)
+                    val centreY = artHeight.value * py / 100f
+                    Box(Modifier.offset(x = (centreX - CoinBox.value / 2f).dp, y = (centreY - CoinBox.value / 2f).dp).size(CoinBox)) {
+                        LevelStars(
+                            stars = level.stars,
+                            modifier = Modifier.align(Alignment.TopCenter).offset(y = if (level.levelIndex == current) (-17).dp else (-12).dp)
+                        )
+                    }
+                }
             }
         }
 
@@ -328,10 +341,6 @@ private fun LevelCoin(level: LevelNodeState, isOpen: Boolean, onClick: () -> Uni
             )
     ) {
         if (level.isNext) CurrentPositionGlow(modifier = Modifier.matchParentSize())
-        // The stars crown the coin on a small dark plate, so they read on any part of the painting; an unearned one is an empty slot.
-        if (level.unlocked) {
-            LevelStars(stars = level.stars, modifier = Modifier.align(Alignment.TopCenter).offset(y = (-13).dp))
-        }
         Box(
             contentAlignment = Alignment.Center,
             modifier = Modifier
@@ -394,44 +403,50 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawMedal(c: CoinPa
     drawCircle(Color(0x33FFFFFF), radius = r - 0.6.dp.toPx(), center = centre, style = androidx.compose.ui.graphics.drawscope.Stroke(width = 1.2.dp.toPx()))
 }
 
-/** Three stars on a dark plate, the middle one larger and raised; [stars] of them are gold, the rest empty slots. */
+/**
+ * Three stars in a small arc, the middle one larger and raised, the side ones tilted out: no plate behind them, each star
+ * carries its own dark edge and shadow so it reads on any part of the painting. [stars] of them are gold; the rest are
+ * see-through slots with a light rim.
+ */
 @Composable
 private fun LevelStars(stars: Int, modifier: Modifier = Modifier, scale: Float = 1f) {
-    val plate = RoundedCornerShape(50)
     Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy((1 * scale).dp),
+        verticalAlignment = Alignment.Bottom,
+        horizontalArrangement = Arrangement.spacedBy((-3 * scale).dp),
         modifier = modifier
-            .shadow(3.dp, plate)
-            .background(Brush.verticalGradient(listOf(Color(0xFF4A2D18), Color(0xFF2B190C))), plate)
-            .border(1.5.dp, Color(0xFFE7B75A), plate)
-            .padding(horizontal = (6 * scale).dp, vertical = (2 * scale).dp)
     ) {
         repeat(3) { i ->
             val big = i == 1
             Star(
                 earned = i < stars,
                 modifier = Modifier
-                    .size(((if (big) 24 else 19) * scale).dp)
-                    .offset(y = (if (big) (-1.5f * scale) else (1f * scale)).dp)
+                    .size(((if (big) 26 else 21) * scale).dp)
+                    .offset(y = (if (big) (-4f * scale) else 0f).dp)
+                    .graphicsLayer { rotationZ = when (i) { 0 -> -16f; 2 -> 16f; else -> 0f } }
             )
         }
     }
 }
 
-/** One star: earned ones are gold with a bright top, empty ones a dark recess, both with a dark edge. */
+/** One star: earned ones gold with a bright top and a brown edge, empty ones a dark see-through slot with a cream rim; both cast a soft shadow. */
 @Composable
 private fun Star(earned: Boolean, modifier: Modifier = Modifier) {
     androidx.compose.foundation.Canvas(modifier = modifier) {
         val c = androidx.compose.ui.geometry.Offset(size.width / 2f, size.height * 0.54f)
-        val outer = size.minDimension * 0.5f
-        val star = starPath(c, outer * 0.96f, outer * 0.44f)
+        val outer = size.minDimension * 0.5f * 0.92f
+        val inner = outer * 0.47f
+        val join = androidx.compose.ui.graphics.StrokeJoin.Round
+        val shadow = starPath(c + androidx.compose.ui.geometry.Offset(0f, size.minDimension * 0.07f), outer, inner)
+        drawPath(shadow, Color(0x59000000))
+        val star = starPath(c, outer, inner)
         if (earned) {
-            drawPath(star, Brush.verticalGradient(listOf(Color(0xFFFFF4A3), Color(0xFFFFC21A), Color(0xFFE78A00)), startY = 0f, endY = size.height))
-            drawPath(star, Color(0xFF7A3A05), style = androidx.compose.ui.graphics.drawscope.Stroke(width = size.minDimension * 0.09f, join = androidx.compose.ui.graphics.StrokeJoin.Round))
+            drawPath(star, Brush.verticalGradient(listOf(Color(0xFFFFF6B0), Color(0xFFFFCB2E), Color(0xFFF09000)), startY = c.y - outer, endY = c.y + outer))
+            drawPath(star, Color(0xFF8A4300), style = androidx.compose.ui.graphics.drawscope.Stroke(width = size.minDimension * 0.1f, join = join))
+            // a small shine on the upper left
+            drawCircle(Color(0x99FFFFFF), radius = outer * 0.16f, center = c + androidx.compose.ui.geometry.Offset(-outer * 0.2f, -outer * 0.22f))
         } else {
-            drawPath(star, Brush.verticalGradient(listOf(Color(0xFF15100B), Color(0xFF3B2A1C)), startY = 0f, endY = size.height))
-            drawPath(star, Color(0x99B98B55), style = androidx.compose.ui.graphics.drawscope.Stroke(width = size.minDimension * 0.07f, join = androidx.compose.ui.graphics.StrokeJoin.Round))
+            drawPath(star, Color(0x8C2A1A0C))
+            drawPath(star, Color(0xFFFFE9B8), style = androidx.compose.ui.graphics.drawscope.Stroke(width = size.minDimension * 0.085f, join = join))
         }
     }
 }

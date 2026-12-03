@@ -130,12 +130,15 @@ fun LetteredText(
     /** A page title: always gets the wide soft shadow, however small the screen makes it. */
     title: Boolean = false,
     /** What the title is tuned under (see TitleNudge) when its words carry a name that changes: the same for every name. */
-    tuneKey: String? = null
+    tuneKey: String? = null,
+    /** The distance between two lines, in ems (1.2 is the lettering's usual). */
+    lineSpacing: Float = 1.2f
 ) {
     val density = LocalDensity.current
     // The outline is drawn outside the glyphs, so the space it takes is kept out of what the letters may fill.
     val strokeDp0 = (size.value * 0.11f).coerceIn(1.3f, 4.2f)
     val full = PaintedStyle(fontSize = size, fontWeight = weight, textAlign = TextAlign.Center)
+        .let { if (lineSpacing != 1.2f) it.copy(lineHeight = size * lineSpacing) else it }
     BoxWithConstraints(modifier = modifier, contentAlignment = Alignment.Center) {
         // How many lines this title is set in (see TitleNudge.linesOf): chosen in the tuning panel, or left to the lettering.
         TitleNudge.load(LocalContext.current)

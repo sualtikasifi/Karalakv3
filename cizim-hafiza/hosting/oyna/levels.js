@@ -84,7 +84,7 @@ export function renderMap(c) {
   const lock = '<svg viewBox="0 0 24 24"><path d="M7 11V8a5 5 0 0110 0v3" fill="none" stroke="#cbd3df" stroke-width="3"/><rect x="3" y="10.5" width="18" height="12" rx="3.2" fill="#a9b4c4" stroke="#3b4452" stroke-width="1.2"/><circle cx="12" cy="15.5" r="2" fill="#2b323d"/><rect x="11" y="16" width="2" height="4" rx=".7" fill="#2b323d"/></svg>';
   lv.forEach((n) => {
     const b = document.createElement("button"); b.id = "lm-n" + n.l; b.className = "lm-node" + (!n.unlocked ? " lock" : n.isNext ? " next" : "") + (n.l === cur ? " open" : "");
-    const star = (i) => `<s class="${i < n.stars ? "on" : ""}" style="font-size:calc(var(--u)*${i === 1 ? 41 : 35})">${i < n.stars ? "★" : "☆"}</s>`;
+    const star = (i) => `<s class="${i < n.stars ? "on" : ""}" style="font-size:calc(var(--u)*${i === 1 ? 58 : 48})">★</s>`;
     const stars = n.unlocked && (n.stars > 0 || n.isNext) ? `<i class="stars">${[0, 1, 2].map(star).join("")}</i>` : "";
     b.innerHTML = `${n.isNext ? '<em class="glow"></em>' : ""}${stars}<span class="coin">${n.unlocked ? `<b>${n.l}</b>` : lock}</span>${n.unlocked ? "" : `<u class="plate">${n.l}</u>`}`;
     b.onclick = () => { if (n.unlocked) { stopCountdown(); tapped = n.l; renderMap(c); } };

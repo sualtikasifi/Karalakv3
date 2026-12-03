@@ -30,6 +30,8 @@ clear_overlays() {
     xy=$(find_xy "$label")
     if [ -n "$xy" ]; then echo "overlay: tapping '$label' at $xy"; adb shell input tap $xy; sleep 2; fi
   done
+  # the "What's new" window can open late, over any screen: close it with its X
+  if [ -n "$(find_xy "What's new")" ]; then echo "closing What's new"; adb shell input tap 974 504; sleep 2; fi
 }
 
 # Centre of the first node whose text / description contains $1 ("" when there is none).
@@ -55,8 +57,22 @@ PY
 adb shell am start -n $ACT
 sleep 8
 sleep 20
+# Progress on the first world like a real player's (stars 2, 0, 3, 3, 3; the 6th is next), so the map shows stars on
+# neighbouring stops: the database exists after the first start.
+SQL="INSERT OR REPLACE INTO level_progress (worldId, levelIndex, bestStars, bestScore, lastPlayedEpochMillis) VALUES (1,1,2,0,1),(1,2,0,0,1),(1,3,3,0,1),(1,4,3,0,1),(1,5,3,0,1);"
+adb shell am force-stop $PKG
+adb shell "run-as $PKG sqlite3 databases/cizim_hafiza.db \"$SQL\"" || { adb root; sleep 3; adb shell "sqlite3 /data/data/$PKG/databases/cizim_hafiza.db \"$SQL\""; }
+adb shell am start -n $ACT
+sleep 15
+# the second start can open the "What's new" window over the menu: close it with its X
+clear_overlays
+for _ in 1 2 3 4 5 6 7 8; do
+  if [ -n "$(find_xy "What's new")" ]; then echo "closing What's new"; sleep 2; adb shell input tap 974 504; sleep 2; break; fi
+  sleep 4
+done
 adb shell input tap 540 1678
 sleep 4
+clear_overlays
 shot 00_menu
 adb shell input tap 200 1488
 sleep 4

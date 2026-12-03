@@ -276,12 +276,13 @@ service cloud.firestore {
       // cOpen / oOpen are "this side has not yet taken what the document says it is owed": each side clears its own
       // flag once, and a wager cannot be deleted while either is set. The stake leaves the challenger when the duel is
       // created and the opponent when it is accepted — before the opponent plays, so quitting a lost round pays nothing back.
-      // Daily ceilings live in users/{uid}/stakeStats (below); config/stakes {enabled:true} opens them (off by default).
+      // Daily ceilings live in users/{uid}/stakeStats (below); config/stakes {enabled:false} closes them (open by default).
       function stakeOn() {
-        // CLOSED unless the developer switches it on (config/stakes {enabled: true}): the opponent's score is self-reported and the
-        // words are on their phone, so a cheat-proof wager needs a server that checks the answers (Blaze plan). Until then it stays off.
-        return exists(/databases/$(database)/documents/config/stakes)
-               && get(/databases/$(database)/documents/config/stakes).data.get('enabled', false) == true;
+        // OPEN unless the developer switches it off (config/stakes {enabled: false}). The opponent's score is self-reported and
+        // the words are on their phone, so a cheat-proof wager needs a server that checks the answers (Blaze plan); until then
+        // the account conditions, the daily ceilings, the time limits and the score checks below keep the damage small.
+        return !exists(/databases/$(database)/documents/config/stakes)
+               || get(/databases/$(database)/documents/config/stakes).data.get('enabled', true) != false;
       }
 
       // The account conditions every wager shares with a gift: level 10, not banned from wagers (users/{uid}.stakeBan,
@@ -339,7 +340,12 @@ service cloud.firestore {
                    && diff.hasOnly(['status', 'opponentScore', 'opponentCorrectCount', 'completedAt', 'seenByChallenger'])
                    && request.time <= resource.data.acceptedAt + duration.value(33 * (words > 20 ? words : 20), 's')
                    && request.resource.data.opponentScore is int && request.resource.data.opponentScore >= 0
-                   && request.resource.data.opponentScore <= 7 * words)
+                   && request.resource.data.opponentScore <= 7 * words
+                   // the score has to be one the round can give: 5 points a right word, 7 with the speed bonus, 0 a wrong one
+                   && request.resource.data.opponentCorrectCount is int
+                   && request.resource.data.opponentCorrectCount >= 0 && request.resource.data.opponentCorrectCount <= words
+                   && request.resource.data.opponentScore >= 5 * request.resource.data.opponentCorrectCount
+                   && request.resource.data.opponentScore <= 7 * request.resource.data.opponentCorrectCount)
                // nobody answered in 24 hours
                || (request.auth.uid == resource.data.challengerUid && resource.data.status == 'AWAITING_OPPONENT'
                    && request.resource.data.status == 'EXPIRED' && diff.hasOnly(['status'])
