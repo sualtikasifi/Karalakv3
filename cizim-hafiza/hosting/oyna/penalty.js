@@ -85,13 +85,15 @@ const hasNotice = (p) => !!(p.reasonCode || (p.evidence && p.evidence.length) ||
 /** The "why" window shown before the penalty card: the reason(s), the drawings with their words, the name. [next] runs once, however it closes. */
 export function noticeDialog(c, list, next) {
   const body = el("div", "vn");
-  const intro = el("p", "vn-intro"); intro.textContent = S("violation_intro"); body.append(intro);
+  const siren = el("img", "vn-siren"); siren.src = "img/violation_siren.webp"; siren.alt = ""; body.append(siren);
+  const intro = el("p", "vn-intro"); intro.textContent = S("violation_intro"); body.append(intro, el("div", "vn-rule"));
   const reasons = [...new Set(list.map((p) => p.reasonCode).filter((r) => REASONS.includes(r)))];
   if (reasons.length) {
     // the reviewer's reason in its own soft red box, under a small caption (as on Android)
-    const box = el("div", "vn-rbox"), cap = el("p", "vn-rcap"); cap.textContent = S("violation_reason_label"); box.append(cap);
-    reasons.forEach((r) => { const e = el("p", "vn-reason"); e.textContent = S("violation_reason_" + r); box.append(e); });
-    body.append(box);
+    const box = el("div", "vn-rbox"), cap = el("p", "vn-rcap"), gavel = el("img", "vn-gavel"), txt = el("div", "vn-rtxt");
+    cap.textContent = S("violation_reason_label"); gavel.src = "img/violation_gavel.webp"; gavel.alt = "";
+    reasons.forEach((r) => { const e = el("p", "vn-reason"); e.textContent = S("violation_reason_" + r); txt.append(e); });
+    box.append(cap, gavel, txt); body.append(box);
   }
   const drawings = list.flatMap((p) => p.evidence || []).slice(0, 10);
   if (drawings.length) {
