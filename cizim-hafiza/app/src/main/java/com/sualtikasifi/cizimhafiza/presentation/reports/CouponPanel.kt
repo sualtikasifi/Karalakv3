@@ -489,7 +489,7 @@ internal fun CouponPanel(viewModel: CouponAdminViewModel = hiltViewModel()) {
             text = {
                 Text(
                     if (p.code != null) "Kod ve kimlerin kullandığı kaydı silinir. Aynı kodu sonra yeniden oluşturabilirsin; onu daha önce kullananlar yeniden kullanabilir."
-                    else "Bütün kodlar (açık olanlar ve listede görünmeyenler dahil) ile kullanım kayıtları silinir. Bu geri alınamaz."
+                    else "Bütün kodlar (açık olanlar ve listede görünmeyenler dahil) ile kullanım kayıtları silinir. Bu geri alınamaz. Çok sayıda kayıt varsa her kayıt bir Firestore okuması sayılır ve günlük ücretsiz kotadan (50 bin) yer; bir seferde en fazla 1000 kod silinir, kalanlar için işlemi tekrarla."
                 )
             },
             confirmButton = { androidx.compose.material3.TextButton(onClick = viewModel::confirmDelete) { Text("Sil", color = Console.Critical) } },
