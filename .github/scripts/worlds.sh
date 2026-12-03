@@ -62,6 +62,9 @@ adb shell am force-stop $PKG
 adb shell "run-as $PKG sqlite3 databases/cizim_hafiza.db \"$SQL\"" || { adb root; sleep 3; adb shell "sqlite3 /data/data/$PKG/databases/cizim_hafiza.db \"$SQL\""; }
 adb shell am start -n $ACT
 sleep 15
+# the second start can open the "What's new" window over the menu: close it with its X
+clear_overlays
+if [ -n "$(find_xy "What's new")" ]; then adb shell input tap 972 500; sleep 2; fi
 adb shell input tap 540 1678
 sleep 4
 shot 00_menu
