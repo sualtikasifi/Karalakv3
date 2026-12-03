@@ -32,6 +32,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
 import kotlinx.serialization.decodeFromString
@@ -105,11 +106,50 @@ class GhostRunRepositoryImpl @Inject constructor(
         items: List<ResultItem>,
         xpEarned: Int,
         goldEarned: Int,
-        source: String
+        source: String,
+        roomCode: String?
     ) {
+        // The id is made here, before anything is sent, so the room's result screen can raise the amounts on this very
+        // document once it knows them.
+        val runId = pendingRuns.document().id
+        if (source == GhostRuns.SOURCE_ROOM) lastRoomRunId = runId
         scope.launch {
-            runCatching { write(wordIds, mode, perWord, items, xpEarned, goldEarned, source) }
+            runCatching { write(wordIds, mode, perWord, items, xpEarned, goldEarned, source, runId, roomCode) }
                 .onFailure { NonFatal.report(TAG, "Ghost run not recorded", it) }
+        }
+    }
+
+    @Volatile private var lastRoomRunId: String? = null
+
+    override fun reportRoomEarnings(xp: Int, gold: Int) {
+        val id = lastRoomRunId ?: return
+        scope.launch {
+            // The round may still be on its way up: a few tries, then give up (the per-word XP it carries stays).
+            repeat(5) {
+                val ok = runCatching {
+                    pendingRuns.document(id).update(mapOf("xpEarned" to xp.toLong(), "goldEarned" to gold.toLong())).await()
+                }.isSuccess
+                if (ok) return@launch
+                delay(2_000L)
+            }
+        }
+    }
+
+    override fun noteRoomLoss(roomCode: String, winnerUid: String, xp: Int, gold: Int) {
+        scope.launch {
+            runCatching {
+                val uid = auth.currentUser?.uid ?: return@runCatching
+                firestore.collection("roomLosses").document("${roomCode}_$uid").set(
+                    mapOf(
+                        "uid" to uid,
+                        "winnerUid" to winnerUid,
+                        "roomCode" to roomCode,
+                        "xp" to xp.coerceIn(0, 2_000).toLong(),
+                        "gold" to gold.coerceIn(0, 5_000).toLong(),
+                        "createdAt" to System.currentTimeMillis()
+                    )
+                ).await()
+            }.onFailure { NonFatal.report(TAG, "Room loss not noted", it) }
         }
     }
 
@@ -138,7 +178,9 @@ class GhostRunRepositoryImpl @Inject constructor(
         items: List<ResultItem>,
         xpEarned: Int,
         goldEarned: Int,
-        source: String
+        source: String,
+        runId: String,
+        roomCode: String?
     ) {
         val slice = GhostRuns.recordableSlice(wordIds, perWord, items) ?: run {
             // Says WHY, because a round that never reaches the review queue is
@@ -171,7 +213,7 @@ class GhostRunRepositoryImpl @Inject constructor(
             ?: auth.signInAnonymously().await().user?.uid
             ?: return
         val level = PlayerLevel.levelForXp(settingsRepository.lifetimeXp.value)
-        val runRef = pendingRuns.document()
+        val runRef = pendingRuns.document(runId)
 
         // One batch so a run can never exist without its drawings (or the
         // other way round): a half-written run would be offered as an
@@ -197,6 +239,7 @@ class GhostRunRepositoryImpl @Inject constructor(
                 "language" to WordSeeder.currentLanguage(context),
                 "mode" to mode.name,
                 "source" to source,
+                "roomCode" to (roomCode ?: ""),
                 "wordCount" to slice.wordIds.size.toLong(),
                 "wordIds" to slice.wordIds.map { it.toLong() },
                 "totalScore" to slice.totalScore.toLong(),

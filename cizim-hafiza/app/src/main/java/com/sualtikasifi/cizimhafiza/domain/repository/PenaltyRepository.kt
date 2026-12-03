@@ -21,6 +21,12 @@ interface PenaltyRepository {
      */
     suspend fun outstanding(): List<Penalty>
 
+    /** Compensations found by the last [outstanding] call (a rival cheated in a room round this player lost). */
+    fun pendingCompensations(): List<com.sualtikasifi.cizimhafiza.domain.model.Compensation>
+
+    /** Grants what [compensations] pay (win XP and gold) and marks each applied. */
+    suspend fun applyCompensations(compensations: List<com.sualtikasifi.cizimhafiza.domain.model.Compensation>)
+
     /**
      * Takes what [penalties] cost off the account — XP, gold, a daily streak where one was broken — and marks each as
      * applied. Called when the player taps "Anladım" on the penalty window, so the loss happens in front of them.

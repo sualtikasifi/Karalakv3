@@ -234,6 +234,14 @@ class MainMenuViewModel @Inject constructor(
             // swallowed inside the repository: a network hiccup must never
             // stand between a player and their main menu.
             val found = penaltyRepository.outstanding()
+            _compensation.value = penaltyRepository.pendingCompensations().takeIf { it.isNotEmpty() }?.let { list ->
+                com.sualtikasifi.cizimhafiza.domain.model.Compensation(
+                    id = list.first().id,
+                    xpGranted = list.sumOf { it.xpGranted },
+                    goldGranted = list.sumOf { it.goldGranted },
+                    createdAtMillis = list.first().createdAtMillis
+                )
+            }
             if (found.isEmpty()) return@launch
             outstandingPenalties = found
             // One window for everything found, with the totals — nothing is taken until the player acknowledges it.
@@ -247,9 +255,22 @@ class MainMenuViewModel @Inject constructor(
                 rounds = found.size,
                 reasons = found.flatMap { it.reasons }.distinct(),
                 evidence = found.flatMap { it.evidence }.take(com.sualtikasifi.cizimhafiza.util.ViolationFields.MAX_EVIDENCE),
-                badName = found.firstNotNullOfOrNull { it.badName }
+                badName = found.firstNotNullOfOrNull { it.badName },
+                doubled = found.all { it.doubled }
             )
         }
+    }
+
+    private val _compensation = MutableStateFlow<com.sualtikasifi.cizimhafiza.domain.model.Compensation?>(null)
+
+    /** Win reward owed because a rival cheated in a room round this player lost; shown once, after any penalty window. */
+    val compensation: StateFlow<com.sualtikasifi.cizimhafiza.domain.model.Compensation?> = _compensation.asStateFlow()
+
+    /** "Tamam" on the compensation window: the reward is granted now. */
+    fun dismissCompensation() {
+        _compensation.value = null
+        val owed = penaltyRepository.pendingCompensations()
+        if (owed.isNotEmpty()) viewModelScope.launch { penaltyRepository.applyCompensations(owed) }
     }
 
     private var outstandingPenalties: List<Penalty> = emptyList()

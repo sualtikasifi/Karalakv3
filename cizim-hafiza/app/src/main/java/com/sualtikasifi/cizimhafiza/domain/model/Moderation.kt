@@ -47,6 +47,17 @@ data class PoolCounts(val total: Long, val active: Long) {
  * for a week still applies it when it comes back, and a device that already
  * applied it never applies it twice.
  */
+/**
+ * What a player is owed because a rival cheated in a room round they lost: the win reward they missed. Stored as a
+ * `penalties` document with `kind = "compensation"` so it travels the same way (read at launch, marked applied once).
+ */
+data class Compensation(
+    val id: String,
+    val xpGranted: Int,
+    val goldGranted: Int,
+    val createdAtMillis: Long
+)
+
 data class Penalty(
     val id: String,
     val uid: String,
@@ -81,7 +92,9 @@ data class Penalty(
     /** The offending drawings the reviewer chose to show. */
     val evidence: List<PenaltyEvidence> = emptyList(),
     /** The name that broke the rules, when that was the problem. */
-    val badName: String? = null
+    val badName: String? = null,
+    /** True when [xpRevoked]/[goldRevoked] already hold the earned amount twice (revoked + the same again as penalty). */
+    val doubled: Boolean = false
 ) {
     /** True when there is something to explain before the penalty card: a reason, a drawing or a name. */
     val hasNotice: Boolean get() = reasons.isNotEmpty() || evidence.isNotEmpty() || badName != null

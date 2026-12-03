@@ -269,7 +269,8 @@ export async function signOutAccount() {
 export async function outstandingPenalties() {
   const { fs, db, auth } = await init(), uid = auth.currentUser.uid;
   const snap = await fs.getDocs(fs.query(fs.collection(db, "penalties"), fs.where("uid", "==", uid), fs.where("appliedAt", "==", 0)));
-  return snap.docs.map((d) => { const x = d.data(); return { id: d.id, xpRevoked: x.xpRevoked | 0, goldRevoked: x.goldRevoked | 0, strike: x.strike == null ? 1 : x.strike | 0, lockedUntil: Number(x.lockedUntil) || 0, createdAt: Number(x.createdAt) || 0, breaksDailyStreak: !!x.breaksDailyStreak,
+  // A compensation (a win reward owed after a rival cheated) is paid by the Android app; it is not a penalty here.
+  return snap.docs.filter((d) => d.data().kind !== "compensation").map((d) => { const x = d.data(); return { id: d.id, doubled: !!x.doubled, xpRevoked: x.xpRevoked | 0, goldRevoked: x.goldRevoked | 0, strike: x.strike == null ? 1 : x.strike | 0, lockedUntil: Number(x.lockedUntil) || 0, createdAt: Number(x.createdAt) || 0, breaksDailyStreak: !!x.breaksDailyStreak,
     // why, as the reviewer picked it in the panel (ViolationFields): a reason code, the drawings (GuessCodec form) and the offending name
     reasonCode: typeof x.reasonCode === "string" ? x.reasonCode : null, evidence: Array.isArray(x.evidence) ? x.evidence.filter((e) => e && typeof e.s === "string").slice(0, 10).map((e) => ({ w: String(e.w || ""), s: e.s })) : [],
     badName: typeof x.badName === "string" && x.badName.trim() ? x.badName : null }; })

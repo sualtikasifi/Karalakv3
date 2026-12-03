@@ -298,18 +298,47 @@ class ModerationRepositoryImpl @Inject constructor(
         // onwards.
         // The reviewer's clock, stored absolute. Computing it on the offending device would let somebody sit out a
         // lockout by moving their own clock forward.
-        val lockMillis = Moderation.lockoutMillisFor(strike)
-        val lockedUntil = if (lockMillis > 0L) System.currentTimeMillis() + lockMillis else 0L
+        // No automatic lockout any more: the modes are what the game earns from, so a rejected round costs what it
+        // paid twice over (revoked, then the same again) and a strike, and the player keeps playing. Only the
+        // developer panel's explicit ban closes a mode.
+        val lockedUntil = 0L
+        val earnedXp = xpToRevoke.coerceAtLeast(0)
+        val earnedGold = goldToRevoke.coerceAtLeast(0)
+        val roomCode = runDoc.getString("roomCode").orEmpty()
+        val isRoom = runDoc.getString("source") == GhostRuns.SOURCE_ROOM && roomCode.isNotEmpty()
+        // The players who lost this room round to the cheater (each filed a note when the round ended).
+        val losses = if (isRoom) runCatching {
+            firestore.collection("roomLosses").whereEqualTo("winnerUid", uid).get().await().documents
+                .filter { it.getString("roomCode") == roomCode }
+        }.getOrDefault(emptyList()) else emptyList()
 
         val batch = firestore.batch()
+        losses.forEach { loss ->
+            val loserUid = loss.getString("uid").orEmpty()
+            if (loserUid.isEmpty() || loserUid == uid) return@forEach
+            batch.set(
+                penalties.document("comp_${roomCode}_$loserUid"),
+                mapOf(
+                    "uid" to loserUid,
+                    "kind" to "compensation",
+                    "xpGranted" to (loss.getLong("xp") ?: 0L).coerceIn(0L, 2_000L),
+                    "goldGranted" to (loss.getLong("gold") ?: 0L).coerceIn(0L, 5_000L),
+                    "appliedAt" to 0L,
+                    "createdAt" to System.currentTimeMillis()
+                )
+            )
+            batch.delete(loss.reference)
+        }
         batch.delete(pendingRuns.document(runId))
         batch.delete(pendingRunItems.document(runId))
         batch.set(
             penalties.document(),
             mapOf(
                 "uid" to uid,
-                "xpRevoked" to xpToRevoke.coerceAtLeast(0).toLong(),
-                "goldRevoked" to goldToRevoke.coerceAtLeast(0).toLong(),
+                // Twice what the round paid: that amount taken back, and the same again as the penalty.
+                "xpRevoked" to earnedXp * 2L,
+                "goldRevoked" to earnedGold * 2L,
+                "doubled" to true,
                 "strike" to strike.toLong(),
                 "lockedUntil" to lockedUntil,
                 // Seeded at zero rather than left absent: the offending device
@@ -449,8 +478,7 @@ class ModerationRepositoryImpl @Inject constructor(
             (strikes.document(uid).get().await().getLong("count") ?: 0L).toInt()
         }.getOrDefault(0)
         val strike = previous + 1
-        val lockMillis = Moderation.lockoutMillisFor(strike, report.reason)
-        val lockedUntil = if (lockMillis > 0L) System.currentTimeMillis() + lockMillis else 0L
+        val lockedUntil = 0L // no automatic lockout; see reject()
         val (xpToRevoke, goldToRevoke) = Moderation.reportPenalty(report.reason, strike)
         // Every report of this same drawing goes with it (same drawer, same word, same run) — one
         // drawing is one offence however many players reported it.

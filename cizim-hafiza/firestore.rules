@@ -666,8 +666,29 @@ service cloud.firestore {
       // by one person's own play, every opponent otherwise carries the same
       // two or three names. The score, the words and the timestamp are what
       // the round IS and stay frozen.
-      allow update: if reviewer() && runIdentityEdit();
+      // The author may raise the two amounts the round paid once a room's standings are in (xpEarned/goldEarned, only
+      // upwards and within sane ceilings): a rejection takes back what the round paid, twice.
+      allow update: if (reviewer() && runIdentityEdit())
+                    || (signedIn() && resource.data.uid == request.auth.uid
+                        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['xpEarned', 'goldEarned'])
+                        && request.resource.data.xpEarned is int && request.resource.data.goldEarned is int
+                        && request.resource.data.xpEarned >= resource.data.xpEarned
+                        && request.resource.data.goldEarned >= resource.data.goldEarned
+                        && request.resource.data.xpEarned <= 2000 && request.resource.data.goldEarned <= 5000);
       // The author may withdraw their own round (deleting the account takes these with it).
+      allow delete: if reviewer() || (signedIn() && resource.data.uid == request.auth.uid);
+    }
+
+    // "I lost this room round to that player": filed by the loser when the round ends, read by the reviewer when the
+    // winner's round is rejected, which then pays the loser the win reward they missed (see ModerationRepositoryImpl.reject).
+    // Nothing is paid from a note alone.
+    match /roomLosses/{id} {
+      allow read: if reviewer() || (signedIn() && resource.data.uid == request.auth.uid);
+      allow create: if signedIn() && request.resource.data.uid == request.auth.uid
+                    && request.resource.data.winnerUid is string && request.resource.data.roomCode is string
+                    && request.resource.data.xp is int && request.resource.data.xp >= 0 && request.resource.data.xp <= 2000
+                    && request.resource.data.gold is int && request.resource.data.gold >= 0 && request.resource.data.gold <= 5000;
+      allow update: if false;
       allow delete: if reviewer() || (signedIn() && resource.data.uid == request.auth.uid);
     }
 

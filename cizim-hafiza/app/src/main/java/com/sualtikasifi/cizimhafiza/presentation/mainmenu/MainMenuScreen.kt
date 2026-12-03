@@ -508,6 +508,20 @@ fun MainMenuScreen(
             PenaltyDialog(penalty = penalty, onDismiss = viewModel::dismissPenaltyWarning)
         }
     }
+    // The win reward a player is owed because a rival cheated: shown once any penalty window of their own is closed.
+    val compensation by viewModel.compensation.collectAsState()
+    compensation?.takeIf { splashDone && penaltyWarning == null }?.let { c ->
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = viewModel::dismissCompensation,
+            title = { androidx.compose.material3.Text(stringResource(R.string.compensation_title)) },
+            text = { androidx.compose.material3.Text(stringResource(R.string.compensation_body, c.xpGranted, c.goldGranted)) },
+            confirmButton = {
+                androidx.compose.material3.TextButton(onClick = viewModel::dismissCompensation) {
+                    androidx.compose.material3.Text(stringResource(R.string.penalty_understood))
+                }
+            }
+        )
+    }
 }
 
 /**
@@ -520,6 +534,7 @@ fun MainMenuScreen(
 @Composable
 private fun PenaltyDialog(penalty: Penalty, onDismiss: () -> Unit) {
     val message = when {
+        penalty.doubled -> stringResource(R.string.penalty_body_double, penalty.xpRevoked / 2, penalty.goldRevoked / 2, penalty.xpRevoked, penalty.goldRevoked)
         penalty.goldRevoked > 0 -> stringResource(R.string.penalty_body_report, penalty.xpRevoked, penalty.goldRevoked)
         penalty.rounds > 1 -> stringResource(R.string.penalty_body_many, penalty.rounds, penalty.xpRevoked)
         penalty.breaksDailyStreak -> stringResource(R.string.penalty_body_daily, penalty.xpRevoked)

@@ -1187,6 +1187,9 @@
     <string name="penalty_strikes">Esa fue la infracción n.º %1$d. La próxima cuesta más.</string>
     <string name="penalty_warn_next">Si lo vuelves a hacer, cuesta más.</string>
     <string name="penalty_locked">Esa fue la infracción n.º %1$d. Partida Rápida y Jugar con Amigos quedan cerrados durante %2$s.</string>
+    <string name="penalty_body_double">En una ronda que jugaste se rompieron las reglas. Los %1$d XP y %2$d de oro que ganaste se te quitan, y la misma cantidad se descuenta otra vez como sanción. Total: %3$d XP y %4$d de oro.</string>
+    <string name="compensation_title">Tu victoria, revisada</string>
+    <string name="compensation_body">Un rival rompió las reglas en una ronda de sala que perdiste. El equipo la revisó y el resultado es claro: no perdiste de forma justa. Recibes la recompensa de ganar: +%1$d XP y +%2$d de oro. Tus derechos están protegidos.</string>
     <string name="penalty_body_report">Otros jugadores denunciaron un dibujo tuyo y se consideró contrario a las reglas. Se descontarán %1$d XP y %2$d de oro de tu cuenta.</string>
     <string name="reports_dismiss">Infundada</string>
     <string name="reports_uphold">Penalizar</string>

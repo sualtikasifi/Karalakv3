@@ -22,7 +22,7 @@ export function lockLength(minutes, exactDays = false) {
 const CARD = { w: 1064, h: 1383, title: [170, 495, 910, 605], message: [170, 615, 910, 900], warning: [170, 910, 910, 1020], button: [205, 1095, 860, 1270] };
 
 function penaltyTexts(p) {
-  const message = p.goldRevoked > 0 ? S("penalty_body_report", p.xpRevoked, p.goldRevoked) : p.breaksDailyStreak ? S("penalty_body_daily", p.xpRevoked) : S("penalty_body", p.xpRevoked);
+  const message = p.doubled ? S("penalty_body_double", p.xpRevoked / 2, p.goldRevoked / 2, p.xpRevoked, p.goldRevoked) : p.goldRevoked > 0 ? S("penalty_body_report", p.xpRevoked, p.goldRevoked) : p.breaksDailyStreak ? S("penalty_body_daily", p.xpRevoked) : S("penalty_body", p.xpRevoked);
   let warning;
   if (isPermanent(p.lockedUntil)) warning = S("penalty_banned_warning");
   else if (p.lockedUntil > 0) warning = S("penalty_locked", p.strike, lockLength(Math.max(1, Math.ceil(Math.max(0, p.lockedUntil - p.createdAt) / 60000)), true));

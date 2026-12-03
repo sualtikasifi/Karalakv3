@@ -1186,6 +1186,9 @@
     <string name="penalty_strikes">That was offence %1$d. The next one costs more.</string>
     <string name="penalty_warn_next">Doing it again costs more.</string>
     <string name="penalty_locked">That was offence %1$d. Quick Match and Play with Friends are closed for %2$s.</string>
+    <string name="penalty_body_double">In a round you played, the rules were broken. The %1$d XP and %2$d gold you earned from it are taken back, and the same amount is deducted again as a penalty. Total: %3$d XP and %4$d gold.</string>
+    <string name="compensation_title">Your win, reviewed</string>
+    <string name="compensation_body">A rival broke the rules in a room round you lost. The team reviewed it and the result is clear: you did not lose fairly. You get the win reward: +%1$d XP and +%2$d gold. Your rights are protected.</string>
     <string name="penalty_body_report">A drawing of yours was reported by other players and found against the rules. %1$d XP and %2$d gold will be taken from your account.</string>
     <string name="reports_dismiss">Unfounded</string>
     <string name="reports_uphold">Penalize</string>

@@ -164,6 +164,14 @@ await check("a player cannot write a penalty against another", assertFails(setDo
 await seed(["penalties", "p2"], { uid: "u1", xp: 500, appliedAt: 0 });
 await check("a player marks their own penalty applied", assertSucceeds(updateDoc(doc(db("u1"), "penalties", "p2"), { appliedAt: 5 })));
 await check("but cannot soften it", assertFails(updateDoc(doc(db("u1"), "penalties", "p2"), { xp: 0 })));
+await seed(["pendingRuns", "r9"], { uid: "u1", xpEarned: 10, goldEarned: 5 });
+await check("the author raises what a room round paid", assertSucceeds(updateDoc(doc(db("u1"), "pendingRuns", "r9"), { xpEarned: 60, goldEarned: 40 })));
+await check("but not lower", assertFails(updateDoc(doc(db("u1"), "pendingRuns", "r9"), { xpEarned: 1 })));
+await check("nor anything else on the round", assertFails(updateDoc(doc(db("u1"), "pendingRuns", "r9"), { totalScore: 99 })));
+await check("nor somebody else's round", assertFails(updateDoc(doc(db("u2"), "pendingRuns", "r9"), { xpEarned: 70 })));
+await check("a player notes a lost room round", assertSucceeds(setDoc(doc(db("u1"), "roomLosses", "ROOM_u1"), { uid: "u1", winnerUid: "u2", roomCode: "ROOM", xp: 25, gold: 100 })));
+await check("a loss note cannot be filed for someone else", assertFails(setDoc(doc(db("u1"), "roomLosses", "ROOM_u3"), { uid: "u3", winnerUid: "u2", roomCode: "ROOM", xp: 25, gold: 100 })));
+await check("a loss note cannot claim a huge reward", assertFails(setDoc(doc(db("u1"), "roomLosses", "ROOM_x"), { uid: "u1", winnerUid: "u2", roomCode: "ROOM", xp: 99999, gold: 1 })));
 await check("the bot's training drawings are sealed", assertFails(setDoc(doc(db("u1"), "botTrainedWords", "1"), { wordId: 1, strokesJson: "[]" })));
 const report = (reporter, extra = {}) => ({ reporterUid: reporter, reason: "OFFENSIVE", reportedUid: "victim", runId: "run9", strokesJson: "[]", ...extra });
 await check("a signed-in player reports a drawing", assertSucceeds(setDoc(doc(linked("s1"), "drawingReports", "run9__s1"), report("s1", { reporterLinked: true }))));
