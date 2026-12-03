@@ -212,7 +212,7 @@ function layoutScene() {
     // the writing of the two top chips sits in the painted dark well, right of its icon (the coin, the pencil)
     place($("h-pen"), 320.8, 266.2, 173.3, 46.7);
     place($("h-avatar"), 66, 361, 138, 138);
-    place($("h-xpsign"), 390, 754, 66, 66); place($("h-xpbadge"), 363, 770, 120, 38); place($("h-xpbanner"), 50, 8, 741, 206);
+    place($("h-xpsign"), 390, 754, 66, 66); place($("h-xpbadge"), 363, 770, 120, 38); place($("h-xpbanner"), 62, 8, 717, 239);
     place($("h-name"), 224, 357, 556, 42);
     place($("h-rank"), 222, 400, 266, 47);
     place($("h-xpnext"), 496, 406, 284, 40);

@@ -19,7 +19,7 @@ export async function paintXpEvent(c) {
   sign.classList.toggle("hidden", !dbl); badge.classList.toggle("hidden", dbl);
   if (!dbl) badge.textContent = `✦ ${multiplierLabel(ev.mult)} XP`;
   {
-    banner.classList.remove("hidden"); banner.classList.toggle("strip", !dbl);
+    banner.classList.remove("hidden");
     banner.querySelector(".xb-name").textContent = ev.label || S("xp_event_default_name");
     banner.querySelector(".xb-sub").textContent = S(dbl ? "xp_event_banner_sub" : "xp_event_banner_sub_percent", multiplierLabel(ev.mult));
     banner.style.animation = "none"; void banner.offsetWidth;
