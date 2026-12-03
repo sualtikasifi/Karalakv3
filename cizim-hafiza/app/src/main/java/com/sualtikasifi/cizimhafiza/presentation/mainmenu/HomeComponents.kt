@@ -506,23 +506,10 @@ internal fun BoostBadge(multiplier: Double, modifier: Modifier = Modifier) {
     }
 }
 
-/** How long the home banner of one event stays up: remembered for the whole run of the app, so coming back to home does not restart it. */
-private object XpBannerLife {
-    // 7 seconds: three slow blinks of 2 s (ending at full strength), then the last second fades out for good.
-    const val SHOW_MS = 7_000L
-    const val BLINK_MS = 2_000.0
-    const val FADE_MS = 1_000L
-    private var eventKey = 0L
-    private var startedAt = 0L
-
-    fun deadline(key: Long): Long {
-        if (key != eventKey) {
-            eventKey = key
-            startedAt = System.currentTimeMillis()
-        }
-        return startedAt + SHOW_MS
-    }
-}
+/** How long the event banner stays on the home screen each time the player comes back to it (it fades in and out, it does not blink). */
+private const val XP_BANNER_SHOW_MS = 5_000L
+private const val XP_BANNER_FADE_IN_MS = 250
+private const val XP_BANNER_FADE_OUT_MS = 400
 
 /**
  * The painted "2x" sign (crown, stars and leaves) on the boosted mode card. It fills [modifier] whole, so the caller
@@ -568,24 +555,15 @@ internal fun XpEventBanner(event: com.sualtikasifi.cizimhafiza.domain.repository
     }
     val remaining = event.endsAtMillis - now
 
-    // Over the top of the home picture, so it only stays 7 seconds: it blinks, then fades out for good on the last turn.
-    val deadline = remember(event.endsAtMillis) { XpBannerLife.deadline(event.endsAtMillis) }
-    val blink = remember(deadline) { mutableStateOf(1f) }
-    var gone by remember(deadline) { mutableStateOf(System.currentTimeMillis() >= deadline) }
-    LaunchedEffect(deadline) {
-        while (!gone) {
-            val t = (XpBannerLife.SHOW_MS - (deadline - System.currentTimeMillis())).coerceAtLeast(0L).toFloat()
-            if (t >= XpBannerLife.SHOW_MS) {
-                gone = true
-            } else {
-                blink.value = if (t < XpBannerLife.SHOW_MS - XpBannerLife.FADE_MS) {
-                    0.35f + 0.65f * (0.5f + 0.5f * kotlin.math.cos(2.0 * Math.PI * t / XpBannerLife.BLINK_MS).toFloat())
-                } else {
-                    ((XpBannerLife.SHOW_MS - t) / XpBannerLife.FADE_MS).coerceIn(0f, 1f)
-                }
-                androidx.compose.runtime.withFrameNanos { }
-            }
-        }
+    // Over the top of the home picture, so it only stays 5 seconds on every return to the home screen: it fades in, holds still
+    // and fades out (nothing blinks or moves, so the words stay readable). Leaving home and coming back starts it again.
+    val blink = remember { androidx.compose.animation.core.Animatable(0f) }
+    var gone by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        blink.animateTo(1f, tween(XP_BANNER_FADE_IN_MS))
+        kotlinx.coroutines.delay(XP_BANNER_SHOW_MS - XP_BANNER_FADE_IN_MS - XP_BANNER_FADE_OUT_MS)
+        blink.animateTo(0f, tween(XP_BANNER_FADE_OUT_MS))
+        gone = true
     }
     if (remaining <= 0 || gone) return
 
@@ -656,15 +634,9 @@ internal fun XpEventBanner(event: com.sualtikasifi.cizimhafiza.domain.repository
     }
 }
 
-/** The banner for a multiplier the painted "2x" board does not fit: the plain orange strip, same blink. */
+/** The banner for a multiplier the painted "2x" board does not fit: the plain orange strip, same fade. */
 @Composable
 private fun XpEventStrip(name: String, sub: String, countdown: String, blink: androidx.compose.runtime.State<Float>, modifier: Modifier = Modifier) {
-    val shimmer = rememberInfiniteTransition(label = "xpBanner").animateFloat(
-        initialValue = -0.4f,
-        targetValue = 1.4f,
-        animationSpec = infiniteRepeatable(tween(2200, easing = androidx.compose.animation.core.LinearEasing)),
-        label = "xpBannerShimmer"
-    )
     val shape = RoundedCornerShape(18.dp)
     Row(
         modifier = modifier
@@ -672,17 +644,6 @@ private fun XpEventStrip(name: String, sub: String, countdown: String, blink: an
             .graphicsLayer { alpha = blink.value }
             .clip(shape)
             .background(Brush.horizontalGradient(listOf(Color(0xFFFF8A00), Color(0xFFFFC21A), Color(0xFFFF8A00))))
-            .drawWithContent {
-                drawContent()
-                val x = size.width * shimmer.value
-                drawRect(
-                    brush = Brush.horizontalGradient(
-                        listOf(Color.Transparent, Color.White.copy(alpha = 0.35f), Color.Transparent),
-                        startX = x - 60.dp.toPx(),
-                        endX = x + 60.dp.toPx()
-                    )
-                )
-            }
             .border(2.dp, Color(0xFFB36B00), shape)
             .padding(horizontal = 12.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
