@@ -86,15 +86,15 @@ fun ViolationNoticeDialog(penalty: Penalty, onDismiss: () -> Unit) {
                 height = 52.dp,
                 textSize = 21.sp,
                 attention = true,
-                modifier = Modifier.fillMaxWidth(0.62f).padding(top = 12.dp, bottom = 8.dp).align(Alignment.CenterHorizontally)
+                modifier = Modifier.fillMaxWidth(0.62f).padding(top = 6.dp, bottom = 2.dp).align(Alignment.CenterHorizontally)
             )
         }
     ) {
-        Column(verticalArrangement = Arrangement.spacedBy(14.dp), horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
+        Column(verticalArrangement = Arrangement.spacedBy(7.dp), horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
             SirenHero()
             Text(
                 stringResource(R.string.violation_intro),
-                style = PaintedStyle(color = NoticeInk, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center, lineHeight = 21.sp),
+                style = PaintedStyle(color = NoticeInk, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center, lineHeight = 19.sp),
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 6.dp)
             )
             if (penalty.reasons.isNotEmpty()) ReasonBox(penalty.reasons)
@@ -102,9 +102,9 @@ fun ViolationNoticeDialog(penalty: Penalty, onDismiss: () -> Unit) {
             if (penalty.evidence.isNotEmpty()) {
                 BrushHeading(stringResource(if (penalty.evidence.size > 1) R.string.violation_drawings_many else R.string.violation_drawings))
                 // two to a row: big enough to recognise the drawing, small enough that four fit without much scrolling
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     penalty.evidence.chunked(2).forEach { pair ->
-                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                             pair.forEach { EvidenceCard(it, Modifier.weight(1f)) }
                             if (pair.size == 1) Spacer(Modifier.weight(1f))
                         }
@@ -119,7 +119,7 @@ fun ViolationNoticeDialog(penalty: Penalty, onDismiss: () -> Unit) {
                     style = PaintedStyle(color = NoticeAlert, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, textAlign = TextAlign.Center),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.fillMaxWidth().background(Color(0xFFFFF6E4), shape).border(2.dp, NoticeCardEdge, shape).padding(vertical = 10.dp, horizontal = 12.dp)
+                    modifier = Modifier.fillMaxWidth().background(Color(0xFFFFF6E4), shape).border(2.dp, NoticeCardEdge, shape).padding(vertical = 7.dp, horizontal = 12.dp)
                 )
             }
         }
@@ -138,16 +138,16 @@ private fun SirenHero() {
         ),
         label = "sirenGlow"
     )
-    Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxWidth().height(112.dp)) {
+    Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxWidth().height(88.dp)) {
         Box(
-            Modifier.size(width = 210.dp, height = 112.dp)
+            Modifier.size(width = 190.dp, height = 88.dp)
                 .graphicsLayer { alpha = glow.value }
                 .background(Brush.radialGradient(listOf(Color(0x66FF4A3D), Color(0x22FF7A3D), Color.Transparent)))
         )
         Image(
             painter = painterResource(R.drawable.violation_siren),
             contentDescription = null,
-            modifier = Modifier.height(96.dp).aspectRatio(360f / 241f)
+            modifier = Modifier.height(80.dp).aspectRatio(360f / 241f)
         )
     }
 }
@@ -156,14 +156,14 @@ private fun SirenHero() {
 @Composable
 private fun CaptionedBox(caption: String, pill: Color, fill: Brush, edge: Color, content: @Composable () -> Unit) {
     val shape = RoundedCornerShape(20.dp)
-    Box(Modifier.fillMaxWidth().padding(top = 12.dp)) {
-        Box(Modifier.fillMaxWidth().background(fill, shape).border(1.5.dp, edge, shape).padding(start = 12.dp, end = 12.dp, top = 22.dp, bottom = 12.dp)) {
+    Box(Modifier.fillMaxWidth().padding(top = 10.dp)) {
+        Box(Modifier.fillMaxWidth().background(fill, shape).border(1.5.dp, edge, shape).padding(start = 12.dp, end = 12.dp, top = 18.dp, bottom = 8.dp)) {
             content()
         }
         Text(
             caption.uppercase(),
             style = PaintedStyle(color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold, textAlign = TextAlign.Center, letterSpacing = 1.4.sp),
-            modifier = Modifier.align(Alignment.TopCenter).offset(y = (-12).dp).background(pill, RoundedCornerShape(50)).border(1.5.dp, Color.White.copy(alpha = 0.7f), RoundedCornerShape(50)).padding(horizontal = 20.dp, vertical = 4.dp)
+            modifier = Modifier.align(Alignment.TopCenter).offset(y = (-10).dp).background(pill, RoundedCornerShape(50)).border(1.5.dp, Color.White.copy(alpha = 0.7f), RoundedCornerShape(50)).padding(horizontal = 20.dp, vertical = 3.dp)
         )
     }
 }
@@ -173,7 +173,7 @@ private fun CaptionedBox(caption: String, pill: Color, fill: Brush, edge: Color,
 private fun ReasonBox(reasons: List<ViolationReason>) {
     CaptionedBox(stringResource(R.string.violation_reason_label), NoticeAlertPill, Brush.verticalGradient(listOf(Color(0xFFFFF1EF), NoticeAlertSoft)), NoticeAlertEdge) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
-            Image(painterResource(R.drawable.violation_gavel), contentDescription = null, modifier = Modifier.width(86.dp).aspectRatio(360f / 235f))
+            Image(painterResource(R.drawable.violation_gavel), contentDescription = null, modifier = Modifier.width(78.dp).aspectRatio(360f / 235f))
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 reasons.forEach { reason ->
                     Text(
@@ -190,19 +190,19 @@ private fun ReasonBox(reasons: List<ViolationReason>) {
 @Composable
 private fun PenaltyBox(penalty: Penalty) {
     CaptionedBox(stringResource(R.string.violation_penalty_label), NoticePenaltyPill, Brush.verticalGradient(listOf(Color(0xFFFFF8EA), Color(0xFFFCEBCB))), NoticeCardEdge) {
-        Column(verticalArrangement = Arrangement.spacedBy(10.dp), horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp), horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
             if (penalty.xpRevoked > 0 || penalty.goldRevoked > 0) {
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                     if (penalty.xpRevoked > 0) StatTile(value = penalty.xpRevoked, label = "XP", modifier = Modifier.weight(1f)) { XpDisc() }
                     if (penalty.goldRevoked > 0) StatTile(value = penalty.goldRevoked, label = stringResource(R.string.chests_reward_gold_label), modifier = Modifier.weight(1f)) {
-                        Image(painterResource(R.drawable.icon_gold_coin), contentDescription = null, modifier = Modifier.size(38.dp))
+                        Image(painterResource(R.drawable.icon_gold_coin), contentDescription = null, modifier = Modifier.size(34.dp))
                     }
                 }
             }
             penaltyCaption(penalty)?.let { caption ->
                 Text(
                     caption,
-                    style = PaintedStyle(color = NoticeInkSoft, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center, lineHeight = 19.sp),
+                    style = PaintedStyle(color = NoticeInkSoft, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center, lineHeight = 17.sp),
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp)
                 )
             }
@@ -252,7 +252,7 @@ private fun StatTile(value: Int, label: String, modifier: Modifier, icon: @Compo
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
-        modifier = modifier.background(Color.White.copy(alpha = 0.85f), shape).border(1.5.dp, NoticeCardEdge, shape).padding(horizontal = 10.dp, vertical = 8.dp)
+        modifier = modifier.background(Color.White.copy(alpha = 0.85f), shape).border(1.5.dp, NoticeCardEdge, shape).padding(horizontal = 10.dp, vertical = 5.dp)
     ) {
         icon()
         Column {
@@ -272,7 +272,7 @@ private fun StatTile(value: Int, label: String, modifier: Modifier, icon: @Compo
 private fun XpDisc() {
     Box(
         contentAlignment = Alignment.Center,
-        modifier = Modifier.size(38.dp).background(Brush.verticalGradient(listOf(Color(0xFFA35BFF), Color(0xFF5B1FA8))), CircleShape).border(2.dp, Color(0xFFFFE08A), CircleShape)
+        modifier = Modifier.size(34.dp).background(Brush.verticalGradient(listOf(Color(0xFFA35BFF), Color(0xFF5B1FA8))), CircleShape).border(2.dp, Color(0xFFFFE08A), CircleShape)
     ) {
         Text("XP", style = PaintedStyle(color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold))
     }
@@ -285,14 +285,14 @@ private fun WarningStrip(text: String) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
-        modifier = Modifier.fillMaxWidth().background(Brush.horizontalGradient(listOf(Color(0xFFD23A48), Color(0xFFA3172A))), shape).padding(horizontal = 12.dp, vertical = 10.dp)
+        modifier = Modifier.fillMaxWidth().background(Brush.horizontalGradient(listOf(Color(0xFFD23A48), Color(0xFFA3172A))), shape).padding(horizontal = 12.dp, vertical = 7.dp)
     ) {
         Box(contentAlignment = Alignment.Center, modifier = Modifier.size(28.dp).background(Color.White, CircleShape)) {
             Text("!", style = PaintedStyle(color = Color(0xFFB3261E), fontSize = 18.sp, fontWeight = FontWeight.ExtraBold))
         }
         Text(
             text,
-            style = PaintedStyle(color = Color.White, fontSize = 14.5.sp, fontWeight = FontWeight.Bold, lineHeight = 19.sp),
+            style = PaintedStyle(color = Color.White, fontSize = 14.5.sp, fontWeight = FontWeight.Bold, lineHeight = 17.sp),
             modifier = Modifier.weight(1f)
         )
     }
@@ -304,7 +304,7 @@ private fun WarningStrip(text: String) {
  */
 @Composable
 private fun BrushHeading(text: String) {
-    BoxWithConstraints(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxWidth(0.98f).padding(top = 4.dp).height(54.dp)) {
+    BoxWithConstraints(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxWidth(0.98f).height(46.dp)) {
         Image(
             painter = painterResource(R.drawable.violation_brush),
             contentDescription = null,
