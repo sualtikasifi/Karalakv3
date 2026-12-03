@@ -1,5 +1,5 @@
-// The running XP event on the home screen, as in the app: a painted "2x" sign on the Hızlı Eşleş card, and a banner along the top that
-// shows for 5 seconds on every return to the home screen (it fades in, holds still, fades out; it does not blink). Other multipliers get a plain badge and strip.
+// The running XP event on the home screen, as in the app: a painted sign (+%30, +%50, 2x or 3x) on the Hızlı Eşleş card, and a banner along
+// the top that shows for 5 seconds on every return to the home screen (it fades in, holds still, fades out; it does not blink).
 import * as net from "./firebase.js";
 import { S, loadStrings } from "./i18n.js";
 
@@ -27,8 +27,13 @@ export async function paintXpEvent(c) {
   let ev; try { [ev] = await Promise.all([net.xpEventInfo(), loadStrings().catch(() => {})]); } catch { return hide(); }
   if (!ev || ev.mult <= 1 || Date.now() >= ev.endsAt) return hide();
   const dbl = Math.abs(ev.mult - 2) < 1e-6;
-  sign.classList.toggle("hidden", !dbl); badge.classList.toggle("hidden", dbl);
-  if (!dbl) badge.textContent = `✦ ${multiplierLabel(ev.mult)} XP`;
+  // the sign of the nearest multiplier (the same choice as the app's boostSignRes); the two percent signs are wider
+  const kind = ev.mult < 1.4 ? "30" : ev.mult < 1.75 ? "50" : ev.mult < 2.5 ? "2x" : "3x", wide = ev.mult < 1.75;
+  sign.src = `img/xp_badge_${kind}.webp`;
+  sign.classList.remove("hidden"); badge.classList.add("hidden");
+  // placed in art units through the stage's --u (like the app's box(...)): the card's top edge, centred on it
+  const at = wide ? [371, 745, 104, 84] : [381, 750, 84, 74];
+  ["left", "top", "width", "height"].forEach((k, i) => { sign.style[k] = `calc(var(--u) * ${at[i]})`; });
   {
     banner.classList.remove("hidden");
     ribbonText(banner.querySelector(".xb-name"), ev.label || S("xp_event_default_name"));

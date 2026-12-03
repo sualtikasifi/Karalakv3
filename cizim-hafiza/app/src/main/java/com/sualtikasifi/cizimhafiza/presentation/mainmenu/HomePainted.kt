@@ -614,11 +614,10 @@ internal fun PaintedHome(
         }
         Tile(30f, 776f, 288f, 1012f, 50f, 922f, 274f, 996f, stringResource(R.string.menu_play_online).replaceFirst(' ', '\n'), onPlayOnline, needsNet = true)
         Tile(294f, 776f, 552f, 1012f, 330f, 940f, 520f, 986f, stringResource(R.string.quick_match_title), onQuickMatch, needsNet = true) {
-            val boosted = xpEvent != null && xpEvent.endsAtMillis > System.currentTimeMillis()
-            if (boosted && xpEvent != null) {
+            if (xpEvent != null && xpEvent.endsAtMillis > System.currentTimeMillis()) {
                 // centred on the card, half over its top edge, above the picture's own top
-                if (kotlin.math.abs(xpEvent.multiplier - 2.0) < 1e-6) BoostSign(box(390f, 754f, 456f, 820f))
-                else Box(box(363f, 770f, 483f, 808f), contentAlignment = Alignment.Center) { BoostBadge(xpEvent.multiplier) }
+                if (boostSignIsWide(xpEvent.multiplier)) BoostSign(xpEvent.multiplier, box(371f, 745f, 475f, 829f))
+                else BoostSign(xpEvent.multiplier, box(381f, 750f, 465f, 824f))
             }
         }
         // two lines like the card beside it ("Arkadaşınla / Yarış"): the first word on top, the rest below (a language
@@ -642,7 +641,8 @@ internal fun PaintedHome(
 
         // ── A running XP event, floated along the top ──
         xpEvent?.let { event ->
-            Box(Modifier.fillMaxWidth().statusBarsPadding().padding(top = 0.dp), contentAlignment = Alignment.TopCenter) { XpEventBanner(event = event, modifier = Modifier.fillMaxWidth(0.78f)) }
+            // lifted so its lower edge stays above the gold / pen / runes row
+            Box(Modifier.fillMaxWidth().statusBarsPadding().offset(y = (-10).dp), contentAlignment = Alignment.TopCenter) { XpEventBanner(event = event, modifier = Modifier.fillMaxWidth(0.75f)) }
         }
     }
 }
