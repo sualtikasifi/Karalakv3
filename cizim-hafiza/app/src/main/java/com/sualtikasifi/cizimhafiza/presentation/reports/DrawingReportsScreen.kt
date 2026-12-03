@@ -193,8 +193,8 @@ fun DrawingReportsScreen(
     var pendingUpholdReport by remember { mutableStateOf<ReportedDrawing?>(null) }
     val rejectPrompt by viewModel.rejectPrompt.collectAsState()
     var deleteAllFeedbackRequested by remember { mutableStateOf(false) }
-    // The queue opens as the one list that holds everything to review, in priority order; the swipe deck (runs only) is one tap away.
-    var queueListMode by rememberSaveable { mutableStateOf(true) }
+    // The queue opens as the swipe deck (reports, daily attempts and rounds, in priority order); the plain list is one tap away.
+    var queueListMode by rememberSaveable { mutableStateOf(false) }
     // A special day tapped on the dashboard, waiting for the assistant to plan it.
     var pendingPlan by remember { mutableStateOf<com.sualtikasifi.cizimhafiza.presentation.reports.console.SpecialDay?>(null) }
     var identityShown by remember { mutableStateOf(false) }
@@ -305,7 +305,7 @@ fun DrawingReportsScreen(
                     ConsoleNav(
                         tab = uiState.tab,
                         queueBadge = uiState.queueBadge(),
-                        onSelect = { t -> if (t == ReportsTab.Queue) queueListMode = true; viewModel.selectTab(t) }
+                        onSelect = { t -> if (t == ReportsTab.Queue) queueListMode = false; viewModel.selectTab(t) }
                     )
                 }
             }
@@ -335,7 +335,21 @@ fun DrawingReportsScreen(
                     }
                 )
             }
-            rejectPrompt?.let { prompt ->
+            rejectPrompt?.takeIf { it.report != null }?.let { prompt ->
+                val entry = prompt.report!!
+                val (xp, gold) = com.sualtikasifi.cizimhafiza.domain.model.Moderation.reportPenalty(entry.report.reason, 1)
+                ViolationPickerDialog(
+                    title = stringResource(R.string.reports_uphold_title),
+                    body = stringResource(R.string.reports_uphold_body, xp, gold),
+                    drawings = listOf(PickableDrawing(entry.report.word, entry.strokes)),
+                    confirmLabel = stringResource(R.string.reports_uphold_confirm),
+                    initialReason = com.sualtikasifi.cizimhafiza.domain.model.ViolationReason.forReport(entry.report.reason),
+                    preselectAll = true,
+                    onDismiss = viewModel::cancelRejectPrompt,
+                    onConfirm = viewModel::confirmRejectPrompt
+                )
+            }
+            rejectPrompt?.takeIf { it.report == null }?.let { prompt ->
                 val run = prompt.run
                 val daily = prompt.daily
                 ViolationPickerDialog(
@@ -434,7 +448,7 @@ private data class Place(val tab: ReportsTab, val queueList: Boolean) {
     val depth: Int get() = if (legacyList || tab == ReportsTab.Studio) 1 else 0
     val title: String get() = when (tab) {
         ReportsTab.Dashboard -> "Genel bakış"
-        ReportsTab.Queue -> if (queueList) "Kuyruk" else "Onay destesi"
+        ReportsTab.Queue -> if (queueList) "Kuyruk listesi" else "Kuyruk"
         ReportsTab.Stats -> "İstatistik"
         ReportsTab.Assistant -> "Asistan"
         ReportsTab.Tools -> "Araçlar"
@@ -461,12 +475,12 @@ private fun PlaceContent(
     val tab = at.tab
     when {
         tab == ReportsTab.Dashboard -> com.sualtikasifi.cizimhafiza.presentation.reports.console.DashboardPanel(
-            onOpenQueue = { onQueueList(true); viewModel.selectTab(ReportsTab.Queue) },
+            onOpenQueue = { onQueueList(false); viewModel.selectTab(ReportsTab.Queue) },
             onOpenTool = { key ->
                 viewModel.selectTab(
                     when (key) {
                         // daily attempts and drawing reports are part of the one queue now
-                        "daily", "reports" -> { onQueueList(true); ReportsTab.Queue }
+                        "daily", "reports" -> { onQueueList(false); ReportsTab.Queue }
                         "jobs" -> ReportsTab.Jobs
                         else -> ReportsTab.Feedback
                     }
@@ -483,13 +497,13 @@ private fun PlaceContent(
 
         tab == ReportsTab.Tools -> ToolsGrid(
             onOpen = { viewModel.selectTab(it) },
-            onQueueList = { onQueueList(false); viewModel.selectTab(ReportsTab.Queue) },
+            onQueueList = { onQueueList(true); viewModel.selectTab(ReportsTab.Queue) },
             onBotNames = onBotNames,
             queueCount = uiState.queueBadge()
         )
 
         tab == ReportsTab.Queue && !at.queueList -> com.sualtikasifi.cizimhafiza.presentation.reports.console.SwipeQueue(
-            runs = uiState.queueOrdered(),
+            cards = uiState.queueCards(),
             loading = uiState.queue.loading,
             endReached = uiState.queue.endReached,
             failed = uiState.queue.failed,
@@ -498,8 +512,8 @@ private fun PlaceContent(
             failedIds = uiState.swipeFailedIds,
             done = uiState.swipeDone,
             onNeedMore = { viewModel.loadMore(ReportsTab.Queue) },
-            onDecide = { run, action -> viewModel.swipeDecide(run, action) },
-            onPunish = { run, putBack -> viewModel.askReject(run, fromSwipe = true, onCancel = putBack) },
+            onDecide = { card, action -> viewModel.swipeDecideCard(card, action) },
+            onPunish = { card, putBack -> viewModel.askPunish(card, putBack) },
             onPreview = onPreview,
             onRename = { viewModel.startRename(it) },
             onListMode = { onQueueList(true) }
@@ -1482,7 +1496,7 @@ private enum class ToolGroup(val title: String, val tint: Color, val soft: Color
 private data class ToolSpec(val key: String, val tab: ReportsTab?, val icon: ImageVector, val title: String, val sub: String, val group: ToolGroup)
 
 private val TOOLS = listOf(
-    ToolSpec("queueList", null, Icons.AutoMirrored.Filled.List, "Onay destesi", "Turları kaydırarak onayla veya reddet", ToolGroup.Moderation),
+    ToolSpec("queueList", null, Icons.AutoMirrored.Filled.List, "Kuyruk listesi", "Hepsini liste halinde gör ve karara bağla", ToolGroup.Moderation),
     ToolSpec("pool", ReportsTab.Pool, Icons.Filled.Pool, "Havuz", "Hızlı Eşleş'teki onaylı turlar", ToolGroup.Moderation),
     ToolSpec("detector", ReportsTab.Detector, Icons.Filled.Visibility, "Dedektör", "Otomatik reddedilen turlar", ToolGroup.Moderation),
     ToolSpec("feedback", ReportsTab.Feedback, Icons.Filled.Feedback, "Geri bildirim", "Oyuncu önerileri ve şikayetleri", ToolGroup.Moderation),
