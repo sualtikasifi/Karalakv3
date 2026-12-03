@@ -1050,7 +1050,7 @@ private fun JokerCard(
         val h = maxHeight
         Image(painterResource(R.drawable.st_card_joker), contentDescription = null, contentScale = ContentScale.FillBounds, modifier = Modifier.matchParentSize())
         com.sualtikasifi.cizimhafiza.presentation.common.JokerArt(type, h * 0.42f, Modifier.offset(w * 0.1f, h * 0.3f))
-        // Title and description stay left of the painted stars (they start at about 0.69 of the card's width).
+        // Title and description keep to the left part of the card.
         com.sualtikasifi.cizimhafiza.presentation.common.FitText(
             text = stringResource(type.labelRes()),
             style = androidx.compose.ui.text.TextStyle(fontFamily = DisplayFont, fontWeight = FontWeight.ExtraBold, fontSize = 17.sp, lineHeight = 18.sp, color = Ink, textAlign = TextAlign.Start),
