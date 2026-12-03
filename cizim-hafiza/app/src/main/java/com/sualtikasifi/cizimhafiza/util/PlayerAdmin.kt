@@ -205,7 +205,8 @@ class PlayerAdmin @Inject constructor(
         val now = System.currentTimeMillis()
         val until = when (action) {
             Action.REVOKE -> 0L
-            Action.STRIKE -> now + Moderation.lockoutMillisFor(strike)
+            // A penalty never closes a mode: only the explicit lock ("Kilitle") and the ban do, and only by hand.
+            Action.STRIKE -> 0L
             Action.BAN -> Moderation.PERMANENT_LOCK_MILLIS
         }
         val batch = firestore.batch()
@@ -219,7 +220,7 @@ class PlayerAdmin @Inject constructor(
         if (action != Action.REVOKE) batch.set(strikes, mapOf("count" to strike.toLong(), "updatedAt" to now))
         val what = when (action) {
             Action.REVOKE -> "geri alma"
-            Action.STRIKE -> "ceza $strike, ${(until - now) / 3_600_000} saat"
+            Action.STRIKE -> "ceza $strike"
             Action.BAN -> "kalıcı ban"
         }
         AdminAudit.add(firestore, batch, auth.currentUser?.email, "penalty-$what".take(40), uid, "$what: XP $xp, altın $gold — ${reason.take(60)}")
