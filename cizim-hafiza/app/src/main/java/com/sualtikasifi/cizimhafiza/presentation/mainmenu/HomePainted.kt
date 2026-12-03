@@ -642,7 +642,7 @@ internal fun PaintedHome(
 
         // ── A running XP event, floated along the top ──
         xpEvent?.let { event ->
-            Box(Modifier.fillMaxWidth().statusBarsPadding().padding(top = 2.dp), contentAlignment = Alignment.TopCenter) { XpEventBanner(event = event, modifier = Modifier.fillMaxWidth(0.84f)) }
+            Box(Modifier.fillMaxWidth().statusBarsPadding().padding(top = 0.dp), contentAlignment = Alignment.TopCenter) { XpEventBanner(event = event, modifier = Modifier.fillMaxWidth(0.78f)) }
         }
     }
 }
