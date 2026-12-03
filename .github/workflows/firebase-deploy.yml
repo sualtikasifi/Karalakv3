@@ -58,7 +58,7 @@ jobs:
       # of it, so one stray quote or $ in it would break the line or be expanded.
       # The rules are tested on the Firestore emulator before they are published: a rule that refuses honest
       # play (or lets a modified client through) is caught here instead of by every player at once.
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: "17"
