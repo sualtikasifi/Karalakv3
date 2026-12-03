@@ -55,6 +55,13 @@ PY
 adb shell am start -n $ACT
 sleep 8
 sleep 20
+# Progress on the first world like a real player's (stars 2, 0, 3, 3, 3; the 6th is next), so the map shows stars on
+# neighbouring stops: the database exists after the first start.
+SQL="INSERT OR REPLACE INTO level_progress (worldId, levelIndex, bestStars, bestScore, lastPlayedEpochMillis) VALUES (1,1,2,0,1),(1,2,0,0,1),(1,3,3,0,1),(1,4,3,0,1),(1,5,3,0,1);"
+adb shell am force-stop $PKG
+adb shell "run-as $PKG sqlite3 databases/cizim_hafiza.db \"$SQL\"" || { adb root; sleep 3; adb shell "sqlite3 /data/data/$PKG/databases/cizim_hafiza.db \"$SQL\""; }
+adb shell am start -n $ACT
+sleep 15
 adb shell input tap 540 1678
 sleep 4
 shot 00_menu
