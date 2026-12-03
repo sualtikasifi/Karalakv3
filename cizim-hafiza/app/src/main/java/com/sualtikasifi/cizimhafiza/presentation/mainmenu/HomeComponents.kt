@@ -594,32 +594,27 @@ internal fun XpEventBanner(event: com.sualtikasifi.cizimhafiza.domain.repository
             LetteredText(text = name, size = (w.value * 0.055f).sp, fill = Color(0xFFFFE04A), outline = Color(0xFF4A1070), maxLines = 1, minScale = 0.45f, title = true, tuneKey = "xp_event_banner", modifier = Modifier.fillMaxWidth())
         }
         Box(
-            Modifier.align(Alignment.TopStart).offset(x = w * 0.165f, y = h * 0.55f).size(width = w * 0.335f, height = h * 0.235f),
+            Modifier.align(Alignment.TopStart).offset(x = w * 0.165f, y = h * 0.535f).size(width = w * 0.335f, height = h * 0.235f),
             contentAlignment = Alignment.Center
         ) {
-            Text(
-                text = sub,
-                fontFamily = DisplayFont,
-                fontWeight = FontWeight.ExtraBold,
-                fontSize = (w.value * 0.038f).sp,
-                lineHeight = (w.value * 0.043f).sp,
-                color = Color(0xFF3B2314),
-                textAlign = TextAlign.Center,
-                maxLines = 2,
-                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
-            )
+            // two lines, shrunk to the plate's width (FitText measures the real font), so neither a long language nor a big
+            // font setting can push the words out of the plate
+            FitText(text = sub, color = Color(0xFF3B2314), maxSp = w.value * 0.034f, minSp = 6f, twoLines = true)
         }
         Box(
-            Modifier.align(Alignment.TopStart).offset(x = w * 0.868f, y = h * 0.48f).size(width = w * 0.095f, height = h * 0.17f),
+            Modifier.align(Alignment.TopStart).offset(x = w * 0.866f, y = h * 0.48f).size(width = w * 0.096f, height = h * 0.17f),
             contentAlignment = Alignment.Center
         ) {
-            Text(
-                text = formatCountdown(remaining),
-                fontFamily = DisplayFont,
-                fontWeight = FontWeight.ExtraBold,
-                fontSize = (w.value * 0.042f).sp,
-                color = Color.White,
-                maxLines = 1
+            // no font padding + centered line box, otherwise the digits sit above the pill's middle
+            FitText(
+                text = formatCountdown(remaining), color = Color.White, maxSp = w.value * 0.036f, minSp = 6f,
+                style = androidx.compose.ui.text.TextStyle(
+                    platformStyle = androidx.compose.ui.text.PlatformTextStyle(includeFontPadding = false),
+                    lineHeightStyle = androidx.compose.ui.text.style.LineHeightStyle(
+                        androidx.compose.ui.text.style.LineHeightStyle.Alignment.Center,
+                        androidx.compose.ui.text.style.LineHeightStyle.Trim.Both
+                    )
+                )
             )
         }
     }

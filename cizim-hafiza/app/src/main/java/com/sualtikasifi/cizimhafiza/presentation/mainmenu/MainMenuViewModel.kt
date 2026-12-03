@@ -228,6 +228,12 @@ class MainMenuViewModel @Inject constructor(
      */
     val penaltyWarning: StateFlow<Penalty?> = _penaltyWarning.asStateFlow()
 
+    // Declared before the init block below: its coroutine can run right up to these lines without ever suspending (nothing
+    // to fetch), and a field still waiting for its initializer is null then, which crashed the app on opening.
+    private val _compensation = MutableStateFlow<com.sualtikasifi.cizimhafiza.domain.model.Compensation?>(null)
+
+    private var outstandingPenalties: List<Penalty> = emptyList()
+
     init {
         viewModelScope.launch {
             // Silent and empty on every ordinary launch, and its failures are
@@ -261,8 +267,6 @@ class MainMenuViewModel @Inject constructor(
         }
     }
 
-    private val _compensation = MutableStateFlow<com.sualtikasifi.cizimhafiza.domain.model.Compensation?>(null)
-
     /** Win reward owed because a rival cheated in a room round this player lost; shown once, after any penalty window. */
     val compensation: StateFlow<com.sualtikasifi.cizimhafiza.domain.model.Compensation?> = _compensation.asStateFlow()
 
@@ -273,7 +277,6 @@ class MainMenuViewModel @Inject constructor(
         if (owed.isNotEmpty()) viewModelScope.launch { penaltyRepository.applyCompensations(owed) }
     }
 
-    private var outstandingPenalties: List<Penalty> = emptyList()
 
     /** "Anladım": the window closes, and only now do the XP and gold come off — the home screen counts them down. */
     fun dismissPenaltyWarning() {
