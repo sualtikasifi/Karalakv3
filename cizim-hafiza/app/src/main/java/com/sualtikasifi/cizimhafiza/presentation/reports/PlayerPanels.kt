@@ -296,7 +296,8 @@ class PlayersViewModel @Inject constructor(private val admin: PlayerAdmin) : Vie
             return
         }
         val done = when (action) {
-            PlayerAdmin.Action.REVOKE -> "Geri alma sıraya alındı: oyuncunun uygulaması bir sonraki açılışında uygular."
+            PlayerAdmin.Action.REVOKE -> if ((s.penaltyXp.toIntOrNull() ?: 0) + (s.penaltyGold.toIntOrNull() ?: 0) <= 0) "Uyarı gönderildi: oyuncu bir sonraki açılışında sebebi görür."
+                else "Geri alma sıraya alındı: oyuncunun uygulaması bir sonraki açılışında uygular."
             PlayerAdmin.Action.STRIKE -> "Ceza yazıldı: oyuncunun uygulaması bir sonraki açılışında uygular."
             PlayerAdmin.Action.BAN -> "Kalıcı ban yazıldı: oyuncunun uygulaması bir sonraki açılışında uygular."
         }

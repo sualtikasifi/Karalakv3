@@ -15,7 +15,7 @@ object ViolationFields {
     const val MAX_EVIDENCE = 10
 
     /** Points kept per drawing; a thumbnail needs far fewer than a replay. */
-    private const val EVIDENCE_POINTS = 900
+    private const val EVIDENCE_POINTS = 600
 
     fun of(notice: ViolationNotice?): Map<String, Any> {
         if (notice == null) return emptyMap()

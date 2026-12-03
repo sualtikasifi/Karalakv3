@@ -87,7 +87,9 @@ class PenaltyRepositoryImpl @Inject constructor(
             com.sualtikasifi.cizimhafiza.util.HomeShownStats.pendingGoldLoss += minOf(penalty.goldRevoked, settingsRepository.goldBalance.value)
             settingsRepository.revokeXp(penalty.xpRevoked)
             settingsRepository.revokeGold(penalty.goldRevoked)
-            settingsRepository.penaltiesApplied = settingsRepository.penaltiesApplied + 1
+            // A warning (a reason, nothing taken) is not counted: this count lets a backup with lower totals through as a
+            // penalty rather than data loss, and a warning lowers nothing.
+            if (!penalty.isWarningOnly) settingsRepository.penaltiesApplied = settingsRepository.penaltiesApplied + 1
             if (com.sualtikasifi.cizimhafiza.domain.model.Moderation.isPermanent(penalty.lockedUntilMillis)) settingsRepository.leagueBanned = true
             if (penalty.breaksDailyStreak) dailyChallengeRepository.breakStreak()
             applied++

@@ -31,13 +31,15 @@ function penaltyTexts(p) {
   return { message, warning };
 }
 
+const warningOnly = (p) => p.xpRevoked <= 0 && p.goldRevoked <= 0 && p.lockedUntil <= 0 && !p.breaksDailyStreak;
+
 /** Takes what the penalties took (XP, gold, daily streak, league ban). Each is marked on the server FIRST: a failed mark means "try again next time", never "take it twice". */
 async function apply(c, list) {
   const P = c.P; let applied = 0;
   for (const p of list) {
     try { await net.markPenaltyApplied(p.id); } catch { continue; }
     eco.revokeXp(P, p.xpRevoked); P.gold = Math.max(0, (P.gold || 0) - p.goldRevoked);
-    P.penaltiesApplied = (P.penaltiesApplied | 0) + 1;
+    if (!warningOnly(p)) P.penaltiesApplied = (P.penaltiesApplied | 0) + 1; // a warning lowers nothing, so it is not a penalty to the backup guards
     if (isPermanent(p.lockedUntil)) P.leagueBanned = true;
     if (p.breaksDailyStreak && P.daily) P.daily.streak = 0;
     applied++;
@@ -104,7 +106,7 @@ export function noticeDialog(c, list, next) {
 /** The notice first when there is one, then the penalty card; a warning that takes nothing ends with the notice (and is applied there). */
 export function showPenalties(c, list) {
   if (!list.some(hasNotice)) return penaltyDialog(c, list);
-  const takesNothing = list.every((p) => p.xpRevoked <= 0 && p.goldRevoked <= 0 && p.lockedUntil <= 0 && !p.breaksDailyStreak);
+  const takesNothing = list.every(warningOnly);
   return noticeDialog(c, list, () => (takesNothing ? apply(c, list) : penaltyDialog(c, list)));
 }
 

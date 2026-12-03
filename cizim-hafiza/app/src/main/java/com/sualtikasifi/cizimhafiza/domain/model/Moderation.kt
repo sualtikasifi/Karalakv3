@@ -83,6 +83,9 @@ data class Penalty(
 ) {
     /** True when there is something to explain before the penalty card: a reason, a drawing or a name. */
     val hasNotice: Boolean get() = reasons.isNotEmpty() || evidence.isNotEmpty() || badName != null
+
+    /** Takes nothing and locks nothing: only the notice is shown (the panel's "Yalnız uyar"). */
+    val isWarningOnly: Boolean get() = xpRevoked <= 0 && goldRevoked <= 0 && lockedUntilMillis <= 0L && !breaksDailyStreak
 }
 
 /**
