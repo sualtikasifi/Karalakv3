@@ -12,7 +12,7 @@ adb wait-for-device
 adb shell input keyevent 82 || true
 adb install -r -t "$APK"
 adb shell settings put global hide_error_dialogs 1 || true
-for combo in silver:none:0 gold:one:0 rare:many:0 gold:one:1 rare:many:1; do
+for combo in ${COMBOS:-silver:none:0 gold:one:0 rare:many:0 gold:one:1 rare:many:1}; do
   IFS=: read -r tier extras dbl <<< "$combo"
   adb shell am force-stop "$PKG"
   adb shell am start -W -n "$PKG/com.sualtikasifi.cizimhafiza.debug.ChestRewardPreviewActivity" --es tier "$tier" --es extras "$extras" --es double "$dbl"
