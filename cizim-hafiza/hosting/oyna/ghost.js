@@ -5,7 +5,11 @@
 const PREFIX = "ghost:", NAME_SALT = 0x9e3779b9, LEVEL_SALT = 0x7f4a7c15, LEVEL_SPREAD = 6, SPEED_BONUS_PERCENT = 40, WORD_WINDOW = 40, RUN_WORDS = 10;
 export const GHOST_UID = "karalak-ghost";
 let names = null;
-export async function loadGhostNames() { if (!names) names = await (await fetch("ghost_names.json")).json(); }
+let pens = null;
+export async function loadGhostNames() {
+  if (!names) names = await (await fetch("ghost_names.json")).json();
+  if (!pens) pens = await (await fetch("pens.json")).json().catch(() => null);
+}
 
 /** Small seeded generator (mulberry32): the same seed always rolls the same numbers. */
 function rng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6d2b79f5) >>> 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
@@ -36,4 +40,22 @@ export function makeGhostRun({ trainedIds, hasWord, language, level, points, spe
   const list = (names && (names[language] || names.en)) || ["Player"];
   const lvl = Math.min(100, Math.max(1, level + levelBonus(o.correctCount / wordIds.length) + (Math.floor(rng(seed + LEVEL_SALT)() * (2 * LEVEL_SPREAD + 1)) - LEVEL_SPREAD)));
   return { id: ghostId(seed, wordIds), uid: GHOST_UID, nickname: list[Math.floor(rng(seed + NAME_SALT)() * list.length)], level: lvl, frameId: frameFor ? frameFor(lvl) : "SCRIBBLER", wordIds, totalScore: o.totalScore, correctCount: o.correctCount, fastestCorrectMs: o.fastestCorrectMs };
+}
+
+// The pen a synthesized opponent of [level] drew with, as in the app (GhostPersonas.penFor): one a player of that level could own,
+// richer as the level rises (a level-12 stranger a grey or copper pen, a level-55 one often a glinting gold), never all the plain
+// starting pen. One pen per round, derived from the seed. Null when pens.json is not loaded (the drawings then stay in plain ink).
+const PEN_SALT = 0x5851f42d, PEN_BUDGET = 25, RUNE_PEN_MIN_LEVEL = 30;
+export function ghostPenFor(seed, level) {
+  if (!pens) return null;
+  const lv = Math.min(100, Math.max(1, level | 0)), r = rng(seed + PEN_SALT), budget = lv * lv * PEN_BUDGET;
+  const ladder = pens.filter((p) => !p.league && !p.price && p.level > 1 && p.level <= lv && !p.retired);
+  const bought = pens.filter((p) => !p.retired && !p.league && p.price > 0 && p.price <= budget && (!p.rune || lv >= RUNE_PEN_MIN_LEVEL));
+  const [keep, show] = lv < 10 ? [45, 15] : lv < 20 ? [25, 35] : lv < 40 ? [15, 50] : [8, 62];
+  const pickBought = () => { const w = bought.map((p) => Math.sqrt(p.price)); let x = r() * w.reduce((a, b) => a + b, 0); for (let i = 0; i < bought.length; i++) if ((x -= w[i]) <= 0) return bought[i].id; return bought[bought.length - 1].id; };
+  const pickLadder = () => { const k = Math.floor(r() * 100); return (k < 55 || ladder.length === 1 ? ladder[ladder.length - 1] : k < 80 ? ladder[ladder.length - 2] : ladder[Math.floor(r() * ladder.length)]).id; };
+  const roll = Math.floor(r() * 100);
+  if ((!ladder.length && !bought.length) || roll < keep) return "CLASSIC";
+  if (roll < keep + show && bought.length) return pickBought();
+  return ladder.length ? pickLadder() : pickBought();
 }

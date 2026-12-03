@@ -24,7 +24,7 @@ import { syncNow, scheduleBackup } from "./sync.js";
 import { openRankLadder } from "./ranks.js";
 import { startSearch, stopSearch } from "./search.js";
 import { exitDialog, appOnlyDialog, sparkFlight, PLAY_URL } from "./ui.js";
-import { makeGhostRun, loadGhostNames } from "./ghost.js";
+import { makeGhostRun, loadGhostNames, parseGhostId, ghostPenFor } from "./ghost.js";
 import { needsPrompt as legalNeeded, childMode, adultOnly, openAgeGate } from "./agegate.js";
 import { checkPenalties, lockGate } from "./penalty.js";
 import { checkStreakPrompt } from "./fstreak.js";
@@ -665,7 +665,10 @@ async function startQuick() {
   const byId = new Map(words.map((w) => [w.id, w]));
   const picked = quickOpp ? (quickOpp.wordIds || []).map((id) => byId.get(id)).filter(Boolean) : [];
   if (!quickOpp || picked.length < 10) { quickOpp = null; quickMessage(failed || navigator.onLine === false ? "failed" : "empty"); return; }
-  quickItemsP = net.loadItems(quickOpp.id, new Map(words.map((w) => [w.id, w.text])), POINTS, SPEED_BONUS).then((it) => (quickItems = it)).catch(() => quickItems);
+  // a synthesized opponent's drawings carry no pen: they get the one a player of their level would draw with (ghost.js ghostPenFor)
+  const gp = parseGhostId(quickOpp.id), botPen = gp ? ghostPenFor(gp.seed, quickOpp.level || 1) : null;
+  quickItemsP = net.loadItems(quickOpp.id, new Map(words.map((w) => [w.id, w.text])), POINTS, SPEED_BONUS)
+    .then((it) => (quickItems = botPen ? it.map((x) => (x.penSkin ? x : { ...x, penSkin: botPen })) : it)).catch(() => quickItems);
   showFound(quickOpp, () => begin(picked));
 }
 let quickRun = 0, searchCancelled = false;

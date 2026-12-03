@@ -155,6 +155,13 @@ object GhostPersonas {
     /** The most a stranger may sit above the challenger: a level-79 player is not matched with a level-100 "stranger". */
     private const val MAX_ABOVE_CHALLENGER = 8
     private const val FRAME_SALT = 0x2545_F491L
+    private const val PEN_SALT = 0x5851_F42DL
+
+    /** Rough gold a player of a level has had to spend on pens: grows with the square of the level (gold per game grows too). */
+    private const val PEN_BUDGET_PER_LEVEL_SQUARED = 25
+
+    /** The rune-map pens (SUNRISE, DIAMOND, AURORA) only show on players far enough in to have reached the rune map. */
+    private const val RUNE_PEN_MIN_LEVEL = 30
 
     /**
      * How far above the challenger a synthesised opponent sits, by how much
@@ -416,6 +423,62 @@ object GhostPersonas {
      * Most players wear the newest one they have earned, many the one before it, and some an older favourite — so
      * a level-60 stranger shows a level-60 frame and a level-5 one a level-5 frame.
      */
+    /**
+     * The pen a synthesised opponent of [level] drew their round with — one a real player of that level could own.
+     *
+     * Every bot round used to come back in the plain starting pen, which a real pool never does: half the point of
+     * seeing somebody else's drawing is noticing a pen you don't have. So the pen follows the opponent's level and what
+     * that level could have afforded: a level-12 stranger draws with the grey or teal ladder pen or a cheap copper one,
+     * a level-55 one often with a glinting gold or a flowing prism, and only the highest levels with the dearest pens.
+     * Some players never change pen, so the default still turns up, less often the higher the level.
+     *
+     * One pen for the whole round (a player draws a match with the pen they have on), derived from the run's seed so the
+     * result screen and a restored one agree.
+     */
+    fun penFor(seed: Long, level: Int): PenSkin {
+        val lv = level.coerceIn(1, PlayerLevel.MAX_LEVEL)
+        val random = Random(seed + PEN_SALT)
+        val ladder = PenSkin.unlockedFor(lv).filter { it != PenSkin.DEFAULT }
+        val budget = lv * lv * PEN_BUDGET_PER_LEVEL_SQUARED
+        val bought = PenSkin.entries.filter { pen ->
+            !pen.retired && pen.storePrice in 1..budget &&
+                (pen.isSoldInStore || (pen.isRuneReward && lv >= RUNE_PEN_MIN_LEVEL))
+        }
+        // Share of players still on the default pen, and of those who show off a bought one, by level.
+        val (keepDefault, showBought) = when {
+            lv < 10 -> 45 to 15
+            lv < 20 -> 25 to 35
+            lv < 40 -> 15 to 50
+            else -> 8 to 62
+        }
+        val roll = random.nextInt(100)
+        return when {
+            ladder.isEmpty() && bought.isEmpty() -> PenSkin.DEFAULT
+            roll < keepDefault -> PenSkin.DEFAULT
+            roll < keepDefault + showBought && bought.isNotEmpty() -> pickBought(random, bought)
+            ladder.isNotEmpty() -> pickFromLadder(random, ladder)
+            else -> pickBought(random, bought)
+        }
+    }
+
+    /** Dearer pens a little likelier among those affordable: whoever saved up for one wears it. */
+    private fun pickBought(random: Random, pens: List<PenSkin>): PenSkin {
+        val weights = pens.map { Math.pow(it.storePrice.toDouble(), 0.5) }
+        var r = random.nextDouble() * weights.sum()
+        pens.forEachIndexed { i, pen -> r -= weights[i]; if (r <= 0) return pen }
+        return pens.last()
+    }
+
+    /** Like a frame: mostly the newest ladder pen, often the one before it, sometimes an older favourite. */
+    private fun pickFromLadder(random: Random, ladder: List<PenSkin>): PenSkin {
+        val roll = random.nextInt(100)
+        return when {
+            roll < 55 || ladder.size == 1 -> ladder.last()
+            roll < 80 -> ladder[ladder.size - 2]
+            else -> ladder[random.nextInt(ladder.size)]
+        }
+    }
+
     fun frameFor(seed: Long, level: Int): AvatarFrame {
         val unlocked = AvatarFrame.unlockedFor(level)
         if (unlocked.isEmpty()) return AvatarFrame.DEFAULT
