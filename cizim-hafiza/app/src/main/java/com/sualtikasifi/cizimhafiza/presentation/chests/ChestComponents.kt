@@ -581,8 +581,15 @@ private fun DoubleGoldPill(state: Int, gold: Int, u: Dp, fs: (Float) -> androidx
     ) {
         // once it has paid, the same button without its play icon: just the words, nothing behind them
         Image(painterResource(if (done) R.drawable.chest_ad_btn_done else R.drawable.chest_ad_btn), null, contentScale = ContentScale.FillBounds, modifier = Modifier.fillMaxSize())
-        // the words are centred in the whole button (the play icon sits far enough left to leave them room), not in what is left of it
-        Box(Modifier.align(Alignment.Center).fillMaxWidth(if (done) 0.88f else 0.74f).fillMaxHeight(), contentAlignment = Alignment.Center) {
+        // Measured on chest_ad_btn.webp (1240 x 309): the play icon's tip ends at x = 222 and the face ends at x = 1203, so the middle of the
+        // free space is x = 712.5, which is 0.0746 of the width right of the button's middle (619.5). Once it has paid there is no icon and
+        // the words are centred in the whole button.
+        Box(
+            Modifier.align(Alignment.Center)
+                .offset(x = if (done) 0.dp else this@BoxWithConstraints.maxWidth * 0.0746f)
+                .fillMaxWidth(if (done) 0.88f else 0.74f).fillMaxHeight(),
+            contentAlignment = Alignment.Center
+        ) {
             if (state == 1) {
                 androidx.compose.material3.CircularProgressIndicator(color = Color.White, strokeWidth = 3.dp, modifier = Modifier.size(u * 52f))
             } else {
@@ -598,19 +605,21 @@ private fun DoubleGoldPill(state: Int, gold: Int, u: Dp, fs: (Float) -> androidx
                     // The two lines, one block laid out by hand in the button's face: a letter's box is taller than the letter,
                     // so the boxes are tall (that is what lets the words be big) and overlap, and each is placed by where its
                     // letters' middle should fall. The block sits in the middle of the face, between the gloss and the shade.
+                    // Measured from the letters' ink on a real screen: the block's middle fell at 0.447 of the button's height, the face's own middle
+                    // is at 0.5 (y = 154 of 309), so both lines are 0.053 lower than they were (0.057 -> 0.110, 0.397 -> 0.450).
                     val h = this@BoxWithConstraints.maxHeight
                     Box(Modifier.fillMaxSize()) {
                         RewardLettering(
                             text = stringResource(R.string.chest_double_watch),
                             size = fs(60f),
                             top = Color.White, bottom = Color(0xFFE8FFD8), outline = Color(0xFF14602A),
-                            modifier = Modifier.align(Alignment.TopCenter).offset(y = h * 0.057f).fillMaxWidth().height(h * 0.5f)
+                            modifier = Modifier.align(Alignment.TopCenter).offset(y = h * 0.110f).fillMaxWidth().height(h * 0.5f)
                         )
                         RewardLettering(
                             text = stringResource(R.string.chest_double_gain, gold),
                             size = fs(50f),
                             top = Color(0xFFFFF3B0), bottom = Color(0xFFFFD34D), outline = Color(0xFF14602A),
-                            modifier = Modifier.align(Alignment.TopCenter).offset(y = h * 0.397f).fillMaxWidth().height(h * 0.42f)
+                            modifier = Modifier.align(Alignment.TopCenter).offset(y = h * 0.450f).fillMaxWidth().height(h * 0.42f)
                         )
                     }
                 }
