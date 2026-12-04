@@ -135,12 +135,12 @@ fun GiftSendDialog(state: GiftSendState, gold: Int, onSend: (GiftOffer) -> Unit,
                 painter = painterResource(R.drawable.gift_send_window), contentDescription = null,
                 contentScale = androidx.compose.ui.layout.ContentScale.FillBounds, modifier = Modifier.fillMaxSize()
             )
-            // the purple banner: who the gift is for, or that it has gone
+            // the purple banner: "send a gift", or that it has gone
             LetteredText(
-                text = if (sent != null) stringResource(R.string.gift_sent_title) else stringResource(R.string.gift_send_title, state.friendName),
+                text = if (sent != null) stringResource(R.string.gift_sent_title) else stringResource(R.string.gift_send_title),
                 size = 24.sp, fill = Color.White, outline = Color(0xFF3E0B66), title = true, minScale = 0.5f,
-                // the friend's name changes, the tuning does not: one key, with the name as "…"
-                tuneKey = if (sent != null) null else stringResource(R.string.gift_send_title, "…"),
+                // the title no longer carries the friend's name (a long one would not fit), so it is a fixed text
+                tuneKey = if (sent != null) null else stringResource(R.string.gift_send_title),
                 modifier = Modifier.offset(w * 0.29f, h * 0.152f).size(w * 0.52f, h * 0.062f)
             )
             // the red cross, drawn into the picture
