@@ -1919,7 +1919,7 @@
     <string name="xp_offer_started_body">Sonraki %1$s boyunca kazandığın XP ikiye katlanıyor.</string>
     <string name="xp_offer_play">Oyna</string>
     <string name="gift_action">Hediye gönder</string>
-    <string name="gift_send_title">%1$s için hediye</string>
+    <string name="gift_send_title">Hediye Gönder</string>
     <string name="gift_loading">Kontrol ediliyor…</string>
     <string name="gift_sent">Hediye gönderildi! Hediye kutusunda seni bekliyor.</string>
     <string name="gift_today_left">Bugün en fazla %1$d hediye daha, toplam %2$d altın gönderebilirsin.</string>

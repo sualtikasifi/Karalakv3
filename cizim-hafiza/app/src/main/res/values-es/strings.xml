@@ -1907,7 +1907,7 @@
     <string name="xp_offer_started_body">El XP que ganes se duplica durante los próximos %1$s.</string>
     <string name="xp_offer_play">Jugar</string>
     <string name="gift_action">Enviar regalo</string>
-    <string name="gift_send_title">Regalo para %1$s</string>
+    <string name="gift_send_title">Enviar regalo</string>
     <string name="gift_loading">Comprobando…</string>
     <string name="gift_sent">¡Regalo enviado! Le espera en su buzón.</string>
     <string name="gift_today_left">Hoy aún puedes enviar %1$d regalos, hasta %2$d de oro.</string>
