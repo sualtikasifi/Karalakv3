@@ -108,6 +108,8 @@ data class ProgressSnapshot(
     val earnedPeriod: Long = -1L,
     val xpSources: Map<String, Long> = emptyMap(),
     val goldSources: Map<String, Long> = emptyMap(),
+    /** The picture inside the avatar frame (SettingsRepository.avatarSource: "AVATAR:<id>", or "" for the mascot) — without it a reinstall shows the mascot again. */
+    val avatarSource: String = "",
     val backedUpAt: Long
 ) {
     /**
@@ -159,6 +161,7 @@ data class ProgressSnapshot(
         "earnedPeriod" to earnedPeriod,
         "xpSources" to xpSources,
         "goldSources" to goldSources,
+        "avatarSource" to avatarSource,
         "backedUpAt" to backedUpAt
     )
 
@@ -216,6 +219,7 @@ data class ProgressSnapshot(
             earnedPeriod = data.long("earnedPeriod", absent = -1L),
             xpSources = (data["xpSources"] as? Map<*, *>)?.mapNotNull { (k, v) -> (k as? String)?.let { it to ((v as? Number)?.toLong() ?: 0L) } }?.toMap().orEmpty(),
             goldSources = (data["goldSources"] as? Map<*, *>)?.mapNotNull { (k, v) -> (k as? String)?.let { it to ((v as? Number)?.toLong() ?: 0L) } }?.toMap().orEmpty(),
+            avatarSource = data.str("avatarSource"),
             backedUpAt = data.long("backedUpAt")
         )
 

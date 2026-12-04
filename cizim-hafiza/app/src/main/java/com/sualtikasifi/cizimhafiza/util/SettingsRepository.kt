@@ -991,6 +991,8 @@ class SettingsRepository @Inject constructor(
         selectedAvatarFrameId: String,
         selectedPenSkinId: String,
         earnedLeagueRewardIds: Set<String>,
+        /** The restored avatar picture ("AVATAR:<id>"); blank is the mascot, which is also what a backup from before it was saved holds. */
+        avatarSource: String = "",
         goldBalance: Int = 0,
         ownedStoreIds: Set<String> = emptySet(),
         jokerCounts: Map<JokerType, Int> = emptyMap(),
@@ -1016,6 +1018,7 @@ class SettingsRepository @Inject constructor(
             putBoolean(KEY_NICKNAME_CHOSEN, nickname.isNotBlank())
             putString(KEY_SELECTED_AVATAR_FRAME, frame)
             putString(KEY_SELECTED_PEN_SKIN, pen)
+            putString(KEY_AVATAR_SOURCE, avatarSource)
             putString(KEY_EARNED_LEAGUE_REWARDS, Json.encodeToString(earnedLeagueRewardIds))
             // Chest slots travel with the account (see ChestBackupCodec), along
             // with the seed/position of the tier cycle so the next chests
@@ -1034,6 +1037,7 @@ class SettingsRepository @Inject constructor(
         _usernameOfferPending.value = false
         _selectedAvatarFrameId.value = frame
         _selectedPenSkinId.value = pen
+        _avatarSource.value = avatarSource
         ledger.publish(goldBalance, jokerCounts, ownedStoreIds)
         chests.publishAccount(chestSlots)
         // The account's runes come back through restoreRuneLevels, merged into an empty map — not into the last account's.

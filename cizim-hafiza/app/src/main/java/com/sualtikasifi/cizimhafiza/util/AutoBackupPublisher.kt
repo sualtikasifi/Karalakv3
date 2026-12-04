@@ -62,6 +62,7 @@ class AutoBackupPublisher @Inject constructor(
                     settingsRepository.nickname,
                     settingsRepository.selectedAvatarFrameId,
                     settingsRepository.selectedPenSkinId,
+                    settingsRepository.avatarSource,
                     dailyChallengeRepository.state,
                     settingsRepository.chestSlots,
                     settingsRepository.goldBalance,
