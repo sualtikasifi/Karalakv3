@@ -1,7 +1,6 @@
 package com.sualtikasifi.cizimhafiza.presentation.tutorial
 
 import androidx.compose.foundation.Image
-import com.sualtikasifi.cizimhafiza.presentation.common.floating
 import com.sualtikasifi.cizimhafiza.presentation.common.springIn
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -199,7 +198,7 @@ private fun CoachOverlay(
                 verticalArrangement = Arrangement.Center
             ) {
                 if (showImage) {
-                    // The picture keeps its own proportions: a wide one (the dog at his desk) is wider than tall, a square one as before.
+                    // The picture stays still (no floating) and keeps its own proportions: a wide one (the dog at his desk) is wider than tall, a square one as before.
                     val art = painterResource(coach.imageRes!!)
                     val aspect = art.intrinsicSize.let { if (it.height > 0f && it.width > 0f) it.width / it.height else 1f }
                     Image(
@@ -208,7 +207,6 @@ private fun CoachOverlay(
                         modifier = Modifier
                             .height(if (body.length > 120) (if (aspect > 1.2f) 104.dp else 92.dp) else 84.dp)
                             .aspectRatio(aspect)
-                            .floating(amplitude = 4f, tilt = 3f)
                     )
                     Spacer(modifier = Modifier.height(6.dp))
                 }
