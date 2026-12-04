@@ -557,7 +557,7 @@ await check("a player cannot mark a report seen", assertFails(updateDoc(doc(db("
   await check("a gift cannot be edited", assertFails(updateDoc(doc(linked(S), "users", R, "giftInbox", id(1)), { cost: 1000 })));
   await check("a counter cannot be deleted to reset the ceiling", assertFails(deleteDoc(doc(linked(S), "users", S, "giftStats", day))));
   await check("a counter cannot be lowered", assertFails(setDoc(doc(linked(S), "users", S, "giftStats", day), { gold: 0, count: 0, lastGift: id(1), lastTo: R })));
-  await check("a second gift to the same friend over 1000 is refused", assertFails(send(linked(S), id(2), R, { cost: 600, gold: 540 }, { sdGold: 1100, sdCount: 2 })));
+  await check("a second gift to the same friend over the 1100 cap is refused", assertFails(send(linked(S), id(2), R, { cost: 700, gold: 630 }, { sdGold: 1200, sdCount: 2, pdGold: 1200, rdGold: 1200 })));
   await check("a counter that skips the increment is refused", assertFails(send(linked(S), id(3), R, { cost: 400, gold: 360 }, { sdGold: 500, sdCount: 2, pdGold: 900, rdGold: 900 })));
   await check("a second gift within the friend's cap goes through", assertSucceeds(send(linked(S), id(4), R, { cost: 400, gold: 360 }, { sdGold: 900, sdCount: 2, pdGold: 900, rdGold: 900 })));
   await seed(["users", "g3"], { nickname: "Third", giftsOk: true });
@@ -588,6 +588,14 @@ await check("a player cannot mark a report seen", assertFails(updateDoc(doc(db("
   };
   await seed(["users", "dst"], { nickname: "Dst", giftsOk: true });
   await as("fresh", "dst"); await as("low", "dst");
+  // the sender pays the fee on top: 100 gold arrives for 110, the largest (1000) for 1100
+  await seed(["users", "pay1"], { nickname: "P1", level: 12, joinedAt: old, giftsOk: true });
+  await seed(["users", "pay2"], { nickname: "P2", level: 12, joinedAt: old, giftsOk: true });
+  await seed(["users", "pay3"], { nickname: "P3", level: 12, joinedAt: old, giftsOk: true });
+  for (const n of ["1", "2", "3"]) { await seed(["users", "dstp" + n], { nickname: "D" + n, giftsOk: true }); await as("pay" + n, "dstp" + n); }
+  await check("100 gold sent for 110 (the sender pays the fee) goes through", assertSucceeds(sendAs("pay1", id(31), "dstp1", { cost: 110, gold: 100 })));
+  await check("1000 gold sent for 1100 goes through", assertSucceeds(sendAs("pay2", id(32), "dstp2", { cost: 1100, gold: 1000 })));
+  await check("a gold gift whose cost is not the amount plus 10 percent is refused", assertFails(sendAs("pay3", id(33), "dstp3", { cost: 110, gold: 101 })));
   await check("an account under a week old cannot send", assertFails(sendAs("fresh", id(10), "dst")));
   await check("a sender under level 10 cannot send", assertFails(sendAs("low", id(11), "dst")));
   await check("a friendship under two days old cannot carry a gift", assertFails(send(linked(S), id(12), "newfriend")));
@@ -595,8 +603,8 @@ await check("a player cannot mark a report seen", assertFails(updateDoc(doc(db("
   await check("a guest account cannot send", assertFails((async () => { const d = guest(S); const b = writeBatch(d); b.set(doc(d, "users", "dst", "giftInbox", id(14)), gift()); b.set(doc(d, "users", S, "giftStats", day), { gold: 500, count: 1, lastGift: id(14), lastTo: "dst" }); return b.commit(); })()));
   await check("a gift to a non-friend is refused", assertFails(send(linked(S), id(15), "dst")));
   await check("a gift cannot claim a different sender", assertFails(send(linked(S), id(16), R, { fromUid: "other" })));
-  await check("a gold gift's payout must be 90 percent of its cost", assertFails(send(linked(S), id(17), "g4", { cost: 100, gold: 100 })));
-  await check("a gift over 1000 is refused", assertFails(send(linked(S), id(18), "g4", { cost: 1200, gold: 1080 })));
+  await check("a gold gift's payout must match its cost (amount + 10 percent fee, or the older cost - 10 percent)", assertFails(send(linked(S), id(17), "g4", { cost: 100, gold: 100 })));
+  await check("a gift over 1100 is refused", assertFails(send(linked(S), id(18), "g4", { cost: 1200, gold: 1090 })));
   await seed(["config", "gifts"], { enabled: false });
   await seed(["users", "k"], { nickname: "K", giftsOk: true });
   await seed(["users", "k", "friends", S], { nickname: "Sender", addedAt: Date.now() - 3 * 86400e3 });

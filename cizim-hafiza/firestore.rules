@@ -1249,10 +1249,10 @@ service cloud.firestore {
                  && shortName(d.fromName)
                  && d.at == request.time
                  && d.qty is int && d.qty >= 1 && d.qty <= 3
-                 && d.cost is int && d.cost >= 100 && d.cost <= 1000
+                 && d.cost is int && d.cost >= 100 && d.cost <= 1100
                  && d.itemId is string && d.itemId.size() <= 40
                  && d.gold is int
-                 && ((d.kind == 'gold' && d.itemId == '' && d.qty == 1 && d.gold == d.cost - d.cost * 10 / 100)
+                 && ((d.kind == 'gold' && d.itemId == '' && d.qty == 1 && (d.cost == d.gold + d.gold * 10 / 100 || d.gold == d.cost - d.cost * 10 / 100))
                      || ((d.kind == 'pen' || d.kind == 'frame' || d.kind == 'joker') && d.itemId.size() > 0 && d.gold == 0));
         }
 
@@ -1279,7 +1279,7 @@ service cloud.firestore {
 
       // Daily counters. Never lowered, never deleted. Three kinds, told apart by their name:
       //   <day>            what the owner has sent today   {gold, count, lastGift, lastTo}  — at most 5000 gold, 3 gifts
-      //   <day>_<friend>   what the owner has sent to one friend today {gold, lastGift}     — at most 1000 gold
+      //   <day>_<friend>   what the owner has sent to one friend today {gold, lastGift}     — at most 1100 gold
       //   in_<day>         what the owner has received today, written by the sender {gold, lastGift} — at most 5000 gold
       match /giftStats/{key} {
         function before(field) {
@@ -1306,7 +1306,7 @@ service cloud.firestore {
                               && request.resource.data.lastGift is string
                               && getAfter(/databases/$(database)/documents/users/$(key.split('_')[1])/giftInbox/$(request.resource.data.lastGift)).data.fromUid == uid
                               && request.resource.data.gold == before('gold') + getAfter(/databases/$(database)/documents/users/$(key.split('_')[1])/giftInbox/$(request.resource.data.lastGift)).data.cost
-                              && request.resource.data.gold <= 1000;
+                              && request.resource.data.gold <= 1100;
 
         allow create, update: if signedIn() && request.auth.uid != uid && key == 'in_' + giftDay()
                               && request.resource.data.keys().hasOnly(['gold', 'lastGift'])

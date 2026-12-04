@@ -6,9 +6,12 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class GiftRulesTest {
-    @Test fun goldFeeIsBurnedTwentyPercent() {
-        assertEquals(90, GiftRules.goldReceived(100))
-        assertEquals(900, GiftRules.goldReceived(1000))
+    @Test fun goldFeeIsPaidByTheSenderOnTop() {
+        assertEquals(110, GiftRules.goldCost(100))
+        assertEquals(1100, GiftRules.goldCost(1000))
+        val gold = GiftRules.goldOffers()
+        assertEquals(GiftRules.GOLD_AMOUNTS, gold.map { it.receives })
+        assertEquals(listOf(110, 275, 550, 1100), gold.map { it.cost })
     }
 
     @Test fun itemCostAddsTenPercentRoundedUp() {
@@ -25,9 +28,9 @@ class GiftRulesTest {
     }
 
     @Test fun usageChecksEveryCeiling() {
-        val offer = GiftOffer(GiftKind.GOLD, "", 1, 500, 400)
+        val offer = GiftOffer(GiftKind.GOLD, "", 1, 550, 500)
         assertTrue(GiftUsage(0, 0, 0).canAfford(offer))
-        assertFalse(GiftUsage(4600, 1, 0).canAfford(offer))
+        assertFalse(GiftUsage(4500, 1, 0).canAfford(offer))
         assertFalse(GiftUsage(0, 3, 0).canAfford(offer))
         assertFalse(GiftUsage(0, 1, 600).canAfford(offer))
     }

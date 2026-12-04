@@ -11,7 +11,7 @@ enum class GiftKind(val key: String) {
 
 /**
  * One thing a player can send. [cost] is what leaves the sender's wallet (and what the daily ceilings count); for
- * gold, the friend receives [receives] — the rest is the fee, burned. [itemId] is the pen/frame constant name or the
+ * gold, the friend receives [receives] whole and the sender pays the fee on top (burned): 100 gold arrives for 110. [itemId] is the pen/frame constant name or the
  * joker type name; empty for gold.
  */
 data class GiftOffer(val kind: GiftKind, val itemId: String, val qty: Int, val cost: Int, val receives: Int)
@@ -22,7 +22,8 @@ data class GiftOffer(val kind: GiftKind, val itemId: String, val qty: Int, val c
  */
 object GiftRules {
     const val MAX_SENT_PER_DAY = 5000
-    const val MAX_PER_FRIEND_PER_DAY = 1000
+    // the largest gold gift (1000) costs 1100 once the fee is on top
+    const val MAX_PER_FRIEND_PER_DAY = 1100
     const val MAX_RECEIVED_PER_DAY = 5000
     const val MAX_GIFTS_PER_DAY = 3
     const val MIN_SENDER_LEVEL = 10
@@ -34,7 +35,8 @@ object GiftRules {
     const val JOKER_PACK = 3
     val GOLD_AMOUNTS = listOf(100, 250, 500, 1000)
 
-    fun goldReceived(cost: Int): Int = cost - cost * GOLD_FEE_PERCENT / 100
+    /** What sending [received] gold costs: the amount plus the fee, so the friend gets all of it. */
+    fun goldCost(received: Int): Int = received + received * GOLD_FEE_PERCENT / 100
 
     /** What sending an item priced [price] costs: the price plus the fee, rounded up. */
     fun itemCost(price: Int): Int = (price * (100 + ITEM_FEE_PERCENT) + 99) / 100
@@ -42,7 +44,7 @@ object GiftRules {
     /** What a friend who already owns the item gets back instead, in gold. */
     fun ownedPayout(cost: Int): Int = cost * 70 / 100
 
-    fun goldOffers(): List<GiftOffer> = GOLD_AMOUNTS.map { GiftOffer(GiftKind.GOLD, "", 1, it, goldReceived(it)) }
+    fun goldOffers(): List<GiftOffer> = GOLD_AMOUNTS.map { GiftOffer(GiftKind.GOLD, "", 1, goldCost(it), it) }
 
     /** Store pens and frames and a pack of jokers that fit under the per-friend ceiling. League, rune and friend-streak prizes are never here. */
     fun itemOffers(): List<GiftOffer> {
