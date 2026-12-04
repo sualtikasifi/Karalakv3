@@ -32,6 +32,7 @@ class ProgressSnapshotTest {
         nickname = "Zeynep",
         selectedAvatarFrameId = "BRONZE",
         selectedPenSkinId = "charcoal",
+        avatarSource = "AVATAR:fox",
         dailyLastCompletedEpochDay = 20_340L,
         dailyCurrentStreak = 5,
         dailyBestStreak = 12,

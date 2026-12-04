@@ -107,6 +107,7 @@ class BackupRepositoryImpl @Inject constructor(
             nickname = settingsRepository.nickname.value,
             selectedAvatarFrameId = settingsRepository.selectedAvatarFrameId.value,
             selectedPenSkinId = settingsRepository.selectedPenSkinId.value,
+            avatarSource = settingsRepository.avatarSource.value,
             // The daily challenge's OWN streak (see DailyChallengeRepository's
             // class doc on why it's tracked separately from currentStreak
             // above) — taken from its stored value, not the exposed state's
@@ -472,6 +473,7 @@ class BackupRepositoryImpl @Inject constructor(
             nickname = snapshot.nickname,
             selectedAvatarFrameId = snapshot.selectedAvatarFrameId,
             selectedPenSkinId = snapshot.selectedPenSkinId,
+            avatarSource = snapshot.avatarSource,
             earnedLeagueRewardIds = snapshot.earnedLeagueRewardIds.toSet(),
             goldBalance = snapshot.goldBalance,
             ownedStoreIds = snapshot.ownedStoreIds.toSet(),
