@@ -79,6 +79,8 @@ fun ViolationNoticeDialog(penalty: Penalty, onDismiss: () -> Unit) {
         title = stringResource(R.string.violation_title),
         onDismiss = onDismiss,
         centerTitle = true,
+        // the siren sits right under the ribbon instead of after the frame's usual gap
+        contentPull = 105f,
         footer = {
             PaintedPillButton(
                 text = stringResource(R.string.penalty_understood),

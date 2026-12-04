@@ -58,6 +58,8 @@ fun PaintedWindowFrame(
     title: String,
     modifier: Modifier = Modifier,
     onClose: (() -> Unit)? = null,
+    /** How far the content starts higher than the frame's usual inset, in the art's own units (for a window whose first item wants to sit close under the ribbon). */
+    contentPull: Float = 0f,
     content: @Composable ColumnScope.() -> Unit
 ) {
     val art: ImageBitmap = ImageBitmap.imageResource(R.drawable.window_frame)
@@ -86,7 +88,7 @@ fun PaintedWindowFrame(
             Column(
                 Modifier
                     .fillMaxWidth()
-                    .padding(start = u * ContentSide, end = u * ContentSide, top = u * ContentTop, bottom = u * ContentBottom),
+                    .padding(start = u * ContentSide, end = u * ContentSide, top = u * (ContentTop - contentPull), bottom = u * ContentBottom),
                 content = content
             )
             Box(Modifier.offset(u * RibbonX, u * RibbonY).size(u * RibbonW, u * RibbonH), contentAlignment = Alignment.Center) {
