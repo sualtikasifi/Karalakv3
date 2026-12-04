@@ -106,26 +106,32 @@ class BotGhostRunsTest {
     }
 
     @Test
-    fun `an opponent's level stays near the challenger's`() {
-        // "Near" now means near the band the round earned, not near the
-        // challenger flat: a middling round is still a neighbour, and the
-        // bonus is what carries a good one away. Six either side is the
-        // random spread — anything wider would mean the anchor slipped. The bonus is small on purpose: a stranger
-        // who is 30 levels above you reads as made up.
-        val bands = mapOf(10 to 4, 9 to 3, 8 to 2, 6 to 0, 4 to -2, 1 to -4)
+    fun `an opponent's level is within twenty of the challenger's and uses the whole range`() {
+        // 20 either side is the whole range an opponent may be drawn from (GhostRuns.MATCH_LEVEL_RANGE), clamped to 1..MAX_LEVEL.
         (1..PlayerLevel.MAX_LEVEL step 7).forEach { challenger ->
-            bands.forEach { (correct, bonus) ->
+            val window = GhostRuns.matchLevels(challenger)
+            listOf(10, 9, 8, 6, 4, 1).forEach { correct ->
                 (0 until 50).forEach { seed ->
                     val level = GhostPersonas.levelFor(seed.toLong(), challenger, correct, 10)
-                    assertTrue("level $level for challenger $challenger", level in 1..PlayerLevel.MAX_LEVEL)
-                    assertTrue(
-                        "level $level too far from ${challenger + bonus} ($correct/10)",
-                        kotlin.math.abs(level - (challenger + bonus)) <= 5 ||
-                            level == 1 || level == PlayerLevel.MAX_LEVEL || level == challenger + 8
-                    )
+                    assertTrue("level $level for challenger $challenger", level in window)
                 }
             }
         }
+        // In the middle of the ladder the range is really used, not just allowed: both far ends turn up.
+        val levels = (0 until 600).map { GhostPersonas.levelFor(it.toLong(), 50, 6, 10) }
+        assertTrue("lowest ${levels.min()}", levels.min() <= 34)
+        assertTrue("highest ${levels.max()}", levels.max() >= 66)
+        assertTrue("never beyond 20: ${levels.min()}..${levels.max()}", levels.all { it in 30..70 })
+    }
+
+    @Test
+    fun `the match range is twenty levels, inside the ladder`() {
+        assertEquals(1..21, GhostRuns.matchLevels(1))
+        assertEquals(30..70, GhostRuns.matchLevels(50))
+        assertEquals(80..100, GhostRuns.matchLevels(100))
+        assertEquals(listOf(0, 1, 2), GhostRuns.matchBands(10))
+        assertEquals(listOf(2, 3, 4, 5, 6), GhostRuns.matchBands(50))
+        assertEquals(listOf(7, 8, 9), GhostRuns.matchBands(100))
     }
 
     @Test
@@ -146,11 +152,11 @@ class BotGhostRunsTest {
     }
 
     @Test
-    fun `a stranger is never far above the challenger`() {
+    fun `a stranger is never more than twenty above the challenger`() {
         (1..PlayerLevel.MAX_LEVEL).forEach { challenger ->
             (0 until 30).forEach { seed ->
                 val level = GhostPersonas.levelFor(seed.toLong(), challenger, 10, 10)
-                assertTrue("level $level for challenger $challenger", level <= challenger + 8 || level == 1)
+                assertTrue("level $level for challenger $challenger", level <= challenger + 20 || level == 1)
             }
         }
     }

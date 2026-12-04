@@ -128,6 +128,16 @@ object GhostRuns {
 
     fun levelBandFor(level: Int): Int = (level.coerceAtLeast(1) - 1) / BAND_SIZE
 
+    /** How many levels above or below the player an opponent may be: 20 either side, for real players and made-up strangers alike. */
+    const val MATCH_LEVEL_RANGE = 20
+
+    /** The levels an opponent of a player at [level] may have, inside 1..[PlayerLevel.MAX_LEVEL]. */
+    fun matchLevels(level: Int): IntRange =
+        (level - MATCH_LEVEL_RANGE).coerceAtLeast(1)..(level + MATCH_LEVEL_RANGE).coerceAtMost(PlayerLevel.MAX_LEVEL)
+
+    /** The bands that hold any of [matchLevels] (at most five, with ten levels to a band). */
+    fun matchBands(level: Int): List<Int> = matchLevels(level).let { levelBandFor(it.first)..levelBandFor(it.last) }.toList()
+
     /**
      * Whether this finished round is the KIND of round that gets recorded.
      *

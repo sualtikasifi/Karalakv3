@@ -39,7 +39,6 @@ import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import javax.inject.Inject
-import kotlin.math.abs
 import kotlin.random.Random
 
 /**
@@ -277,7 +276,6 @@ class GhostRunRepositoryImpl @Inject constructor(
     override suspend fun findOpponent(level: Int, exclude: Set<String>): Result<GhostRun?> = runCatching {
         val uid = auth.currentUser?.uid ?: auth.signInAnonymously().await().user?.uid
         val language = WordSeeder.currentLanguage(context)
-        val ownBand = GhostRuns.levelBandFor(level)
 
         // Before touching the pool at all: some of the time, face the
         // hand-trained set instead.
@@ -298,11 +296,9 @@ class GhostRunRepositoryImpl @Inject constructor(
             botOpponent(level)?.takeIf { it.id !in exclude }?.let { return@runCatching it }
         }
 
-        // Own band first, then outwards a band at a time. Someone at level 3
-        // would rather face a level 15 than see "nobody here yet", but they
-        // should only face them once there is genuinely no one closer — which
-        // is exactly what walking outwards gives, at one query per band and
-        // no second composite index to maintain.
+        // Anyone within 20 levels either side may be dealt (GhostRuns.MATCH_LEVEL_RANGE), found one band at a time, in a random order, at one
+        // query per band and no second composite index to maintain. A search that finds nobody in range falls through to the
+        // made-up opponents below, whose level is drawn from the same range.
         //
         // Only rounds the reviewer has switched on ("active") are dealt, and only while the pool is known to hold some: a
         // search that found none in any band remembers that for [POOL_DRY_MS], so a pool with nothing switched on costs
@@ -312,19 +308,20 @@ class GhostRunRepositoryImpl @Inject constructor(
         if (activeCount > 0L && now - poolDryAtMillis >= POOL_DRY_MS) {
             val fromPool = runCatching {
                 var found: GhostRun? = null
-                // Only the bands near the player's own (a few levels either side): a far band costs two reads to find
-                // nothing, and a player rarely wants to face somebody many levels away anyway.
-                for (band in bandsByDistanceFrom(ownBand).take(NEAR_BANDS)) {
+                // Only the bands that hold levels within 20 either side of the player (at most five), in a random order: the
+                // nearest band first made every opponent a near neighbour, and a far band costs two reads to find nothing.
+                val levels = GhostRuns.matchLevels(level)
+                for (band in GhostRuns.matchBands(level).shuffled()) {
                     // A pivot per band, not per search: reusing one would keep
                     // landing on the same corner of every band.
                     val pivot = Random.nextInt(GhostRuns.SHARD_COUNT).toLong()
                     found = candidatesIn(language, band, pivot, above = true)
-                        .firstPlayable(uid, exclude)
+                        .firstPlayable(uid, exclude, levels)
                     // Wrapping round to the bottom of the shard range matters most in
                     // exactly the case that hurts: a nearly empty band, where a high
                     // pivot would otherwise report the whole band as empty.
                         ?: candidatesIn(language, band, pivot, above = false)
-                            .firstPlayable(uid, exclude)
+                            .firstPlayable(uid, exclude, levels)
                     if (found != null) break
                 }
                 found
@@ -374,9 +371,12 @@ class GhostRunRepositoryImpl @Inject constructor(
      */
     private suspend fun List<GhostRun>.firstPlayable(
         uid: String?,
-        exclude: Set<String>
+        exclude: Set<String>,
+        levels: IntRange
     ): GhostRun? = firstOrNull { candidate ->
-        candidate.uid != uid &&
+        // a band holds ten levels, so one at the edge of the range can still hold some outside it
+        candidate.level in levels &&
+            candidate.uid != uid &&
             candidate.id !in exclude &&
             !drawingReportRepository.isRetired(candidate.id)
     }
@@ -449,16 +449,6 @@ class GhostRunRepositoryImpl @Inject constructor(
                 ?.takeIf { it.size >= GhostRuns.RUN_WORD_COUNT }
                 ?.also { cachedTrainedIds = it }
         }.onFailure { NonFatal.report(TAG, "Bot opponent index unavailable", it) }.getOrNull()
-    }
-
-    /**
-     * Bands ordered by how far they are from [ownBand] — 4, 3, 5, 2, 6, …
-     * Ties go to the lower band: facing someone slightly better is the more
-     * interesting half of a mismatch.
-     */
-    private fun bandsByDistanceFrom(ownBand: Int): List<Int> {
-        val maxBand = GhostRuns.levelBandFor(PlayerLevel.MAX_LEVEL)
-        return (0..maxBand).sortedWith(compareBy({ abs(it - ownBand) }, { it }))
     }
 
     private suspend fun candidatesIn(
@@ -627,9 +617,6 @@ class GhostRunRepositoryImpl @Inject constructor(
 
         /** How many switched-on pool rounds add one percent to the pool's chance of being the opponent (see [botShareFor]). */
         const val ROUNDS_PER_POOL_PERCENT = 100
-
-        /** How many bands either side of the player's own the pool is searched in (own band + 2 each way). */
-        const val NEAR_BANDS = 5
 
         /** How long the count of switched-on pool rounds is remembered: it costs a read, and it changes only when the reviewer works. */
         const val ACTIVE_COUNT_TTL_MS = 15 * 60 * 1000L
