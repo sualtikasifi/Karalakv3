@@ -33,7 +33,7 @@ import com.sualtikasifi.cizimhafiza.presentation.common.cachedPainterResource
 import com.sualtikasifi.cizimhafiza.presentation.common.springIn
 import com.sualtikasifi.cizimhafiza.presentation.mainmenu.rememberSink
 import com.sualtikasifi.cizimhafiza.presentation.mainmenu.sinkWith
-import com.sualtikasifi.cizimhafiza.presentation.mainmenu.sunkenFace
+import com.sualtikasifi.cizimhafiza.presentation.mainmenu.sunkenArt
 
 // bg_tutorial_welcome is this size: the workshop, the big parchment card with the round logo on top of it and the two
 // buttons painted in; the words on the card and on the buttons are lettered live over it.
@@ -122,14 +122,15 @@ internal fun WelcomeScene(onStart: () -> Unit, onSkip: () -> Unit) {
         }
 
         // "Eğitimi atla": the quiet one.
-        val skipSink = rememberSink(0.95f)
+        val skipFill = remember { runCatching { BackdropCache.get(context.resources, R.drawable.tutorial_skip_fill) }.getOrNull() }
+        val skipSink = rememberSink(0.93f)
         Box(
             box(200f, 1334f, 642f, 1424f)
-                // the pale pill is its own frame: the rim stays, the face dips into a flat warm well (no darkened copy of the whole button)
-                .sunkenFace(
-                    skipSink, sceneBitmap, 200f * pxX, 1334f * pxY, (642f - 200f) * pxX, (1424f - 1334f) * pxY,
-                    inset = (5f * us).dp, corner = (40f * us).dp,
-                    wellTop = Color(0xFFCDB68F), wellBottom = Color(0xFFDDCBA6), dim = 0.05f
+                // the WHOLE pill (rim and all) dips: the plain parchment behind it (tutorial_skip_fill, the scene with the button taken out)
+                // is drawn first, so no second copy of the button is left standing behind the shrunk one
+                .sunkenArt(
+                    skipSink, sceneBitmap, 200f * pxX, 1334f * pxY, (642f - 200f) * pxX, (1424f - 1334f) * pxY, (45f * us).dp,
+                    socket = skipFill
                 )
                 .clickable(interactionSource = skipSink.source, indication = null, onClick = onSkip)
                 .a11yButton(stringResource(R.string.tutorial_skip))
