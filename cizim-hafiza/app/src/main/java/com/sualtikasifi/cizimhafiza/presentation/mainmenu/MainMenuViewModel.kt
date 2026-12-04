@@ -199,6 +199,9 @@ class MainMenuViewModel @Inject constructor(
 
     fun consumeLoginChest() { _loginChests.value = _loginChests.value.drop(1) }
 
+    /** When the player's own ad-earned 2x ends (0 when none ever ran): the home card shows it over a weaker event. */
+    val xpBoostUntil: StateFlow<Long> = xpBoost.until
+
     /** The 2x XP event while one is running (null otherwise) — drives the home banner and the Hızlı Eşleş glow. */
     val xpEvent: StateFlow<com.sualtikasifi.cizimhafiza.domain.repository.XpEvent?> = xpEventRepository.live
         .map { event -> event?.takeIf { it.active && System.currentTimeMillis() < it.endsAtMillis } }

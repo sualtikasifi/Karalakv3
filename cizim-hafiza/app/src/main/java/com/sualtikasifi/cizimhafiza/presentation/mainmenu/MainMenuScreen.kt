@@ -156,6 +156,7 @@ fun MainMenuScreen(
     val hasUnseenAchievement by viewModel.hasUnseenAchievement.collectAsState()
     val accountNotLinked by viewModel.accountNotLinked.collectAsState()
     val xpEvent by viewModel.xpEvent.collectAsState()
+    val personalBoostUntil by viewModel.xpBoostUntil.collectAsState()
     // The 30-minute double-XP question, asked on a tap on "Hızlı Eşleş" (see MainMenuViewModel.shouldOfferXpBoost).
     var xpOffer by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<XpOfferStep?>(null) }
     val adGoldNextAt by viewModel.adGoldNextAtMillis.collectAsState()
@@ -271,6 +272,7 @@ fun MainMenuScreen(
             pen = selectedPen,
             gold = gold,
             xpEvent = xpEvent,
+            personalBoostUntil = personalBoostUntil,
             dailyState = dailyState,
             adGoldNextAt = adGoldNextAt,
             adChestNextAt = adChestNextAt,
