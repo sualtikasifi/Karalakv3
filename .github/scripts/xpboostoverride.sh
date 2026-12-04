@@ -91,6 +91,29 @@ run_case() { # name "mult|minutes|label"
   sleep 2; shot "$1_settled"
   adb logcat -d | grep -E "FATAL EXCEPTION" -A14 > "$OUT/crash_$1.txt" || true
 }
+# The ads consent form (UMP) opens over the home on the first launch: accepted once here, so no frame below is covered by it.
+consent_visible() {
+  adb exec-out screencap > "$OUT/_raw.bin"
+  python3 - "$OUT/_raw.bin" <<'PY'
+import sys, struct
+d = open(sys.argv[1], 'rb').read()
+w, h, fmt = struct.unpack('<III', d[:12])
+off = 12
+ok = 0
+for (x, y) in ((540, 1678), (300, 1680), (780, 1680)):
+    p = off + (y * w + x) * 4
+    r, g, b = d[p], d[p + 1], d[p + 2]
+    if r < 60 and 80 < g < 150 and b > 190: ok += 1
+print(1 if ok >= 2 else 0)
+PY
+}
+adb shell am start -n $ACT >/dev/null 2>&1
+for i in $(seq 1 20); do
+  sleep 6
+  if [ "$(consent_visible)" = "1" ]; then echo "consent form seen"; adb shell input tap 540 1678; sleep 3; break; fi
+done
+shot 00_after_consent
+
 run_case weak "1.3|30|Yilbasi"
 run_case strong "3.0|30|Super"
 adb shell "run-as $PKG rm -f files/debug_xp_event.txt shared_prefs/xp_boost.xml"
