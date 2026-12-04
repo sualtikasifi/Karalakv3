@@ -147,6 +147,8 @@ internal fun PaintedHome(
     pen: PenSkin,
     gold: Int,
     xpEvent: com.sualtikasifi.cizimhafiza.domain.repository.XpEvent?,
+    /** When the player's own ad-earned 2x ends (0 when none): it outranks a weaker event on the Hızlı Eşleş card. */
+    personalBoostUntil: Long = 0L,
     dailyState: com.sualtikasifi.cizimhafiza.util.DailyChallengeState,
     adGoldNextAt: Long,
     adChestNextAt: Long,
@@ -616,8 +618,12 @@ internal fun PaintedHome(
         Tile(294f, 776f, 552f, 1012f, 330f, 940f, 520f, 986f, stringResource(R.string.quick_match_title), onQuickMatch, needsNet = true) {
             if (xpEvent != null && xpEvent.endsAtMillis > System.currentTimeMillis()) {
                 // centred on the card, half over its top edge, above the picture's own top
-                if (boostSignIsWide(xpEvent.multiplier)) BoostSign(xpEvent.multiplier, box(371f, 745f, 475f, 829f))
-                else BoostSign(xpEvent.multiplier, box(381f, 750f, 465f, 824f))
+                val eventBox = if (boostSignIsWide(xpEvent.multiplier)) box(371f, 745f, 475f, 829f) else box(381f, 750f, 465f, 824f)
+                val own = com.sualtikasifi.cizimhafiza.util.XpBoostRules.multiplier(personalBoostUntil, System.currentTimeMillis())
+                if (own > xpEvent.multiplier) {
+                    // the player's own 2x outranks the event: its sign takes the weaker one's place
+                    BoostSignTakeover(xpEvent.multiplier, own, eventBox, box(381f, 750f, 465f, 824f))
+                } else BoostSign(xpEvent.multiplier, eventBox)
             }
         }
         // two lines like the card beside it ("Arkadaşınla / Yarış"): the first word on top, the rest below (a language

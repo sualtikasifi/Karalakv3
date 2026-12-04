@@ -551,6 +551,29 @@ internal fun BoostSign(multiplier: Double, modifier: Modifier = Modifier) {
 }
 
 /**
+ * The player's own 2x (a rewarded ad) is stronger than the running event's multiplier, so only it counts (the two do not
+ * stack). Each time the home is shown, the event's sign drops away and the 2x sign drops into its place, so nobody keeps
+ * believing the weaker bonus is the one that applies. Both modifiers place their sign's box; the animation only moves it.
+ */
+@Composable
+internal fun BoostSignTakeover(eventMultiplier: Double, boostMultiplier: Double, eventModifier: Modifier, boostModifier: Modifier) {
+    val progress = remember { androidx.compose.animation.core.Animatable(0f) }
+    androidx.compose.runtime.LaunchedEffect(Unit) {
+        kotlinx.coroutines.delay(700)
+        progress.animateTo(1f, tween(1100, easing = androidx.compose.animation.core.LinearEasing))
+    }
+    val p = progress.value
+    val fall = androidx.compose.animation.core.FastOutLinearInEasing.transform((p / 0.55f).coerceIn(0f, 1f))
+    val rise = androidx.compose.animation.core.CubicBezierEasing(0.2f, 1.5f, 0.4f, 1f).transform(((p - 0.35f) / 0.65f).coerceIn(0f, 1f))
+    if (fall < 1f) {
+        BoostSign(eventMultiplier, eventModifier.graphicsLayer { translationY = fall * 64.dp.toPx(); rotationZ = fall * 22f; alpha = 1f - fall })
+    }
+    if (rise > 0f) {
+        BoostSign(boostMultiplier, boostModifier.graphicsLayer { translationY = (1f - rise) * -48.dp.toPx(); alpha = rise.coerceIn(0f, 1f) })
+    }
+}
+
+/**
  * Home banner for a running event: the painted banner (ribbon, plate and clock pill are the picture), with the event's own
  * name on the ribbon, what it does on the plate and a live countdown in the pill.
  * Hides itself the second the event ends.

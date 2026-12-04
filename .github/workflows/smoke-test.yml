@@ -66,6 +66,7 @@ on:
           - rankladderpreview.sh
           - violationpreview.sh
           - xpeventhome.sh
+          - xpboostoverride.sh
           - xpbannerpreview.sh
           - doublexppreview.sh
           - xpofferpreview.sh
