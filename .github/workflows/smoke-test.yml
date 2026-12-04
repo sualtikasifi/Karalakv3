@@ -28,6 +28,7 @@ on:
           - consentlang.sh
           - firstrun.sh
           - welcomepreview.sh
+          - skippress.sh
           - titles_preview.sh
           - updatepreview.sh
           - chestpreview.sh
