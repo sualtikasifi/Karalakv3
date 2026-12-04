@@ -49,4 +49,10 @@ class XpBoostRulesTest {
         // asked a moment ahead (the clock jittered): still waiting
         assertFalse(XpBoostRules.offerDue(now + 1000, now))
     }
+
+    @Test fun no_offer_during_the_first_five_quick_matches() {
+        for (played in 0..4) assertFalse("after $played games", XpBoostRules.enoughMatchesPlayed(played))
+        assertTrue(XpBoostRules.enoughMatchesPlayed(5))
+        assertTrue(XpBoostRules.enoughMatchesPlayed(40))
+    }
 }

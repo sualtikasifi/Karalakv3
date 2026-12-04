@@ -340,12 +340,14 @@ class MainMenuViewModel @Inject constructor(
     }
 
     /**
-     * Whether a tap on "Hızlı Eşleş" should first ask about 30 minutes of double XP. Only when eight hours have passed since the last
+     * Whether a tap on "Hızlı Eşleş" should first ask about 30 minutes of double XP. Only after five finished Quick Match games, and when eight hours have passed since the last
      * question (whatever was answered), today still has one left, no event already gives 2x, nothing is running, the placement is on
      * in config/ads and an ad is loaded (an offer that makes the player wait is worse than none). Asking marks it as asked.
      */
     fun shouldOfferXpBoost(): Boolean {
         val now = System.currentTimeMillis()
+        // not before the first five finished Quick Match games
+        if (!com.sualtikasifi.cizimhafiza.util.XpBoostRules.enoughMatchesPlayed(settingsRepository.quickMatchGamesFinished)) return false
         if (xpBoost.multiplierNow(now) > 1.0 || xpBoost.offersLeft() <= 0 || !xpBoost.offerDue(now)) return false
         if ((xpEvent.value?.multiplier ?: 1.0) >= 2.0) return false
         if (!adManager.placementEnabled("xp_boost") || !adManager.rewardedReady()) return false

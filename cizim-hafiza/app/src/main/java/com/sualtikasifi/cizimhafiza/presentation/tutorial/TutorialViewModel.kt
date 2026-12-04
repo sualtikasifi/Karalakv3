@@ -223,17 +223,22 @@ class TutorialViewModel @Inject constructor(
         revealedLetter = null
         revealedGroups = null
         // The first two guesses teach one joker each, with the clock held until it has been used; the third is free.
-        val lesson = when (guessIndex) {
-            0 -> JokerSpotlight(JokerType.FIRST_LETTER, R.string.tutorial_joker_first_title, R.string.tutorial_joker_first_body)
-            1 -> JokerSpotlight(JokerType.LETTER_COUNT, R.string.tutorial_joker_count_title, R.string.tutorial_joker_count_body)
-            else -> null
-        }
+        // Which joker comes first is random, and the second lesson is always the other one.
+        val lesson = jokerLessonOrder.getOrNull(guessIndex)?.let { jokerLesson(it) }
         if (lesson != null) {
             _phase.value = guessingPhase(TUTORIAL_GUESS_SECONDS, feedback = null)
             _spotlight.value = lesson
             return
         }
         startGuessCountdown()
+    }
+
+    /** The two jokers taught in the first two guesses, in a random order chosen once per tutorial run. */
+    private val jokerLessonOrder: List<JokerType> = listOf(JokerType.FIRST_LETTER, JokerType.LETTER_COUNT).shuffled()
+
+    private fun jokerLesson(type: JokerType) = when (type) {
+        JokerType.FIRST_LETTER -> JokerSpotlight(type, R.string.tutorial_joker_first_title, R.string.tutorial_joker_first_body)
+        else -> JokerSpotlight(type, R.string.tutorial_joker_count_title, R.string.tutorial_joker_count_body)
     }
 
     private fun guessingPhase(secondsLeft: Int, feedback: GuessFeedback?) = GamePhase.Guessing(
@@ -333,6 +338,11 @@ class TutorialViewModel @Inject constructor(
         // Whoever plays it through gets the practice jokers for real (once); skipping does not.
         if (_isFinished.value || _coach.value == FINALE_COACH) settingsRepository.grantTutorialJokersOnce()
     }
+
+    /** The speaker button at the top right of both screens: the same switch the other game modes use. */
+    val musicEnabled: StateFlow<Boolean> = settingsRepository.musicEnabled
+
+    fun toggleMusic() = settingsRepository.setMusicEnabled(!settingsRepository.musicEnabled.value)
 
     override fun onCleared() {
         timerJob?.cancel()

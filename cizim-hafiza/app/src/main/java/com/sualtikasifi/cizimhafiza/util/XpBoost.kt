@@ -23,6 +23,12 @@ object XpBoostRules {
     const val MULTIPLIER = 2.0
     const val OFFER_GAP_MILLIS = 8 * 60 * 60_000L
 
+    /** A new player's first Quick Match games get no offer: a tap on the button should simply start a match, not look like an ad pitch. */
+    const val MATCHES_BEFORE_FIRST_OFFER = 5
+
+    /** The offer may be made once [finishedQuickMatches] games have been played through. */
+    fun enoughMatchesPlayed(finishedQuickMatches: Int): Boolean = finishedQuickMatches >= MATCHES_BEFORE_FIRST_OFFER
+
     /** How many more may be taken today; [storedDay] is the day [storedCount] was counted on. */
     fun offersLeft(storedDay: Long, storedCount: Int, today: Long): Int =
         if (storedDay != today) MAX_PER_DAY else (MAX_PER_DAY - storedCount).coerceAtLeast(0)

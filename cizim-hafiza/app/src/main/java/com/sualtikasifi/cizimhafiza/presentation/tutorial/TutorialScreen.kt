@@ -1,7 +1,6 @@
 package com.sualtikasifi.cizimhafiza.presentation.tutorial
 
 import androidx.compose.foundation.Image
-import com.sualtikasifi.cizimhafiza.presentation.common.floating
 import com.sualtikasifi.cizimhafiza.presentation.common.springIn
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -63,6 +62,7 @@ fun TutorialScreen(
     val isFinished by viewModel.isFinished.collectAsState()
     val jokers by viewModel.jokers.collectAsState()
     val spotlight by viewModel.spotlight.collectAsState()
+    val musicEnabled by viewModel.musicEnabled.collectAsState()
     val focusManager = LocalFocusManager.current
     val keyboardController = LocalSoftwareKeyboardController.current
 
@@ -97,6 +97,8 @@ fun TutorialScreen(
                 // "Sonraki Kelime" on the first two words (the second is timed, but can be finished early) and "Çizimi Bitir" on the last,
                 // which goes on to the answers (after the coaching card that explains them)
                 nextWordButton = true,
+                musicEnabled = musicEnabled,
+                onToggleMusic = viewModel::toggleMusic,
                 lastWord = current.wordNumber >= current.totalWords,
                 // Leaving mid-tutorial just marks it done and drops the
                 // player at the main menu — no exit-confirm dialog needed
@@ -115,6 +117,8 @@ fun TutorialScreen(
                 onFirstLetterJoker = viewModel::useFirstLetterJoker,
                 onLetterCountJoker = viewModel::useLetterCountJoker,
                 jokerSpotlight = spotlight,
+                musicEnabled = musicEnabled,
+                onToggleMusic = viewModel::toggleMusic,
                 onBackClick = {
                     viewModel.completeTutorial()
                     onFinished()
@@ -194,7 +198,7 @@ private fun CoachOverlay(
                 verticalArrangement = Arrangement.Center
             ) {
                 if (showImage) {
-                    // The picture keeps its own proportions: a wide one (the dog at his desk) is wider than tall, a square one as before.
+                    // The picture stays still (no floating) and keeps its own proportions: a wide one (the dog at his desk) is wider than tall, a square one as before.
                     val art = painterResource(coach.imageRes!!)
                     val aspect = art.intrinsicSize.let { if (it.height > 0f && it.width > 0f) it.width / it.height else 1f }
                     Image(
@@ -203,7 +207,6 @@ private fun CoachOverlay(
                         modifier = Modifier
                             .height(if (body.length > 120) (if (aspect > 1.2f) 104.dp else 92.dp) else 84.dp)
                             .aspectRatio(aspect)
-                            .floating(amplitude = 4f, tilt = 3f)
                     )
                     Spacer(modifier = Modifier.height(6.dp))
                 }
