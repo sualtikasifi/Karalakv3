@@ -53,6 +53,8 @@ fun AppWindowDialog(
     centerTitle: Boolean = false,
     /** Wrap the body in a scroller when a footer is given; off for content that is sized to fit. */
     scrollBody: Boolean = true,
+    /** Starts the body higher under the ribbon, in the frame art's units (see PaintedWindowFrame.contentPull). */
+    contentPull: Float = 0f,
     content: @Composable ColumnScope.() -> Unit
 ) {
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
@@ -67,6 +69,7 @@ fun AppWindowDialog(
             PaintedWindowFrame(
                 title = title,
                 onClose = if (centerTitle) null else onDismiss,
+                contentPull = contentPull,
                 modifier = Modifier
                     .widthIn(max = 480.dp)
                     .fillMaxWidth()
