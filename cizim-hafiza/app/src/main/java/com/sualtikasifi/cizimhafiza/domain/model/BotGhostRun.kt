@@ -151,11 +151,8 @@ object GhostPersonas {
     private const val NAME_SALT = 0x9E37_79B9L
     private const val LEVEL_SALT = 0x7F4A_7C15L
 
-    /** How far from the challenger's own level an opponent may be drawn. */
-    private const val LEVEL_SPREAD = 5
-
-    /** The most a stranger may sit above the challenger: a level-79 player is not matched with a level-100 "stranger". */
-    private const val MAX_ABOVE_CHALLENGER = 8
+    /** How far from the challenger's own level an opponent may be drawn: 20 either side (see GhostRuns.MATCH_LEVEL_RANGE). */
+    private const val LEVEL_SPREAD = GhostRuns.MATCH_LEVEL_RANGE
     private const val FRAME_SALT = 0x2545_F491L
     private const val PEN_SALT = 0x5851_F42DL
 
@@ -423,8 +420,8 @@ object GhostPersonas {
         } else {
             0
         }
-        val top = minOf(PlayerLevel.MAX_LEVEL, challengerLevel + MAX_ABOVE_CHALLENGER).coerceAtLeast(1)
-        return (challengerLevel + bonus + spread).coerceIn(1, top)
+        val window = GhostRuns.matchLevels(challengerLevel)
+        return (challengerLevel + bonus + spread).coerceIn(window.first, window.last)
     }
 
     /**
