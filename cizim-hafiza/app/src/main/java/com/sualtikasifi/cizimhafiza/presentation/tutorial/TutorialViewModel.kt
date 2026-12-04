@@ -334,6 +334,11 @@ class TutorialViewModel @Inject constructor(
         if (_isFinished.value || _coach.value == FINALE_COACH) settingsRepository.grantTutorialJokersOnce()
     }
 
+    /** The speaker button at the top right of both screens: the same switch the other game modes use. */
+    val musicEnabled: StateFlow<Boolean> = settingsRepository.musicEnabled
+
+    fun toggleMusic() = settingsRepository.setMusicEnabled(!settingsRepository.musicEnabled.value)
+
     override fun onCleared() {
         timerJob?.cancel()
         super.onCleared()

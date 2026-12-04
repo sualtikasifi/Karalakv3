@@ -22,3 +22,13 @@ adb shell input swipe 540 1770 540 1770 2600 &
 sleep 0.9
 shot pressed
 wait
+# the speaker button of the tutorial's drawing screen: start the tutorial, tap it, and the icon should flip (muted)
+adb shell input tap 541 1591
+sleep 5
+shot draw_sound_on
+adb shell input tap 816 180
+sleep 1.5
+shot draw_sound_off
+adb shell input tap 816 180
+sleep 1.5
+shot draw_sound_on_again

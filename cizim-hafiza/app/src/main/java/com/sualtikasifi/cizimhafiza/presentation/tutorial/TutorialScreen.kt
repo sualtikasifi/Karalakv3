@@ -63,6 +63,7 @@ fun TutorialScreen(
     val isFinished by viewModel.isFinished.collectAsState()
     val jokers by viewModel.jokers.collectAsState()
     val spotlight by viewModel.spotlight.collectAsState()
+    val musicEnabled by viewModel.musicEnabled.collectAsState()
     val focusManager = LocalFocusManager.current
     val keyboardController = LocalSoftwareKeyboardController.current
 
@@ -97,6 +98,8 @@ fun TutorialScreen(
                 // "Sonraki Kelime" on the first two words (the second is timed, but can be finished early) and "Çizimi Bitir" on the last,
                 // which goes on to the answers (after the coaching card that explains them)
                 nextWordButton = true,
+                musicEnabled = musicEnabled,
+                onToggleMusic = viewModel::toggleMusic,
                 lastWord = current.wordNumber >= current.totalWords,
                 // Leaving mid-tutorial just marks it done and drops the
                 // player at the main menu — no exit-confirm dialog needed
@@ -115,6 +118,8 @@ fun TutorialScreen(
                 onFirstLetterJoker = viewModel::useFirstLetterJoker,
                 onLetterCountJoker = viewModel::useLetterCountJoker,
                 jokerSpotlight = spotlight,
+                musicEnabled = musicEnabled,
+                onToggleMusic = viewModel::toggleMusic,
                 onBackClick = {
                     viewModel.completeTutorial()
                     onFinished()
