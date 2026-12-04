@@ -1,0 +1,3 @@
+12-04 13:50:16.268   523   549 I ActivityTaskManager: Displayed com.sualtikasifi.cizimhafiza/.presentation.MainActivity for user 0: +3s515ms
+12-04 13:50:22.822   523   549 I ActivityTaskManager: Displayed com.sualtikasifi.cizimhafiza/.presentation.MainActivity for user 0: +3s863ms
+12-04 13:50:29.832   523   549 I ActivityTaskManager: Displayed com.sualtikasifi.cizimhafiza/.presentation.MainActivity for user 0: +4s730ms
