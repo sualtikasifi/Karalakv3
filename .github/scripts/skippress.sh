@@ -23,6 +23,11 @@ sleep 0.9
 shot pressed
 wait
 # the speaker button of the tutorial's drawing screen: start the tutorial, tap it, and the icon should flip (muted)
+adb shell am force-stop $PKG
+adb shell pm clear $PKG >/dev/null 2>&1 || true
+adb shell cmd locale set-app-locales "$PKG" --locales tr-TR || true
+adb shell am start -n $ACT >/dev/null
+sleep 12
 adb shell input tap 541 1591
 sleep 5
 shot draw_sound_on
