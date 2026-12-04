@@ -31,10 +31,9 @@ import com.sualtikasifi.cizimhafiza.presentation.common.PaintedStyle
 import com.sualtikasifi.cizimhafiza.presentation.common.a11yButton
 import com.sualtikasifi.cizimhafiza.presentation.common.cachedPainterResource
 import com.sualtikasifi.cizimhafiza.presentation.common.springIn
-import com.sualtikasifi.cizimhafiza.presentation.mainmenu.SinkState
 import com.sualtikasifi.cizimhafiza.presentation.mainmenu.rememberSink
 import com.sualtikasifi.cizimhafiza.presentation.mainmenu.sinkWith
-import com.sualtikasifi.cizimhafiza.presentation.mainmenu.sunkenArt
+import com.sualtikasifi.cizimhafiza.presentation.mainmenu.sunkenFace
 
 // bg_tutorial_welcome is this size: the workshop, the big parchment card with the round logo on top of it and the two
 // buttons painted in; the words on the card and on the buttons are lettered live over it.
@@ -74,8 +73,6 @@ internal fun WelcomeScene(onStart: () -> Unit, onSkip: () -> Unit) {
         }
         val pxX = (sceneBitmap?.width ?: 1) / ArtW
         val pxY = (sceneBitmap?.height ?: 1) / ArtH
-        fun sunk(sink: SinkState, x0: Float, y0: Float, x1: Float, y1: Float, cornerArt: Float): Modifier =
-            Modifier.sunkenArt(sink, sceneBitmap, x0 * pxX, y0 * pxY, (x1 - x0) * pxX, (y1 - y0) * pxY, (cornerArt * us).dp)
 
         if (offX > 1.dp || offY > 1.dp) {
             com.sualtikasifi.cizimhafiza.presentation.common.BlurredSceneFill(R.drawable.bg_tutorial_welcome, scene, 20.dp)
@@ -128,7 +125,12 @@ internal fun WelcomeScene(onStart: () -> Unit, onSkip: () -> Unit) {
         val skipSink = rememberSink(0.95f)
         Box(
             box(200f, 1334f, 642f, 1424f)
-                .then(sunk(skipSink, 200f, 1334f, 642f, 1424f, 45f))
+                // the pale pill is its own frame: the rim stays, the face dips into a flat warm well (no darkened copy of the whole button)
+                .sunkenFace(
+                    skipSink, sceneBitmap, 200f * pxX, 1334f * pxY, (642f - 200f) * pxX, (1424f - 1334f) * pxY,
+                    inset = (5f * us).dp, corner = (40f * us).dp,
+                    wellTop = Color(0xFFCDB68F), wellBottom = Color(0xFFDDCBA6), dim = 0.05f
+                )
                 .clickable(interactionSource = skipSink.source, indication = null, onClick = onSkip)
                 .a11yButton(stringResource(R.string.tutorial_skip))
         ) {
