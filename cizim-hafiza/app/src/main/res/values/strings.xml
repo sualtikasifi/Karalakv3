@@ -1471,7 +1471,7 @@
     <string name="store_try">Try</string>
     <string name="store_try_title">Try: %1$s</string>
     <string name="store_try_clear">Clear</string>
-    <string name="store_guest_warning">You are not signed in — what you buy is saved on this phone only. Tap to link your account so nothing is lost.</string>
+    <string name="store_guest_warning">Keep your goodies safe! Tap to link your account, and everything you buy follows you to any phone.</string>
     <string name="tour_heading">What\'s new</string>
     <string name="tour_chests_title">Chests</string>
     <string name="tour_chests_body">Beat your opponent in Quick Match to win a chest. Tap a chest to start its countdown; when it ends, open it and collect your rewards. While one chest is counting down the next one waits, but you can start a new chest as soon as an earlier one is ready, even if you have not opened it yet. You have four chest slots, and while all of them are full you cannot win another chest, so remember to open the ready ones. Rarer chests give more gold, jokers and even special pens!</string>

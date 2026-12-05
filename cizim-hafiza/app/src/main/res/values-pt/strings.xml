@@ -1472,7 +1472,7 @@
     <string name="store_try">Testar</string>
     <string name="store_try_title">Testar: %1$s</string>
     <string name="store_try_clear">Limpar</string>
-    <string name="store_guest_warning">Você não está conectado — o que comprar fica salvo só neste celular. Toque para vincular sua conta e não perder nada.</string>
+    <string name="store_guest_warning">Deixe suas compras seguras! Toque para vincular sua conta e levar tudo com você, em qualquer celular.</string>
     <string name="tour_heading">Novidades</string>
     <string name="tour_chests_title">Baús</string>
     <string name="tour_chests_body">Vença seu rival na Partida Rápida para ganhar um baú. Toque num baú para iniciar a contagem; quando acabar, abra e colete suas recompensas. Enquanto um baú está em contagem, o próximo espera, mas você pode iniciar um novo baú assim que um anterior estiver pronto, mesmo sem tê-lo aberto. Você tem quatro espaços de baú e, enquanto todos estiverem cheios, não pode ganhar outro, então lembre de abrir os que estão prontos. Baús mais raros dão mais ouro, curingas e até lápis especiais!</string>
