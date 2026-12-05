@@ -1768,7 +1768,7 @@
         <item>Si nadie entiende tu dibujo,\nllámalo ‘arte abstracto’\ny vete.</item>
         <item>Ser incomprendido es\nel destino de todo artista.\n¡Dibuja de todos modos!</item>
     </string-array>
-    <string name="legal_title">Antes de jugar</string>
+    <string name="legal_title">Fecha de nacimiento</string>
     <string name="legal_birth_date_label">Tu fecha de nacimiento</string>
     <string name="legal_birth_day">Día</string>
     <string name="legal_birth_month">Mes</string>

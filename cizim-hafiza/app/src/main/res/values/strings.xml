@@ -1767,7 +1767,7 @@
         <item>If nobody gets your drawing,\ncall it ‘abstract art’\nand walk away.</item>
         <item>Being misunderstood is\nthe fate of every artist.\nDraw anyway!</item>
     </string-array>
-    <string name="legal_title">Before you play</string>
+    <string name="legal_title">Date of birth</string>
     <string name="legal_birth_date_label">Your date of birth</string>
     <string name="legal_birth_day">Day</string>
     <string name="legal_birth_month">Month</string>

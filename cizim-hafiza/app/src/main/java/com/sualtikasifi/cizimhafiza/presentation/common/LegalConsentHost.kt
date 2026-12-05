@@ -1,6 +1,8 @@
 package com.sualtikasifi.cizimhafiza.presentation.common
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -117,10 +119,16 @@ fun LegalConsentHost(viewModel: LegalConsentViewModel = hiltViewModel()) {
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Spacer(modifier = Modifier.height(14.dp))
+                // The label sits in an oval (pill) like the game's other painted captions.
                 Text(
                     text = stringResource(R.string.legal_birth_date_label),
                     style = MaterialTheme.typography.titleSmall,
-                    textAlign = TextAlign.Center
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier
+                        .clip(PillShape)
+                        .background(Color(0xFFFFF3D6))
+                        .border(2.dp, Color(0xFFE08A1B), PillShape)
+                        .padding(horizontal = 20.dp, vertical = 6.dp)
                 )
                 Spacer(modifier = Modifier.height(6.dp))
                 // Day, month, year: each field hands over to the next once it is full.

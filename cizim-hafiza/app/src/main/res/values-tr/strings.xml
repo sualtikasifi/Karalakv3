@@ -1780,7 +1780,7 @@
         <item>Çizimin anlaşılmazsa\n‘soyut sanat’ de, kurtul.</item>
         <item>Yanlış anlaşılmak\nsanatçıların kaderidir.\nYine de çiz!</item>
     </string-array>
-    <string name="legal_title">Başlamadan önce</string>
+    <string name="legal_title">Doğum tarihi</string>
     <string name="legal_birth_date_label">Doğum tarihin</string>
     <string name="legal_birth_day">Gün</string>
     <string name="legal_birth_month">Ay</string>
