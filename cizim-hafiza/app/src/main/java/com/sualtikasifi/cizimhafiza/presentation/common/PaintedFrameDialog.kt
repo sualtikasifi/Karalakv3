@@ -152,7 +152,7 @@ fun PaintedFrameDialog(
                         .sunkenFace(
                             sink, sheet, x0 * pxK, y0 * pxK, (x1 - x0) * pxK, (y1 - y0) * pxK,
                             inset = u * ButtonRim, corner = u * ((y1 - y0) / 2f - ButtonRim),
-                            wellTop = Color(0xFFC4600F), wellBottom = Color(0xFFE98A28), dim = 0.06f
+                            wellTop = Color(0xFF9A4509), wellBottom = Color(0xFFC4650F), dim = 0.05f
                         )
                         .clickable(interactionSource = sink.source, indication = null, onClick = onClick)
                 ) {
