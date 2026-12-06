@@ -117,14 +117,14 @@ fun BreakScreen(state: GamePhase.Break) {
         LetteredText(
             text = stringResource(R.string.get_ready_line1),
             size = signSize,
-            modifier = box(181f, 270.5f, 655f, 336.5f),
+            modifier = box(121f, 270.5f, 715f, 336.5f),
             minScale = 1f,
             title = true
         )
         LetteredText(
             text = stringResource(R.string.get_ready_line2),
             size = signSize,
-            modifier = box(181f, 336.5f, 655f, 402.5f),
+            modifier = box(121f, 336.5f, 715f, 402.5f),
             minScale = 1f,
             title = true
         )
@@ -135,7 +135,7 @@ fun BreakScreen(state: GamePhase.Break) {
             style = PaintedStyle(color = Ink, fontSize = fs(29f), textAlign = TextAlign.Center),
             maxLines = 2,
             minScale = 0.6f,
-            modifier = box(256f, 486f, 600f, 566f)
+            modifier = box(256f, 494f, 600f, 574f)
         )
 
         // ---- The dial ------------------------------------------------------------------------------------------
