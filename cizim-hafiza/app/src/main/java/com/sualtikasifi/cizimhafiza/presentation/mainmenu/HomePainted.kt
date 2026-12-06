@@ -229,7 +229,8 @@ internal fun PaintedHome(
             com.sualtikasifi.cizimhafiza.util.HomeShownStats.pendingXpLoss = 0
             if (lost > 0 && xpAnim.value.toInt() != progress.totalXp) {
                 xpGain = -lost
-                xpAnim.animateTo(progress.totalXp.toFloat(), tween(1800, easing = FastOutSlowInEasing))
+                // A penalty is not played on the bar: the bar sliding back read as a level-down animation. The "-N XP" note says it.
+                xpAnim.snapTo(progress.totalXp.toFloat())
             } else if (earned > 0 && xpAnim.value.toInt() != progress.totalXp) {
                 xpGain = earned
                 xpAnim.animateTo(progress.totalXp.toFloat(), tween(1600, easing = FastOutSlowInEasing))
