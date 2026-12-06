@@ -66,18 +66,11 @@ import java.util.Locale
 @Composable
 internal fun ElevenSettings(st: StudioState, vm: StudioViewModel) {
     val e = st.eleven
-    var draft by remember { mutableStateOf("") }
     Spacer(Modifier.height(6.dp))
-    if (e.keySet) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("Anahtar kayıtlı · …${e.keyHint}", style = Console.Small, modifier = Modifier.weight(1f))
-            SmallLink("Değiştir", Console.Critical) { vm.setElevenKey("") }
-        }
-    } else {
-        Field("ElevenLabs API anahtarı", draft, { draft = it }, secret = true)
-        Text("Yalnızca bu telefonda saklanır; uygulamaya ya da sunucuya gitmez.", style = Console.Small, modifier = Modifier.padding(top = 4.dp))
-        SmallLink("Kaydet") { vm.setElevenKey(draft); draft = "" }
-    }
+    Text(
+        if (e.keySet) "Anahtar kayıtlı · …${e.keyHint}. Değiştirmek için Araçlar › API anahtarları." else "Anahtar yok. Araçlar › API anahtarları sayfasından ElevenLabs anahtarını gir.",
+        style = Console.Small
+    )
 
     Text("Model", style = Console.Label, modifier = Modifier.padding(top = 8.dp))
     Segmented(

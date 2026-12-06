@@ -45,6 +45,9 @@ interface ModerationRepository {
      */
     suspend fun poolRuns(limit: Int, after: Long? = null, active: Boolean = false): Result<RunPage>
 
+    /** The whole pool, switched on or not, newest first (the video studio's drawing list). Same paging as [poolRuns]. */
+    suspend fun allPoolRuns(limit: Int, after: Long? = null): Result<RunPage> = poolRuns(limit, after, false)
+
     /**
      * Lets Hızlı Eşleş deal this pool round to players ([active]) or stops it doing so. A round enters the pool
      * passive; only the reviewer switches it on, so the pool grows under control. Nothing else about it changes.

@@ -234,32 +234,19 @@ private fun TaskInputs(st: AssistantState, vm: AssistantViewModel) {
 
 @Composable
 private fun SettingsCard(st: AssistantState, vm: AssistantViewModel) {
-    val context = LocalContext.current
-    var key by remember { mutableStateOf("") }
     var model by remember(st.model) { mutableStateOf(st.model) }
     var search by remember(st.webSearch) { mutableStateOf(st.webSearch) }
     ConsoleCard(Modifier.fillMaxWidth()) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Icon(Icons.Filled.Key, contentDescription = null, tint = Console.Accent, modifier = Modifier.size(18.dp))
             Spacer(Modifier.width(6.dp))
-            Text("OpenRouter anahtarı", style = Console.Subtitle)
+            Text("Asistan ayarları", style = Console.Subtitle)
         }
         Spacer(Modifier.height(6.dp))
         Text(
-            "1) openrouter.ai'de hesap aç, Credits sayfasından bakiye yükle.\n2) Keys sayfasında \"Create Key\" de ve bir harcama limiti koy (ör. aylık 2 $).\n3) Anahtarı buraya yapıştır, kaydet.\nAnahtar sadece bu telefonda saklanır. Her cevabın maliyeti cevabın üstünde yazar.",
+            if (st.hasKey) "Anahtar kayıtlı: ${st.keyPreview}. Değiştirmek ya da silmek için Araçlar › API anahtarları." else "Henüz anahtar yok. Araçlar › API anahtarları sayfasından OpenRouter anahtarını gir.",
             style = Console.Small
         )
-        Spacer(Modifier.height(8.dp))
-        Row(
-            Modifier.clip(RoundedCornerShape(8.dp)).clickable {
-                runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://openrouter.ai/settings/keys")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
-            }.padding(vertical = 4.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Icon(Icons.AutoMirrored.Filled.OpenInNew, contentDescription = null, tint = Console.Accent, modifier = Modifier.size(16.dp))
-            Spacer(Modifier.width(4.dp))
-            Text("openrouter.ai/settings/keys", style = Console.Label.copy(color = Console.Accent, fontWeight = FontWeight.SemiBold))
-        }
         st.usage?.let { u ->
             Spacer(Modifier.height(8.dp))
             Surface(shape = RoundedCornerShape(10.dp), color = Console.Grid, modifier = Modifier.fillMaxWidth()) {
@@ -271,15 +258,6 @@ private fun SettingsCard(st: AssistantState, vm: AssistantViewModel) {
                 }
             }
         }
-        Spacer(Modifier.height(8.dp))
-        ConsoleTextField(
-            value = key, onValueChange = { key = it.trim() },
-            label = "API anahtarı",
-            placeholder = if (st.hasKey) "Kayıtlı: ${st.keyPreview} (değiştirmek için yapıştır)" else "sk-or-…",
-            visualTransformation = PasswordVisualTransformation(),
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-            modifier = Modifier.fillMaxWidth()
-        )
         Spacer(Modifier.height(8.dp))
         ConsoleTextField(
             value = model, onValueChange = { model = it.trim() },
@@ -298,14 +276,8 @@ private fun SettingsCard(st: AssistantState, vm: AssistantViewModel) {
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Surface(
                 shape = RoundedCornerShape(12.dp), color = Console.Accent,
-                modifier = Modifier.weight(1f).height(44.dp).clip(RoundedCornerShape(12.dp)).clickable { vm.saveSettings(key, model, search); key = "" }
+                modifier = Modifier.weight(1f).height(44.dp).clip(RoundedCornerShape(12.dp)).clickable { vm.saveSettings("", model, search) }
             ) { Box(contentAlignment = Alignment.Center) { Text("Kaydet", style = Console.Subtitle.copy(color = Color.White)) } }
-            if (st.hasKey) {
-                Surface(
-                    shape = RoundedCornerShape(12.dp), color = Console.Surface, border = BorderStroke(1.dp, Console.Border),
-                    modifier = Modifier.height(44.dp).clip(RoundedCornerShape(12.dp)).clickable { vm.forgetKey() }
-                ) { Box(Modifier.padding(horizontal = 14.dp), contentAlignment = Alignment.Center) { Text("Anahtarı sil", style = Console.Subtitle.copy(color = Console.Critical)) } }
-            }
         }
     }
 }

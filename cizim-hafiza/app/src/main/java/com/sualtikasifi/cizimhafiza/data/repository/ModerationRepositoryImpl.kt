@@ -88,6 +88,10 @@ class ModerationRepositoryImpl @Inject constructor(
         }
     }
 
+    override suspend fun allPoolRuns(limit: Int, after: Long?): Result<RunPage> = runCatching {
+        read(ghostRuns, ghostRunItems, limit, Query.Direction.DESCENDING, after)
+    }
+
     override suspend fun poolCounts(): Result<com.sualtikasifi.cizimhafiza.domain.model.PoolCounts> = runCatching {
         val server = com.google.firebase.firestore.AggregateSource.SERVER
         val total = ghostRuns.count().get(server).await().count

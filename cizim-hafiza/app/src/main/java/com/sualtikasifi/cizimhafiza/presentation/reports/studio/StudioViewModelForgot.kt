@@ -232,7 +232,7 @@ fun StudioViewModel.writeForgot() {
     val d = s.forgotDrawing(s.forgot.drawingId) ?: return
     if (s.forgot.writing) return
     val key = com.sualtikasifi.cizimhafiza.util.SecretStore.get(prefs(), AssistantViewModel.KEY)
-    if (key.isBlank()) { updateForgot { it.copy(writeError = "Önce Asistan ayarlarından OpenRouter anahtarını gir.") }; return }
+    if (key.isBlank()) { updateForgot { it.copy(writeError = "Önce Araçlar › API anahtarları sayfasında OpenRouter anahtarını gir.") }; return }
     val model = OpenRouterClient.FORGOT_MODEL
     val style = s.forgot.script?.style ?: styleFor(s.forgot)
     updateForgot { it.copy(writing = true, writeError = null) }
@@ -301,7 +301,7 @@ fun StudioViewModel.rewriteForgotHook() {
     val script = s.forgot.script ?: return
     if (s.forgot.hookWriting || s.forgot.writing) return
     val key = com.sualtikasifi.cizimhafiza.util.SecretStore.get(prefs(), AssistantViewModel.KEY)
-    if (key.isBlank()) { updateForgot { it.copy(hookError = "Önce Asistan ayarlarından OpenRouter anahtarını gir.") }; return }
+    if (key.isBlank()) { updateForgot { it.copy(hookError = "Önce Araçlar › API anahtarları sayfasında OpenRouter anahtarını gir.") }; return }
     val kind = ForgotCopy.HookKind.forTurn(s.forgot.hookTurn)
     val avoid = (s.forgot.hookTried + script.hook.text).distinct().takeLast(HOOK_MEMORY)
     updateForgot { it.copy(hookWriting = true, hookError = null) }
