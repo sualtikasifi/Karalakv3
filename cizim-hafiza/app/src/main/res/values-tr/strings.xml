@@ -1514,7 +1514,7 @@
     <string name="chest_timer_total">Açılma süresi</string>
     <string name="chest_timer_hint">Başlattığında geri sayım başlar</string>
     <string name="get_ready_tag">Sıradaki aşama</string>
-    <string name="get_ready_sub">Şimdi sıra, çizimlerini tahmin etmekte</string>
+    <string name="get_ready_sub">Şimdi sıra, çizimlerini tahmin etmekte!</string>
     <string name="get_ready_line1">Tahmin aşamasına</string>
     <string name="get_ready_line2">hazırlan</string>
     <string name="store_daily_joker_tag">GÜNÜN ÜCRETSİZ JOKERİ</string>

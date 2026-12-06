@@ -1502,7 +1502,7 @@
     <string name="chest_timer_total">Tempo para abrir</string>
     <string name="chest_timer_hint">A contagem começa quando você iniciar</string>
     <string name="get_ready_tag">A seguir</string>
-    <string name="get_ready_sub">Agora é sua vez de adivinhar os desenhos</string>
+    <string name="get_ready_sub">Agora é sua vez de adivinhar os desenhos!</string>
     <string name="get_ready_line1">Prepare-se para</string>
     <string name="get_ready_line2">adivinhar!</string>
     <string name="store_daily_joker_tag">CORINGA GRÁTIS DO DIA</string>

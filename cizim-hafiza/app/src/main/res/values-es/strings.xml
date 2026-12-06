@@ -1502,7 +1502,7 @@
     <string name="chest_timer_total">Tiempo para abrir</string>
     <string name="chest_timer_hint">La cuenta regresiva empieza cuando la inicies</string>
     <string name="get_ready_tag">A continuación</string>
-    <string name="get_ready_sub">Ahora te toca adivinar los dibujos</string>
+    <string name="get_ready_sub">¡Ahora te toca adivinar los dibujos!</string>
     <string name="get_ready_line1">¡Prepárate para</string>
     <string name="get_ready_line2">adivinar!</string>
     <string name="store_daily_joker_tag">COMODÍN GRATIS DEL DÍA</string>
