@@ -228,6 +228,7 @@ fun MainMenuScreen(
             if (event == Lifecycle.Event.ON_RESUME) {
                 viewModel.refreshDaily()
                 viewModel.checkRatingPrompt()
+                viewModel.checkSignInPrompt()
                 viewModel.syncAchievements()
             }
         }
@@ -401,9 +402,15 @@ fun MainMenuScreen(
             )
         }
 
+        // The Google sign-in ask: here on the menu, after the opening windows and the rating ask, never on a result screen.
+        val signInPrompt by viewModel.signInPrompt.collectAsState()
+        if (openingClear && !featureTourOpen && !ratingPrompt && freeChestReward == null && dailyState.rescuableStreak == 0 && signInPrompt) {
+            com.sualtikasifi.cizimhafiza.presentation.common.SignInPromptDialog(onDismiss = viewModel::dismissSignInPrompt)
+        }
+
         // A notice from the developer panel: after the opening windows, once per notice.
         val announcement by viewModel.announcement.collectAsState()
-        val announcementOnScreen = openingClear && !featureTourOpen && !ratingPrompt && freeChestReward == null &&
+        val announcementOnScreen = openingClear && !featureTourOpen && !ratingPrompt && !signInPrompt && freeChestReward == null &&
             announcement != null && dailyState.rescuableStreak == 0
         if (announcementOnScreen) {
             announcement?.let { a ->
@@ -461,7 +468,7 @@ fun MainMenuScreen(
         // The social windows (what came of the "Bil Bakalım" links, the friend streaks) wait for the same quiet as the rune
         // offer, and the offer and the notification question wait for them.
         var socialShowing by remember { mutableStateOf(false) }
-        val quietBase = openingClear && !featureTourOpen && !rescueOnScreen && !ratingPrompt && freeChestReward == null &&
+        val quietBase = openingClear && !featureTourOpen && !rescueOnScreen && !ratingPrompt && !signInPrompt && freeChestReward == null &&
             loginPopup == null && loginChests.isEmpty() && !exitPromptOpen && !announcementOnScreen &&
             !framePickerOpen && !penPickerOpen && !rankLadderOpen
         val quietForRunes = quietBase && !socialShowing
@@ -469,7 +476,7 @@ fun MainMenuScreen(
         SocialHomeWindows(quiet = quietBase, activity = activity, onOpenFriends = onFriends, onShowing = { socialShowing = it })
 
         NotificationPermissionWhenQuiet(
-            quiet = openingClear && !featureTourOpen && !rescueOnScreen && !ratingPrompt && freeChestReward == null &&
+            quiet = openingClear && !featureTourOpen && !rescueOnScreen && !ratingPrompt && !signInPrompt && freeChestReward == null &&
                 loginPopup == null && loginChests.isEmpty() && !gamePlayed && !exitPromptOpen && !announcementOnScreen &&
                 !framePickerOpen && !penPickerOpen && !rankLadderOpen && !socialShowing,
             asked = viewModel.notificationPermissionAsked,

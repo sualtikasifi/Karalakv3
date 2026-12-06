@@ -1338,7 +1338,8 @@ class GameViewModel @Inject constructor(
             quickMatchDailyBonusApplied = quickMatchDailyBonusPending,
             xpEventMultiplierApplied = xpEventMultiplierOnly > 1.0,
             xpEventMultiplier = xpEventMultiplierOnly,
-            showSignInPrompt = PostMatchPrompts.shouldShowSignIn(settingsRepository, authRepository.authState.value),
+            // The Google sign-in ask waits for the main menu - see MainMenuViewModel.checkSignInPrompt.
+            showSignInPrompt = false,
             // The rating ask waits for the main menu after the third game — see MainMenuViewModel.checkRatingPrompt.
             showRatingPrompt = false,
             chestWon = chestWon,

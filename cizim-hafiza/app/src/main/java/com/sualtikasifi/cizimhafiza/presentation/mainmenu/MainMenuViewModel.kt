@@ -316,6 +316,21 @@ class MainMenuViewModel @Inject constructor(
 
     fun dismissRatingPrompt() { _ratingPrompt.value = false }
 
+    private val _signInPrompt = MutableStateFlow(false)
+
+    /** True when the one-time (and 10th/30th game reminder) Google sign-in ask should be on screen: asked here, never on a result screen. */
+    val signInPrompt: StateFlow<Boolean> = _signInPrompt.asStateFlow()
+
+    fun checkSignInPrompt() {
+        if (!_signInPrompt.value &&
+            com.sualtikasifi.cizimhafiza.util.PostMatchPrompts.shouldShowSignIn(settingsRepository, authRepository.authState.value)
+        ) {
+            _signInPrompt.value = true
+        }
+    }
+
+    fun dismissSignInPrompt() { _signInPrompt.value = false }
+
     /** When the 500-gold ad button unlocks again (epoch millis; in the past = ready now). */
     val adGoldNextAtMillis: StateFlow<Long> = settingsRepository.adGoldNextAtMillis
 

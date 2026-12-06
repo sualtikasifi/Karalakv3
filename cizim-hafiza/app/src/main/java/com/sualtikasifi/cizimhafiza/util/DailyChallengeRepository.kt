@@ -69,6 +69,9 @@ class DailyChallengeRepository @Inject constructor(@ApplicationContext context: 
         val xpEarned = xpForStreak(newStreak)
 
         prefs.edit {
+            // Device-level too: this key is NOT account-scoped, so switching or signing out of an account cannot hand the
+            // day's challenge back (see carryTodayOver).
+            putLong(KEY_DEVICE_PLAYED_DAY, today)
             putLong(KEY_LAST_COMPLETED, today)
             putInt(KEY_CURRENT_STREAK, newStreak)
             if (newStreak > bestStreak) putInt(KEY_BEST_STREAK, newStreak)
@@ -161,8 +164,57 @@ class DailyChallengeRepository @Inject constructor(@ApplicationContext context: 
         // commit(), not apply(): the caller restarts the process right
         // after, and an asynchronous write could still be in flight when it
         // does — see SettingsRepository.clearAccountScopedState.
-        prefs.edit(commit = true) { stageAccountScopedClear() }
+        val kept = capturePlayedToday()
+        prefs.edit(commit = true) {
+            stageAccountScopedClear()
+            kept?.let { carryTodayOver(it, accountLast = -1L, accountStreak = 0, accountBest = 0) }
+        }
         _state.value = readState()
+    }
+
+    /** Today's play on THIS device: its result keys (when still held), or just the fact it happened. */
+    private class PlayedToday(val flags: String, val score: Int, val xp: Int, val streak: Int, val hasResult: Boolean)
+
+    /**
+     * Whether this device already finished today's daily, whichever account did it — read BEFORE an account switch or a
+     * sign-out wipe clears the account-scoped keys. Null when today's is still open.
+     */
+    private fun capturePlayedToday(): PlayedToday? {
+        val today = com.sualtikasifi.cizimhafiza.util.TurkeyTime.today().toEpochDay()
+        val played = prefs.getLong(KEY_DEVICE_PLAYED_DAY, -1L) == today || lastCompletedEpochDay == today
+        if (!played) return null
+        val hasResult = prefs.getLong(KEY_RESULT_DAY, -1L) == today
+        return PlayedToday(
+            flags = prefs.getString(KEY_RESULT_FLAGS, "").orEmpty(),
+            score = prefs.getInt(KEY_RESULT_SCORE, 0),
+            xp = prefs.getInt(KEY_RESULT_XP, 0),
+            streak = prefs.getInt(KEY_RESULT_STREAK, 0),
+            hasResult = hasResult
+        )
+    }
+
+    /**
+     * Today's daily was already played on this device, so whatever account the device now belongs to, it is done for
+     * today: playing as a guest, then signing into a Google account (whose backup says "not played today"), used to
+     * open the day's challenge a second time. The play counts for the account instead: it extends the account's streak
+     * by one like a normal completion, and shows the result it earned. Does nothing when the account itself already
+     * finished today.
+     */
+    private fun SharedPreferences.Editor.carryTodayOver(kept: PlayedToday, accountLast: Long, accountStreak: Int, accountBest: Int) {
+        val today = com.sualtikasifi.cizimhafiza.util.TurkeyTime.today().toEpochDay()
+        if (accountLast == today) return
+        val streak = if (accountLast == today - 1) accountStreak + 1 else 1
+        putLong(KEY_DEVICE_PLAYED_DAY, today)
+        putLong(KEY_LAST_COMPLETED, today)
+        putInt(KEY_CURRENT_STREAK, streak)
+        putInt(KEY_BEST_STREAK, maxOf(accountBest, streak))
+        if (kept.hasResult) {
+            putLong(KEY_RESULT_DAY, today)
+            putString(KEY_RESULT_FLAGS, kept.flags)
+            putInt(KEY_RESULT_SCORE, kept.score)
+            putInt(KEY_RESULT_XP, kept.xp)
+            putInt(KEY_RESULT_STREAK, streak)
+        }
     }
 
     /**
@@ -204,6 +256,7 @@ class DailyChallengeRepository @Inject constructor(@ApplicationContext context: 
         val keptScore = prefs.getInt(KEY_RESULT_SCORE, 0)
         val keptXp = prefs.getInt(KEY_RESULT_XP, 0)
         val keptStreak = prefs.getInt(KEY_RESULT_STREAK, 0)
+        val playedToday = capturePlayedToday()
         prefs.edit(commit = true) {
             stageAccountScopedClear()
             putLong(KEY_LAST_COMPLETED, lastCompletedEpochDay)
@@ -226,6 +279,8 @@ class DailyChallengeRepository @Inject constructor(@ApplicationContext context: 
                 putInt(KEY_RESULT_XP, parts[3].toIntOrNull() ?: 0)
                 putInt(KEY_RESULT_STREAK, parts[4].toIntOrNull() ?: 0)
             }
+            // Last, so today's play on this device wins over an older result the backup carries.
+            playedToday?.let { carryTodayOver(it, lastCompletedEpochDay, currentStreak, bestStreak) }
         }
         _state.value = readState()
     }
@@ -285,6 +340,8 @@ class DailyChallengeRepository @Inject constructor(@ApplicationContext context: 
     private companion object {
         const val PREFS_NAME = "karalak_daily_challenge"
         const val KEY_LAST_COMPLETED = "last_completed_epoch_day"
+        /** The last day a daily was finished on THIS device, by any account; never cleared by an account switch. */
+        const val KEY_DEVICE_PLAYED_DAY = "device_played_epoch_day"
         const val KEY_CURRENT_STREAK = "current_streak"
         const val KEY_BEST_STREAK = "best_streak"
         const val KEY_RESULT_DAY = "result_epoch_day"
