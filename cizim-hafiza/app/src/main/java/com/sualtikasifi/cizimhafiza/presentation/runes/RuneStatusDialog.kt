@@ -67,7 +67,7 @@ import com.sualtikasifi.cizimhafiza.domain.model.RuneGates
 import com.sualtikasifi.cizimhafiza.domain.model.RuneTree
 import com.sualtikasifi.cizimhafiza.domain.model.RuneUnit
 import com.sualtikasifi.cizimhafiza.presentation.common.LetteredText
-import com.sualtikasifi.cizimhafiza.presentation.common.PrimaryButton
+import com.sualtikasifi.cizimhafiza.presentation.common.closeButtonShadow
 import com.sualtikasifi.cizimhafiza.presentation.theme.DisplayFont
 import java.text.NumberFormat
 
@@ -269,7 +269,15 @@ fun RuneStatusDialog(levels: Map<String, Int>, playerLevel: Int, abilities: Rune
                 Spacer(Modifier.size(2.dp))
             }
             Spacer(Modifier.size(14.dp))
-            PrimaryButton(text = stringResource(R.string.close), onClick = onDismiss, modifier = Modifier.fillMaxWidth(), height = 50.dp)
+            // The painted, shadowed Kapat of every other window in the game, not a flat orange bar.
+            com.sualtikasifi.cizimhafiza.presentation.common.PaintedPillButton(
+                text = stringResource(R.string.close),
+                onClick = onDismiss,
+                primary = true,
+                height = 50.dp,
+                textSize = 19.sp,
+                modifier = Modifier.fillMaxWidth(0.62f).then(Modifier.closeButtonShadow())
+            )
         }
         }
     }
