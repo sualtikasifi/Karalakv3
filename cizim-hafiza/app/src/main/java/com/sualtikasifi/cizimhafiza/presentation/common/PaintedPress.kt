@@ -229,14 +229,30 @@ fun Modifier.pressSink(press: Float): Modifier = graphicsLayer {
 
 
 /**
- * The faded look of a painted button that cannot be used: [color] laid over the button's own cut-out ([cut], see [PressArt]),
- * so the veil has exactly the button's shape — rim and rounded corners included — rather than a rectangle that leaves the edge
- * bright or spills past it. [x] [y] [width] [height] is where the cut-out's picture sits over the scene.
+ * The "not usable" look of a painted button, edge to edge: the button's own picture ([cut], a cut-out with a crisp edge) is
+ * drawn over the scene in a faded form — desaturated, then lightened towards [tint] by the tint's own alpha — so its rim and
+ * lip fade exactly like its face. It REPLACES the painted button underneath, so draw whatever sits on the button (icon, label)
+ * after it. x, y, width and height place the cut-out over the scene (see GuessVeilBoxes).
  */
 @Composable
-fun PressVeil(cut: Int, x: Dp, y: Dp, width: Dp, height: Dp, color: Color) {
+fun PressVeil(cut: Int, x: Dp, y: Dp, width: Dp, height: Dp, tint: Color, saturation: Float = 0.45f) {
     val context = LocalContext.current
     val bmp = remember(cut) { runCatching { BackdropCache.get(context.resources, cut) }.getOrNull() } ?: return
+    val t = tint.alpha
+    val inv = 1f - saturation
+    val keep = 1f - t
+    val filter = remember(tint, saturation) {
+        ColorFilter.colorMatrix(
+            androidx.compose.ui.graphics.ColorMatrix(
+                floatArrayOf(
+                    (0.213f * inv + saturation) * keep, 0.715f * inv * keep, 0.072f * inv * keep, 0f, t * tint.red * 255f,
+                    0.213f * inv * keep, (0.715f * inv + saturation) * keep, 0.072f * inv * keep, 0f, t * tint.green * 255f,
+                    0.213f * inv * keep, 0.715f * inv * keep, (0.072f * inv + saturation) * keep, 0f, t * tint.blue * 255f,
+                    0f, 0f, 0f, 1f, 0f
+                )
+            )
+        )
+    }
     Box(
         Modifier
             .offset(x, y)
@@ -244,7 +260,7 @@ fun PressVeil(cut: Int, x: Dp, y: Dp, width: Dp, height: Dp, color: Color) {
             .drawBehind {
                 drawImage(
                     bmp, dstSize = IntSize(size.width.roundToInt(), size.height.roundToInt()), filterQuality = FilterQuality.Medium,
-                    colorFilter = ColorFilter.tint(color, BlendMode.SrcIn)
+                    colorFilter = filter
                 )
             }
     )
