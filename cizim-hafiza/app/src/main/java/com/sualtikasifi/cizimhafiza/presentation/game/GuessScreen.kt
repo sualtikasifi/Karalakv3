@@ -586,6 +586,11 @@ fun GuessScreen(
             val sendSource = remember { MutableInteractionSource() }
             val sendPress = com.sualtikasifi.cizimhafiza.presentation.common.rememberPressProgress(sendSource, canSubmit)
             com.sualtikasifi.cizimhafiza.presentation.common.PressShade(a(34f), sendPress, Modifier.offset(a(566f), yBottom(1301f)).size(a(244f), a(106f)))
+            // Not usable yet (nothing typed): the button's own shape veiled, edge to edge.
+            if (!canSubmit) {
+                val v = GuessVeilBoxes[4]
+                com.sualtikasifi.cizimhafiza.presentation.common.PressVeil(R.drawable.guess_press_4_cut, a(v[0]), yBottom(v[1]), a(v[2]), a(v[3]), Color(0x80D6BE98))
+            }
             Box(
                 contentAlignment = Alignment.Center,
                 modifier = Modifier
@@ -594,11 +599,6 @@ fun GuessScreen(
                     .pressSink(sendPress)
                     .clickable(interactionSource = sendSource, indication = null, enabled = canSubmit) { onSubmit(answer) }
             ) {
-                if (!canSubmit) {
-                    Box(
-                        Modifier.fillMaxSize().background(Color(0x66C9B08C), RoundedCornerShape(50))
-                    )
-                }
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -628,7 +628,7 @@ fun GuessScreen(
                 }
             }
             JokerTile(
-                x = a(27f), top = tileTop, width = a(184f), height = tileH, skin = guessPressArt(0), skinX = a(23f), skinY = yBottom(1434f), skinW = a(192f), skinH = a(168f),
+                x = a(27f), top = tileTop, width = a(184f), height = tileH, skin = guessPressArt(0), skinX = a(23f), skinY = yBottom(1434f), skinW = a(192f), skinH = a(168f), veilX = a(GuessVeilBoxes[0][0]), veilY = yBottom(GuessVeilBoxes[0][1]), veilW = a(GuessVeilBoxes[0][2]), veilH = a(GuessVeilBoxes[0][3]),
                 label = stringResource(if (hintRequested) R.string.loading_hint else R.string.guess_tile_hint),
                 labelColor = Color(0xFFB4501A), outline = null,
                 enabled = hintAvailable && !hintRequested,
@@ -639,7 +639,7 @@ fun GuessScreen(
                 icon = { Icon(Icons.Filled.PlayCircle, contentDescription = null, tint = Color(0xFFF26A1B), modifier = Modifier.size(a(66f))) }
             )
             JokerTile(
-                x = a(228f), top = tileTop, width = a(185f), height = tileH, skin = guessPressArt(1), skinX = a(224f), skinY = yBottom(1434f), skinW = a(193f), skinH = a(168f),
+                x = a(228f), top = tileTop, width = a(185f), height = tileH, skin = guessPressArt(1), skinX = a(224f), skinY = yBottom(1434f), skinW = a(193f), skinH = a(168f), veilX = a(GuessVeilBoxes[1][0]), veilY = yBottom(GuessVeilBoxes[1][1]), veilW = a(GuessVeilBoxes[1][2]), veilH = a(GuessVeilBoxes[1][3]),
                 label = stringResource(firstType.shortRes()),
                 labelColor = Color.White, outline = Color(0xFF4A1F8A),
                 enabled = state.hintLetter == null && firstCount > 0,
@@ -652,7 +652,7 @@ fun GuessScreen(
                 icon = { JokerArt(firstType, a(66f)) }
             )
             JokerTile(
-                x = a(428f), top = tileTop, width = a(186f), height = tileH, skin = guessPressArt(2), skinX = a(424f), skinY = yBottom(1434f), skinW = a(194f), skinH = a(168f),
+                x = a(428f), top = tileTop, width = a(186f), height = tileH, skin = guessPressArt(2), skinX = a(424f), skinY = yBottom(1434f), skinW = a(194f), skinH = a(168f), veilX = a(GuessVeilBoxes[2][0]), veilY = yBottom(GuessVeilBoxes[2][1]), veilW = a(GuessVeilBoxes[2][2]), veilH = a(GuessVeilBoxes[2][3]),
                 label = stringResource(countType.shortRes()),
                 labelColor = Color.White, outline = Color(0xFF0B4F8A),
                 enabled = state.letterCount == null && letterCountCount > 0,
@@ -665,7 +665,7 @@ fun GuessScreen(
                 icon = { JokerArt(countType, a(66f)) }
             )
             JokerTile(
-                x = a(630f), top = tileTop, width = a(180f), height = tileH, skin = guessPressArt(3), skinX = a(625f), skinY = yBottom(1434f), skinW = a(190f), skinH = a(168f),
+                x = a(630f), top = tileTop, width = a(180f), height = tileH, skin = guessPressArt(3), skinX = a(625f), skinY = yBottom(1434f), skinW = a(190f), skinH = a(168f), veilX = a(GuessVeilBoxes[3][0]), veilY = yBottom(GuessVeilBoxes[3][1]), veilW = a(GuessVeilBoxes[3][2]), veilH = a(GuessVeilBoxes[3][3]),
                 label = stringResource(R.string.skip_guess),
                 labelColor = Color(0xFF4A2A10), outline = null,
                 enabled = onSkip == null || state.canSkip,
@@ -717,6 +717,15 @@ private fun guessPressArt(i: Int): com.sualtikasifi.cizimhafiza.presentation.com
     )
 }
 
+/**
+ * Where each painted button's cut-out picture (guess_press_N_cut) sits over the scene, in art units — found by matching the cut-out
+ * against bg_guess, so a veil drawn with it lies on the button to the pixel: x, y, width, height.
+ */
+private val GuessVeilBoxes = listOf(
+    floatArrayOf(7.8f, 1420.4f, 220.4f, 196.3f), floatArrayOf(209.5f, 1420.4f, 221.2f, 196.3f), floatArrayOf(408.8f, 1421.1f, 222.0f, 196.3f),
+    floatArrayOf(615.2f, 1420.4f, 217.3f, 196.3f), floatArrayOf(550.5f, 1284.9f, 271.8f, 136.3f)
+)
+
 private val GuessPressBoxes = listOf(
     floatArrayOf(9f, 1389f, 220f, 196f), floatArrayOf(210f, 1389f, 221f, 196f), floatArrayOf(410f, 1389f, 222f, 196f),
     floatArrayOf(614f, 1389f, 217f, 196f), floatArrayOf(552f, 1246f, 272f, 136f), floatArrayOf(1f, 108f, 118f, 108f)
@@ -755,6 +764,11 @@ private fun JokerTile(
     skinY: androidx.compose.ui.unit.Dp,
     skinW: androidx.compose.ui.unit.Dp,
     skinH: androidx.compose.ui.unit.Dp,
+    /** Where the tile's cut-out picture (the veil's shape, see PressVeil) sits over the scene. */
+    veilX: androidx.compose.ui.unit.Dp,
+    veilY: androidx.compose.ui.unit.Dp,
+    veilW: androidx.compose.ui.unit.Dp,
+    veilH: androidx.compose.ui.unit.Dp,
     badge: Int?,
     badgeColor: Color,
     onClick: () -> Unit,
@@ -878,9 +892,12 @@ private fun JokerTile(
                 )
             }
         }
-        if (!enabled || forceVeil) {
-            Box(Modifier.fillMaxSize().background(Color(0x99F1E3D0), RoundedCornerShape(height * 0.17f)))
-        }
+    }
+    // Not usable right now: the painted tile's own shape veiled, rim and corners included (see PressVeil).
+    if (!enabled || forceVeil) {
+        com.sualtikasifi.cizimhafiza.presentation.common.PressVeil(
+            skin.cut, veilX - x, veilY - top, veilW, veilH, Color(0xA6F1E3D0)
+        )
     }
     }
 }
