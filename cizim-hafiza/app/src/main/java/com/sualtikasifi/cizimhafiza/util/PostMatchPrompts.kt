@@ -3,10 +3,12 @@ package com.sualtikasifi.cizimhafiza.util
 import com.sualtikasifi.cizimhafiza.domain.repository.AuthState
 
 /**
- * Decides whether a just-finished match should interrupt the result screen
- * with a one-time onboarding nudge: a Google sign-in prompt after the very
- * first match ever played on this device, a Play Store rating prompt after
- * the third. Both are evaluated right after [SettingsRepository.lifetimeGamesPlayed]
+ * Decides whether a one-time onboarding nudge is due: a Google sign-in prompt once
+ * the first match has been played on this device, a Play Store rating prompt after
+ * the third. Both are asked on the MAIN MENU (MainMenuViewModel), never on a result
+ * screen: signing in there used to switch the device to the Google account right after
+ * a daily challenge had been played as a guest, so that day's play was lost and the
+ * daily could be played a second time. Both are evaluated right after [SettingsRepository.lifetimeGamesPlayed]
  * has already been bumped for THIS match (see GameRepositoryImpl.finishSaving,
  * called before either result screen reads it), so the count read here is
  * this match's own, not the one before it.
@@ -31,7 +33,7 @@ object PostMatchPrompts {
     fun shouldShowSignIn(settingsRepository: SettingsRepository, authState: AuthState): Boolean {
         if (authState is AuthState.Linked) return false
         val games = settingsRepository.lifetimeGamesPlayed
-        if (!settingsRepository.signInPromptShown && games == SIGN_IN_PROMPT_AT_GAME) {
+        if (!settingsRepository.signInPromptShown && games >= SIGN_IN_PROMPT_AT_GAME) {
             settingsRepository.signInPromptShown = true
             return true
         }

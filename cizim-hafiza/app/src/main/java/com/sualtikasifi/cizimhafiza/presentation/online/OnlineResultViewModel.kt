@@ -299,7 +299,8 @@ class OnlineResultViewModel @Inject constructor(
                     val chestLost = placement == 1 && !tiedForFirst && chestWon == null
                     _uiState.update {
                         it.copy(
-                            showSignInPrompt = PostMatchPrompts.shouldShowSignIn(settingsRepository, authRepository.authState.value),
+                            // The Google sign-in ask waits for the main menu - see MainMenuViewModel.checkSignInPrompt.
+                            showSignInPrompt = false,
                             showRatingPrompt = false,
                             chestWon = chestWon,
                             chestLost = chestLost,
