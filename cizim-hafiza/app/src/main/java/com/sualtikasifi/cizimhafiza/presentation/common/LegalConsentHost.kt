@@ -5,6 +5,13 @@ import androidx.compose.foundation.border
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -112,25 +119,13 @@ fun LegalConsentHost(viewModel: LegalConsentViewModel = hiltViewModel()) {
 
     // The game's painted window, not a plain card: this is the first thing a new player sees after the tutorial. Not
     // dismissable (no close button, back and outside taps do nothing).
-    AppWindowDialog(title = stringResource(R.string.legal_title), onDismiss = {}, centerTitle = true) {
+    AppWindowDialog(title = stringResource(R.string.legal_title), onDismiss = {}, centerTitle = true, contentPull = 70f) {
         run {
             Column(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                Spacer(modifier = Modifier.height(14.dp))
-                // The label sits in an oval (pill) like the game's other painted captions.
-                Text(
-                    text = stringResource(R.string.legal_birth_date_label),
-                    style = MaterialTheme.typography.titleSmall,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier
-                        .clip(PillShape)
-                        .background(Color(0xFFFFF3D6))
-                        .border(2.dp, Color(0xFFE08A1B), PillShape)
-                        .padding(horizontal = 20.dp, vertical = 6.dp)
-                )
-                Spacer(modifier = Modifier.height(6.dp))
+                Spacer(modifier = Modifier.height(4.dp))
                 // Day, month, year: each field hands over to the next once it is full.
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     DatePart(
@@ -187,14 +182,15 @@ fun LegalConsentHost(viewModel: LegalConsentViewModel = hiltViewModel()) {
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center
                 )
-                Spacer(modifier = Modifier.height(16.dp))
-                PrimaryButton(
-                    text = stringResource(R.string.legal_continue),
-                    onClick = { if (valid) viewModel.accept(date) else showError = true },
-                    enabled = complete,
-                    modifier = Modifier.fillMaxWidth()
-                )
                 Spacer(modifier = Modifier.height(14.dp))
+                // Narrower than the window and lifted off its bottom edge, so it never touches the paint splashes in the corners.
+                LegalContinueButton(
+                    text = stringResource(R.string.legal_continue),
+                    enabled = complete,
+                    onClick = { if (valid) viewModel.accept(date) else showError = true },
+                    modifier = Modifier.fillMaxWidth(0.56f)
+                )
+                Spacer(modifier = Modifier.height(30.dp))
             }
         }
     }
@@ -241,5 +237,63 @@ private fun DatePart(
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Next),
             modifier = fieldModifier.fillMaxWidth()
         )
+    }
+}
+
+
+/**
+ * The window's one action: an orange pill with a lit top, a darker lip underneath and a soft drop shadow. Under the finger
+ * the whole button sinks (it shrinks a little, drops by its lip and loses its shadow) and springs back.
+ */
+@Composable
+private fun LegalContinueButton(text: String, enabled: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val source = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+    val pressed by source.collectIsPressedAsState()
+    val down = pressed && enabled
+    val k by androidx.compose.animation.core.animateFloatAsState(
+        if (down) 0.95f else 1f, androidx.compose.animation.core.spring(0.55f, 700f), label = "legalContinueScale"
+    )
+    val drop by androidx.compose.animation.core.animateFloatAsState(
+        if (down) 3f else 0f, androidx.compose.animation.core.spring(0.7f, 800f), label = "legalContinueDrop"
+    )
+    val lip = 4.dp
+    val height = 50.dp
+    val alpha = if (enabled) 1f else 0.5f
+    val shape = RoundedCornerShape(50)
+    Box(
+        modifier = modifier
+            .height(height + lip)
+            .graphicsLayer { scaleX = k; scaleY = k; translationY = drop.dp.toPx() }
+            .semantics { contentDescription = text }
+            .clickable(enabled = enabled, interactionSource = source, indication = null, onClick = onClick),
+        contentAlignment = Alignment.TopCenter
+    ) {
+        // the lip and the shadow under it
+        Box(
+            Modifier.fillMaxWidth().height(height).offset(y = if (down) 1.dp else lip)
+                .shadow(if (down) 1.dp else 9.dp, shape, ambientColor = Color(0xFF7A2E00), spotColor = Color(0xFF7A2E00))
+                .background(Color(0xFFB4530C).copy(alpha = alpha), shape)
+        )
+        // the face
+        Box(
+            Modifier.fillMaxWidth().height(height).offset(y = if (down) 2.dp else 0.dp)
+                .clip(shape)
+                .background(
+                    androidx.compose.ui.graphics.Brush.verticalGradient(
+                        listOf(Color(0xFFFFA83F), Color(0xFFF48A1E), Color(0xFFE5740F))
+                    ), shape, alpha = alpha
+                )
+                .border(1.5.dp, Color(0xFFFFD08A).copy(alpha = 0.9f * alpha), shape),
+            contentAlignment = Alignment.Center
+        ) {
+            // a soft gloss across the upper half
+            Box(
+                Modifier.align(Alignment.TopCenter).padding(horizontal = 14.dp, vertical = 3.dp).fillMaxWidth().height(height / 2 - 3.dp)
+                    .clip(RoundedCornerShape(50))
+                    .background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.34f), Color.White.copy(alpha = 0.04f))))
+            )
+            LetteredText(text = text, size = 22.sp, outline = Color(0xFF8A3A00), modifier = Modifier.padding(horizontal = 14.dp))
+            if (down) Box(Modifier.matchParentSize().background(Color(0xFF5A2300).copy(alpha = 0.10f)))
+        }
     }
 }
