@@ -41,6 +41,10 @@
         <activity
             android:name="com.sualtikasifi.cizimhafiza.debug.GuessInboxPreviewActivity"
             android:exported="true" />
+        <!-- Debug builds only: the "not enough gold" window of a gold duel (see WagerNoGoldPreviewActivity). -->
+        <activity
+            android:name="com.sualtikasifi.cizimhafiza.debug.WagerNoGoldPreviewActivity"
+            android:exported="true" />
         <!-- Debug builds only: the double-XP question on its own (see XpOfferPreviewActivity). -->
         <activity
             android:name="com.sualtikasifi.cizimhafiza.debug.XpOfferPreviewActivity"
