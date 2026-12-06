@@ -403,7 +403,7 @@ fun DrawingScreen(
                 Box(Modifier.fillMaxSize().graphicsLayer { alpha = if (toolOn[i]) 1f else 0.4f }) {
                     PaintedPress(
                         R.drawable.bg_draw, r[0] / ArtWidth, r[1] / ArtHeight, r[2] / ArtWidth, r[3] / ArtHeight, a(ArtWidth), a(ArtHeight), corner = 22.dp,
-                        enabled = toolOn[i], art = drawPressArt(i), onClick = toolAct[i]
+                        enabled = toolOn[i], art = drawPressArt(i), quick = true, onClick = toolAct[i]
                     ) {
                         val shape = RoundedCornerShape(a(26f))
                         Box(
@@ -540,7 +540,7 @@ private const val ArtWidth = 841f
 private const val ArtHeight = 1870f
 
 /** How long the eraser, undo and clear wait after the tap, so their button finishes its press before the canvas redraws. */
-private const val TrayActionDelayMs = 80L
+private const val TrayActionDelayMs = 60L
 
 /**
  * The scene picture cut into three bands: the top and bottom are drawn at their natural proportions (header, sign,
