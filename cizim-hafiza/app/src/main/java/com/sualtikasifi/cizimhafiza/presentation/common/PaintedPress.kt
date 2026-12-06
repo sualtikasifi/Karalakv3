@@ -225,3 +225,26 @@ fun Modifier.pressSink(press: Float): Modifier = graphicsLayer {
     scaleX = k; scaleY = k
     translationY = 1.5.dp.toPx() * press
 }
+
+
+/**
+ * The faded look of a painted button that cannot be used: [color] laid over the button's own cut-out ([cut], see [PressArt]),
+ * so the veil has exactly the button's shape — rim and rounded corners included — rather than a rectangle that leaves the edge
+ * bright or spills past it. [x] [y] [width] [height] is where the cut-out's picture sits over the scene.
+ */
+@Composable
+fun PressVeil(cut: Int, x: Dp, y: Dp, width: Dp, height: Dp, color: Color) {
+    val context = LocalContext.current
+    val bmp = remember(cut) { runCatching { BackdropCache.get(context.resources, cut) }.getOrNull() } ?: return
+    Box(
+        Modifier
+            .offset(x, y)
+            .size(width, height)
+            .drawBehind {
+                drawImage(
+                    bmp, dstSize = IntSize(size.width.roundToInt(), size.height.roundToInt()), filterQuality = FilterQuality.Medium,
+                    colorFilter = ColorFilter.tint(color, BlendMode.SrcAtop)
+                )
+            }
+    )
+}
