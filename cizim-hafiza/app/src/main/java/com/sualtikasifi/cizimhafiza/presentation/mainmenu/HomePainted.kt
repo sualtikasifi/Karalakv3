@@ -992,11 +992,11 @@ private fun RunePromptBalloon(
             maxLines = 2,
             minScale = 0.6f,
             contentAlignment = Alignment.CenterStart,
-            modifier = Modifier.offset(w * 0.075f, h * 0.23f).size(w * 0.725f, h * 0.34f)
+            modifier = Modifier.offset(w * 0.19f, h * 0.30f).size(w * 0.62f, h * 0.31f)
         )
         Box(
             Modifier
-                .offset(w * 0.075f, h * 0.60f)
+                .offset(w * 0.19f, h * 0.635f)
                 .pressable(pressedScale = 0.92f, onClick = onShow)
                 .background(Brush.verticalGradient(listOf(Color(0xFFFF9A3A), Color(0xFFE5600A))), RoundedCornerShape(50))
                 .border((1.5f).dp, Color(0xFFB04A08), RoundedCornerShape(50))
