@@ -778,7 +778,7 @@
     <string name="rating_prompt_body">Você já jogou 3 rodadas. Se tiver um minuto, conte o que achou na Play Store. Cada avaliação nos ajuda a melhorar o jogo.</string>
     <string name="rating_prompt_rate_button">Avaliar na Play Store</string>
     <string name="rating_prompt_later_button">Depois</string>
-    <string name="sign_in_prompt_title">Não perca seu progresso! 🎉</string>
+    <string name="sign_in_prompt_title">Não perca seu progresso!</string>
     <string name="sign_in_prompt_body">Entre com o Google para que sua pontuação e medalhas fiquem com você, mesmo se trocar de celular.</string>
     <string name="sign_in_prompt_later_button">Depois</string>
     <string name="account_signed_in_restored">Bem-vindo de volta — seu progresso foi restaurado</string>

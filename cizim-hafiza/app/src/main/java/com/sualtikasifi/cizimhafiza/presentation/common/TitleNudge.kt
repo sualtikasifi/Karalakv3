@@ -205,6 +205,13 @@ object TitleNudge {
         "Infracción de las normas" to 20,
         "Violação das Regras" to 20,
         "Profili Düzenle" to 24,
+        // the date-of-birth window's ribbon (same window frame as the profile editor)
+        "Doğum tarihi" to 24,
+        "Date of birth" to 24,
+        "Data de nascimento" to 24,
+        "Fecha de nacimiento" to 24,
+        // the Google sign-in window's arched ribbon (tuned under a fixed key; the words differ per language)
+        "sign_in_prompt_title" to 30,
         // the double-XP window's purple ribbon (arched like the picture's), both of its states
         "Çift XP Fırsatı!" to 26,
         "Double XP Chance!" to 26,
