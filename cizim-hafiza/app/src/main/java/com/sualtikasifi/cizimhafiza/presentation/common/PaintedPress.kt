@@ -71,11 +71,12 @@ fun PaintedPress(
     enabled: Boolean = true,
     depth: Float = 0.93f,
     art: PressArt? = null,
+    quick: Boolean = false,
     onClick: () -> Unit,
     content: @Composable BoxWithConstraintsScope.() -> Unit = {}
 ) {
     if (art != null) {
-        CutOutPress(art, left, top, width, height, parentW, parentH, enabled, onClick, content)
+        CutOutPress(art, left, top, width, height, parentW, parentH, enabled, quick, onClick, content)
         return
     }
     val context = LocalContext.current
@@ -100,6 +101,7 @@ private fun CutOutPress(
     left: Float, top: Float, width: Float, height: Float,
     parentW: Dp, parentH: Dp,
     enabled: Boolean,
+    quick: Boolean,
     onClick: () -> Unit,
     content: @Composable BoxWithConstraintsScope.() -> Unit
 ) {
@@ -110,7 +112,11 @@ private fun CutOutPress(
     val pressed by source.collectIsPressedAsState()
     val press by animateFloatAsState(
         targetValue = if (pressed && enabled) 1f else 0f,
-        animationSpec = if (pressed) tween(40) else spring(dampingRatio = 1f, stiffness = 700f),
+        animationSpec = when {
+            quick -> tween(if (pressed) 0 else 60) // tool buttons: sink at once, come back in a blink
+            pressed -> tween(40)
+            else -> spring(dampingRatio = 1f, stiffness = 700f)
+        },
         label = "painted_press"
     )
     val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
