@@ -111,6 +111,12 @@ class RunePromoPreviewActivity : ComponentActivity() {
                         message = "Bu kişi arkadaş listenden kalkar. İstersen sonra yeniden ekleyebilirsin.",
                         confirmText = "Çıkar", dismissText = "Vazgeç", destructive = true, onConfirm = { finish() }, onDismiss = { finish() }
                     )
+                    "rune_status" -> com.sualtikasifi.cizimhafiza.presentation.runes.RuneStatusDialog(
+                        levels = mapOf("word_gold" to 3, "win_gold" to 1, "chest_gold" to 2, "disc_1" to 1, "login_gold" to 1, "streak_key" to 1),
+                        playerLevel = 22,
+                        abilities = com.sualtikasifi.cizimhafiza.presentation.runes.RuneAbilityState(true, false, true, false),
+                        onDismiss = { finish() }
+                    )
                     "tour_runes" -> FeatureTourDialog(onFinish = { finish() }, runesOnly = true, onOpenRunes = {})
                     else -> ConsoleTheme {
                         Box(Modifier.fillMaxSize().background(Console.Bg).statusBarsPadding().padding(16.dp)) {

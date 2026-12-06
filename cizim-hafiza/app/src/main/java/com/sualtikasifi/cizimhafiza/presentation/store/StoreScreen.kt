@@ -1155,8 +1155,8 @@ private class BuyArtSpec(
 
 private val JokerBuySpec = BuyArtSpec(
     close = floatArrayOf(865f, 150f, 1020f, 310f),
-    cancel = floatArrayOf(118f, 1072f, 532f, 1224f),
-    confirm = floatArrayOf(552f, 1072f, 982f, 1226f),
+    cancel = floatArrayOf(102f, 1064f, 541f, 1234f),
+    confirm = floatArrayOf(545f, 1064f, 996f, 1236f),
     price = floatArrayOf(485f, 938f, 260f, 104f),
     coin = null,
     warn = floatArrayOf(300f, 868f, 490f, 56f)
@@ -1165,8 +1165,8 @@ private val JokerBuySpec = BuyArtSpec(
 /** The empty frame (buy_frame): paper for a preview, the dark plank for the price, the same three buttons. */
 private val FrameBuySpec = BuyArtSpec(
     close = floatArrayOf(895f, 150f, 1060f, 320f),
-    cancel = floatArrayOf(95f, 1060f, 535f, 1225f),
-    confirm = floatArrayOf(550f, 1060f, 995f, 1225f),
+    cancel = floatArrayOf(86f, 1050f, 543f, 1236f),
+    confirm = floatArrayOf(545f, 1050f, 1005f, 1236f),
     price = floatArrayOf(465f, 912f, 290f, 108f),
     coin = floatArrayOf(335f, 912f, 108f),
     warn = floatArrayOf(300f, 838f, 490f, 50f)
@@ -1214,16 +1214,29 @@ private fun PaintedPurchaseDialog(
             val context = androidx.compose.ui.platform.LocalContext.current
             val sheet = remember(art) { runCatching { com.sualtikasifi.cizimhafiza.presentation.common.BackdropCache.get(context.resources, art) }.getOrNull() }
             val pxK = (sheet?.width ?: BuyArtW.toInt()) / BuyArtW
+            // The clean parchment behind both buttons (cancel strip on top, confirm under it), so a pressed one dips onto paper.
+            val socketRes = when (art) {
+                R.drawable.joker_buy_first -> R.drawable.joker_buy_first_socket
+                R.drawable.joker_buy_time -> R.drawable.joker_buy_time_socket
+                R.drawable.joker_buy_count -> R.drawable.joker_buy_count_socket
+                else -> R.drawable.buy_frame_socket
+            }
+            val socketBmp = remember(socketRes) { runCatching { com.sualtikasifi.cizimhafiza.presentation.common.BackdropCache.get(context.resources, socketRes) }.getOrNull() }
+            val cancelH = (spec.cancel[3] - spec.cancel[1]).toInt()
 
             @Composable
-            fun PaintedButton(r: FloatArray, corner: Float, enabled: Boolean, onClick: () -> Unit) {
+            fun PaintedButton(r: FloatArray, corner: Float, enabled: Boolean, onClick: () -> Unit, socketTop: Int = -1) {
                 val (x0, y0, x1, y1) = r
                 val sink = com.sualtikasifi.cizimhafiza.presentation.mainmenu.rememberSink(0.92f)
                 Box(
                     modifier = Modifier
                         .offset(u * x0, u * y0)
                         .size(u * (x1 - x0), u * (y1 - y0))
-                        .sunkenArt(sink, sheet, x0 * pxK, y0 * pxK, (x1 - x0) * pxK, (y1 - y0) * pxK, u * corner)
+                        .sunkenArt(
+                            sink, sheet, x0 * pxK, y0 * pxK, (x1 - x0) * pxK, (y1 - y0) * pxK, u * corner,
+                            socket = if (socketTop >= 0) socketBmp else null, socketTop = socketTop.toFloat(),
+                            socketSize = androidx.compose.ui.unit.IntSize((x1 - x0).toInt(), (y1 - y0).toInt())
+                        )
                         .clickable(enabled = enabled, interactionSource = sink.source, indication = null, onClick = onClick)
                 ) {
                     // Not affordable: the painted button is veiled, so it reads as unavailable.
@@ -1284,7 +1297,7 @@ private fun PaintedPurchaseDialog(
                     )
                 }
                 PaintedButton(spec.close, 78f, true, onDismiss)
-                if (altCancel == null) PaintedButton(spec.cancel, 76f, true, onDismiss) else {
+                if (altCancel == null) PaintedButton(spec.cancel, (spec.cancel[3] - spec.cancel[1]) / 2f, true, onDismiss, socketTop = 0) else {
                     // The painted "Vazgeç" is covered whole by a live button of the same footprint (a little larger, for the picture's edge).
                     val (x0, y0, x1, y1) = spec.cancel
                     // The green painted pill; the label and the arrow (or the tick, once armed) are lettered like "Satın Al": white, with a dark rim and a soft shadow.
@@ -1320,10 +1333,10 @@ private fun PaintedPurchaseDialog(
                     }
                 }
                 // Always the normal colour and always pressable: when the gold is short, onConfirm answers with the "not enough gold" warning
-                PaintedButton(spec.confirm, 76f, true) {
+                PaintedButton(spec.confirm, (spec.confirm[3] - spec.confirm[1]) / 2f, true, socketTop = cancelH, onClick = {
                     // Too little gold: the window stays (a toast would hide behind it, and the ad trial is still on offer).
                     if (canAfford) onConfirm() else shortTick++
-                }
+                })
             }
         }
     }

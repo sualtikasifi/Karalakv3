@@ -5,7 +5,14 @@ import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.foundation.Canvas
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.RoundRect
+import androidx.compose.ui.graphics.Path
 import androidx.compose.foundation.Image
 import androidx.compose.ui.text.font.FontStyle
 import com.sualtikasifi.cizimhafiza.presentation.common.WoodBackArrow
@@ -170,9 +177,16 @@ fun RunesScreen(
     val playerLevel = remember(xp) { com.sualtikasifi.cizimhafiza.domain.model.PlayerLevel.levelForXp(xp) }
     // The rune the guide points at, chosen once as the screen opens (Kalem Parası when the gold buys it).
     val guideId = remember { focus ?: if (guide) RuneTree.firstPick(levels, gold, playerLevel)?.id else null }
-    val guiding = guideId != null && RuneTree.levelOf(levels, guideId) == 0
+    // The hand and the note are for the very first purchase only: once ANY rune is bought (the player may well pick another one
+    // than the guide's), they go. (Other uses of [focus] keep their own pointing.)
+    val boughtAny = levels.any { (id, lv) -> id != RuneTree.ROOT_ID && lv > 0 }
+    val guiding = guideId != null && RuneTree.levelOf(levels, guideId) == 0 && !(guide && boughtAny)
     var selected by remember { mutableStateOf(guideId) }
     var celebration by remember { mutableIntStateOf(0) }
+    // Where each tile is on screen (its centre, in root coordinates) and where this screen is: the confetti of a purchase bursts
+    // out of the rune that was bought. Plain maps, read only when a purchase plays out, so moving the map recomposes nothing.
+    val tileCenters = remember { HashMap<String, androidx.compose.ui.geometry.Offset>() }
+    val screenBounds = remember { arrayOf(androidx.compose.ui.geometry.Rect.Zero) }
     // The purchase that is playing out on the map (see RuneBurst); a new one replaces it, replaying the effects.
     var burst by remember { mutableStateOf<RuneBurst?>(null) }
     val haptics = androidx.compose.ui.platform.LocalHapticFeedback.current
@@ -192,7 +206,7 @@ fun RunesScreen(
         )
     }
 
-    Box(Modifier.fillMaxSize()) {
+    Box(Modifier.fillMaxSize().onGloballyPositioned { screenBounds[0] = it.boundsInRoot() }) {
         Image(
             painter = cachedPainterResource(R.drawable.rune_screen_bg),
             contentDescription = null,
@@ -226,6 +240,7 @@ fun RunesScreen(
                 burst = burst,
                 focusId = guideId,
                 pointAt = guideId.takeIf { guiding },
+                onTilePlaced = { id, centre -> tileCenters[id] = centre },
                 onSelect = { id ->
                     if (id == RuneTree.ROOT_ID) {
                         status = viewModel.abilityState()
@@ -269,19 +284,47 @@ fun RunesScreen(
         }
         if (celebration > 0) {
             val grand = burst?.grand == true
-            ConfettiExplosion(seed = celebration * 7, count = if (grand) 150 else 36, durationMs = if (grand) 2300 else 1200, originY = 0.4f)
+            // Out of the rune that was bought (the middle of the screen if its place is not known).
+            val origin = remember(celebration) {
+                val b = screenBounds[0]
+                val c = burst?.runeId?.let { tileCenters[it] }
+                if (c == null || b.width <= 0f || b.height <= 0f) 0.5f to 0.4f
+                else ((c.x - b.left) / b.width).coerceIn(0f, 1f) to ((c.y - b.top) / b.height).coerceIn(0f, 1f)
+            }
+            ConfettiExplosion(
+                seed = celebration * 7, count = if (grand) 220 else 90, durationMs = if (grand) 2300 else 1500,
+                originX = origin.first, originY = origin.second
+            )
         }
         burst?.takeIf { it.grand }?.let { GrandFinish(it.token) }
         status?.let { abilities ->
             RuneStatusDialog(levels = levels, playerLevel = playerLevel, abilities = abilities, onDismiss = { status = null })
         }
         firstRune?.let { id -> RuneTree.get(id) }?.let { rune ->
-            com.sualtikasifi.cizimhafiza.presentation.common.PaintedFrameDialog(
+            // A small window, not a full frame: what was unlocked, what it does, and one button.
+            com.sualtikasifi.cizimhafiza.presentation.common.PaintedDialog(
                 title = stringResource(R.string.rune_first_title),
-                body = stringResource(R.string.rune_first_body, stringResource(rune.nameRes)) + "\n\n" + stringResource(rune.effect.descRes, rune.perLevel),
-                buttonText = stringResource(R.string.rune_first_ok),
-                onClick = { firstRune = null }
-            )
+                onDismiss = { firstRune = null },
+                buttons = {
+                    com.sualtikasifi.cizimhafiza.presentation.common.PaintedPillButton(
+                        text = stringResource(R.string.rune_first_ok),
+                        onClick = { firstRune = null },
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+            ) {
+                Text(
+                    text = stringResource(rune.nameRes),
+                    style = androidx.compose.ui.text.TextStyle(
+                        fontFamily = DisplayFont, fontWeight = FontWeight.ExtraBold, fontSize = 24.sp, color = Color(0xFFB04A08), textAlign = TextAlign.Center
+                    ),
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Spacer(Modifier.height(6.dp))
+                com.sualtikasifi.cizimhafiza.presentation.common.PaintedDialogText(stringResource(rune.effect.descRes, rune.perLevel))
+                Spacer(Modifier.height(6.dp))
+                com.sualtikasifi.cizimhafiza.presentation.common.PaintedDialogText(stringResource(R.string.rune_first_note))
+            }
         }
     }
 }
@@ -349,6 +392,8 @@ private fun RuneMap(
     focusId: String? = null,
     /** A rune to point at with a bobbing hand (the first-rune guide). */
     pointAt: String? = null,
+    /** Told where each tile's centre is on screen (root coordinates), as the map lays it out. */
+    onTilePlaced: (String, androidx.compose.ui.geometry.Offset) -> Unit = { _, _ -> },
     onSelect: (String) -> Unit,
     onClear: () -> Unit,
     modifier: Modifier = Modifier
@@ -461,7 +506,7 @@ private fun RuneMap(
                 visible.forEach { rune ->
                     val sealed = rune.id in sealedIds
                     val size = tileSize(rune, sealed)
-                    Box(Modifier.offset(cx + Spacing * rune.x - size / 2, cy + Spacing * rune.y - size / 2)) {
+                    Box(Modifier.offset(cx + Spacing * rune.x - size / 2, cy + Spacing * rune.y - size / 2).onGloballyPositioned { onTilePlaced(rune.id, it.boundsInRoot().center) }) {
                         val level = RuneTree.levelOf(levels, rune.id)
                         val unlocked = RuneTree.canBuy(levels, rune, playerLevel)
                         val cost = RuneTree.nextCost(levels, rune)
@@ -476,7 +521,7 @@ private fun RuneMap(
                             onClick = { onSelect(rune.id) }
                         )
                     }
-                    if (rune.id == pointAt) GuideHand(cx + Spacing * rune.x, cy + Spacing * rune.y + size / 2)
+                    if (rune.id == pointAt) GuideHand(cx + Spacing * rune.x, cy + Spacing * rune.y, size)
                 }
             }
         }
@@ -505,7 +550,7 @@ private fun branchColors(branch: RuneBranch): Pair<Color, Color> = when (branch)
 
 /** The icon of [key]: rune_n_<id> (one of a kind) first, then rune_icon_<key>, otherwise the [emoji]. */
 @Composable
-private fun RuneIcon(key: String, emoji: String, size: Dp, modifier: Modifier = Modifier, runeId: String? = null) {
+internal fun RuneIcon(key: String, emoji: String, size: Dp, modifier: Modifier = Modifier, runeId: String? = null) {
     val context = LocalContext.current
     val id = remember(key, runeId) {
         val own = runeId?.let { context.resources.getIdentifier("rune_n_$it", "drawable", context.packageName) } ?: 0
@@ -783,13 +828,74 @@ private fun GrandFinish(token: Int) {
     }
 }
 
-/** A hand under the guided rune, bobbing up towards it. [x],[y] is the point just under the tile. */
+/**
+ * The first-rune guide's pointer: a painted pointing hand that glides up to the guided rune, presses it, and sends a glowing
+ * ripple out of the tile — the tap, shown rather than described. [x],[y] is the tile's centre; [tile] its side.
+ */
 @Composable
-private fun GuideHand(x: Dp, y: Dp) {
-    val bob = rememberInfiniteTransition(label = "mapHand")
-    val dy by bob.animateFloat(0f, -8f, infiniteRepeatable(tween(520), RepeatMode.Reverse), label = "mapHandY")
-    Box(Modifier.offset(x - 22.dp, y + 10.dp + dy.dp).size(44.dp), contentAlignment = Alignment.Center) {
-        Text("👆", fontSize = 34.sp)
+private fun GuideHand(x: Dp, y: Dp, tile: Dp) {
+    val loop = rememberInfiniteTransition(label = "mapHand")
+    val p by loop.animateFloat(0f, 1f, infiniteRepeatable(tween(1700, easing = LinearEasing), RepeatMode.Restart), label = "mapHandP")
+    // 0 = hand lowered, 1 = fingertip on the tile
+    val reach = when {
+        p < 0.30f -> FastOutSlowInEasing.transform(p / 0.30f)
+        p < 0.48f -> 1f
+        p < 0.80f -> 1f - FastOutSlowInEasing.transform((p - 0.48f) / 0.32f)
+        else -> 0f
+    }
+    val press = if (p in 0.30f..0.48f) 1f else 0f
+    val ripple = ((p - 0.30f) / 0.62f).coerceIn(0f, 1f)
+    val area = tile + 70.dp
+    // the ripple: two rings growing out of the tile, the second a little behind the first
+    Canvas(Modifier.offset(x - area / 2, y - area / 2).size(area)) {
+        val c = center
+        val r0 = tile.toPx() * 0.55f
+        for ((i, lag) in listOf(0f, 0.22f).withIndex()) {
+            val t = ((ripple - lag) / (1f - lag)).coerceIn(0f, 1f)
+            if (t <= 0f || t >= 1f) continue
+            val e = FastOutSlowInEasing.transform(t)
+            drawCircle(
+                color = Color(0xFFFFE082).copy(alpha = (1f - t) * (if (i == 0) 0.9f else 0.6f)),
+                radius = r0 + (size.minDimension / 2f - r0) * e,
+                center = c,
+                style = androidx.compose.ui.graphics.drawscope.Stroke(width = (5f - 3f * t) * density)
+            )
+        }
+        // a soft glow on the tile while the finger rests on it
+        if (press > 0f) drawCircle(Brush.radialGradient(listOf(Color(0x66FFE082), Color.Transparent), center = c, radius = r0 * 1.5f), radius = r0 * 1.5f, center = c)
+    }
+    // the hand: fingertip on the tile's lower edge when pressed, 22dp lower when lowered
+    val handW = 46.dp
+    val handH = 58.dp
+    val tipY = y + tile / 2 - 6.dp + (22.dp * (1f - reach))
+    Canvas(
+        Modifier
+            .offset(x - handW * 0.38f, tipY)
+            .size(handW, handH)
+            .graphicsLayer {
+                scaleX = 1f - 0.05f * press
+                scaleY = 1f - 0.05f * press
+                transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0.38f, 0f)
+                alpha = (0.25f + 0.75f * minOf(1f, reach * 3f)).coerceIn(0f, 1f)
+            }
+    ) {
+        val k = size.width / 100f
+        fun rr(l: Float, t: Float, r: Float, b: Float, rad: Float) = Path().apply {
+            addRoundRect(RoundRect(l * k, t * k, r * k, b * k, CornerRadius(rad * k, rad * k)))
+        }
+        val shapes = listOf(
+            rr(33f, 0f, 55f, 78f, 11f),   // the index finger
+            rr(18f, 52f, 94f, 126f, 22f), // the palm and the folded fingers
+            rr(2f, 70f, 34f, 100f, 15f)   // the thumb
+        )
+        val ink = Color(0xFF6B3A12)
+        shapes.forEach { drawPath(it, ink, style = androidx.compose.ui.graphics.drawscope.Stroke(width = 9f * k)) }
+        shapes.forEach { drawPath(it, Brush.verticalGradient(listOf(Color(0xFFFFF6E0), Color(0xFFFFDDA8)))) }
+        // the folded fingers' creases and a highlight on the finger
+        listOf(50f, 64f, 78f).forEach { cx ->
+            drawLine(Color(0xFFD9A15C), Offset(cx * k, 60f * k), Offset(cx * k, 82f * k), strokeWidth = 3f * k, cap = androidx.compose.ui.graphics.StrokeCap.Round)
+        }
+        drawLine(Color.White.copy(alpha = 0.8f), Offset(39f * k, 8f * k), Offset(39f * k, 34f * k), strokeWidth = 4f * k, cap = androidx.compose.ui.graphics.StrokeCap.Round)
     }
 }
 

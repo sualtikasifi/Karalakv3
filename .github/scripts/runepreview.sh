@@ -52,6 +52,10 @@ shot home_ready 10
 shot home_boost 6
 shot home_saving
 shot tour_runes
+shot rune_status 6
+adb shell input swipe 540 1500 540 700 600
+sleep 1.5
+adb exec-out screencap -p > "$OUT/rune_status_scrolled.png"
 shot funnel
 shot window_pick
 shot child_locked
