@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.BoxWithConstraintsScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -239,7 +240,7 @@ fun PressVeil(cut: Int, x: Dp, y: Dp, width: Dp, height: Dp, color: Color) {
     Box(
         Modifier
             .offset(x, y)
-            .size(width, height)
+            .requiredSize(width, height)
             .drawBehind {
                 drawImage(
                     bmp, dstSize = IntSize(size.width.roundToInt(), size.height.roundToInt()), filterQuality = FilterQuality.Medium,
