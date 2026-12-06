@@ -31,6 +31,9 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -247,25 +250,28 @@ private fun penaltyWarningText(penalty: Penalty): String = when {
     else -> stringResource(R.string.penalty_warn_next)
 }
 
-/** One amount taken: its icon, the number with a minus, and what it is. */
+/** One amount taken: its icon and the number with a minus, centred against the icon (the icon says what it is). */
 @Composable
 private fun StatTile(value: Int, label: String, modifier: Modifier, icon: @Composable () -> Unit) {
     val shape = RoundedCornerShape(16.dp)
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
-        modifier = modifier.background(Color.White.copy(alpha = 0.85f), shape).border(1.5.dp, NoticeCardEdge, shape).padding(horizontal = 10.dp, vertical = 5.dp)
+        modifier = modifier
+            .background(Color.White.copy(alpha = 0.85f), shape)
+            .border(1.5.dp, NoticeCardEdge, shape)
+            .padding(horizontal = 10.dp, vertical = 8.dp)
+            .semantics(mergeDescendants = true) { contentDescription = "−" + "%,d".format(value) + " " + label }
     ) {
         icon()
-        Column {
-            Text(
-                "−" + "%,d".format(value),
-                style = PaintedStyle(color = NoticeAlert, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold, lineHeight = 24.sp),
-                maxLines = 1,
-                softWrap = false
-            )
-            Text(label, style = PaintedStyle(color = NoticeInkSoft, fontSize = 12.sp, fontWeight = FontWeight.Bold), maxLines = 1)
-        }
+        Text(
+            "−" + "%,d".format(value),
+            style = PaintedStyle(color = NoticeAlert, fontSize = 24.sp, fontWeight = FontWeight.ExtraBold, lineHeight = 26.sp, textAlign = TextAlign.Center)
+                .copy(lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.Both)),
+            maxLines = 1,
+            softWrap = false,
+            modifier = Modifier.weight(1f)
+        )
     }
 }
 
@@ -276,7 +282,14 @@ private fun XpDisc() {
         contentAlignment = Alignment.Center,
         modifier = Modifier.size(34.dp).background(Brush.verticalGradient(listOf(Color(0xFFA35BFF), Color(0xFF5B1FA8))), CircleShape).border(2.dp, Color(0xFFFFE08A), CircleShape)
     ) {
-        Text("XP", style = PaintedStyle(color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold))
+        // the line box is trimmed to the letters themselves, so "XP" sits exactly in the middle of the ring
+        Text(
+            "XP",
+            style = PaintedStyle(color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold, textAlign = TextAlign.Center)
+                .copy(lineHeight = 13.sp, lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.Both)),
+            maxLines = 1,
+            softWrap = false
+        )
     }
 }
 
