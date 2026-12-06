@@ -469,60 +469,63 @@ fun GuessScreen(
             // --- The drawing ---
             val canvasTop = yTop(286f)
             val canvasBottom = yBottom(1272f)
+            // The puppy and the paint pots, with the clean paper under them, are laid out here, OUTSIDE the drawing's clip: the
+            // clean plates then cover the whole corner of the notebook, so when one of them steps aside no sliver of the painted
+            // scenery (the purple splash at the left edge) is left behind. They go fully, not to a faded ghost, and come back
+            // when the drawing changes.
+            // They are drawn first and the drawing is laid over them. A line over the puppy's face looks untidy, so whichever of the
+            // two a drawing actually runs through steps aside (shrinks a little into the corner and fades out) while that drawing is
+            // on screen; one the drawing keeps clear of stays in full colour.
+            val density = LocalDensity.current
+            val dogBox = with(density) {
+                androidx.compose.ui.geometry.Rect(0f, (yBottom(1040f) - canvasTop).toPx(), a(256f).toPx(), (yBottom(1040f) - canvasTop + a(240f)).toPx())
+            }
+            val propsBox = with(density) {
+                androidx.compose.ui.geometry.Rect(a(501f).toPx(), (yBottom(1035f) - canvasTop).toPx(), a(754f).toPx(), (yBottom(1035f) - canvasTop + a(245f)).toPx())
+            }
+            val canvasHeight = (canvasBottom - canvasTop).coerceAtLeast(60.dp)
+            val (dogHit, propsHit) = remember(state.strokes, dogBox, propsBox, canvasHeight, unit) {
+                val fit = with(density) { strokeFitFor(state.strokes, a(754f).toPx(), canvasHeight.toPx()) }
+                if (fit == null) false to false else {
+                    val pen = with(density) { a(18f).toPx() }
+                    strokesCross(state.strokes, fit, dogBox.inflate(pen)) to strokesCross(state.strokes, fit, propsBox.inflate(pen))
+                }
+            }
+            val dogAlpha by androidx.compose.animation.core.animateFloatAsState(if (dogHit) 0f else 1f, androidx.compose.animation.core.tween(420, easing = androidx.compose.animation.core.FastOutSlowInEasing), label = "guessDogAlpha")
+            val propsAlpha by androidx.compose.animation.core.animateFloatAsState(if (propsHit) 0f else 1f, androidx.compose.animation.core.tween(420, easing = androidx.compose.animation.core.FastOutSlowInEasing), label = "guessPropsAlpha")
+            // The background picture has the puppy and the pots painted into it, so fading only the cut-outs below would just show them
+            // again underneath. These two plates are the same patches of paper without them: they sit behind the cut-outs, invisible
+            // while the cut-outs are in full colour, and what is left when one fades.
+            androidx.compose.foundation.Image(
+                painter = androidx.compose.ui.res.painterResource(R.drawable.guess_plate_dog),
+                contentDescription = null,
+                contentScale = androidx.compose.ui.layout.ContentScale.FillBounds,
+                modifier = Modifier.offset(0.dp, yBottom(1040f)).size(a(300f), a(240f))
+            )
+            androidx.compose.foundation.Image(
+                painter = androidx.compose.ui.res.painterResource(R.drawable.guess_plate_props),
+                contentDescription = null,
+                contentScale = androidx.compose.ui.layout.ContentScale.FillBounds,
+                modifier = Modifier.offset(a(545f), yBottom(1035f)).size(a(265f), a(245f))
+            )
+            androidx.compose.foundation.Image(
+                painter = androidx.compose.ui.res.painterResource(R.drawable.guess_fg_dog),
+                contentDescription = null,
+                contentScale = androidx.compose.ui.layout.ContentScale.FillBounds,
+                modifier = Modifier.offset(0.dp, yBottom(1040f)).size(a(300f), a(240f)).graphicsLayer { alpha = dogAlpha; val k = 0.92f + 0.08f * dogAlpha; scaleX = k; scaleY = k; transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0.4f, 1f) }
+            )
+            androidx.compose.foundation.Image(
+                painter = androidx.compose.ui.res.painterResource(R.drawable.guess_fg_props),
+                contentDescription = null,
+                contentScale = androidx.compose.ui.layout.ContentScale.FillBounds,
+                modifier = Modifier.offset(a(545f), yBottom(1035f)).size(a(265f), a(245f)).graphicsLayer { alpha = propsAlpha; val k = 0.92f + 0.08f * propsAlpha; scaleX = k; scaleY = k; transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0.6f, 1f) }
+            )
             Box(
                 modifier = Modifier
                     .offset(a(44f), canvasTop)
                     .size(a(754f), (canvasBottom - canvasTop).coerceAtLeast(60.dp))
                     .clip(RoundedCornerShape(a(16f)))
             ) {
-                // The puppy and the paint pots are part of the scenery: they are drawn first and the drawing is laid over them, so
-                // a line that runs behind the puppy or a pot is still seen in full (the pictures are transparent where they are not painted).
-                // A line over the puppy's face looks untidy though, so whichever of the two a drawing actually runs through
-                // steps back (fades to a ghost) while that drawing is on screen; one the drawing keeps clear of stays in full colour.
-                val density = LocalDensity.current
-                val dogBox = with(density) {
-                    androidx.compose.ui.geometry.Rect(0f, (yBottom(1040f) - canvasTop).toPx(), a(256f).toPx(), (yBottom(1040f) - canvasTop + a(240f)).toPx())
-                }
-                val propsBox = with(density) {
-                    androidx.compose.ui.geometry.Rect(a(501f).toPx(), (yBottom(1035f) - canvasTop).toPx(), a(754f).toPx(), (yBottom(1035f) - canvasTop + a(245f)).toPx())
-                }
-                val canvasHeight = (canvasBottom - canvasTop).coerceAtLeast(60.dp)
-                val (dogHit, propsHit) = remember(state.strokes, dogBox, propsBox, canvasHeight, unit) {
-                    val fit = with(density) { strokeFitFor(state.strokes, a(754f).toPx(), canvasHeight.toPx()) }
-                    if (fit == null) false to false else {
-                        val pen = with(density) { a(18f).toPx() }
-                        strokesCross(state.strokes, fit, dogBox.inflate(pen)) to strokesCross(state.strokes, fit, propsBox.inflate(pen))
-                    }
-                }
-                val dogAlpha by androidx.compose.animation.core.animateFloatAsState(if (dogHit) 0.14f else 1f, androidx.compose.animation.core.tween(350), label = "guessDogAlpha")
-                val propsAlpha by androidx.compose.animation.core.animateFloatAsState(if (propsHit) 0.14f else 1f, androidx.compose.animation.core.tween(350), label = "guessPropsAlpha")
-                // The background picture has the puppy and the pots painted into it, so fading only the cut-outs below would just show them
-                // again underneath. These two plates are the same patches of paper without them: they sit behind the cut-outs, invisible
-                // while the cut-outs are in full colour, and what is left when one fades.
-                androidx.compose.foundation.Image(
-                    painter = androidx.compose.ui.res.painterResource(R.drawable.guess_plate_dog),
-                    contentDescription = null,
-                    contentScale = androidx.compose.ui.layout.ContentScale.FillBounds,
-                    modifier = Modifier.offset(a(-44f), yBottom(1040f) - canvasTop).size(a(300f), a(240f))
-                )
-                androidx.compose.foundation.Image(
-                    painter = androidx.compose.ui.res.painterResource(R.drawable.guess_plate_props),
-                    contentDescription = null,
-                    contentScale = androidx.compose.ui.layout.ContentScale.FillBounds,
-                    modifier = Modifier.offset(a(545f - 44f), yBottom(1035f) - canvasTop).size(a(265f), a(245f))
-                )
-                androidx.compose.foundation.Image(
-                    painter = androidx.compose.ui.res.painterResource(R.drawable.guess_fg_dog),
-                    contentDescription = null,
-                    contentScale = androidx.compose.ui.layout.ContentScale.FillBounds,
-                    modifier = Modifier.offset(a(-44f), yBottom(1040f) - canvasTop).size(a(300f), a(240f)).graphicsLayer { alpha = dogAlpha }
-                )
-                androidx.compose.foundation.Image(
-                    painter = androidx.compose.ui.res.painterResource(R.drawable.guess_fg_props),
-                    contentDescription = null,
-                    contentScale = androidx.compose.ui.layout.ContentScale.FillBounds,
-                    modifier = Modifier.offset(a(545f - 44f), yBottom(1035f) - canvasTop).size(a(265f), a(245f)).graphicsLayer { alpha = propsAlpha }
-                )
                 StrokeCanvas(strokes = state.strokes, modifier = Modifier.fillMaxSize(), penSkin = penSkin, animated = true)
 
                 // Correct/wrong feedback is drawn ON TOP of the canvas rather than appended below it, so the layout
