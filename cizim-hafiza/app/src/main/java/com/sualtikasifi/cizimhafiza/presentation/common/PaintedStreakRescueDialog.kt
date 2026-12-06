@@ -46,7 +46,7 @@ import com.sualtikasifi.cizimhafiza.presentation.theme.DisplayFont
 private const val ArtW = 1032f
 private const val ArtH = 1454f
 private val TitleRect = floatArrayOf(225f, 292f, 805f, 432f)
-private val MessageRect = floatArrayOf(150f, 715f, 880f, 875f)
+private val MessageRect = floatArrayOf(195f, 715f, 837f, 890f)
 private val AdButtonRect = floatArrayOf(115f, 950f, 917f, 1110f)
 private val DismissButtonRect = floatArrayOf(170f, 1150f, 862f, 1262f)
 
