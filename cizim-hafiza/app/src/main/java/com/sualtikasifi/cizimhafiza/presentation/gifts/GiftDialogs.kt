@@ -5,6 +5,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.graphicsLayer
+import com.sualtikasifi.cizimhafiza.presentation.mainmenu.sinkWith
+import com.sualtikasifi.cizimhafiza.presentation.mainmenu.sunkenArt
 import com.sualtikasifi.cizimhafiza.presentation.common.springIn
 import com.sualtikasifi.cizimhafiza.presentation.common.SparkleField
 import com.sualtikasifi.cizimhafiza.presentation.common.SparkleSpot
@@ -604,16 +606,16 @@ private fun GiftConfirmWindow(message: String, cost: String, onSend: () -> Unit,
                 modifier = Modifier.offset(w * 0.69f, h * 0.632f).size(w * 0.21f, h * 0.087f)
             )
             // the red cross
-            ConfirmTap(0.83f, 0.095f, 0.125f, 0.112f, w, h, 40.dp, onCancel) {}
+            ConfirmCrossTap(0.83f, 0.095f, 0.125f, 0.112f, w, h, 40.dp, onCancel)
             // the two buttons
-            ConfirmTap(0.092f, 0.759f, 0.389f, 0.127f, w, h, 32.dp, onCancel) {
+            ConfirmTap(98f, 1006f, 573f, 1200f, 0, w, h, onCancel) {
                 FitText(
                     text = stringResource(R.string.gift_confirm_cancel),
                     style = PaintedStyle(color = Color(0xFF6B2A0A), fontSize = 22.sp, fontWeight = FontWeight.ExtraBold, textAlign = TextAlign.Center),
                     minScale = 0.6f, modifier = Modifier.fillMaxWidth(0.84f).height(h * 0.07f)
                 )
             }
-            ConfirmTap(0.495f, 0.759f, 0.411f, 0.127f, w, h, 32.dp, onSend) {
+            ConfirmTap(574f, 1006f, 1074f, 1200f, 194, w, h, onSend) {
                 LetteredText(
                     text = stringResource(R.string.gift_confirm_send),
                     size = 25.sp, fill = Color.White, outline = Color(0xFF8A3A00), minScale = 0.6f,
@@ -624,21 +626,47 @@ private fun GiftConfirmWindow(message: String, cost: String, onSend: () -> Unit,
     }
 }
 
-/** A tap area over a painted button of the confirm window: while held it darkens and sinks a little with its words. */
+/**
+ * A tap area over a painted button of the confirm window (rect in the picture's own pixels): while held the button
+ * caves in onto the clean paper behind it (gift_confirm_socket, one strip per button) and its words go with it.
+ */
 @Composable
 private fun ConfirmTap(
+    x0: Float, y0: Float, x1: Float, y1: Float, socketTop: Int,
+    w: androidx.compose.ui.unit.Dp, h: androidx.compose.ui.unit.Dp,
+    onClick: () -> Unit, content: @Composable () -> Unit
+) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val sheet = remember { runCatching { com.sualtikasifi.cizimhafiza.presentation.common.BackdropCache.get(context.resources, R.drawable.gift_confirm_window) }.getOrNull() }
+    val socket = remember { runCatching { com.sualtikasifi.cizimhafiza.presentation.common.BackdropCache.get(context.resources, R.drawable.gift_confirm_socket) }.getOrNull() }
+    val sink = com.sualtikasifi.cizimhafiza.presentation.mainmenu.rememberSink(0.93f)
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = Modifier.offset(w * (x0 / ConfirmW), h * (y0 / ConfirmH)).size(w * ((x1 - x0) / ConfirmW), h * ((y1 - y0) / ConfirmH))
+            .sunkenArt(
+                sink, sheet, x0, y0, x1 - x0, y1 - y0, w * ((y1 - y0) / ConfirmW) / 2,
+                socket = socket, socketTop = socketTop.toFloat(),
+                socketSize = androidx.compose.ui.unit.IntSize((x1 - x0).toInt(), (y1 - y0).toInt())
+            )
+            .clickable(interactionSource = sink.source, indication = null, onClick = onClick)
+    ) {
+        Box(Modifier.sinkWith(sink, 0.5f, 0.5f), contentAlignment = Alignment.Center) { content() }
+    }
+}
+
+/** The red cross of the confirm window: it sits over leaves, so a press darkens and sinks it in place. */
+@Composable
+private fun ConfirmCrossTap(
     left: Float, top: Float, width: Float, height: Float,
     w: androidx.compose.ui.unit.Dp, h: androidx.compose.ui.unit.Dp, corner: androidx.compose.ui.unit.Dp,
-    onClick: () -> Unit, content: @Composable () -> Unit
+    onClick: () -> Unit
 ) {
     val source = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
     val press = com.sualtikasifi.cizimhafiza.presentation.common.rememberPressProgress(source)
     Box(
-        contentAlignment = Alignment.Center,
         modifier = Modifier.offset(w * left, h * top).size(w * width, h * height)
             .clickable(interactionSource = source, indication = null, onClick = onClick)
     ) {
         com.sualtikasifi.cizimhafiza.presentation.common.PressShade(corner, press, Modifier.fillMaxSize())
-        Box(Modifier.pressSink(press), contentAlignment = Alignment.Center) { content() }
     }
 }
