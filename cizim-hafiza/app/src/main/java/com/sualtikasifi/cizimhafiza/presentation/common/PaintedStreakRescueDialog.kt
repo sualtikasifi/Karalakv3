@@ -3,6 +3,8 @@ package com.sualtikasifi.cizimhafiza.presentation.common
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
@@ -18,6 +20,8 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
@@ -36,19 +40,15 @@ import androidx.compose.ui.window.DialogProperties
 import com.sualtikasifi.cizimhafiza.R
 import com.sualtikasifi.cizimhafiza.presentation.mainmenu.rememberSink
 import com.sualtikasifi.cizimhafiza.presentation.mainmenu.sinkWith
-import com.sualtikasifi.cizimhafiza.presentation.mainmenu.sunkenArt
 import com.sualtikasifi.cizimhafiza.presentation.theme.DisplayFont
 
-// streak_rescue_card is 1032 x 1336; the rectangles are x0, y0, x1, y1 in the picture's own pixels.
+// streak_rescue_card is 1032 x 1454 (the board only: both buttons are drawn here in code); the rectangles are x0, y0, x1, y1 in the picture's own pixels.
 private const val ArtW = 1032f
-private const val ArtH = 1336f
-private val TitleRect = floatArrayOf(240f, 338f, 810f, 490f)
-private val MessageRect = floatArrayOf(236f, 782f, 796f, 912f)
-private val AdButtonRect = floatArrayOf(105f, 930f, 926f, 1084f)
-// Where the ad label sits inside the button: right of the painted play badge (x only; it fills the button's height).
-private const val AdLabelX0 = 300f
-private const val AdLabelX1 = 880f
-private val DismissButtonRect = floatArrayOf(133f, 1092f, 900f, 1204f)
+private const val ArtH = 1454f
+private val TitleRect = floatArrayOf(225f, 292f, 805f, 432f)
+private val MessageRect = floatArrayOf(150f, 715f, 880f, 875f)
+private val AdButtonRect = floatArrayOf(115f, 950f, 917f, 1110f)
+private val DismissButtonRect = floatArrayOf(170f, 1150f, 862f, 1262f)
 
 private val RescueInk = Color(0xFF3A2416)
 private val RescueSoftInk = Color(0xFF6B4122)
@@ -82,29 +82,26 @@ fun PaintedStreakRescueDialog(
             val fontScale0 = LocalDensity.current.fontScale
             val fs: (Float) -> TextUnit = { px -> (px * u.value / fontScale0).sp }
             val context = LocalContext.current
-            val sheet = remember { runCatching { BackdropCache.get(context.resources, R.drawable.streak_rescue_card) }.getOrNull() }
-            // Clean parchment behind each button (streak_rescue_fill: ad 821x154 at y=0, dismiss 767x112 at y=154), so the pressed button dips onto it.
-            val fill = remember { runCatching { BackdropCache.get(context.resources, R.drawable.streak_rescue_fill) }.getOrNull() }
-            val pxK = (sheet?.width ?: ArtW.toInt()) / ArtW
+            val adShape = androidx.compose.foundation.shape.RoundedCornerShape(percent = 50)
 
             @Composable
-            fun PaintedButton(r: FloatArray, socketTop: Float, onClick: () -> Unit, label: @Composable BoxScope.() -> Unit) {
+            fun PaintedButton(r: FloatArray, onClick: () -> Unit, brush: androidx.compose.ui.graphics.Brush, border: Color, label: @Composable BoxScope.() -> Unit) {
                 val (x0, y0, x1, y1) = r
+                // Drawn here, so the whole button (face and rim) shrinks together when pressed.
                 val sink = rememberSink(0.94f)
                 Box(
                     modifier = Modifier
                         .offset(u * x0, u * y0)
                         .size(u * (x1 - x0), u * (y1 - y0))
-                        .sunkenArt(sink, sheet, x0 * pxK, y0 * pxK, (x1 - x0) * pxK, (y1 - y0) * pxK, u * ((y1 - y0) / 2f),
-                            socket = fill, socketTop = socketTop, socketSize = androidx.compose.ui.unit.IntSize((x1 - x0).toInt(), (y1 - y0).toInt()))
-                        .clickable(interactionSource = sink.source, indication = null, onClick = onClick)
-                ) {
-                    Box(
-                        modifier = Modifier.fillMaxSize().sinkWith(sink, 0.5f, 0.5f),
-                        contentAlignment = Alignment.CenterStart,
-                        content = label
-                    )
-                }
+                        .sinkWith(sink, 0.5f, 0.5f)
+                        .shadow(u * 8f, adShape)
+                        .clip(adShape)
+                        .background(brush)
+                        .border(u * 7f, border, adShape)
+                        .clickable(interactionSource = sink.source, indication = null, onClick = onClick),
+                    contentAlignment = Alignment.CenterStart,
+                    content = label
+                )
             }
 
             val enter = remember { Animatable(0f) }
@@ -148,16 +145,36 @@ fun PaintedStreakRescueDialog(
                         .offset(u * MessageRect[0], u * MessageRect[1])
                         .size(u * (MessageRect[2] - MessageRect[0]), u * (MessageRect[3] - MessageRect[1]))
                 )
-                PaintedButton(AdButtonRect, 0f, onRescue) {
-                    // Right of the painted play badge.
+                val adH = AdButtonRect[3] - AdButtonRect[1]
+                PaintedButton(
+                    AdButtonRect, onRescue,
+                    androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color(0xFFFFC04A), Color(0xFFFF8A00), Color(0xFFE56A00))),
+                    RescueAdOutline
+                ) {
+                    // Play badge, then the label.
+                    androidx.compose.foundation.Canvas(Modifier.padding(start = u * 30f).size(u * (adH * 0.62f))) {
+                        drawCircle(Color.White)
+                        drawCircle(RescueAdOutline, style = androidx.compose.ui.graphics.drawscope.Stroke(width = size.minDimension * 0.07f))
+                        val t = androidx.compose.ui.graphics.Path().apply {
+                            moveTo(size.width * 0.40f, size.height * 0.27f)
+                            lineTo(size.width * 0.74f, size.height * 0.5f)
+                            lineTo(size.width * 0.40f, size.height * 0.73f)
+                            close()
+                        }
+                        drawPath(t, Color(0xFFE56A00))
+                    }
                     Box(
-                        Modifier.padding(start = u * (AdLabelX0 - AdButtonRect[0])).size(u * (AdLabelX1 - AdLabelX0), u * (AdButtonRect[3] - AdButtonRect[1])),
+                        Modifier.padding(start = u * (30f + adH * 0.62f + 14f), end = u * 34f).fillMaxSize(),
                         contentAlignment = Alignment.Center
                     ) {
                         LetteredText(text = rescueText, size = fs(66f), outline = RescueAdOutline, maxLines = 1, modifier = Modifier.fillMaxWidth())
                     }
                 }
-                PaintedButton(DismissButtonRect, 154f, onDismiss) {
+                PaintedButton(
+                    DismissButtonRect, onDismiss,
+                    androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color(0xFFFFF8E6), Color(0xFFFBE3B0))),
+                    Color(0xFFD08A2C)
+                ) {
                     FitText(
                         text = dismissText,
                         style = TextStyle(fontFamily = DisplayFont, fontWeight = FontWeight.ExtraBold, fontSize = fs(60f), color = RescueInk, textAlign = TextAlign.Center),
