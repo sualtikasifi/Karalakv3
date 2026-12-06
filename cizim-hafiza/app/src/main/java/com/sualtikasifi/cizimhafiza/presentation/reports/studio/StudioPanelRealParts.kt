@@ -326,7 +326,7 @@ internal fun LineCard(kind: RealLine, p: RealProject, st: StudioState, vm: Studi
                 )
             }
         }
-        if (!st.eleven.keySet) Text("Seslendirmek için Ayarlar sekmesinde ElevenLabs anahtarını gir.", style = Console.Small, modifier = Modifier.padding(top = 8.dp))
+        if (!st.eleven.keySet) Text("Seslendirmek için Araçlar › API anahtarları sayfasında ElevenLabs anahtarını gir.", style = Console.Small, modifier = Modifier.padding(top = 8.dp))
         var own by remember(kind) { mutableStateOf("") }
         Field(if (hook) "Kendi kancanı yaz" else if (end) "Kendi cümleni yaz" else "Kendi kapanışını yaz", own, { own = it.take(RealCopy.maxChars(kind)) })
         if (own.isNotBlank()) SmallLink("Listeye ekle") { vm.addLineOption(kind, own); own = "" }

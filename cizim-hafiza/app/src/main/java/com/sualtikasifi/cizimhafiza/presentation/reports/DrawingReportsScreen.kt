@@ -68,6 +68,7 @@ import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material.icons.filled.Feedback
 import androidx.compose.material.icons.filled.Flag
 import androidx.compose.material.icons.filled.History
+import androidx.compose.material.icons.filled.Key
 import androidx.compose.material.icons.filled.Inbox
 import androidx.compose.material.icons.filled.Insights
 import androidx.compose.material.icons.filled.Lock
@@ -541,6 +542,7 @@ private fun PlaceContent(
         tab == ReportsTab.Push -> PushPanel()
         tab == ReportsTab.Jobs -> JobsPanel()
         tab == ReportsTab.Audit -> AuditPanel()
+        tab == ReportsTab.ApiKeys -> com.sualtikasifi.cizimhafiza.presentation.reports.console.ApiKeysPanel()
 
         // Also not a list: a status card plus start/stop, same shape as the League branch above.
         tab == ReportsTab.XpEvent -> XpEventPanel(
@@ -1514,7 +1516,8 @@ private val TOOLS = listOf(
     ToolSpec("titleNudge", ReportsTab.TitleNudge, Icons.Filled.Tune, "Başlık ayarı", "Sayfa başlıklarını elle ortala", ToolGroup.System),
     ToolSpec("update", ReportsTab.Update, Icons.Filled.SystemUpdate, "Güncelleme", "Eski sürümlerde oyunu kilitle", ToolGroup.System),
     ToolSpec("jobs", ReportsTab.Jobs, Icons.Filled.Schedule, "Arka plan işleri", "Zamanlanmış işlerin durumu", ToolGroup.System),
-    ToolSpec("audit", ReportsTab.Audit, Icons.Filled.History, "Denetim kaydı", "Panelde yapılan işlemler", ToolGroup.System)
+    ToolSpec("audit", ReportsTab.Audit, Icons.Filled.History, "Denetim kaydı", "Panelde yapılan işlemler", ToolGroup.System),
+    ToolSpec("apiKeys", ReportsTab.ApiKeys, Icons.Filled.Key, "API anahtarları", "OpenRouter ve ElevenLabs anahtarları", ToolGroup.System)
 )
 
 /**

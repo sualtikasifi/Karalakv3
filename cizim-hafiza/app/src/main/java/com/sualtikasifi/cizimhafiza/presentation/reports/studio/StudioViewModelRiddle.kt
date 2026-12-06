@@ -60,7 +60,7 @@ fun StudioViewModel.writeRiddle() {
     val d = s.forgotDrawing(s.riddle.drawingId) ?: return
     if (s.riddle.writing) return
     val key = com.sualtikasifi.cizimhafiza.util.SecretStore.get(prefs(), AssistantViewModel.KEY)
-    if (key.isBlank()) { updateRiddle { it.copy(error = "Önce Asistan ayarlarından OpenRouter anahtarını gir.") }; return }
+    if (key.isBlank()) { updateRiddle { it.copy(error = "Önce Araçlar › API anahtarları sayfasında OpenRouter anahtarını gir.") }; return }
     updateRiddle { it.copy(writing = true, error = null) }
     viewModelScope.launch {
         val client = OpenRouterClient(key)

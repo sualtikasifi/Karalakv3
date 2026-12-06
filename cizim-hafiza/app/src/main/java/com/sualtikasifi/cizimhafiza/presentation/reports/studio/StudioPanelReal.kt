@@ -184,7 +184,7 @@ internal fun LazyListScope.settingsTab(st: StudioState, vm: StudioViewModel) {
     item { Step("⚙", "Yazan model") }
     item {
         ConsoleCard(Modifier.fillMaxWidth()) {
-            Text("Asistan çizimleri okuyup istemleri, sahneleri, kancayı, anlatıcıyı ve kapanışı bu modelle yazar (OpenRouter anahtarı Asistan ayarlarında).", style = Console.Small)
+            Text("Asistan çizimleri okuyup istemleri, sahneleri, kancayı, anlatıcıyı ve kapanışı bu modelle yazar (OpenRouter anahtarı Araçlar › API anahtarları sayfasında).", style = Console.Small)
             Field("Model (OpenRouter kimliği)", st.analysisModel, { vm.setAnalysisModel(it) }, lines = 1)
             st.aiModel?.let { Text("Son yazımı yazan model: $it", style = Console.Small) }
             st.aiCost?.let { Text("Son yazımın maliyeti: " + OpenRouterClient.usd(it), style = Console.Small) }
@@ -392,8 +392,8 @@ internal fun LazyListScope.voiceStepItems(st: StudioState, vm: StudioViewModel, 
     // Seslendirmek için ElevenLabs anahtarı gerekir: where it is set
     if (vs != 4 && !st.eleven.keySet) item(key = "wz-key") {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("Seslendirmek için ElevenLabs anahtarı gerekir.", style = Console.Small.copy(color = Console.Critical), modifier = Modifier.weight(1f))
-            SmallLink("Ayarlar'a git") { vm.setRealTab(RealTab.Settings) }
+            Text("Seslendirmek için ElevenLabs anahtarı gerekir (Araçlar › API anahtarları).", style = Console.Small.copy(color = Console.Critical), modifier = Modifier.weight(1f))
+            SmallLink("Ses ayarları") { vm.setRealTab(RealTab.Settings) }
         }
     }
     when (vs) {

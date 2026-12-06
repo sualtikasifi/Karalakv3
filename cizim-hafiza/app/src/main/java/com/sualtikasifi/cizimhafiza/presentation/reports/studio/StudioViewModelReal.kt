@@ -477,7 +477,7 @@ fun StudioViewModel.writePitches(sampleId: String) {
     val image = reveal.image
     if (image == null) { setPitching(null, "Önce görseli ekle: sahne, fotoğrafa bakılarak yazılır."); return }
     val key = com.sualtikasifi.cizimhafiza.util.SecretStore.get(prefs(), AssistantViewModel.KEY)
-    if (key.isBlank()) { setPitching(null, "Önce Asistan ayarlarından OpenRouter anahtarını gir."); return }
+    if (key.isBlank()) { setPitching(null, "Önce Araçlar › API anahtarları sayfasında OpenRouter anahtarını gir."); return }
     val word = p.drawing(sampleId)?.word.orEmpty()
     setPitching(sampleId)
     viewModelScope.launch {
@@ -509,7 +509,7 @@ fun StudioViewModel.describeReal() {
     val p = s.real.project ?: return
     if (s.real.writing) return
     val key = com.sualtikasifi.cizimhafiza.util.SecretStore.get(prefs(), AssistantViewModel.KEY)
-    if (key.isBlank()) { updateReal { it.copy(writeError = "Önce Asistan ayarlarından OpenRouter anahtarını gir.") }; return }
+    if (key.isBlank()) { updateReal { it.copy(writeError = "Önce Araçlar › API anahtarları sayfasında OpenRouter anahtarını gir.") }; return }
     val model = analysisModel()
     val candidates = p.reveals.mapNotNull { r -> p.drawing(r.sampleId) }
     if (candidates.isEmpty()) { updateReal { it.copy(writeError = "Önce en az bir çizim seç") }; return }
@@ -579,7 +579,7 @@ fun StudioViewModel.writeLines(kind: RealLine) {
     val p = s.real.project ?: return
     if (s.real.lineWriting != null) return
     val key = com.sualtikasifi.cizimhafiza.util.SecretStore.get(prefs(), AssistantViewModel.KEY)
-    if (key.isBlank()) { lineError(kind, "Önce Asistan ayarlarından OpenRouter anahtarını gir."); return }
+    if (key.isBlank()) { lineError(kind, "Önce Araçlar › API anahtarları sayfasında OpenRouter anahtarını gir."); return }
     // the lines are the video's copy: written by the strong model that also reads the drawings, not the cheap default
     val model = analysisModel()
     val reveal = p.opening ?: run { lineError(kind, "Önce en az bir çizim seç"); return }
@@ -641,7 +641,7 @@ fun StudioViewModel.addLineOption(kind: RealLine, text: String) {
  */
 fun StudioViewModel.voiceLine(kind: RealLine, text: String) {
     if (_state.value.real.lineVoicing != null || text.isBlank()) return
-    val client = elevenClient() ?: run { lineError(kind, "Önce Ayarlar sekmesinde ElevenLabs anahtarını gir."); return }
+    val client = elevenClient() ?: run { lineError(kind, "Önce Araçlar › API anahtarları sayfasında ElevenLabs anahtarını gir."); return }
     val spec = _state.value.eleven.spec
     updateReal { it.copy(lineVoicing = kind to text, lineErrors = it.lineErrors - kind) }
     viewModelScope.launch {
