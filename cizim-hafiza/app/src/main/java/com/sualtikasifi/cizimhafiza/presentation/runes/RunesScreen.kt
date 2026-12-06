@@ -276,12 +276,30 @@ fun RunesScreen(
             RuneStatusDialog(levels = levels, playerLevel = playerLevel, abilities = abilities, onDismiss = { status = null })
         }
         firstRune?.let { id -> RuneTree.get(id) }?.let { rune ->
-            com.sualtikasifi.cizimhafiza.presentation.common.PaintedFrameDialog(
+            // A small window, not a full frame: what was unlocked, what it does, and one button.
+            com.sualtikasifi.cizimhafiza.presentation.common.PaintedDialog(
                 title = stringResource(R.string.rune_first_title),
-                body = stringResource(R.string.rune_first_body, stringResource(rune.nameRes)) + "\n\n" + stringResource(rune.effect.descRes, rune.perLevel),
-                buttonText = stringResource(R.string.rune_first_ok),
-                onClick = { firstRune = null }
-            )
+                onDismiss = { firstRune = null },
+                buttons = {
+                    com.sualtikasifi.cizimhafiza.presentation.common.PaintedPillButton(
+                        text = stringResource(R.string.rune_first_ok),
+                        onClick = { firstRune = null },
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+            ) {
+                Text(
+                    text = stringResource(rune.nameRes),
+                    style = androidx.compose.ui.text.TextStyle(
+                        fontFamily = DisplayFont, fontWeight = FontWeight.ExtraBold, fontSize = 24.sp, color = Color(0xFFB04A08), textAlign = TextAlign.Center
+                    ),
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Spacer(Modifier.height(6.dp))
+                com.sualtikasifi.cizimhafiza.presentation.common.PaintedDialogText(stringResource(rune.effect.descRes, rune.perLevel))
+                Spacer(Modifier.height(6.dp))
+                com.sualtikasifi.cizimhafiza.presentation.common.PaintedDialogText(stringResource(R.string.rune_first_note))
+            }
         }
     }
 }

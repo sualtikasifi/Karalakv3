@@ -256,7 +256,7 @@ function introDialog(c) {
 }
 function firstRuneDialog(c, r) {
   const { lang } = c, ui = (k) => D.ui[k][lang()];
-  paintedFrameDialog(c.$("stage"), { title: ui("rune_first_title"), body: fmt(ui("rune_first_body"), r[lang()]) + "\n\n" + fmt(D.fx[r.effect][lang()], r.per), buttonText: ui("rune_first_ok"), onClick: () => {} });
+  paintedFrameDialog(c.$("stage"), { title: ui("rune_first_title"), body: r[lang()] + "\n\n" + fmt(D.fx[r.effect][lang()], r.per) + "\n\n" + ui("rune_first_note"), buttonText: ui("rune_first_ok"), onClick: () => {} });
 }
 
 // ---------- the show round a rune just bought (RuneTile / RuneBurstEffects / GrandFinish) ----------
