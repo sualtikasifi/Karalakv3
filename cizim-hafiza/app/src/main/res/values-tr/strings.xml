@@ -787,7 +787,7 @@
     <string name="rating_prompt_body">3 tur oynadın bile. Bir dakikan varsa Play Store\'da görüşünü paylaşır mısın? Her yorum oyunu geliştirmemize yardım ediyor.</string>
     <string name="rating_prompt_rate_button">Play Store\'da değerlendir</string>
     <string name="rating_prompt_later_button">Daha sonra</string>
-    <string name="sign_in_prompt_title">İlerlemeni kaybetme! 🎉</string>
+    <string name="sign_in_prompt_title">İlerlemeni kaybetme!</string>
     <string name="sign_in_prompt_body">Google hesabınla giriş yap, puanların ve rozetlerin telefon değişse bile hep seninle kalsın.</string>
     <string name="sign_in_prompt_later_button">Daha sonra</string>
     <string name="account_signed_in_restored">Hoş geldin — ilerlemen geri yüklendi</string>
