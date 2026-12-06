@@ -113,6 +113,8 @@ fun TutorialScreen(
                 state = current,
                 onSubmit = viewModel::submitGuess,
                 onAnswerChanged = viewModel::onAnswerChanged,
+                onHintClick = viewModel::useHint,
+                hintFree = true,
                 jokers = jokers,
                 onFirstLetterJoker = viewModel::useFirstLetterJoker,
                 onLetterCountJoker = viewModel::useLetterCountJoker,

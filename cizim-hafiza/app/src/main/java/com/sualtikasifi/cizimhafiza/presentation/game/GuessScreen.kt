@@ -147,6 +147,8 @@ fun GuessScreen(
     onSkip: (() -> Unit)? = null,
     onAnswerChanged: (String) -> Unit = {},
     onHintClick: () -> Unit = {},
+    /** The tutorial: the hint tile works without an ad (and without the ads being switched on). */
+    hintFree: Boolean = false,
     jokers: Map<com.sualtikasifi.cizimhafiza.domain.model.JokerType, Int> = emptyMap(),
     onFirstLetterJoker: () -> Unit = {},
     onLetterCountJoker: () -> Unit = {},
@@ -617,9 +619,9 @@ fun GuessScreen(
             val countType = com.sualtikasifi.cizimhafiza.domain.model.JokerType.LETTER_COUNT
             val firstCount = jokers[firstType] ?: 0
             val letterCountCount = jokers[countType] ?: 0
-            val hintAvailable = !state.hintUsed && state.hintLetter == null && GameConstants.ADMOB_ENABLED
+            val hintAvailable = !state.hintUsed && state.hintLetter == null && (GameConstants.ADMOB_ENABLED || hintFree)
             val hintOnline = com.sualtikasifi.cizimhafiza.presentation.common.LocalOnline.current
-            val hintTap = com.sualtikasifi.cizimhafiza.presentation.common.adOnly {
+            val hintTap = if (hintFree) onHintClick else com.sualtikasifi.cizimhafiza.presentation.common.adOnly {
                 // Countdown is paused (see useHint) the instant this is tapped, so the label changes to make clear
                 // something is happening.
                 if (!hintRequested) {
@@ -635,7 +637,7 @@ fun GuessScreen(
                 inTransition = isAnswered, onLockedTap = onTransitionTap,
                 badge = null, badgeColor = Color.Unspecified,
                 onClick = hintTap,
-                forceVeil = hintAvailable && !hintOnline,
+                forceVeil = hintAvailable && !hintOnline && !hintFree,
                 icon = { Icon(Icons.Filled.PlayCircle, contentDescription = null, tint = Color(0xFFF26A1B), modifier = Modifier.size(a(66f))) }
             )
             JokerTile(

@@ -244,7 +244,7 @@ fun PressVeil(cut: Int, x: Dp, y: Dp, width: Dp, height: Dp, color: Color) {
             .drawBehind {
                 drawImage(
                     bmp, dstSize = IntSize(size.width.roundToInt(), size.height.roundToInt()), filterQuality = FilterQuality.Medium,
-                    colorFilter = ColorFilter.tint(color, BlendMode.SrcAtop)
+                    colorFilter = ColorFilter.tint(color, BlendMode.SrcIn)
                 )
             }
     )
