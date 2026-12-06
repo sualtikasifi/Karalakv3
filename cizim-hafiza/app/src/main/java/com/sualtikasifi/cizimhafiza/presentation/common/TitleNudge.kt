@@ -211,7 +211,7 @@ object TitleNudge {
         "Data de nascimento" to 24,
         "Fecha de nacimiento" to 24,
         // the Google sign-in window's arched ribbon (tuned under a fixed key; the words differ per language)
-        "sign_in_prompt_title" to 30,
+        "sign_in_prompt_title" to 46,
         // the double-XP window's purple ribbon (arched like the picture's), both of its states
         "Çift XP Fırsatı!" to 26,
         "Double XP Chance!" to 26,
