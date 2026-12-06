@@ -190,8 +190,6 @@ fun RunesScreen(
     // The purchase that is playing out on the map (see RuneBurst); a new one replaces it, replaying the effects.
     var burst by remember { mutableStateOf<RuneBurst?>(null) }
     val haptics = androidx.compose.ui.platform.LocalHapticFeedback.current
-    // The player's first rune ever, just bought: a window says what it now does for them.
-    var firstRune by remember { mutableStateOf<String?>(null) }
     // The centre of the map (the dog) opens the status sheet instead of being selected.
     var status by remember { mutableStateOf<RuneAbilityState?>(null) }
     // The guide explains itself; the general explanation can wait for a visit of the player's own.
@@ -264,7 +262,6 @@ fun RunesScreen(
                 playerLevel = playerLevel,
                 gold = gold,
                 onBuy = { id ->
-                    val first = RuneTree.boughtLevels(levels) == 0
                     val rune = RuneTree.get(id)
                     val reached = RuneTree.levelOf(levels, id) + 1
                     if (viewModel.buy(id, guided = id == guideId)) {
@@ -276,7 +273,6 @@ fun RunesScreen(
                             if (grand) androidx.compose.ui.hapticfeedback.HapticFeedbackType.Confirm
                             else androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress
                         )
-                        if (first) firstRune = id
                     }
                 },
                 modifier = Modifier.navigationBarsPadding().padding(start = 10.dp, end = 10.dp, bottom = 10.dp, top = 2.dp)
@@ -299,32 +295,6 @@ fun RunesScreen(
         burst?.takeIf { it.grand }?.let { GrandFinish(it.token) }
         status?.let { abilities ->
             RuneStatusDialog(levels = levels, playerLevel = playerLevel, abilities = abilities, onDismiss = { status = null })
-        }
-        firstRune?.let { id -> RuneTree.get(id) }?.let { rune ->
-            // A small window, not a full frame: what was unlocked, what it does, and one button.
-            com.sualtikasifi.cizimhafiza.presentation.common.PaintedDialog(
-                title = stringResource(R.string.rune_first_title),
-                onDismiss = { firstRune = null },
-                buttons = {
-                    com.sualtikasifi.cizimhafiza.presentation.common.PaintedPillButton(
-                        text = stringResource(R.string.rune_first_ok),
-                        onClick = { firstRune = null },
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                }
-            ) {
-                Text(
-                    text = stringResource(rune.nameRes),
-                    style = androidx.compose.ui.text.TextStyle(
-                        fontFamily = DisplayFont, fontWeight = FontWeight.ExtraBold, fontSize = 24.sp, color = Color(0xFFB04A08), textAlign = TextAlign.Center
-                    ),
-                    modifier = Modifier.fillMaxWidth()
-                )
-                Spacer(Modifier.height(6.dp))
-                com.sualtikasifi.cizimhafiza.presentation.common.PaintedDialogText(stringResource(rune.effect.descRes, rune.perLevel))
-                Spacer(Modifier.height(6.dp))
-                com.sualtikasifi.cizimhafiza.presentation.common.PaintedDialogText(stringResource(R.string.rune_first_note))
-            }
         }
     }
 }
