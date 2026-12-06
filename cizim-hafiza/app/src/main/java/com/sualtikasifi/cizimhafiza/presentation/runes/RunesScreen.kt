@@ -170,7 +170,10 @@ fun RunesScreen(
     val playerLevel = remember(xp) { com.sualtikasifi.cizimhafiza.domain.model.PlayerLevel.levelForXp(xp) }
     // The rune the guide points at, chosen once as the screen opens (Kalem Parası when the gold buys it).
     val guideId = remember { focus ?: if (guide) RuneTree.firstPick(levels, gold, playerLevel)?.id else null }
-    val guiding = guideId != null && RuneTree.levelOf(levels, guideId) == 0
+    // The hand and the note are for the very first purchase only: once ANY rune is bought (the player may well pick another one
+    // than the guide's), they go. (Other uses of [focus] keep their own pointing.)
+    val boughtAny = levels.any { (id, lv) -> id != RuneTree.ROOT_ID && lv > 0 }
+    val guiding = guideId != null && RuneTree.levelOf(levels, guideId) == 0 && !(guide && boughtAny)
     var selected by remember { mutableStateOf(guideId) }
     var celebration by remember { mutableIntStateOf(0) }
     // The purchase that is playing out on the map (see RuneBurst); a new one replaces it, replaying the effects.
