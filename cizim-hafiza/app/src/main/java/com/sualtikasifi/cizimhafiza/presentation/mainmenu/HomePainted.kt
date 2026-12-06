@@ -351,7 +351,7 @@ internal fun PaintedHome(
                 fs = ::fs,
                 onShow = { onRunes("prompt") },
                 onClose = onRunePromptClose,
-                modifier = box(214f, 80f, 586f, 256f)
+                modifier = box(200f, 78f, 586f, 260f)
             )
         }
 
@@ -988,11 +988,11 @@ private fun RunePromptBalloon(
         )
         FitText(
             text = stringResource(R.string.rune_prompt_text),
-            style = PaintedStyle(color = HomeInk, fontSize = fs(25f), textAlign = TextAlign.Start, lineHeight = fs(30f)),
+            style = PaintedStyle(color = HomeInk, fontSize = fs(27f), textAlign = TextAlign.Start, lineHeight = fs(31f)),
             maxLines = 2,
             minScale = 0.6f,
             contentAlignment = Alignment.CenterStart,
-            modifier = Modifier.offset(w * 0.075f, h * 0.25f).size(w * 0.725f, h * 0.29f)
+            modifier = Modifier.offset(w * 0.075f, h * 0.23f).size(w * 0.725f, h * 0.34f)
         )
         Box(
             Modifier
