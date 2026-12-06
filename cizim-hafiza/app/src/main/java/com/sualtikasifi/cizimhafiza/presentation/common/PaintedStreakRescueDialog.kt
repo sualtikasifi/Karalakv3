@@ -44,11 +44,11 @@ private const val ArtW = 1032f
 private const val ArtH = 1336f
 private val TitleRect = floatArrayOf(240f, 338f, 810f, 490f)
 private val MessageRect = floatArrayOf(236f, 782f, 796f, 912f)
-private val AdButtonRect = floatArrayOf(114f, 938f, 919f, 1078f)
+private val AdButtonRect = floatArrayOf(105f, 930f, 926f, 1084f)
 // Where the ad label sits inside the button: right of the painted play badge (x only; it fills the button's height).
 private const val AdLabelX0 = 300f
 private const val AdLabelX1 = 880f
-private val DismissButtonRect = floatArrayOf(139f, 1098f, 894f, 1198f)
+private val DismissButtonRect = floatArrayOf(133f, 1092f, 900f, 1204f)
 
 private val RescueInk = Color(0xFF3A2416)
 private val RescueSoftInk = Color(0xFF6B4122)
@@ -83,17 +83,20 @@ fun PaintedStreakRescueDialog(
             val fs: (Float) -> TextUnit = { px -> (px * u.value / fontScale0).sp }
             val context = LocalContext.current
             val sheet = remember { runCatching { BackdropCache.get(context.resources, R.drawable.streak_rescue_card) }.getOrNull() }
+            // Clean parchment behind each button (streak_rescue_fill: ad 821x154 at y=0, dismiss 767x112 at y=154), so the pressed button dips onto it.
+            val fill = remember { runCatching { BackdropCache.get(context.resources, R.drawable.streak_rescue_fill) }.getOrNull() }
             val pxK = (sheet?.width ?: ArtW.toInt()) / ArtW
 
             @Composable
-            fun PaintedButton(r: FloatArray, onClick: () -> Unit, label: @Composable BoxScope.() -> Unit) {
+            fun PaintedButton(r: FloatArray, socketTop: Float, onClick: () -> Unit, label: @Composable BoxScope.() -> Unit) {
                 val (x0, y0, x1, y1) = r
                 val sink = rememberSink(0.94f)
                 Box(
                     modifier = Modifier
                         .offset(u * x0, u * y0)
                         .size(u * (x1 - x0), u * (y1 - y0))
-                        .sunkenArt(sink, sheet, x0 * pxK, y0 * pxK, (x1 - x0) * pxK, (y1 - y0) * pxK, u * ((y1 - y0) / 2f))
+                        .sunkenArt(sink, sheet, x0 * pxK, y0 * pxK, (x1 - x0) * pxK, (y1 - y0) * pxK, u * ((y1 - y0) / 2f),
+                            socket = fill, socketTop = socketTop, socketSize = androidx.compose.ui.unit.IntSize((x1 - x0).toInt(), (y1 - y0).toInt()))
                         .clickable(interactionSource = sink.source, indication = null, onClick = onClick)
                 ) {
                     Box(
@@ -145,7 +148,7 @@ fun PaintedStreakRescueDialog(
                         .offset(u * MessageRect[0], u * MessageRect[1])
                         .size(u * (MessageRect[2] - MessageRect[0]), u * (MessageRect[3] - MessageRect[1]))
                 )
-                PaintedButton(AdButtonRect, onRescue) {
+                PaintedButton(AdButtonRect, 0f, onRescue) {
                     // Right of the painted play badge.
                     Box(
                         Modifier.padding(start = u * (AdLabelX0 - AdButtonRect[0])).size(u * (AdLabelX1 - AdLabelX0), u * (AdButtonRect[3] - AdButtonRect[1])),
@@ -154,7 +157,7 @@ fun PaintedStreakRescueDialog(
                         LetteredText(text = rescueText, size = fs(66f), outline = RescueAdOutline, maxLines = 1, modifier = Modifier.fillMaxWidth())
                     }
                 }
-                PaintedButton(DismissButtonRect, onDismiss) {
+                PaintedButton(DismissButtonRect, 154f, onDismiss) {
                     FitText(
                         text = dismissText,
                         style = TextStyle(fontFamily = DisplayFont, fontWeight = FontWeight.ExtraBold, fontSize = fs(60f), color = RescueInk, textAlign = TextAlign.Center),
