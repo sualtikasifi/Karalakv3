@@ -8,7 +8,7 @@ internal val LevelNodePositions: Map<Int, List<Pair<Float, Float>>> = mapOf(
     1 to listOf(46f to 93f, 60f to 84f, 44f to 76f, 56f to 68f, 66f to 58f, 66f to 49f, 50f to 41f, 62f to 32f, 52f to 23f, 52f to 16f),
     2 to listOf(56f to 91f, 44f to 84f, 54f to 77f, 62f to 70f, 58f to 63f, 64f to 56f, 60f to 49f, 68f to 42f, 54f to 35f, 60f to 29f),
     3 to listOf(50f to 91f, 62f to 84f, 46f to 77f, 58f to 70f, 42f to 63f, 56f to 56f, 64f to 50f, 48f to 44f, 58f to 39f, 50f to 34f),
-    4 to listOf(32f to 94f, 44.1f to 86f, 71.1f to 76f, 68f to 68f, 39.0f to 58f, 47f to 54f, 62f to 46f, 55f to 35f, 51.2f to 26f, 71.1f to 15f),
+    4 to listOf(46f to 92f, 58f to 85f, 42f to 78f, 56f to 71f, 44f to 64f, 54f to 57f, 46f to 50f, 58f to 43f, 52f to 36f, 64f to 29f),
     5 to listOf(72f to 92f, 68f to 84f, 54.2f to 75f, 36.6f to 67f, 71.3f to 57f, 55.2f to 53f, 70.0f to 47f, 45f to 36f, 36.5f to 27f, 48f to 17f),
     6 to listOf(51.8f to 92f, 42f to 84f, 60f to 73f, 70f to 63f, 68.3f to 56f, 58f to 49f, 68.3f to 42f, 72f to 33f, 68.3f to 25f, 80.4f to 15f),
     7 to listOf(42.9f to 93f, 40.2f to 85f, 76.1f to 77f, 84.5f to 70f, 63.6f to 64f, 50f to 53f, 73.4f to 45f, 65f to 36f, 65.1f to 26f, 62f to 14f),
