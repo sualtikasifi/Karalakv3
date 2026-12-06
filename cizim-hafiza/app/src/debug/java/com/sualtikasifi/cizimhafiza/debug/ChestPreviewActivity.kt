@@ -141,7 +141,12 @@ class ChestPreviewActivity : ComponentActivity() {
                 if (state == "guess") {
                     com.sualtikasifi.cizimhafiza.presentation.game.GuessScreen(
                         state = com.sualtikasifi.cizimhafiza.presentation.game.GamePhase.Guessing(
-                            guessNumber = 2, totalGuesses = 5, strokes = emptyList(), feedback = null, secondsLeft = 9, totalSeconds = 15,
+                            guessNumber = 2, totalGuesses = 5,
+                            // `--ez cross true`: a drawing that runs through both bottom corners, so the puppy and the pots step aside
+                            strokes = if (intent.getBooleanExtra("cross", false)) listOf(
+                                listOf(0f to 100f, 25f to 20f, 50f to 70f, 75f to 10f, 100f to 100f).map { (x, y) -> com.sualtikasifi.cizimhafiza.domain.model.DrawingPoint(x * 6f, y * 6f) }
+                            ) else emptyList(),
+                            feedback = null, secondsLeft = 9, totalSeconds = 15,
                             isWarning = false, letterCount = 4, letterGroups = listOf(4), canSkip = true
                         ),
                         onSubmit = {}, onSkip = {}, jokers = mapOf(

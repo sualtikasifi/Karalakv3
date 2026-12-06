@@ -29,6 +29,7 @@ on:
           - firstrun.sh
           - welcomepreview.sh
           - skippress.sh
+          - guessscenery.sh
           - titles_preview.sh
           - updatepreview.sh
           - chestpreview.sh
