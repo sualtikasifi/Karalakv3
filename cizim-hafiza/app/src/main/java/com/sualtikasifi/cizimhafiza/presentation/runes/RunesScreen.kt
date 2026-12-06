@@ -8,6 +8,8 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.foundation.Canvas
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.graphics.Path
@@ -181,6 +183,10 @@ fun RunesScreen(
     val guiding = guideId != null && RuneTree.levelOf(levels, guideId) == 0 && !(guide && boughtAny)
     var selected by remember { mutableStateOf(guideId) }
     var celebration by remember { mutableIntStateOf(0) }
+    // Where each tile is on screen (its centre, in root coordinates) and where this screen is: the confetti of a purchase bursts
+    // out of the rune that was bought. Plain maps, read only when a purchase plays out, so moving the map recomposes nothing.
+    val tileCenters = remember { HashMap<String, androidx.compose.ui.geometry.Offset>() }
+    val screenBounds = remember { arrayOf(androidx.compose.ui.geometry.Rect.Zero) }
     // The purchase that is playing out on the map (see RuneBurst); a new one replaces it, replaying the effects.
     var burst by remember { mutableStateOf<RuneBurst?>(null) }
     val haptics = androidx.compose.ui.platform.LocalHapticFeedback.current
@@ -200,7 +206,7 @@ fun RunesScreen(
         )
     }
 
-    Box(Modifier.fillMaxSize()) {
+    Box(Modifier.fillMaxSize().onGloballyPositioned { screenBounds[0] = it.boundsInRoot() }) {
         Image(
             painter = cachedPainterResource(R.drawable.rune_screen_bg),
             contentDescription = null,
@@ -234,6 +240,7 @@ fun RunesScreen(
                 burst = burst,
                 focusId = guideId,
                 pointAt = guideId.takeIf { guiding },
+                onTilePlaced = { id, centre -> tileCenters[id] = centre },
                 onSelect = { id ->
                     if (id == RuneTree.ROOT_ID) {
                         status = viewModel.abilityState()
@@ -277,7 +284,17 @@ fun RunesScreen(
         }
         if (celebration > 0) {
             val grand = burst?.grand == true
-            ConfettiExplosion(seed = celebration * 7, count = if (grand) 150 else 36, durationMs = if (grand) 2300 else 1200, originY = 0.4f)
+            // Out of the rune that was bought (the middle of the screen if its place is not known).
+            val origin = remember(celebration) {
+                val b = screenBounds[0]
+                val c = burst?.runeId?.let { tileCenters[it] }
+                if (c == null || b.width <= 0f || b.height <= 0f) 0.5f to 0.4f
+                else ((c.x - b.left) / b.width).coerceIn(0f, 1f) to ((c.y - b.top) / b.height).coerceIn(0f, 1f)
+            }
+            ConfettiExplosion(
+                seed = celebration * 7, count = if (grand) 220 else 90, durationMs = if (grand) 2300 else 1500,
+                originX = origin.first, originY = origin.second
+            )
         }
         burst?.takeIf { it.grand }?.let { GrandFinish(it.token) }
         status?.let { abilities ->
@@ -375,6 +392,8 @@ private fun RuneMap(
     focusId: String? = null,
     /** A rune to point at with a bobbing hand (the first-rune guide). */
     pointAt: String? = null,
+    /** Told where each tile's centre is on screen (root coordinates), as the map lays it out. */
+    onTilePlaced: (String, androidx.compose.ui.geometry.Offset) -> Unit = { _, _ -> },
     onSelect: (String) -> Unit,
     onClear: () -> Unit,
     modifier: Modifier = Modifier
@@ -487,7 +506,7 @@ private fun RuneMap(
                 visible.forEach { rune ->
                     val sealed = rune.id in sealedIds
                     val size = tileSize(rune, sealed)
-                    Box(Modifier.offset(cx + Spacing * rune.x - size / 2, cy + Spacing * rune.y - size / 2)) {
+                    Box(Modifier.offset(cx + Spacing * rune.x - size / 2, cy + Spacing * rune.y - size / 2).onGloballyPositioned { onTilePlaced(rune.id, it.boundsInRoot().center) }) {
                         val level = RuneTree.levelOf(levels, rune.id)
                         val unlocked = RuneTree.canBuy(levels, rune, playerLevel)
                         val cost = RuneTree.nextCost(levels, rune)
