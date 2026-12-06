@@ -351,7 +351,7 @@ internal fun PaintedHome(
                 fs = ::fs,
                 onShow = { onRunes("prompt") },
                 onClose = onRunePromptClose,
-                modifier = box(224f, 88f, 586f, 252f)
+                modifier = box(214f, 80f, 586f, 256f)
             )
         }
 
@@ -965,9 +965,9 @@ private fun RunePromptBalloon(
         animationSpec = androidx.compose.animation.core.infiniteRepeatable(tween(1400, easing = FastOutSlowInEasing), androidx.compose.animation.core.RepeatMode.Reverse),
         label = "balloonBobY"
     )
-    val paper = Color(0xFFFFF4DC)
-    val rim = Color(0xFF8A4A1C)
-    Box(
+    // rune_prompt_balloon is 1000 x 474: the board, its tail (towards the dog), the rune stones and the round close button are the
+    // picture; the line and "Göster" are ours. Positions below are fractions of that picture.
+    BoxWithConstraints(
         modifier.graphicsLayer {
             val p = pop.value
             scaleX = 0.4f + 0.6f * p
@@ -975,77 +975,45 @@ private fun RunePromptBalloon(
             alpha = p.coerceIn(0f, 1f)
             translationY = dy * 3f * us * density
             // grows out of its tail, which points at the dog on the right
-            transformOrigin = TransformOrigin(1f, 0.62f)
+            transformOrigin = TransformOrigin(1f, 0.6f)
         }
     ) {
-        // the balloon and its tail, drawn as one shape so the outline runs round both
-        androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) {
-            val tail = 26f * us * density
-            val r = 30f * us * density
-            val w = size.width - tail
-            val h = size.height
-            val path = Path().apply {
-                addRoundRect(RoundRect(0f, 0f, w, h, CornerRadius(r, r)))
-            }
-            val tailPath = Path().apply {
-                moveTo(w - 2f, h * 0.48f)
-                lineTo(size.width, h * 0.62f)
-                lineTo(w - 2f, h * 0.76f)
-                close()
-            }
-            // a soft drop shadow a few pixels down, so the balloon lifts off the painted sign under it
-            translate(top = 3f * density) {
-                drawPath(path, Color(0x40000000))
-                drawPath(tailPath, Color(0x40000000))
-            }
-            drawPath(tailPath, paper)
-            drawPath(path, paper)
-            drawPath(path, rim, style = androidx.compose.ui.graphics.drawscope.Stroke(width = 2.2f * density))
-            drawLine(rim, Offset(w - 2f, h * 0.48f), Offset(size.width, h * 0.62f), strokeWidth = 2.2f * density)
-            drawLine(rim, Offset(size.width, h * 0.62f), Offset(w - 2f, h * 0.76f), strokeWidth = 2.2f * density)
-        }
-        androidx.compose.foundation.layout.Column(
-            Modifier
-                .fillMaxSize()
-                .padding(start = (18f * us).dp, end = (44f * us).dp, top = (14f * us).dp, bottom = (14f * us).dp),
-            verticalArrangement = Arrangement.SpaceBetween
-        ) {
-            FitText(
-                text = stringResource(R.string.rune_prompt_text),
-                style = PaintedStyle(color = HomeInk, fontSize = fs(25f), textAlign = TextAlign.Start, lineHeight = fs(30f)),
-                maxLines = 2,
-                minScale = 0.6f,
-                contentAlignment = Alignment.CenterStart,
-                modifier = Modifier.fillMaxWidth().weight(1f)
-            )
-            Box(
-                Modifier
-                    .padding(top = (6f * us).dp)
-                    .pressable(pressedScale = 0.92f, onClick = onShow)
-                    .background(Brush.verticalGradient(listOf(Color(0xFFFF9A3A), Color(0xFFE5600A))), RoundedCornerShape(50))
-                    .border((1.5f).dp, Color(0xFFB04A08), RoundedCornerShape(50))
-                    .padding(horizontal = (22f * us).dp, vertical = (6f * us).dp)
-                    .a11yButton(stringResource(R.string.rune_prompt_action)),
-                contentAlignment = Alignment.Center
-            ) {
-                LetteredText(stringResource(R.string.rune_prompt_action), fs(24f), outline = Color(0xFF8A3A00), maxLines = 1)
-            }
-        }
-        // close: a small round button on the balloon's top-right corner
+        val w = maxWidth
+        val h = maxHeight
+        Image(
+            painter = painterResource(R.drawable.rune_prompt_balloon),
+            contentDescription = null,
+            contentScale = ContentScale.FillBounds,
+            modifier = Modifier.fillMaxSize()
+        )
+        FitText(
+            text = stringResource(R.string.rune_prompt_text),
+            style = PaintedStyle(color = HomeInk, fontSize = fs(25f), textAlign = TextAlign.Start, lineHeight = fs(30f)),
+            maxLines = 2,
+            minScale = 0.6f,
+            contentAlignment = Alignment.CenterStart,
+            modifier = Modifier.offset(w * 0.075f, h * 0.25f).size(w * 0.725f, h * 0.29f)
+        )
         Box(
             Modifier
-                .align(Alignment.TopEnd)
-                .padding(end = (26f * us).dp)
-                .offset(x = (10f * us).dp, y = (-10f * us).dp)
-                .size((40f * us).dp)
-                .pressable(pressedScale = 0.88f, onClick = onClose)
-                .background(Color(0xFF8A4A1C), CircleShape)
-                .border((1.5f).dp, paper, CircleShape)
-                .a11yButton(stringResource(R.string.rune_prompt_close)),
+                .offset(w * 0.075f, h * 0.60f)
+                .pressable(pressedScale = 0.92f, onClick = onShow)
+                .background(Brush.verticalGradient(listOf(Color(0xFFFF9A3A), Color(0xFFE5600A))), RoundedCornerShape(50))
+                .border((1.5f).dp, Color(0xFFB04A08), RoundedCornerShape(50))
+                .padding(horizontal = (22f * us).dp, vertical = (6f * us).dp)
+                .a11yButton(stringResource(R.string.rune_prompt_action)),
             contentAlignment = Alignment.Center
         ) {
-            Icon(Icons.Filled.Close, contentDescription = null, tint = paper, modifier = Modifier.size((24f * us).dp))
+            LetteredText(stringResource(R.string.rune_prompt_action), fs(24f), outline = Color(0xFF8A3A00), maxLines = 1)
         }
+        // close: the painted round button on the top-right corner (the picture draws it; this is its touch area)
+        Box(
+            Modifier
+                .offset(w * 0.893f - w * 0.075f, h * 0.236f - w * 0.075f)
+                .size(w * 0.15f)
+                .pressable(pressedScale = 0.88f, onClick = onClose)
+                .a11yButton(stringResource(R.string.rune_prompt_close))
+        )
     }
 }
 
