@@ -6,7 +6,7 @@ package com.sualtikasifi.cizimhafiza.presentation.levelmap
  */
 internal val LevelNodePositions: Map<Int, List<Pair<Float, Float>>> = mapOf(
     1 to listOf(46f to 93f, 60f to 84f, 44f to 76f, 56f to 68f, 66f to 58f, 66f to 49f, 50f to 41f, 62f to 32f, 52f to 23f, 52f to 16f),
-    2 to listOf(39.2f to 92f, 62.0f to 82f, 71.3f to 72f, 49.3f to 62f, 31.5f to 54f, 52f to 46f, 78.6f to 38f, 64.7f to 30f, 79.2f to 22f, 72f to 16f),
+    2 to listOf(56f to 91f, 44f to 84f, 54f to 77f, 62f to 70f, 58f to 63f, 64f to 56f, 60f to 49f, 68f to 42f, 54f to 35f, 60f to 29f),
     3 to listOf(47.9f to 95f, 81.7f to 86f, 66.1f to 77f, 49.3f to 70f, 38.4f to 62f, 72.3f to 52f, 50.8f to 43f, 50.8f to 33f, 60f to 26f, 65f to 18f),
     4 to listOf(32f to 94f, 44.1f to 86f, 71.1f to 76f, 68f to 68f, 39.0f to 58f, 47f to 54f, 62f to 46f, 55f to 35f, 51.2f to 26f, 71.1f to 15f),
     5 to listOf(72f to 92f, 68f to 84f, 54.2f to 75f, 36.6f to 67f, 71.3f to 57f, 55.2f to 53f, 70.0f to 47f, 45f to 36f, 36.5f to 27f, 48f to 17f),
