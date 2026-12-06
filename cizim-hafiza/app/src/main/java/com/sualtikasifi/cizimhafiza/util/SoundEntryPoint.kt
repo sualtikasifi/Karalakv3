@@ -9,4 +9,5 @@ import dagger.hilt.components.SingletonComponent
 @InstallIn(SingletonComponent::class)
 interface SoundEntryPoint {
     fun soundManager(): SoundManager
+    fun musicPlayer(): MusicPlayer
 }

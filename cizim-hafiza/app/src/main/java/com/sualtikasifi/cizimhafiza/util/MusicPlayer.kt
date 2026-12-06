@@ -66,6 +66,32 @@ class MusicPlayer @Inject constructor(
     /** Where the current fade is, 0..1, before [MAX_VOLUME] and the mute are applied. */
     private var fadeLevel = 0f
 
+    /** How far the music is lowered for something else that matters more (the chest opening), 1 = not at all. */
+    private var duckLevel = 1f
+    private var duckJob: Job? = null
+
+    /**
+     * Gently lowers the soundtrack (to [DUCK_LEVEL]) while [on], and eases it back to normal when it is switched
+     * off. Independent of the track's own fades and of the mute, so it can be called at any moment.
+     */
+    fun duck(on: Boolean) {
+        duckJob?.cancel()
+        val target = if (on) DUCK_LEVEL else 1f
+        val millis = if (on) DUCK_DOWN_MILLIS else DUCK_UP_MILLIS
+        duckJob = scope.launch {
+            val from = duckLevel
+            val steps = (millis / FADE_STEP_MILLIS).coerceAtLeast(1)
+            repeat(steps) { step ->
+                val t = (step + 1).toFloat() / steps
+                duckLevel = from + (target - from) * t
+                applyVolume()
+                delay(FADE_STEP_MILLIS.toLong())
+            }
+            duckLevel = target
+            applyVolume()
+        }
+    }
+
     /**
      * Starts (once) and then follows the two switches for the rest of the
      * process's life — as a mute, not as a stop; see [muted]. Called from the
@@ -199,7 +225,7 @@ class MusicPlayer @Inject constructor(
      * frame later (which it would, sixteen times a second).
      */
     private fun applyVolume() {
-        val level = if (muted) 0f else fadeLevel * MAX_VOLUME
+        val level = if (muted) 0f else fadeLevel * duckLevel * MAX_VOLUME
         player?.let { mp -> runCatching { mp.setVolume(level, level) } }
     }
 
@@ -243,5 +269,10 @@ class MusicPlayer @Inject constructor(
         const val FADE_MILLIS = 4_500
         const val FADE_IN_MILLIS = 1_500
         const val FADE_STEP_MILLIS = 60
+
+        /** While a chest opens the music drops to this share of its volume, quickly down and slowly back. */
+        const val DUCK_LEVEL = 0.3f
+        const val DUCK_DOWN_MILLIS = 700
+        const val DUCK_UP_MILLIS = 1_600
     }
 }

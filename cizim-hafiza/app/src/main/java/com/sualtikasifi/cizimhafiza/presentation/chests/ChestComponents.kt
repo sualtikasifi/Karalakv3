@@ -305,6 +305,16 @@ private fun ChestOpeningScene(reward: ChestReward, onDismiss: () -> Unit, double
     val context = androidx.compose.ui.platform.LocalContext.current
     val scope = rememberCoroutineScope()
 
+    // The soundtrack is lowered while the chest opens (the video) and eases back to normal once it is open.
+    val music = com.sualtikasifi.cizimhafiza.presentation.common.rememberMusicPlayer()
+    androidx.compose.runtime.DisposableEffect(Unit) {
+        music.duck(true)
+        onDispose { music.duck(false) }
+    }
+    LaunchedEffect(stage >= 1) {
+        if (stage >= 1) music.duck(false)
+    }
+
     LaunchedEffect(stage >= 1) {
         if (stage < 1) return@LaunchedEffect
         haptic.performHapticFeedback(HapticFeedbackType.LongPress)
