@@ -305,7 +305,7 @@ fun StudioViewModel.setOpening(sampleId: String, opening: RealOpening) {
 }
 
 /**
- * Reads the newest drawings of the reviewed pool again: the latest [RECENT_MAX], newest round first and each
+ * Reads the newest drawings of the whole reviewed pool (switched on or not) again: the latest [RECENT_MAX], newest round first and each
  * round in play order, every one with its word, the seconds that word gives, and its player's level and
  * frame. The name comes only for players who allowed to be featured; the others stay anonymous. What was
  * read last stays when reading fails.
@@ -320,7 +320,7 @@ fun StudioViewModel.refreshRecent() {
             val out = mutableListOf<RecentDrawing>()
             var cursor: Long? = null
             for (page in 0 until RECENT_PAGES) {
-                val p = moderation.poolRuns(RECENT_PAGE, cursor).getOrThrow()
+                val p = moderation.allPoolRuns(RECENT_PAGE, cursor).getOrThrow()
                 for (run in p.runs) {
                     val player = players[run.uid]
                     run.items.forEachIndexed { i, item ->
