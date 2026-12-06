@@ -13,18 +13,18 @@ internal val LevelNodePositions: Map<Int, List<Pair<Float, Float>>> = mapOf(
     6 to listOf(46f to 92f, 40f to 85f, 49f to 78f, 44f to 71f, 49f to 64f, 51f to 57f, 55f to 50f, 54f to 43f, 56f to 37f, 50f to 32f),
     7 to listOf(45f to 92f, 56f to 85f, 42f to 78f, 52f to 71f, 40f to 64f, 52f to 57f, 46f to 50f, 52f to 44f, 56f to 38f, 58f to 33f),
     8 to listOf(46f to 92f, 56f to 85f, 42f to 78f, 52f to 71f, 44f to 64f, 54f to 57f, 46f to 50f, 54f to 44f, 60f to 38f, 46f to 33f),
-    9 to listOf(80f to 93f, 65.0f to 86f, 52.8f to 80f, 36.1f to 72f, 53.4f to 67f, 78.9f to 58f, 54.3f to 52f, 74.9f to 44f, 62.0f to 24.0f, 64.0f to 16.0f)
+    9 to listOf(46f to 91f, 56f to 84.5f, 44f to 78f, 56f to 71.5f, 44f to 65f, 54f to 58.5f, 46f to 52f, 56f to 46f, 48f to 40f, 52f to 34f)
 )
 
 /** The colour of each artwork's bottom edge, which carries on under the panel where the picture ends. */
 internal val LevelArtBottomColors: Map<Int, Long> = mapOf(
-    1 to 0xFF7E7033L,
-    2 to 0xFF677269L,
-    3 to 0xFF64642CL,
-    4 to 0xFF82764DL,
-    5 to 0xFF60492BL,
-    6 to 0xFF7A653AL,
-    7 to 0xFF7F6F3BL,
-    8 to 0xFF58562CL,
-    9 to 0xFF605826L
+    1 to 0xFFAF7D2CL,
+    2 to 0xFFC2A541L,
+    3 to 0xFFC27933L,
+    4 to 0xFFD7816CL,
+    5 to 0xFFC07430L,
+    6 to 0xFFAA7F56L,
+    7 to 0xFFC49153L,
+    8 to 0xFFD39555L,
+    9 to 0xFFC58330L
 )
