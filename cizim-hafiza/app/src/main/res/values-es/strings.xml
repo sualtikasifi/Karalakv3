@@ -1701,7 +1701,7 @@
     <string name="rune_tile_cnt_one">+%1$d comodín</string>
     <string name="rune_status_title">Estado de las Runas</string>
     <string name="rune_intro_title">Bienvenido a las Runas</string>
-    <string name="rune_intro_body">Las runas son bonificaciones permanentes que compras con oro.\n\n• Toca una runa para leer qué hace y luego cómprala o mejórala. Cada nivel la hace más fuerte.\n• Las bonificaciones cubren oro, XP, cofres y comodines, y se aplican a todos los juegos.\n• Las runas están en anillos alrededor del perro. Un anillo sellado se abre cuando tu nivel es suficiente y el anillo anterior está casi completo.\n• Arrastra para mover el mapa, pellizca para hacer zoom y toca al perro del centro para ver tu estado.</string>
+    <string name="rune_intro_body">Las runas son bonificaciones permanentes que compras con oro.\n• Toca una runa para leer qué hace y luego cómprala o mejórala. Cada nivel la hace más fuerte.\n• Las bonificaciones cubren oro, XP, cofres y comodines, y se aplican a todos los juegos.\n• Las runas están en anillos alrededor del perro. Un anillo sellado se abre cuando tu nivel es suficiente y el anillo anterior está casi completo.\n• Arrastra para mover el mapa, pellizca para hacer zoom y toca al perro del centro para ver tu estado.</string>
     <string name="rune_intro_ok">Entendido</string>
     <string name="rune_status_hint">Toca al perro del centro para ver tu estado.</string>
     <string name="rune_status_general">Resumen</string>

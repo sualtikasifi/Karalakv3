@@ -200,7 +200,8 @@ fun RunesScreen(
             title = stringResource(R.string.rune_intro_title),
             body = stringResource(R.string.rune_intro_body),
             buttonText = stringResource(R.string.rune_intro_ok),
-            onClick = close
+            onClick = close,
+            bodyBottomTrim = 56f
         )
     }
 
