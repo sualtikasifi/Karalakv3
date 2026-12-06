@@ -531,7 +531,7 @@ private fun branchColors(branch: RuneBranch): Pair<Color, Color> = when (branch)
 
 /** The icon of [key]: rune_n_<id> (one of a kind) first, then rune_icon_<key>, otherwise the [emoji]. */
 @Composable
-private fun RuneIcon(key: String, emoji: String, size: Dp, modifier: Modifier = Modifier, runeId: String? = null) {
+internal fun RuneIcon(key: String, emoji: String, size: Dp, modifier: Modifier = Modifier, runeId: String? = null) {
     val context = LocalContext.current
     val id = remember(key, runeId) {
         val own = runeId?.let { context.resources.getIdentifier("rune_n_$it", "drawable", context.packageName) } ?: 0

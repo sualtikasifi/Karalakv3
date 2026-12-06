@@ -1715,6 +1715,7 @@
     <string name="rune_status_ring">Anillo %1$d</string>
     <string name="rune_status_ring_legend">Anillo legendario</string>
     <string name="rune_status_ring_locked">Bloqueado · Nivel %1$d</string>
+    <string name="rune_status_ring_needs">Nv. %1$d</string>
     <string name="rune_status_percent">%1$d%%</string>
     <string name="rune_status_locked">Bloqueado</string>
     <string name="rune_status_on">Activo</string>

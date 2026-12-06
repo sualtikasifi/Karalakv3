@@ -1727,6 +1727,7 @@
     <string name="rune_status_ring">%1$d. halka</string>
     <string name="rune_status_ring_legend">Efsane halkası</string>
     <string name="rune_status_ring_locked">Kilitli · Seviye %1$d</string>
+    <string name="rune_status_ring_needs">Sv. %1$d</string>
     <string name="rune_status_percent">%%%1$d</string>
     <string name="rune_status_locked">Kilitli</string>
     <string name="rune_status_on">Açık</string>

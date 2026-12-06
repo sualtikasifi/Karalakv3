@@ -1714,6 +1714,7 @@
     <string name="rune_status_ring">Ring %1$d</string>
     <string name="rune_status_ring_legend">Legend ring</string>
     <string name="rune_status_ring_locked">Locked · Level %1$d</string>
+    <string name="rune_status_ring_needs">Lv. %1$d</string>
     <string name="rune_status_percent">%1$d%%</string>
     <string name="rune_status_locked">Locked</string>
     <string name="rune_status_on">On</string>

@@ -1715,6 +1715,7 @@
     <string name="rune_status_ring">Anel %1$d</string>
     <string name="rune_status_ring_legend">Anel lendário</string>
     <string name="rune_status_ring_locked">Bloqueado · Nível %1$d</string>
+    <string name="rune_status_ring_needs">Nv. %1$d</string>
     <string name="rune_status_percent">%1$d%%</string>
     <string name="rune_status_locked">Bloqueado</string>
     <string name="rune_status_on">Ativo</string>
