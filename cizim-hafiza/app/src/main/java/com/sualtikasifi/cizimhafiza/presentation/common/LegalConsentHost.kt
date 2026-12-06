@@ -186,7 +186,8 @@ fun LegalConsentHost(viewModel: LegalConsentViewModel = hiltViewModel()) {
                 // Narrower than the window and lifted off its bottom edge, so it never touches the paint splashes in the corners.
                 LegalContinueButton(
                     text = stringResource(R.string.legal_continue),
-                    enabled = complete,
+                    // always the full orange; an incomplete date just shows the error when it is tapped
+                    enabled = true,
                     onClick = { if (valid) viewModel.accept(date) else showError = true },
                     modifier = Modifier.fillMaxWidth(0.56f)
                 )
