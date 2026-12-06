@@ -5,7 +5,7 @@ package com.sualtikasifi.cizimhafiza.presentation.levelmap
  * width and height, level 1 first. The path is painted into the picture, so the stops are placed by hand.
  */
 internal val LevelNodePositions: Map<Int, List<Pair<Float, Float>>> = mapOf(
-    1 to listOf(37.2f to 93f, 36f to 83f, 61.1f to 79f, 66f to 72f, 68.5f to 60f, 66.3f to 48f, 80.4f to 38f, 53.3f to 28f, 69.6f to 20f, 68.9f to 14f),
+    1 to listOf(46f to 93f, 60f to 84f, 44f to 76f, 56f to 68f, 66f to 58f, 66f to 49f, 50f to 41f, 62f to 32f, 52f to 23f, 52f to 16f),
     2 to listOf(39.2f to 92f, 62.0f to 82f, 71.3f to 72f, 49.3f to 62f, 31.5f to 54f, 52f to 46f, 78.6f to 38f, 64.7f to 30f, 79.2f to 22f, 72f to 16f),
     3 to listOf(47.9f to 95f, 81.7f to 86f, 66.1f to 77f, 49.3f to 70f, 38.4f to 62f, 72.3f to 52f, 50.8f to 43f, 50.8f to 33f, 60f to 26f, 65f to 18f),
     4 to listOf(32f to 94f, 44.1f to 86f, 71.1f to 76f, 68f to 68f, 39.0f to 58f, 47f to 54f, 62f to 46f, 55f to 35f, 51.2f to 26f, 71.1f to 15f),
