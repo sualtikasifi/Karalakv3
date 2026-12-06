@@ -20,7 +20,7 @@ internal fun StudioViewModel.updateRiddle(change: (RiddleUi) -> RiddleUi) = _sta
 
 fun StudioViewModel.setRiddleSource(source: ForgotSource) {
     updateRiddle { it.copy(source = source, shown = RIDDLE_PAGE) }
-    if (source == ForgotSource.Pool && _state.value.real.recent.isEmpty()) refreshRecent()
+    if (source == ForgotSource.Pool) ensureRecentFresh()
 }
 
 fun StudioViewModel.showMoreRiddle() = updateRiddle { it.copy(shown = it.shown + RIDDLE_PAGE) }

@@ -173,7 +173,7 @@ fun StudioViewModel.showMoreForgot() = updateForgot { it.copy(shown = it.shown +
 /** Switches between this phone's drawings and the pool's; the pool is read the first time it is asked for (one read of the latest rounds). */
 fun StudioViewModel.setForgotSource(source: ForgotSource) {
     updateForgot { it.copy(source = source, shown = FORGOT_PAGE) }
-    if (source == ForgotSource.Pool && _state.value.real.recent.isEmpty()) refreshRecent()
+    if (source == ForgotSource.Pool) ensureRecentFresh()
 }
 
 /** Switches how the code is given; the code line was written for the other way, so it goes back to the stock one for this. */

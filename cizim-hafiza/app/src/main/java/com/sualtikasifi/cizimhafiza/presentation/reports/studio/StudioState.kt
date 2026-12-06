@@ -218,6 +218,8 @@ data class RealUi(
     val libraryBytes: Long = 0L,
     val recent: List<RecentDrawing> = emptyList(),
     val loadingRecent: Boolean = false,
+    /** True once the pool has been read in THIS session: the list kept on the phone from last time is old until then. */
+    val recentSynced: Boolean = false,
     val recentError: String? = null,
     val project: RealProject? = null,
     val writing: Boolean = false,
