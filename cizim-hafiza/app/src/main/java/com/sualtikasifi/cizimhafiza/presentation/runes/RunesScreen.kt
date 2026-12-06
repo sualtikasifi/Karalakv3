@@ -5,7 +5,12 @@ import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.foundation.Canvas
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.RoundRect
+import androidx.compose.ui.graphics.Path
 import androidx.compose.foundation.Image
 import androidx.compose.ui.text.font.FontStyle
 import com.sualtikasifi.cizimhafiza.presentation.common.WoodBackArrow
@@ -497,7 +502,7 @@ private fun RuneMap(
                             onClick = { onSelect(rune.id) }
                         )
                     }
-                    if (rune.id == pointAt) GuideHand(cx + Spacing * rune.x, cy + Spacing * rune.y + size / 2)
+                    if (rune.id == pointAt) GuideHand(cx + Spacing * rune.x, cy + Spacing * rune.y, size)
                 }
             }
         }
@@ -804,13 +809,74 @@ private fun GrandFinish(token: Int) {
     }
 }
 
-/** A hand under the guided rune, bobbing up towards it. [x],[y] is the point just under the tile. */
+/**
+ * The first-rune guide's pointer: a painted pointing hand that glides up to the guided rune, presses it, and sends a glowing
+ * ripple out of the tile — the tap, shown rather than described. [x],[y] is the tile's centre; [tile] its side.
+ */
 @Composable
-private fun GuideHand(x: Dp, y: Dp) {
-    val bob = rememberInfiniteTransition(label = "mapHand")
-    val dy by bob.animateFloat(0f, -8f, infiniteRepeatable(tween(520), RepeatMode.Reverse), label = "mapHandY")
-    Box(Modifier.offset(x - 22.dp, y + 10.dp + dy.dp).size(44.dp), contentAlignment = Alignment.Center) {
-        Text("👆", fontSize = 34.sp)
+private fun GuideHand(x: Dp, y: Dp, tile: Dp) {
+    val loop = rememberInfiniteTransition(label = "mapHand")
+    val p by loop.animateFloat(0f, 1f, infiniteRepeatable(tween(1700, easing = LinearEasing), RepeatMode.Restart), label = "mapHandP")
+    // 0 = hand lowered, 1 = fingertip on the tile
+    val reach = when {
+        p < 0.30f -> FastOutSlowInEasing.transform(p / 0.30f)
+        p < 0.48f -> 1f
+        p < 0.80f -> 1f - FastOutSlowInEasing.transform((p - 0.48f) / 0.32f)
+        else -> 0f
+    }
+    val press = if (p in 0.30f..0.48f) 1f else 0f
+    val ripple = ((p - 0.30f) / 0.62f).coerceIn(0f, 1f)
+    val area = tile + 70.dp
+    // the ripple: two rings growing out of the tile, the second a little behind the first
+    Canvas(Modifier.offset(x - area / 2, y - area / 2).size(area)) {
+        val c = center
+        val r0 = tile.toPx() * 0.55f
+        for ((i, lag) in listOf(0f, 0.22f).withIndex()) {
+            val t = ((ripple - lag) / (1f - lag)).coerceIn(0f, 1f)
+            if (t <= 0f || t >= 1f) continue
+            val e = FastOutSlowInEasing.transform(t)
+            drawCircle(
+                color = Color(0xFFFFE082).copy(alpha = (1f - t) * (if (i == 0) 0.9f else 0.6f)),
+                radius = r0 + (size.minDimension / 2f - r0) * e,
+                center = c,
+                style = androidx.compose.ui.graphics.drawscope.Stroke(width = (5f - 3f * t) * density)
+            )
+        }
+        // a soft glow on the tile while the finger rests on it
+        if (press > 0f) drawCircle(Brush.radialGradient(listOf(Color(0x66FFE082), Color.Transparent), center = c, radius = r0 * 1.5f), radius = r0 * 1.5f, center = c)
+    }
+    // the hand: fingertip on the tile's lower edge when pressed, 22dp lower when lowered
+    val handW = 46.dp
+    val handH = 58.dp
+    val tipY = y + tile / 2 - 6.dp + (22.dp * (1f - reach))
+    Canvas(
+        Modifier
+            .offset(x - handW * 0.38f, tipY)
+            .size(handW, handH)
+            .graphicsLayer {
+                scaleX = 1f - 0.05f * press
+                scaleY = 1f - 0.05f * press
+                transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0.38f, 0f)
+                alpha = (0.25f + 0.75f * minOf(1f, reach * 3f)).coerceIn(0f, 1f)
+            }
+    ) {
+        val k = size.width / 100f
+        fun rr(l: Float, t: Float, r: Float, b: Float, rad: Float) = Path().apply {
+            addRoundRect(RoundRect(l * k, t * k, r * k, b * k, CornerRadius(rad * k, rad * k)))
+        }
+        val shapes = listOf(
+            rr(33f, 0f, 55f, 78f, 11f),   // the index finger
+            rr(18f, 52f, 94f, 126f, 22f), // the palm and the folded fingers
+            rr(2f, 70f, 34f, 100f, 15f)   // the thumb
+        )
+        val ink = Color(0xFF6B3A12)
+        shapes.forEach { drawPath(it, ink, style = androidx.compose.ui.graphics.drawscope.Stroke(width = 9f * k)) }
+        shapes.forEach { drawPath(it, Brush.verticalGradient(listOf(Color(0xFFFFF6E0), Color(0xFFFFDDA8)))) }
+        // the folded fingers' creases and a highlight on the finger
+        listOf(50f, 64f, 78f).forEach { cx ->
+            drawLine(Color(0xFFD9A15C), Offset(cx * k, 60f * k), Offset(cx * k, 82f * k), strokeWidth = 3f * k, cap = androidx.compose.ui.graphics.StrokeCap.Round)
+        }
+        drawLine(Color.White.copy(alpha = 0.8f), Offset(39f * k, 8f * k), Offset(39f * k, 34f * k), strokeWidth = 4f * k, cap = androidx.compose.ui.graphics.StrokeCap.Round)
     }
 }
 
