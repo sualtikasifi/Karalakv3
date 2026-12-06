@@ -27,6 +27,7 @@ on:
           - runepreview.sh
           - consentlang.sh
           - signinwin.sh
+          - framepress.sh
           - firstrun.sh
           - welcomepreview.sh
           - skippress.sh

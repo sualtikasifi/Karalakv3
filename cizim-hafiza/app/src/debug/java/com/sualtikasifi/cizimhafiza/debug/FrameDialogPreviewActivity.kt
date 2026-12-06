@@ -24,7 +24,8 @@ class FrameDialogPreviewActivity : ComponentActivity() {
                     title = stringResource(R.string.rune_intro_title),
                     body = stringResource(R.string.rune_intro_body),
                     buttonText = stringResource(R.string.rune_intro_ok),
-                    onClick = { finish() }
+                    onClick = { finish() },
+                    bodyBottomTrim = 56f
                 )
             }
         }

@@ -147,6 +147,8 @@ fun GuessScreen(
     onSkip: (() -> Unit)? = null,
     onAnswerChanged: (String) -> Unit = {},
     onHintClick: () -> Unit = {},
+    /** The tutorial: the hint tile works without an ad (and without the ads being switched on). */
+    hintFree: Boolean = false,
     jokers: Map<com.sualtikasifi.cizimhafiza.domain.model.JokerType, Int> = emptyMap(),
     onFirstLetterJoker: () -> Unit = {},
     onLetterCountJoker: () -> Unit = {},
@@ -589,7 +591,7 @@ fun GuessScreen(
             // Not usable yet (nothing typed): the button's own shape veiled, edge to edge.
             if (!canSubmit) {
                 val v = GuessVeilBoxes[4]
-                com.sualtikasifi.cizimhafiza.presentation.common.PressVeil(R.drawable.guess_press_4_cut, a(v[0]), yBottom(v[1]), a(v[2]), a(v[3]), Color(0x80D6BE98))
+                com.sualtikasifi.cizimhafiza.presentation.common.PressVeil(R.drawable.guess_veil_4, a(v[0]), yBottom(v[1]), a(v[2]), a(v[3]), Color(0x66D6BE98))
             }
             Box(
                 contentAlignment = Alignment.Center,
@@ -602,7 +604,7 @@ fun GuessScreen(
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    modifier = Modifier.alpha(if (canSubmit) 1f else 0.92f)
+                    modifier = Modifier.alpha(if (canSubmit) 1f else 0.62f)
                 ) {
                     Icon(Icons.AutoMirrored.Filled.Send, contentDescription = null, tint = Color.White, modifier = Modifier.size(22.dp * f))
                     LetteredText(stringResource(R.string.submit_guess), 19.sp * f, outline = Color(0xFF8A3A00))
@@ -617,9 +619,9 @@ fun GuessScreen(
             val countType = com.sualtikasifi.cizimhafiza.domain.model.JokerType.LETTER_COUNT
             val firstCount = jokers[firstType] ?: 0
             val letterCountCount = jokers[countType] ?: 0
-            val hintAvailable = !state.hintUsed && state.hintLetter == null && GameConstants.ADMOB_ENABLED
+            val hintAvailable = !state.hintUsed && state.hintLetter == null && (GameConstants.ADMOB_ENABLED || hintFree)
             val hintOnline = com.sualtikasifi.cizimhafiza.presentation.common.LocalOnline.current
-            val hintTap = com.sualtikasifi.cizimhafiza.presentation.common.adOnly {
+            val hintTap = if (hintFree) onHintClick else com.sualtikasifi.cizimhafiza.presentation.common.adOnly {
                 // Countdown is paused (see useHint) the instant this is tapped, so the label changes to make clear
                 // something is happening.
                 if (!hintRequested) {
@@ -628,18 +630,18 @@ fun GuessScreen(
                 }
             }
             JokerTile(
-                x = a(27f), top = tileTop, width = a(184f), height = tileH, skin = guessPressArt(0), skinX = a(23f), skinY = yBottom(1434f), skinW = a(192f), skinH = a(168f), veilX = a(GuessVeilBoxes[0][0]), veilY = yBottom(GuessVeilBoxes[0][1]), veilW = a(GuessVeilBoxes[0][2]), veilH = a(GuessVeilBoxes[0][3]),
+                x = a(27f), top = tileTop, width = a(184f), height = tileH, skin = guessPressArt(0), veilRes = R.drawable.guess_veil_0, skinX = a(23f), skinY = yBottom(1434f), skinW = a(192f), skinH = a(168f), veilX = a(GuessVeilBoxes[0][0]), veilY = yBottom(GuessVeilBoxes[0][1]), veilW = a(GuessVeilBoxes[0][2]), veilH = a(GuessVeilBoxes[0][3]),
                 label = stringResource(if (hintRequested) R.string.loading_hint else R.string.guess_tile_hint),
                 labelColor = Color(0xFFB4501A), outline = null,
                 enabled = hintAvailable && !hintRequested,
                 inTransition = isAnswered, onLockedTap = onTransitionTap,
                 badge = null, badgeColor = Color.Unspecified,
                 onClick = hintTap,
-                forceVeil = hintAvailable && !hintOnline,
+                forceVeil = hintAvailable && !hintOnline && !hintFree,
                 icon = { Icon(Icons.Filled.PlayCircle, contentDescription = null, tint = Color(0xFFF26A1B), modifier = Modifier.size(a(66f))) }
             )
             JokerTile(
-                x = a(228f), top = tileTop, width = a(185f), height = tileH, skin = guessPressArt(1), skinX = a(224f), skinY = yBottom(1434f), skinW = a(193f), skinH = a(168f), veilX = a(GuessVeilBoxes[1][0]), veilY = yBottom(GuessVeilBoxes[1][1]), veilW = a(GuessVeilBoxes[1][2]), veilH = a(GuessVeilBoxes[1][3]),
+                x = a(228f), top = tileTop, width = a(185f), height = tileH, skin = guessPressArt(1), veilRes = R.drawable.guess_veil_1, skinX = a(224f), skinY = yBottom(1434f), skinW = a(193f), skinH = a(168f), veilX = a(GuessVeilBoxes[1][0]), veilY = yBottom(GuessVeilBoxes[1][1]), veilW = a(GuessVeilBoxes[1][2]), veilH = a(GuessVeilBoxes[1][3]),
                 label = stringResource(firstType.shortRes()),
                 labelColor = Color.White, outline = Color(0xFF4A1F8A),
                 enabled = state.hintLetter == null && firstCount > 0,
@@ -652,7 +654,7 @@ fun GuessScreen(
                 icon = { JokerArt(firstType, a(66f)) }
             )
             JokerTile(
-                x = a(428f), top = tileTop, width = a(186f), height = tileH, skin = guessPressArt(2), skinX = a(424f), skinY = yBottom(1434f), skinW = a(194f), skinH = a(168f), veilX = a(GuessVeilBoxes[2][0]), veilY = yBottom(GuessVeilBoxes[2][1]), veilW = a(GuessVeilBoxes[2][2]), veilH = a(GuessVeilBoxes[2][3]),
+                x = a(428f), top = tileTop, width = a(186f), height = tileH, skin = guessPressArt(2), veilRes = R.drawable.guess_veil_2, skinX = a(424f), skinY = yBottom(1434f), skinW = a(194f), skinH = a(168f), veilX = a(GuessVeilBoxes[2][0]), veilY = yBottom(GuessVeilBoxes[2][1]), veilW = a(GuessVeilBoxes[2][2]), veilH = a(GuessVeilBoxes[2][3]),
                 label = stringResource(countType.shortRes()),
                 labelColor = Color.White, outline = Color(0xFF0B4F8A),
                 enabled = state.letterCount == null && letterCountCount > 0,
@@ -665,7 +667,7 @@ fun GuessScreen(
                 icon = { JokerArt(countType, a(66f)) }
             )
             JokerTile(
-                x = a(630f), top = tileTop, width = a(180f), height = tileH, skin = guessPressArt(3), skinX = a(625f), skinY = yBottom(1434f), skinW = a(190f), skinH = a(168f), veilX = a(GuessVeilBoxes[3][0]), veilY = yBottom(GuessVeilBoxes[3][1]), veilW = a(GuessVeilBoxes[3][2]), veilH = a(GuessVeilBoxes[3][3]),
+                x = a(630f), top = tileTop, width = a(180f), height = tileH, skin = guessPressArt(3), veilRes = R.drawable.guess_veil_3, skinX = a(625f), skinY = yBottom(1434f), skinW = a(190f), skinH = a(168f), veilX = a(GuessVeilBoxes[3][0]), veilY = yBottom(GuessVeilBoxes[3][1]), veilW = a(GuessVeilBoxes[3][2]), veilH = a(GuessVeilBoxes[3][3]),
                 label = stringResource(R.string.skip_guess),
                 labelColor = Color(0xFF4A2A10), outline = null,
                 enabled = onSkip == null || state.canSkip,
@@ -760,6 +762,8 @@ private fun JokerTile(
     outline: Color?,
     enabled: Boolean,
     skin: com.sualtikasifi.cizimhafiza.presentation.common.PressArt,
+    /** The crisp-edged cut-out of this tile used for its faded look (guess_veil_N). */
+    veilRes: Int,
     skinX: androidx.compose.ui.unit.Dp,
     skinY: androidx.compose.ui.unit.Dp,
     skinW: androidx.compose.ui.unit.Dp,
@@ -793,10 +797,18 @@ private fun JokerTile(
     ) {
     // the tile's own picture sinks as a cut-out (see PressArt); everything on it goes down with it
     com.sualtikasifi.cizimhafiza.presentation.common.PressShade(skinH * 0.18f, press, Modifier.offset(skinX - x, skinY - top).size(skinW, skinH))
+    // Not usable right now: the painted tile itself drawn faded, rim and lip included (see PressVeil); what sits on it fades too.
+    val veiled = !enabled || forceVeil
+    if (veiled) {
+        com.sualtikasifi.cizimhafiza.presentation.common.PressVeil(
+            veilRes, veilX - x, veilY - top, veilW, veilH, Color(0x80F1E3D0)
+        )
+    }
     Box(
         modifier = Modifier
             .fillMaxSize()
             .graphicsLayer {
+                alpha = if (veiled) 0.55f else 1f
                 val k = 1f - 0.03f * press
                 scaleX = k; scaleY = k
                 translationY = 1.5.dp.toPx() * press
@@ -892,12 +904,6 @@ private fun JokerTile(
                 )
             }
         }
-    }
-    // Not usable right now: the painted tile's own shape veiled, rim and corners included (see PressVeil).
-    if (!enabled || forceVeil) {
-        com.sualtikasifi.cizimhafiza.presentation.common.PressVeil(
-            skin.cut, veilX - x, veilY - top, veilW, veilH, Color(0xA6F1E3D0)
-        )
     }
     }
 }

@@ -1701,7 +1701,7 @@
     <string name="rune_tile_cnt_one">+%1$d curinga</string>
     <string name="rune_status_title">Status das Runas</string>
     <string name="rune_intro_title">Bem-vindo às Runas</string>
-    <string name="rune_intro_body">Runas são bônus permanentes que você compra com ouro.\n\n• Toque numa runa para ler o que ela faz, depois compre ou melhore. Cada nível a deixa mais forte.\n• Os bônus valem para ouro, XP, baús e curingas, e se aplicam a todos os jogos.\n• As runas ficam em anéis ao redor do cachorro. Um anel selado abre quando seu nível é alto o bastante e o anel anterior está quase completo.\n• Arraste para mover o mapa, use dois dedos para dar zoom e toque no cachorro no meio para ver seu status.</string>
+    <string name="rune_intro_body">Runas são bônus permanentes que você compra com ouro.\n• Toque numa runa para ler o que ela faz, depois compre ou melhore. Cada nível a deixa mais forte.\n• Os bônus valem para ouro, XP, baús e curingas, e se aplicam a todos os jogos.\n• As runas ficam em anéis ao redor do cachorro. Um anel selado abre quando seu nível é alto o bastante e o anel anterior está quase completo.\n• Arraste para mover o mapa, use dois dedos para dar zoom e toque no cachorro no meio para ver seu status.</string>
     <string name="rune_intro_ok">Entendi</string>
     <string name="rune_status_hint">Toque no cachorro no meio para ver seu status.</string>
     <string name="rune_status_general">Visão geral</string>

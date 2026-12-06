@@ -38,7 +38,7 @@ import androidx.compose.ui.window.DialogProperties
 import com.sualtikasifi.cizimhafiza.R
 import com.sualtikasifi.cizimhafiza.presentation.mainmenu.rememberSink
 import com.sualtikasifi.cizimhafiza.presentation.mainmenu.sinkWith
-import com.sualtikasifi.cizimhafiza.presentation.mainmenu.sunkenArt
+import com.sualtikasifi.cizimhafiza.presentation.mainmenu.sunkenFace
 
 // The picture's own pixels (966 x 1595): parchment text area, and the painted orange button under it.
 private const val FrameW = 966f
@@ -46,6 +46,8 @@ private const val FrameH = 1595f
 private val TitleRect = floatArrayOf(150f, 205f, 820f, 305f)
 private val BodyRect = floatArrayOf(140f, 315f, 830f, 1290f)
 private val ButtonRect = floatArrayOf(178f, 1378f, 795f, 1516f)
+/** The painted button's gold rim, which stays put while the face inside it sinks. */
+private const val ButtonRim = 16f
 
 /**
  * A window in the painted vine-and-parchment frame that has its button built in: a title and a scrolling body are
@@ -60,7 +62,9 @@ fun PaintedFrameDialog(
     onClick: () -> Unit,
     onDismiss: () -> Unit = onClick,
     /** A bold heading written on the parchment above [body] (an announcement's own title), for when [title] is the window's fixed name. */
-    heading: String? = null
+    heading: String? = null,
+    /** Picture pixels taken off the bottom of the text area (the text, centred in it, then ends higher by half of this). */
+    bodyBottomTrim: Float = 0f
 ) {
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
         BoxWithConstraints(
@@ -76,7 +80,7 @@ fun PaintedFrameDialog(
             val context = LocalContext.current
             val sheet = remember { runCatching { BackdropCache.get(context.resources, R.drawable.dialog_frame_btn) }.getOrNull() }
             val pxK = (sheet?.width ?: FrameW.toInt()) / FrameW
-            val sink = rememberSink(0.93f)
+            val sink = rememberSink(0.94f)
             val enter = remember { Animatable(0f) }
             LaunchedEffect(Unit) { enter.animateTo(1f, spring(dampingRatio = 0.6f, stiffness = 380f)) }
             Box(
@@ -109,7 +113,7 @@ fun PaintedFrameDialog(
                 BoxWithConstraints(
                     modifier = Modifier
                         .offset(u * BodyRect[0], u * BodyRect[1])
-                        .size(u * (BodyRect[2] - BodyRect[0]), u * (BodyRect[3] - BodyRect[1]))
+                        .size(u * (BodyRect[2] - BodyRect[0]), u * (BodyRect[3] - BodyRect[1] - bodyBottomTrim))
                 ) {
                     val bodyStyle = DescriptionStyle(fs(42f), fs(56f))
                     // the heading is set larger than the body, so it counts twice when measuring what has to fit
@@ -145,7 +149,11 @@ fun PaintedFrameDialog(
                     modifier = Modifier
                         .offset(u * x0, u * y0)
                         .size(u * (x1 - x0), u * (y1 - y0))
-                        .sunkenArt(sink, sheet, x0 * pxK, y0 * pxK, (x1 - x0) * pxK, (y1 - y0) * pxK, u * ((y1 - y0) / 2f))
+                        .sunkenFace(
+                            sink, sheet, x0 * pxK, y0 * pxK, (x1 - x0) * pxK, (y1 - y0) * pxK,
+                            inset = u * ButtonRim, corner = u * ((y1 - y0) / 2f - ButtonRim),
+                            wellTop = Color(0xFF9A4509), wellBottom = Color(0xFFC4650F), dim = 0.05f
+                        )
                         .clickable(interactionSource = sink.source, indication = null, onClick = onClick)
                 ) {
                     Box(

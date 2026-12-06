@@ -90,6 +90,8 @@ class TutorialViewModel @Inject constructor(
 
     // What the jokers have revealed for the word being guessed — kept here because the countdown rebuilds the phase every second.
     private var revealedLetter: String? = null
+    /** The free hint (the guess screen's "İpucu" tile) was taken for this word. */
+    private var hintTaken = false
     private var revealedGroups: List<Int>? = null
 
     private var drawingIndex = 0
@@ -221,6 +223,7 @@ class TutorialViewModel @Inject constructor(
     private fun showGuess() {
         timerJob?.cancel()
         revealedLetter = null
+        hintTaken = false
         revealedGroups = null
         // The first two guesses teach one joker each, with the clock held until it has been used; the third is free.
         // Which joker comes first is random, and the second lesson is always the other one.
@@ -249,7 +252,7 @@ class TutorialViewModel @Inject constructor(
         secondsLeft = secondsLeft,
         totalSeconds = TUTORIAL_GUESS_SECONDS,
         isWarning = secondsLeft <= GameConstants.WARNING_THRESHOLD_SECONDS,
-        hintUsed = true,
+        hintUsed = hintTaken,
         hintLetter = revealedLetter,
         letterCount = revealedGroups?.sum(),
         letterGroups = revealedGroups
@@ -264,6 +267,15 @@ class TutorialViewModel @Inject constructor(
             }
             submitGuess("") // time's up, counts the same as a wrong guess
         }
+    }
+
+    /** The "İpucu" tile: in the lesson it is free (no ad) and writes the word's first letter. */
+    fun useHint() {
+        val current = _phase.value as? GamePhase.Guessing ?: return
+        if (current.feedback != null || _spotlight.value != null || hintTaken || revealedLetter != null) return
+        hintTaken = true
+        revealedLetter = words[guessIndex].text.take(1)
+        _phase.value = guessingPhase(current.secondsLeft, feedback = null)
     }
 
     /** First Letter joker: writes the word's first letter onto the board. */
