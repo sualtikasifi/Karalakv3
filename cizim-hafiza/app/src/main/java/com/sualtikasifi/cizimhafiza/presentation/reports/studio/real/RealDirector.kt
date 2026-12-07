@@ -83,11 +83,11 @@ class RealDirector(private val client: OpenRouterClient, private val model: Stri
      * the notes about it exist, what it will turn into and what happens in the clip. The hook may be informed of all of it
      * but never gives the ending away.
      */
-    private fun facts(drawing: RealDrawing, reveal: RealReveal): String = buildString {
+    private fun facts(drawing: RealDrawing, reveal: RealReveal, shapes: Boolean = true): String = buildString {
         append("- Kelime: \"").append(drawing.word.ifBlank { "?" }).append("\"\n")
         if (drawing.seconds > 0) append("- Çizim süresi: ").append(drawing.seconds).append(" saniye\n")
         if (reveal.kind.isNotBlank()) append("- Türü: ").append(reveal.kind).append('\n')
-        if (reveal.describe.isNotBlank()) append("- Çizimin tuhaf şekli: ").append(reveal.describe).append('\n')
+        if (shapes && reveal.describe.isNotBlank()) append("- Çizimin tuhaf şekli: ").append(reveal.describe).append('\n')
         if (reveal.size.isNotBlank()) append("- Gerçek boyutu: ").append(reveal.size).append('\n')
         if (reveal.scene.isNotBlank()) append("- Gerçek hâlinin yeri: ").append(reveal.scene).append('\n')
         if (reveal.motion.isNotBlank()) append("- Klipte olan: ").append(reveal.motion).append('\n')
@@ -97,7 +97,8 @@ class RealDirector(private val client: OpenRouterClient, private val model: Stri
     private val CRAFT = """
         Bir metin yazarı gibi çalış: önce çok aday yaz, sonra yalnızca en iyilerini bırak. Seçerken şu testi uygula: "Bunu kaydırırken durup bir kez daha bakar mıyım?"
         İyi satırın özellikleri:
-        - Somut: kelimeye ve çizimin tuhaf özelliğine (kaç bacak, hangi şekil, ne büyüklük) dair bir ayrıntı taşır; her çizime uyabilecek genel cümle yazma.
+        - Somut: GERÇEK nesnenin ya da olayın kendisine dair bir ayrıntı taşır (golf sopası, çaresiz top, iki santim kala vazgeçen delik gibi); her videoya uyabilecek genel cümle yazma.
+        - Çizimin ÇİZGİLERİNDEN, şeklinden, kaç parça ya da bacak olduğundan, "oval", "hat", "hız çizgisi" gibi geometriden ASLA söz etme: izleyici çizimi değil gerçek nesneyi ve olanı görüyor. Çizim bir karalama; ona bakıp teknik yorum yapmak sıkıcı ve yanlış çıkar.
         - Cevapsız bir soru ya da tamamlanmamış bir tespit bırakır; izleyici cevabı görmek için kalır. Ama cevabı vermez.
         - Bir bakış açısı vardır: etiket koymaz, hüküm verir, şüphelenir, ciddiyetle yanlış bir şey iddia eder ya da bir iddiada bulunur.
         - İnsan konuşması gibi akar: kısa cümleler, doğal ritim, günlük söyleyiş; yazı dili ya da reklam dili değil.
@@ -105,14 +106,18 @@ class RealDirector(private val client: OpenRouterClient, private val model: Stri
         - "inanılmaz", "muhteşem", "harika", "şok", "efsane", "bunu görmelisin", "hazır mısın", "şaşıracaksın", "sen de dene", "bakalım", "işte", "gerçekten", "kesinlikle"
         - Ünlem işareti yığmak, her cümleyi soruyla bitirmek, "Gerçek olsaydı nasıl olurdu?" gibi bilinen kalıplar, "bu çizim" diye başlamak
         - Her aday aynı yapıda olmasın: soru, hüküm, itiraf, şüphe, mini hikâye, rakam, karşılaştırma gibi farklı mekanizmaları karıştır.
-        Komiklik nereden gelir (bunları kullan, açıklama yapma, espri yapar gibi durma):
-        - Ciddiyetle absürt bir bilgi: "Türünün son örneği. Sebebi bilinmiyor." / "Yılda bir kez yer değiştirir."
-        - Aşırı kesin rakam ya da ölçü: "Tam 3 bacak. Dördüncüsü hiç olmadı." / "Boyu 40 santim, kibri 2 metre."
+        Komiklik nereden gelir: herkesin yaşadığı ortak bir insan durumundan ve nesnenin gerçek hayattaki huyundan (bunları kullan, açıklama yapma, espri yapar gibi durma):
+        - Tanıdık bir hayat gerçeği: golf topu için "Delik bir santim ötede. Hep öyle olur." / bir terlik için "Evde en çok iş yapan, en az teşekkür alan."
+        - Nesneye insan gibi niyet ya da ruh hâli yüklemek: "Top deliğe gitmek istemiyor." / "Sopa da en az senin kadar gergin."
+        - Ciddiyetle absürt bir bilgi: "Türünün son örneği. Sebebi bilinmiyor."
+        - Aşırı kesin rakam ya da ölçü: "Bu vuruşu üç haftadır çalışıyor." / "Boyu 40 santim, kibri 2 metre."
         - Gereksiz derin sonuç: "Bundan sonra hiçbir şey eskisi gibi olmadı."
         - Sakin, kendinden emin hüküm: "Bence bu bir kaza değil." / "Evet, bu bir şey."
         - Beklentiyi son kelimede kıran cümle: önce ciddi başla, en sonda küçük bir tuhaflık bırak.
         Her aday için sor: "Bunu bir arkadaşıma okusam güler mi, yoksa sadece 'ha, tamam' mı der?" Güldürmeyeni at; sırf bitsin diye sıradan bir cümle bırakma, sade ve kısa olanı tercih et.
-        Örnek tonlar (bunları kopyalama, ruhunu al): kanca "Bunu 9 saniyede çizdim." / "Üç bacak. Neden?"; anlatıcı "Her gece aynı saatte gelir. Kimse sormaz."; kapanış "Bence 6 puan. Sence?" / "Yer miydin?"
+        Kötü (SAKIN böyle yazma): "Tek hat, iki oval. Denge şaşırtıcı." / "Hız çizgileri sadece solda. Neden?" / "Bacaklar biraz fazla iç içe." Bunlar çizimin çizgilerini sayıyor; kimse gülmez, üstelik çoğu zaman gerçek nesneyi yanlış anlamış.
+        İyi (golf sopası ve top için): kanca "Bir santim. Yine bir santim."; anlatıcı "Topun deliğe niyeti yok. Üç haftadır biliyoruz."; kapanış "Bence 6 puan. Sence?"
+        Örnek tonlar (bunları kopyalama, ruhunu al): kanca "Bunu 9 saniyede çizdim."; anlatıcı "Her gece aynı saatte gelir. Kimse sormaz."; kapanış "Yer miydin?"
     """.trimIndent()
 
     /**
@@ -127,7 +132,7 @@ class RealDirector(private val client: OpenRouterClient, private val model: Stri
             Video şöyle açılıyor: bir oyuncunun çizim oyununda birkaç saniyede yaptığı karalama (ekteki görsel) oyun ekranında baştan çiziliyor; sonra aynı karalama gerçek bir fotoğrafa ve 8 saniyelik bir videoya dönüşüyor. İzleyici çizimin neye dönüştüğünü kancadan sonra görecek.
             Bilinenler:
             ${facts(opening, reveal)}
-            Kancanın tek işi: ilk saniyede durdurmak ve videoyu sonuna kadar izletmek. İzleyici çizimin şekline bakıp kancayla beraber bir şey merak etmeli.
+            Kancanın tek işi: ilk saniyede durdurmak ve videoyu sonuna kadar izletmek. İzleyici kancayla beraber "bu neye dönüşecek?" diye merak etmeli. Kancada çizimin çizgilerini ya da şeklini sayma; kelimenin gerçek hayattaki huyundan ya da hâlinden yürü.
 
             $CRAFT
 
@@ -154,13 +159,12 @@ class RealDirector(private val client: OpenRouterClient, private val model: Stri
      * the odd thing is explained, so the comedy is written here and not left to the video model.
      */
     suspend fun narrations(drawing: RealDrawing, reveal: RealReveal): Result<Lines> = runCatching {
-        val image = withContext(Dispatchers.Default) { StrokeReplay.png(drawing.strokes, 1f, 512) }
         val prompt = """
             Kısa bir TikTok/Reels videosunda, gerçek görünümlü 8 saniyelik klibin üstünde duyulacak ANLATICI cümlesini yazıyorsun.
-            Klip, bir çocuğun çiziminin gerçek hâli (ekteki görsel çizimin kendisi). Bilinenler:
-            ${facts(drawing, reveal)}
+            Klip, bir çocuğun çiziminin GERÇEK hâli: izleyici klipte gerçek nesneyi ve olanı görüyor, çizimi değil. Bilinenler:
+            ${facts(drawing, reveal, shapes = false)}
             Anlatıcı bir doğa belgeseli spikeri gibi konuşur: sakin, otoriter, kuru, tamamen ciddi. Komiklik, tuhaf şeyi hiç şaşırmadan, uzman bir ciddiyetle anlatmasından gelir; kendisi komik olmaya çalışmaz, espri yapmaz, ünlem kullanmaz.
-            Anlatıcının işi tek: klipte GÖRÜNEN tuhaf ayrıntıyı (şekil, duruş, davranış) belgesel diliyle ciddiyetle yorumlamak.
+            Anlatıcının işi tek: klipte olanı (nesnenin gerçek hâlini, davranışını, ona verilen tepkiyi) belgesel diliyle ciddiyetle yorumlamak. Çizimin çizgilerinden ya da şeklinden bahsetme.
 
             $CRAFT
             Anlatıcıya özel:
@@ -178,7 +182,7 @@ class RealDirector(private val client: OpenRouterClient, private val model: Stri
             {"candidates":["…","…"],"narrations":["…","…"]}
         """.trimIndent()
         val answer = Backoff.retrying {
-            client.generate(WRITER, prompt + KaralakVoice.promptNote(lang, "JSON anahtarları"), model, webSearch = false, images = listOf(image), json = true, temperature = 1.0, maxTokens = 2500)
+            client.generate(WRITER, prompt + KaralakVoice.promptNote(lang, "JSON anahtarları"), model, webSearch = false, images = emptyList(), json = true, temperature = 1.0, maxTokens = 2500)
         }.getOrThrow()
         val lines = RealCopy.parseNarrations(answer.text, 0)
         if (lines.isEmpty()) error("Anlatıcı cümleleri okunamadı; tekrar dene.")
@@ -190,14 +194,13 @@ class RealDirector(private val client: OpenRouterClient, private val model: Stri
      * to argue in the comments, because a divided audience comments.
      */
     suspend fun outros(drawing: RealDrawing, reveal: RealReveal, scene: String, hook: String, invite: Boolean = false): Result<Lines> = runCatching {
-        val image = withContext(Dispatchers.Default) { StrokeReplay.png(drawing.strokes, 1f, 512) }
         val seconds = drawing.seconds
         val happens = scene.trim().ifBlank { "Çizimin gerçek hâli sakin, gerçekçi bir mekânda duruyor ve kısa, komik bir an yaşanıyor" }
         val prompt = """
             Kısa bir TikTok/Reels videosunun SON 2 saniyesinde söylenecek KAPANIŞ cümlesini yazıyorsun.
-            Video: oyunda birkaç saniyede yapılmış bir karalama (ekteki görsel) çiziliyor${if (hook.isNotBlank()) "; ekranda ve sesli olarak \"${hook.trim()}\" söyleniyor" else ""}; sonra karalamanın gerçek hâli 8 saniyelik bir videoda gösteriliyor. Videoda olan: $happens.
+            Video: oyunda birkaç saniyede yapılmış bir karalama çiziliyor${if (hook.isNotBlank()) "; ekranda ve sesli olarak \"${hook.trim()}\" söyleniyor" else ""}; sonra karalamanın gerçek hâli 8 saniyelik bir videoda gösteriliyor. Videoda olan: $happens.
             Video bitince son kare donuyor, bu cümle söyleniyor, sonra video başa dönüyor. Bilinenler:
-            ${facts(drawing, reveal)}
+            ${facts(drawing, reveal, shapes = false)}
             ${if (invite) "Kapanışın işi: izleyiciyi ÇİZMEYE davet etmek, ama emirle değil meydan okumayla: gördüğü tuhaf çizimden sonra \"bundan kötüsünü / daha iyisini sen çiz\" dedirtmek. Gerçek bir insan gibi dur: kısa bir tepki ya da meydan okuma, sonunda oyunun adı Karalak." else "Kapanışın işi: izleyiciyi YORUM yazmaya itmek. Bunun en iyi yolu, izleyiciyi iki tarafa bölen ya da bir şeyi tartışmaya açan bir cümledir (bir tercih, bir puan, bir iddia, \"sen olsan\" sorusu). Gerçek bir insan tepkisi gibi dur: önce kısa bir tepki ya da hüküm, sonra isteğe göre soru."}
 
             $CRAFT
@@ -216,7 +219,7 @@ class RealDirector(private val client: OpenRouterClient, private val model: Stri
             {"candidates":["…","…"],"outros":["…","…"]}
         """.trimIndent()
         val answer = Backoff.retrying {
-            client.generate(WRITER, prompt + KaralakVoice.promptNote(lang, "JSON anahtarları"), model, webSearch = false, images = listOf(image), json = true, temperature = 1.0, maxTokens = 2000)
+            client.generate(WRITER, prompt + KaralakVoice.promptNote(lang, "JSON anahtarları"), model, webSearch = false, images = emptyList(), json = true, temperature = 1.0, maxTokens = 2000)
         }.getOrThrow()
         val outros = RealCopy.parseOutros(answer.text, seconds)
         if (outros.isEmpty()) error("Kapanışlar okunamadı; tekrar dene.")
