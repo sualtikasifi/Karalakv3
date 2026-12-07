@@ -937,9 +937,9 @@ class RealRenderer(
         private const val CAPTION_W = 880
         private const val CAPTION_SPACING = 0.86f
         /** The organic cut opens on the drawing being drawn (sped up) for this long, then fades into the clip over [ORGANIC_FADE_MS]; looping, it fades back in over the end. */
-        const val ORGANIC_STILL_MS = 1_000L
-        /** In the organic opening the drawing is drawn, sped up, in this long, and held done for the rest of the second. */
-        private const val ORGANIC_DRAW_MS = 850L
+        const val ORGANIC_STILL_MS = 1_400L
+        /** In the organic opening the drawing is drawn, sped up, in this long, and held done for the rest of it. */
+        private const val ORGANIC_DRAW_MS = 1_190L
         private const val ORGANIC_FADE_MS = 500L
         private const val WATERMARK_ALPHA = 0.6f
         private const val CAPTION_SILENT_AT = 250L
