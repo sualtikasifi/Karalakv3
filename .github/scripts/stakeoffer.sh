@@ -17,9 +17,9 @@ sleep 4
 adb exec-out screencap -p > "$OUT/stake_offer_rest.png"
 SIZE=$(adb shell wm size | grep -oE '[0-9]+x[0-9]+' | tail -1); W=${SIZE%x*}; H=${SIZE#*x}
 # the pills sit at about 77% of the window's height; the window is centred
-Y=$((H*50/100 + H*5/100)); 
+Y=$((H*63/100)) 
 for side in left right; do
-  if [ $side = left ]; then X=$((W*30/100)); else X=$((W*68/100)); fi
+  if [ $side = left ]; then X=$((W*25/100)); else X=$((W*68/100)); fi
   adb shell input swipe $X $Y $X $Y 1800 &
   sleep 1.2
   adb exec-out screencap -p > "$OUT/stake_offer_pressed_$side.png"
