@@ -611,7 +611,7 @@ fun StudioViewModel.writeLines(kind: RealLine) {
     val drawing = p.drawing(reveal.sampleId) ?: return
     updateReal { it.copy(lineWriting = kind, lineErrors = it.lineErrors - kind) }
     viewModelScope.launch {
-        RealDirector(OpenRouterClient(key), model, _state.value.lang).lines(kind, drawing, reveal).onSuccess { w ->
+        RealDirector(OpenRouterClient(key), model, _state.value.lang).lines(kind, drawing, reveal, invite = s.format == StudioFormat.RealLife).onSuccess { w ->
             updateReal { it.copy(lineWriting = null) }
             _state.update { it.copy(aiCost = w.costUsd) }
             updateLine(reveal.sampleId, kind) { l ->
@@ -622,6 +622,31 @@ fun StudioViewModel.writeLines(kind: RealLine) {
         }.onFailure { e -> updateReal { it.copy(lineWriting = null, lineErrors = it.lineErrors + (kind to (e.message ?: "Yazılamadı"))) } }
     }
 }
+
+/**
+ * Puts [READY_PICKS] of the hand-written closings (see [RealCopy.OUTRO_READY_AD]; the organic cut's are the ones that name no app)
+ * on the list to edit, voice and add like the assistant's. The ones shown last time are left out until the list has run through,
+ * so the same lines do not keep coming back.
+ */
+fun StudioViewModel.addReadyLines(kind: RealLine) {
+    if (kind != RealLine.Outro) return
+    val s = _state.value
+    val id = s.real.project?.opening?.sampleId ?: return
+    val ad = s.format == StudioFormat.RealLife
+    val pool = if (ad) RealCopy.OUTRO_READY_AD else RealCopy.OUTRO_READY_SOFT
+    val key = if (ad) "studio_real_ready_seen_ad" else "studio_real_ready_seen_soft"
+    val seen = prefs().getStringSet(key, emptySet()).orEmpty().toSet()
+    val picks = RealCopy.pickReady(pool, seen, READY_PICKS)
+    val run = if (pool.count { it !in seen } >= READY_PICKS) seen + picks else picks.toSet()
+    prefs().edit().putStringSet(key, run).apply()
+    updateLine(id, kind) { l ->
+        val fresh = picks.filter { it !in l.options && it != l.text }
+        if (fresh.isEmpty()) l else l.copy(options = fresh + l.options).let { if (it.text.isBlank()) it.withText(fresh.first()) else it }
+    }
+    previewLine(kind)
+}
+
+private const val READY_PICKS = 5
 
 /** Takes one of the ideas as the line in the video, silent until its voice is added, and shows it in the preview. */
 fun StudioViewModel.chooseLine(kind: RealLine, text: String) {

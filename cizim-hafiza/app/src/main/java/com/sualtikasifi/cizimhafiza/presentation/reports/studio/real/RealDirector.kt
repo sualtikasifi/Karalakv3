@@ -70,10 +70,10 @@ class RealDirector(private val client: OpenRouterClient, private val model: Stri
     class Lines(val lines: List<String>, val costUsd: Double?)
 
     /** Ideas for one of Karalak's lines in the video of [drawing] and its [reveal]: the hook, or the closing reaction. */
-    suspend fun lines(kind: RealLine, drawing: RealDrawing, reveal: RealReveal): Result<Lines> = when (kind) {
+    suspend fun lines(kind: RealLine, drawing: RealDrawing, reveal: RealReveal, invite: Boolean = false): Result<Lines> = when (kind) {
         RealLine.Hook -> hooks(drawing, reveal)
         RealLine.Narration -> narrations(drawing, reveal)
-        RealLine.Outro -> outros(drawing, reveal, reveal.motion, reveal.hook.text)
+        RealLine.Outro -> outros(drawing, reveal, reveal.motion, reveal.hook.text, invite)
         // the end card's lines are ready-made, not written by the assistant
         RealLine.End -> Result.success(Lines(RealCopy.END_LINES, null))
     }
@@ -105,6 +105,14 @@ class RealDirector(private val client: OpenRouterClient, private val model: Stri
         - "inanılmaz", "muhteşem", "harika", "şok", "efsane", "bunu görmelisin", "hazır mısın", "şaşıracaksın", "sen de dene", "bakalım", "işte", "gerçekten", "kesinlikle"
         - Ünlem işareti yığmak, her cümleyi soruyla bitirmek, "Gerçek olsaydı nasıl olurdu?" gibi bilinen kalıplar, "bu çizim" diye başlamak
         - Her aday aynı yapıda olmasın: soru, hüküm, itiraf, şüphe, mini hikâye, rakam, karşılaştırma gibi farklı mekanizmaları karıştır.
+        Komiklik nereden gelir (bunları kullan, açıklama yapma, espri yapar gibi durma):
+        - Ciddiyetle absürt bir bilgi: "Türünün son örneği. Sebebi bilinmiyor." / "Yılda bir kez yer değiştirir."
+        - Aşırı kesin rakam ya da ölçü: "Tam 3 bacak. Dördüncüsü hiç olmadı." / "Boyu 40 santim, kibri 2 metre."
+        - Gereksiz derin sonuç: "Bundan sonra hiçbir şey eskisi gibi olmadı."
+        - Sakin, kendinden emin hüküm: "Bence bu bir kaza değil." / "Evet, bu bir şey."
+        - Beklentiyi son kelimede kıran cümle: önce ciddi başla, en sonda küçük bir tuhaflık bırak.
+        Her aday için sor: "Bunu bir arkadaşıma okusam güler mi, yoksa sadece 'ha, tamam' mı der?" Güldürmeyeni at; sırf bitsin diye sıradan bir cümle bırakma, sade ve kısa olanı tercih et.
+        Örnek tonlar (bunları kopyalama, ruhunu al): kanca "Bunu 9 saniyede çizdim." / "Üç bacak. Neden?"; anlatıcı "Her gece aynı saatte gelir. Kimse sormaz."; kapanış "Bence 6 puan. Sence?" / "Yer miydin?"
     """.trimIndent()
 
     /**
@@ -125,7 +133,7 @@ class RealDirector(private val client: OpenRouterClient, private val model: Stri
 
             Önce "candidates" listesine 16 farklı aday yaz (her biri tek kısa cümle), sonra yukarıdaki testi ve kuralları en iyi geçen $HOOK_COUNT tanesini "hooks" listesine yaz; en iyisi başta olsun.
             Kurallar:
-            - Türkçe, konuşma dilinde; en fazla 8 kelime. Emoji, etiket, tırnak yok.
+            - Türkçe, konuşma dilinde; EN FAZLA ${LineRules.HOOK_WORDS} kelime (yaklaşık 1,5 saniye: video toplam 8 saniye, kanca, anlatıcı ve kapanış hepsi bu sürenin içinde söyleniyor). Emoji, etiket, tırnak yok.
             - ${if (seconds > 0) "Süreden söz edersen tam olarak $seconds saniye de, başka bir sayı yazma. Süre güçlü bir malzeme: kısa süreyi tuhaf sonuçla yan yana koyabilirsin." else "Süre bilinmiyor: saniyeden ya da süreden hiç söz etme."}
             - Sonu söyleme: gerçek hâlinin neye benzediğini anlatma.
             - Çizeni küçümseme, kimseyle alay etme; komiklik çizimin kendi tuhaflığından gelsin.
@@ -162,7 +170,7 @@ class RealDirector(private val client: OpenRouterClient, private val model: Stri
 
             Önce "candidates" listesine 12 farklı aday yaz, sonra en iyi $NARRATION_COUNT tanesini "narrations" listesine yaz; en iyisi başta olsun.
             Kurallar:
-            - Türkçe, konuşma dilinde; en fazla ${LineRules.NARRATION_WORDS} kelime (yaklaşık 4 saniye). Bir ya da iki kısa cümle. Emoji, etiket, tırnak, ünlem yok.
+            - Türkçe, konuşma dilinde; EN FAZLA ${LineRules.NARRATION_WORDS} kelime (yaklaşık 3 saniye; video toplam 8 saniye, kanca ve kapanış da bu sürenin içinde söyleniyor). Tek kısa cümle ya da iki çok kısa cümle. Emoji, etiket, tırnak, ünlem yok.
             - Nesneyi ya da hayvanı gerçekmiş gibi anlat; "çizim", "çocuk" ya da "oyun" deme.
             - Kimseyle alay etme; ciddiyetini hiç bozma.
 
@@ -181,7 +189,7 @@ class RealDirector(private val client: OpenRouterClient, private val model: Stri
      * Five ideas for the closing, said over the clip's last seconds: a real reaction to what happened, and an invitation
      * to argue in the comments, because a divided audience comments.
      */
-    suspend fun outros(drawing: RealDrawing, reveal: RealReveal, scene: String, hook: String): Result<Lines> = runCatching {
+    suspend fun outros(drawing: RealDrawing, reveal: RealReveal, scene: String, hook: String, invite: Boolean = false): Result<Lines> = runCatching {
         val image = withContext(Dispatchers.Default) { StrokeReplay.png(drawing.strokes, 1f, 512) }
         val seconds = drawing.seconds
         val happens = scene.trim().ifBlank { "Çizimin gerçek hâli sakin, gerçekçi bir mekânda duruyor ve kısa, komik bir an yaşanıyor" }
@@ -190,18 +198,18 @@ class RealDirector(private val client: OpenRouterClient, private val model: Stri
             Video: oyunda birkaç saniyede yapılmış bir karalama (ekteki görsel) çiziliyor${if (hook.isNotBlank()) "; ekranda ve sesli olarak \"${hook.trim()}\" söyleniyor" else ""}; sonra karalamanın gerçek hâli 8 saniyelik bir videoda gösteriliyor. Videoda olan: $happens.
             Video bitince son kare donuyor, bu cümle söyleniyor, sonra video başa dönüyor. Bilinenler:
             ${facts(drawing, reveal)}
-            Kapanışın işi: izleyiciyi YORUM yazmaya itmek. Bunun en iyi yolu, izleyiciyi iki tarafa bölen ya da bir şeyi tartışmaya açan bir cümledir (bir tercih, bir puan, bir iddia, "sen olsan" sorusu). Gerçek bir insan tepkisi gibi dur: önce kısa bir tepki ya da hüküm, sonra isteğe göre soru.
+            ${if (invite) "Kapanışın işi: izleyiciyi ÇİZMEYE davet etmek, ama emirle değil meydan okumayla: gördüğü tuhaf çizimden sonra \"bundan kötüsünü / daha iyisini sen çiz\" dedirtmek. Gerçek bir insan gibi dur: kısa bir tepki ya da meydan okuma, sonunda oyunun adı Karalak." else "Kapanışın işi: izleyiciyi YORUM yazmaya itmek. Bunun en iyi yolu, izleyiciyi iki tarafa bölen ya da bir şeyi tartışmaya açan bir cümledir (bir tercih, bir puan, bir iddia, \"sen olsan\" sorusu). Gerçek bir insan tepkisi gibi dur: önce kısa bir tepki ya da hüküm, sonra isteğe göre soru."}
 
             $CRAFT
             Kapanışa özel:
-            - "Yorumlara yaz" demeden yorum yazdır: iki seçenek ya da bir iddia ver ("Bunu yer miydin yoksa saklar mıydın?", "Bence bu en az 7. Sence?").
+            ${if (invite) "- Oyunun adı \"Karalak\" cümlede TAM BİR KEZ, en sonda geçsin (\"Bundan kötüsünü çizebilir misin? Karalak.\", \"Sen de çiz. Karalak'ta.\"). Bir meydan okuma ya da davet olsun; \"indir\", \"mağaza\", \"link\" deme." else "- \"Yorumlara yaz\" demeden yorum yazdır: iki seçenek ya da bir iddia ver (\"Bunu yer miydin yoksa saklar mıydın?\", \"Bence bu en az 7. Sence?\")."}
             ${if (hook.isNotBlank()) "- En az biri videonun başındaki kancaya bağlansın; video başa dönünce cümle devam ediyormuş gibi olsun." else ""}
 
             Önce "candidates" listesine 10 farklı aday yaz, sonra en iyi $OUTRO_COUNT tanesini "outros" listesine yaz; en iyisi başta olsun.
             Kurallar:
-            - Türkçe, konuşma dilinde; en fazla 8 kelime. Emoji, etiket, tırnak yok.
+            - Türkçe, konuşma dilinde; EN FAZLA ${LineRules.CLOSING_WORDS} kelime (yaklaşık 2 saniye). Emoji, etiket, tırnak yok.
             - ${if (seconds > 0) "Süreden söz edersen tam olarak $seconds saniye de." else "Saniyeden ya da süreden söz etme."}
-            - Uygulamayı indirmeye çağırma, site ya da mağaza adı verme.
+            ${if (invite) "- Mağaza ya da site adı verme; yalnızca oyunun adı Karalak geçebilir." else "- Uygulamayı indirmeye çağırma, site ya da mağaza adı verme."}
             - Çizeni küçümseme, kimseyle alay etme.
 
             Yalnızca şu JSON'u yaz:
