@@ -70,8 +70,8 @@ fun StakeArtDialog(
             )
             // the two pills
             PaintedPress(
-                R.drawable.stake_offer_window, 0.058f, 0.720f, 0.356f, 0.1104f, w, h, corner = 30.dp,
-                art = PressArt(R.drawable.stakebtn_0_cut, R.drawable.stakebtn_0_patch, 0.033f, 0.69826f, 0.406f, 0.15391f, shrink = 0.04f, dropDp = 2f),
+                R.drawable.stake_offer_window, 0.056f, 0.719f, 0.360f, 0.1139f, w, h, corner = 30.dp,
+                art = PressArt(R.drawable.stakebtn_0_cut, R.drawable.stakebtn_0_patch, 0.037f, 0.70261f, 0.398f, 0.14696f, shrink = 0.04f, dropDp = 2f),
                 onClick = onCancel
             ) {
                 LetteredText(
@@ -80,8 +80,8 @@ fun StakeArtDialog(
                 )
             }
             PaintedPress(
-                R.drawable.stake_offer_window, 0.425f, 0.720f, 0.521f, 0.1104f, w, h, corner = 30.dp,
-                art = PressArt(R.drawable.stakebtn_1_cut, R.drawable.stakebtn_1_patch, 0.40f, 0.69826f, 0.571f, 0.15391f, shrink = 0.04f, dropDp = 2f),
+                R.drawable.stake_offer_window, 0.425f, 0.719f, 0.523f, 0.1139f, w, h, corner = 30.dp,
+                art = PressArt(R.drawable.stakebtn_1_cut, R.drawable.stakebtn_1_patch, 0.406f, 0.70261f, 0.561f, 0.14696f, shrink = 0.04f, dropDp = 2f),
                 onClick = onConfirm
             ) {
                 // the crossed brush and pencil sit at the left end of the pill, so the words start after them
