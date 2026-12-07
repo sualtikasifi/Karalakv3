@@ -140,8 +140,8 @@ fun StudioPanel(viewModel: StudioViewModel = hiltViewModel()) {
         Spacer(Modifier.height(10.dp))
         when (page) {
             StudioPage.Make -> when (st.format) {
-                StudioFormat.Forgot, StudioFormat.ForgotOrganic -> StepFlow(forgotFlow(st, viewModel, context), st.forgot.step - 1, { viewModel.setForgotStep(it + 1) })
-                StudioFormat.RealLife, StudioFormat.RealOrganic -> StepFlow(realFlow(st, viewModel, context), st.real.step - 1, { viewModel.setRealStep(it + 1) })
+                StudioFormat.Forgot, StudioFormat.ForgotOrganic -> StepFlow(forgotFlow(st, viewModel, context), st.forgot.step - 1, { viewModel.setForgotStep(it + 1) }, onNew = viewModel::newForgot)
+                StudioFormat.RealLife, StudioFormat.RealOrganic -> StepFlow(realFlow(st, viewModel, context), st.real.step - 1, { viewModel.setRealStep(it + 1) }, onNew = { viewModel.resetReal() })
                 StudioFormat.Riddle -> PageList { riddleTab(st, viewModel, context) }
             }
             StudioPage.Library -> PageList { libraryTab(st, viewModel) }
@@ -320,9 +320,10 @@ internal fun PreviewCard(st: StudioState, vm: StudioViewModel, compact: Boolean 
                 val tooLong = st.format.isForgot && seconds > FORGOT_TARGET_SECONDS
                 if (!compact) Text(
                     when {
-                        st.format == StudioFormat.RealOrganic -> "≈ $seconds sn · 1 sn hızlı çizim, yumuşak geçişle klip (kanca altyazı, Karalak kartı) ve kapanış; tanıtım yok, sonu başa bağlanır."
+                        st.format == StudioFormat.RealOrganic -> "≈ $seconds sn · 1,4 sn hızlı çizim, yumuşak geçişle klip (kanca altyazı, Karalak kartı) ve kapanış; tanıtım yok, sonu başa bağlanır."
                         st.format == StudioFormat.RealLife -> "≈ $seconds sn · kanca, video (üstünde Karalak kartı), kapanış, tanıtım ve bitiş görseli."
                         st.format.isForgot && tooLong -> "≈ $seconds sn · $FORGOT_TARGET_SECONDS saniyeyi geçti, izlenme oranı düşebilir. Tahmin sayısını ya da cümleleri kısalt. Sesli videoda süre sesin uzunluğuna göre ayarlanır."
+                        st.format == StudioFormat.ForgotOrganic -> "≈ $seconds sn · hedef 15–$FORGOT_TARGET_SECONDS sn. Kodla biter, sonu yumuşak geçişle başa bağlanır; tanıtım yok."
                         st.format.isForgot -> "≈ $seconds sn · hedef 15–$FORGOT_TARGET_SECONDS sn. Sesli videoda süre sesin uzunluğuna göre ayarlanır."
                         else -> "Sesli videoda süreler sesin gerçek uzunluğuna göre ayarlanır."
                     },

@@ -353,7 +353,7 @@ class StudioViewModel @Inject constructor(
                 ForgotRenderer(
                     assetsOrLoad(), sp, script, drawing, voice, wordTimes,
                     howto = howtoFile?.let(howtoSource), howtoMs = if (howtoFile != null) s.real.howtoMs else 0L,
-                    musicFile = s.forgot.music?.let { RealMusic.target(context, it) }, musicVolume = s.forgot.musicVolume, promo = promo
+                    musicFile = s.forgot.music?.let { RealMusic.target(context, it) }, musicVolume = s.forgot.musicVolume, promo = promo, loop = !promo
                 )
             }
             StudioFormat.RealLife, StudioFormat.RealOrganic, StudioFormat.Riddle -> null

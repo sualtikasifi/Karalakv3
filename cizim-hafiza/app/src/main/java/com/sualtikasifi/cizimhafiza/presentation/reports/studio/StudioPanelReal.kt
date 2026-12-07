@@ -209,7 +209,7 @@ internal fun LazyListScope.stepChoose(st: StudioState, vm: StudioViewModel) {
     item {
         ConsoleCard(Modifier.fillMaxWidth()) {
             Text(
-                "Havuzdaki en son 100 çizim. “Videolarda öne çık” izni veren oyuncunun adı ve seviyesi videoda görünür; " +
+                "Havuzdaki en son 100 çizim. “Videolarda öne çık” izni veren oyuncunun adı videoda görünür; " +
                     "izin vermeyen anonim kalır (yalnızca çerçevesi görünür, resmi hep varsayılan). Her video tek çizimle yapılır: ilk seçtiğin çizim videonun olur, " +
                     "diğerleri hazır bekler (stok). Sonraki adımlarda aralarında geçiş yapabilirsin.",
                 style = Console.Small
@@ -301,7 +301,7 @@ internal fun LazyListScope.stepPlayer(st: StudioState, vm: StudioViewModel, f: R
     item {
         ConsoleCard(Modifier.fillMaxWidth()) {
             Text("Kartta görünen oyuncu", style = Console.Subtitle)
-            Text("Kullanıcı adı, seviye, çerçeve, profil fotoğrafı ve çizim süresi. Seviye ve çerçeve kartta görünür.", style = Console.Small)
+            Text("Kullanıcı adı, çerçeve, profil fotoğrafı ve çizim süresi. Seviye videoda yazılmaz.", style = Console.Small)
             PlayerEditor(p.drawing(f.sampleId), vm, r.busy != null)
         }
     }

@@ -66,7 +66,7 @@ internal class FlowStep(
  * middle, and starts at its top each time it is opened; the bar never moves.
  */
 @Composable
-internal fun StepFlow(steps: List<FlowStep>, index: Int, onIndex: (Int) -> Unit, modifier: Modifier = Modifier) {
+internal fun StepFlow(steps: List<FlowStep>, index: Int, onIndex: (Int) -> Unit, modifier: Modifier = Modifier, onNew: (() -> Unit)? = null) {
     if (steps.isEmpty()) return
     val i = index.coerceIn(0, steps.lastIndex)
     val step = steps[i]
@@ -75,6 +75,12 @@ internal fun StepFlow(steps: List<FlowStep>, index: Int, onIndex: (Int) -> Unit,
         Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).clickable { listOpen = true }.padding(bottom = 8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("Adım ${i + 1} / ${steps.size}", style = Console.Label, modifier = Modifier.weight(1f))
+                // starts the next video from scratch: back on the first screen with nothing chosen
+                if (onNew != null) Text(
+                    "Yeni video", style = Console.Label.copy(color = Console.Accent),
+                    modifier = Modifier.clip(RoundedCornerShape(6.dp)).clickable(onClick = onNew).padding(horizontal = 6.dp, vertical = 4.dp)
+                )
+                Spacer(Modifier.width(10.dp))
                 Text("Tüm adımlar", style = Console.Label.copy(color = Console.Accent))
             }
             Text(step.title, style = Console.Subtitle, modifier = Modifier.padding(vertical = 2.dp))
