@@ -322,7 +322,7 @@ class RealRenderer(
         val m = 8f * lay.scale
         replay(d.id)?.draw(canvas, RectF(parchment.left + m, parchment.top + m, parchment.right - m, parchment.bottom - m), 1f, ink, 0.03f)
         drawAvatar(canvas, d)
-        val name = (if (d.named) "@${d.nickname}" else "Anonim oyuncu") + if (d.level > 0) " · Sv. ${d.level}" else ""
+        val name = if (d.named) "@${d.nickname}" else "Anonim oyuncu"
         text.draw(canvas, name, plate.centerX(), plate.centerY(), (plate.width() - 28f * lay.scale).toInt(), 38f * lay.scale, 1, assets.display, C.WHITE)
         canvas.restore()
     }
@@ -393,20 +393,8 @@ class RealRenderer(
         drawHeader(canvas, secondsLeft + MATCH_EXTRA_SECONDS)
         if (d.seconds > 0) drawTimer(canvas, d.seconds, drawn)
 
-        // the word on the notepad, sized as the game sizes it (short words large, long ones smaller), with its orange underline
-        val word = d.word.trim().replaceFirstChar { if (it.isLowerCase()) it.titlecase(java.util.Locale("tr")) else it.toString() }
-        val wordSize = (art(425f) * 0.97f / (word.length.coerceAtLeast(1) * 0.5f)).coerceIn(WORD_MIN, WORD_MAX)
-        // the letters, the gap and the underline are one block, centred on the notepad together; the underline is as wide as the word
-        val wordW = art(445f - 20f).toInt()
-        val (inkW, inkH) = text.measureInk(word, wordW, wordSize, 2, assets.display, SCENE_INK, spacing = 0.76f, balanced = true)
-        val gap = art(16f)
-        val bar = art(8f)
-        val top = art(314f) - (inkH + gap + bar) / 2f
-        text.draw(canvas, word, art(125f + 222.5f), top + inkH / 2f, wordW, wordSize, 2, assets.display, SCENE_INK, spacing = 0.76f, balanced = true, ink = true)
-        plain.color = UNDERLINE
-        val half = (inkW * 0.5f).coerceIn(art(90f), art(170f))
-        val ux = art(125f + 222.5f)
-        canvas.drawRoundRect(RectF(ux - half, top + inkH + gap, ux + half, top + inkH + gap + bar), art(4f), art(4f), plain)
+        // the word on the notepad sign, laid out the way the game's drawing screen does it (no underline)
+        drawWordSign(canvas, d.word.trim().replaceFirstChar { if (it.isLowerCase()) it.titlecase(java.util.Locale("tr")) else it.toString() })
 
         // the canvas: white dotted paper over the picture's painted one, the drawing on it, the "+10 Saniye" joker on top
         drawCanvasPaper(canvas)
@@ -435,6 +423,56 @@ class RealRenderer(
             canvas.scale(zoom, zoom, W / 2f, H / 2f)
             clipFrame(canvas, frame, a)
             canvas.restore()
+        }
+    }
+
+    private val wordPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { typeface = assets.display; color = SCENE_INK }
+
+    /**
+     * The word on the sign, as the game's drawing screen sets it (DrawingScreen's word box, 421 × 152.3 art units from (139.8, 250.5),
+     * and CenteredInkText): one line at 34, 30 or 26 (by its longest line), a phrase over 11 letters broken at the space nearest its
+     * middle, then shrunk to fit; the block is centred by its own ink on the box, the descenders of the last line counting for
+     * [DESCENDER_WEIGHT] since the eye centres a word on its letter bodies.
+     */
+    private fun drawWordSign(canvas: Canvas, word: String) {
+        if (word.isBlank()) return
+        val box = RectF(art(WORD_BOX_X), art(WORD_BOX_Y), art(WORD_BOX_X + WORD_BOX_W), art(WORD_BOX_Y + WORD_BOX_H))
+        var lines = word.split('\n')
+        if (word.length > 11 && lines.size == 1) {
+            val mid = word.length / 2
+            val cut = word.indices.filter { word[it] == ' ' }.minByOrNull { kotlin.math.abs(it - mid) }
+            if (cut != null) lines = listOf(word.substring(0, cut), word.substring(cut + 1))
+        }
+        val longest = lines.maxOf { it.length }
+        // the game's sizes are in sp on a 411-dp-wide phone; the frame is as wide as that phone, so one dp is W / 411 pixels
+        var px = (if (longest <= 9) 34f else if (longest <= 13) 30f else 26f) * W / 411f
+        val maxLines = if (word.length > 24) 3 else 2
+        val p = wordPaint
+        while (lines.size < maxLines) {
+            p.textSize = px * WORD_MIN_SCALE
+            val widest = lines.maxByOrNull { p.measureText(it) } ?: break
+            if (p.measureText(widest) <= box.width() * 0.96f || !widest.contains(' ')) break
+            val mid = widest.length / 2
+            val cut = widest.indices.filter { widest[it] == ' ' }.minBy { kotlin.math.abs(it - mid) }
+            val at = lines.indexOf(widest)
+            lines = lines.take(at) + listOf(widest.substring(0, cut), widest.substring(cut + 1)) + lines.drop(at + 1)
+        }
+        fun ink(size: Float): Triple<List<Rect>, Float, Float> {
+            p.textSize = size
+            val rects = lines.map { l -> Rect().also { p.getTextBounds(l, 0, l.length, it) } }
+            val gap = size * WORD_LINE_SPACING
+            return Triple(rects, gap * (lines.size - 1) + rects.last().bottom - rects.first().top, rects.maxOf { it.width() }.toFloat())
+        }
+        var (rects, blockH, blockW) = ink(px)
+        val fit = minOf(box.width() * 0.98f / blockW.coerceAtLeast(1f), box.height() * 0.98f / blockH.coerceAtLeast(1f), 1f).coerceAtLeast(WORD_MIN_SCALE)
+        if (fit < 1f) { px *= fit; rects = ink(px).first }
+        p.textSize = px
+        val gap = px * WORD_LINE_SPACING
+        // the first baseline that puts the middle of the block's ink on the middle of the box
+        val base0 = box.height() / 2f - (rects.first().top + gap * (lines.size - 1) + rects.last().bottom.coerceAtLeast(0) * DESCENDER_WEIGHT) / 2f
+        lines.forEachIndexed { i, line ->
+            val r = rects[i]
+            canvas.drawText(line, box.centerX() - (r.left + r.right) / 2f, box.top + base0 + gap * i, p)
         }
     }
 
@@ -968,11 +1006,15 @@ class RealRenderer(
         /** How far before its end the clip's held frame is taken, clear of a last frame that may come out black. */
         private const val LAST_FRAME_BACK = 60L
         /** The game's 24 sp and 34 sp for the word, on a 411 dp phone, in video pixels. */
-        private const val WORD_MIN = 63f
-        private const val WORD_MAX = 89f
+        private const val WORD_BOX_X = 139.8f
+        private const val WORD_BOX_Y = 250.5f
+        private const val WORD_BOX_W = 421f
+        private const val WORD_BOX_H = 152.3f
+        private const val WORD_MIN_SCALE = 0.55f
+        private const val WORD_LINE_SPACING = 1.02f
+        private const val DESCENDER_WEIGHT = 0.4f
 
         private const val SCENE_INK = 0xFF3A2A22.toInt()
-        private const val UNDERLINE = 0xFFF58A1F.toInt()
         private const val TIMER = 0xFFF97316.toInt()
         private const val TIMER_WARNING = 0xFFE23A2C.toInt()
         private const val TIMER_TRACK = 0xFFFFE3CC.toInt()

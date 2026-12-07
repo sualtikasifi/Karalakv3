@@ -444,12 +444,6 @@ fun StudioViewModel.setDrawingSeconds(id: String, seconds: Int) {
     if (written) _state.update { it.copy(message = "Süre $secs sn oldu: kanca ve kapanışı yeniden yazdırıp seslendir.") }
 }
 
-/**
- * The level shown for the player, by hand: it is written on the card beside the name, and the player's frame follows
- * it while the frame is left on "Oto". Lets a video show a level the player does not have.
- */
-fun StudioViewModel.setPlayerLevel(id: String, level: Int) = updateDrawing(id) { it.copy(level = level.coerceIn(1, 999)) }
-
 fun StudioViewModel.setPlayerFrame(id: String, frameName: String?) = updateDrawing(id) { it.copy(frameId = frameName.orEmpty()) }
 
 /** Brings a picture from the gallery for the card's round slot. */
