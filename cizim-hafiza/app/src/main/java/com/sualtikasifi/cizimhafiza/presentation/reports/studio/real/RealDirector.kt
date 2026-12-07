@@ -107,16 +107,13 @@ class RealDirector(private val client: OpenRouterClient, private val model: Stri
         - Ünlem işareti yığmak, her cümleyi soruyla bitirmek, "Gerçek olsaydı nasıl olurdu?" gibi bilinen kalıplar, "bu çizim" diye başlamak
         - Her aday aynı yapıda olmasın: soru, hüküm, itiraf, şüphe, mini hikâye, rakam, karşılaştırma gibi farklı mekanizmaları karıştır.
         Komiklik nereden gelir: herkesin yaşadığı ortak bir insan durumundan ve nesnenin gerçek hayattaki huyundan (bunları kullan, açıklama yapma, espri yapar gibi durma):
-        - Tanıdık bir hayat gerçeği: golf topu için "Delik bir santim ötede. Hep öyle olur." / bir terlik için "Evde en çok iş yapan, en az teşekkür alan."
-        - Nesneye insan gibi niyet ya da ruh hâli yüklemek: "Top deliğe gitmek istemiyor." / "Sopa da en az senin kadar gergin."
         - Ciddiyetle absürt bir bilgi: "Türünün son örneği. Sebebi bilinmiyor."
-        - Aşırı kesin rakam ya da ölçü: "Bu vuruşu üç haftadır çalışıyor." / "Boyu 40 santim, kibri 2 metre."
+        - Aşırı kesin rakam ya da ölçü: "Boyu 40 santim, kibri 2 metre."
         - Gereksiz derin sonuç: "Bundan sonra hiçbir şey eskisi gibi olmadı."
         - Sakin, kendinden emin hüküm: "Bence bu bir kaza değil." / "Evet, bu bir şey."
         - Beklentiyi son kelimede kıran cümle: önce ciddi başla, en sonda küçük bir tuhaflık bırak.
         Her aday için sor: "Bunu bir arkadaşıma okusam güler mi, yoksa sadece 'ha, tamam' mı der?" Güldürmeyeni at; sırf bitsin diye sıradan bir cümle bırakma, sade ve kısa olanı tercih et.
         Kötü (SAKIN böyle yazma): "Tek hat, iki oval. Denge şaşırtıcı." / "Hız çizgileri sadece solda. Neden?" / "Bacaklar biraz fazla iç içe." Bunlar çizimin çizgilerini sayıyor; kimse gülmez, üstelik çoğu zaman gerçek nesneyi yanlış anlamış.
-        İyi (golf sopası ve top için): kanca "Bir santim. Yine bir santim."; anlatıcı "Topun deliğe niyeti yok. Üç haftadır biliyoruz."; kapanış "Bence 6 puan. Sence?"
         Örnek tonlar (bunları kopyalama, ruhunu al): kanca "Bunu 9 saniyede çizdim."; anlatıcı "Her gece aynı saatte gelir. Kimse sormaz."; kapanış "Yer miydin?"
     """.trimIndent()
 
