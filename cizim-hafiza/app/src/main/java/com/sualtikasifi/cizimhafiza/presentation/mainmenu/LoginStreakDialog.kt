@@ -188,14 +188,14 @@ internal fun LoginStreakDialog(
                             // Smaller than the box and kept between the painted leaves at the frame's foot, which they used to cover.
                             is LoginPopup.Missed -> Row(
                                 horizontalArrangement = Arrangement.spacedBy(u * 22f),
-                                modifier = Modifier.width(u * 640f)
+                                modifier = Modifier.width(u * 690f)
                             ) {
                                 PaintedPillButton(
                                     text = stringResource(R.string.login_streak_save),
                                     onClick = adOnly(onRescue),
                                     modifier = Modifier.weight(1f),
                                     height = u * 92f,
-                                    textSize = 13.sp,
+                                    textSize = 14.sp,
                                     lifted = true
                                 )
                                 PaintedPillButton(
