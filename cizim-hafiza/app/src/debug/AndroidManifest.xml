@@ -41,6 +41,10 @@
         <activity
             android:name="com.sualtikasifi.cizimhafiza.debug.GuessInboxPreviewActivity"
             android:exported="true" />
+        <!-- Debug builds only: the login-streak window after a missed day (see LoginMissedPreviewActivity). -->
+        <activity
+            android:name="com.sualtikasifi.cizimhafiza.debug.LoginMissedPreviewActivity"
+            android:exported="true" />
         <!-- Debug builds only: the double-XP question on its own (see XpOfferPreviewActivity). -->
         <activity
             android:name="com.sualtikasifi.cizimhafiza.debug.XpOfferPreviewActivity"
