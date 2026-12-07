@@ -402,7 +402,7 @@ internal fun LazyListScope.voiceStepItems(st: StudioState, vm: StudioViewModel, 
             item {
                 LineCard(RealLine.Hook, p, st, vm) {
                     Text(
-                        if (st.format == StudioFormat.RealOrganic) "Video doğrudan klibin üstünde başlar; çizim ekranı yok. Kanca beyaz altyazı olarak klibin ilk saniyelerinde çıkar ve Karalak söyler; " +
+                        if (st.format == StudioFormat.RealOrganic) "Video 1 saniye oyun ekranında bitmiş çizimle başlar, sonra yumuşakça klibe geçer. Kanca beyaz altyazı olarak hemen çıkar ve Karalak söyler; " +
                             "kısa olsun (≈2 sn). Cümleyi seç, seslendir, “Videoya ekle”."
                         else "Video, çizimin oyun ekranında baştan çizilmesiyle başlar. Kanca beyaz altyazı olarak çıkar ve Karalak söyler; " +
                             "kısa olsun (≈2 sn). Cümleyi seç, seslendir, “Videoya ekle”.",

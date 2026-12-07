@@ -118,7 +118,7 @@ internal fun OrganicEndCard(r: RealUi, vm: StudioViewModel) {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 10.dp)) {
             Column(Modifier.weight(1f)) {
                 Text("Döngü", style = Console.Subtitle)
-                Text("Son yarım saniye klibin ilk karesine karışır; video bitince baştan başladığı fark edilmez, izlenme süresi uzar.", style = Console.Small)
+                Text("Son yarım saniyede görüntü yumuşakça açılıştaki çizim ekranına döner; video baştan başladığında fark edilmez, izlenme süresi uzar.", style = Console.Small)
             }
             Switch(checked = r.loop, onCheckedChange = vm::setLoop, colors = SwitchDefaults.colors(checkedTrackColor = Console.Accent))
         }
