@@ -87,6 +87,13 @@ internal fun LazyListScope.forgotStepDrawing(st: StudioState, vm: StudioViewMode
         )
     }
     val fromPool = f.source == ForgotSource.Pool
+    if (fromPool) {
+        item(key = "fg-refresh") {
+            // the pool's drawings are read again on tap (new rounds keep arriving), the same as the "Gerçek Olsaydı" list's Yenile
+            val busy = st.real.loadingRecent
+            ActionButton(Icons.Filled.Refresh, if (busy) "Okunuyor…" else "Havuzu yenile", if (busy) Console.InkMuted else Console.Surface, Console.Ink, Modifier.fillMaxWidth()) { vm.refreshRecent() }
+        }
+    }
     val pool = if (fromPool) st.real.recent.map { it.toStudio() }.sortedBy { it.correct } else st.drawings.sortedBy { it.correct }
     when {
         fromPool && st.real.loadingRecent && pool.isEmpty() -> item { Box(Modifier.fillMaxWidth().height(80.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = Console.Accent) } }

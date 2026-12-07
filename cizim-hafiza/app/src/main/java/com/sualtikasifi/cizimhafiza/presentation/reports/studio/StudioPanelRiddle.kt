@@ -54,6 +54,13 @@ internal fun LazyListScope.riddleTab(st: StudioState, vm: StudioViewModel, conte
         )
     }
     val fromPool = r.source == ForgotSource.Pool
+    if (fromPool) {
+        item(key = "rd-refresh") {
+            // the pool's drawings are read again on tap (new rounds keep arriving), the same as the "Gerçek Olsaydı" list's Yenile
+            val busy = st.real.loadingRecent
+            ActionButton(Icons.Filled.Refresh, if (busy) "Okunuyor…" else "Havuzu yenile", if (busy) Console.InkMuted else Console.Surface, Console.Ink, Modifier.fillMaxWidth()) { vm.refreshRecent() }
+        }
+    }
     val pool = if (fromPool) st.real.recent.map { it.toStudio() } else st.drawings
     when {
         fromPool && st.real.loadingRecent && pool.isEmpty() -> item { Box(Modifier.fillMaxWidth().height(80.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = Console.Accent) } }
