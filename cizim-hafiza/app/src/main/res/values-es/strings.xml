@@ -476,7 +476,7 @@
         <item>¡No dejes este desafío sin respuesta!</item>
         <item>¡Si huyes, pierdes por abandono!</item>
     </string-array>
-    <string name="duel_result_notification_title">¡%1$s jugó tu duelo!</string>
+    <string name="duel_result_notification_title">¡%1$s respondió a tu duelo!</string>
     <string name="duel_result_notification_body">El resultado está listo. Mira quién ganó.</string>
     <string name="settings_language">Idioma</string>
     <string name="settings_language_turkish">Türkçe</string>
