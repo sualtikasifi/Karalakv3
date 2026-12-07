@@ -42,7 +42,11 @@ enum class MascotEmotion(val key: String, val label: String) {
     }
 }
 
-enum class MouthState(val key: String) { Closed("closed"), Half("half"), Open("open"), Blink("blink") }
+/**
+ * [Blink] is the eyes-closed picture with a closed mouth (while quiet). [BlinkHalf] and [BlinkOpen] are the same blink with the
+ * mouth as it is mid-word, so Karalak can blink while talking without his mouth snapping shut; only some moods have them.
+ */
+enum class MouthState(val key: String) { Closed("closed"), Half("half"), Open("open"), Blink("blink"), BlinkHalf("blinkhalf"), BlinkOpen("blinkopen") }
 
 /** Which mouth to show for a voice level (0..1, see PcmOps.envelope). */
 fun mouthFor(level: Float): MouthState = when {
@@ -50,6 +54,9 @@ fun mouthFor(level: Float): MouthState = when {
     level < 0.45f -> MouthState.Half
     else -> MouthState.Open
 }
+
+/** The mouth to show for a voice level while blinking (see [MouthState.BlinkHalf]). */
+fun blinkMouthFor(level: Float): MouthState = if (mouthFor(level) == MouthState.Open) MouthState.BlinkOpen else MouthState.BlinkHalf
 
 /**
  * The poses Karalak is drawn with. They live on karalak.com (studio/karalak/), not in the APK:
@@ -80,11 +87,16 @@ class MascotSprites private constructor(private val files: Map<String, File>, va
      */
     fun frame(emotion: MascotEmotion, mouth: MouthState): Bitmap? {
         if (files.isEmpty()) return null
+        // a blink mid-word only where the mood has that picture; otherwise the eyes stay open and the mouth keeps going
+        if (mouth == MouthState.BlinkHalf || mouth == MouthState.BlinkOpen) {
+            return bitmap(key(emotion, mouth)) ?: frame(emotion, if (mouth == MouthState.BlinkHalf) MouthState.Half else MouthState.Open)
+        }
         val mouths = when (mouth) {
             MouthState.Closed -> listOf(MouthState.Closed, MouthState.Blink, MouthState.Half)
             MouthState.Half -> listOf(MouthState.Half, MouthState.Open, MouthState.Closed)
             MouthState.Open -> listOf(MouthState.Open, MouthState.Half, MouthState.Closed)
             MouthState.Blink -> listOf(MouthState.Blink, MouthState.Closed)
+            else -> listOf(MouthState.Closed)
         }
         for (e in listOf(emotion, MascotEmotion.Neutral)) {
             for (m in mouths) bitmap(key(e, m))?.let { return it }
@@ -107,7 +119,7 @@ class MascotSprites private constructor(private val files: Map<String, File>, va
             val parsed = manifest?.let { runCatching { Json.parseToJsonElement(it).jsonObject }.getOrNull() }
             val version = parsed?.get("version")?.jsonPrimitive?.intOrNull ?: 0
             val files = parsed?.get("files")?.jsonArray?.mapNotNull { it.jsonPrimitive.contentOrNull }.orEmpty()
-                .filter { Regex("^[a-z]+_(closed|half|open|blink)\\.webp$").matches(it) }
+                .filter { Regex("^[a-z]+_(closed|half|open|blink|blinkhalf|blinkopen)\\.webp$").matches(it) }
             val dir = File(root, "v$version").apply { mkdirs() }
             // an older version's copies are no use once the manifest moved on
             root.listFiles()?.filter { it.isDirectory && it.name != dir.name }?.forEach { it.deleteRecursively() }
