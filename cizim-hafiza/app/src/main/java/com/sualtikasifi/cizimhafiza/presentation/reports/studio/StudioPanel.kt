@@ -323,6 +323,7 @@ internal fun PreviewCard(st: StudioState, vm: StudioViewModel, compact: Boolean 
                         st.format == StudioFormat.RealOrganic -> "≈ $seconds sn · 1,4 sn hızlı çizim, yumuşak geçişle klip (kanca altyazı, Karalak kartı) ve kapanış; tanıtım yok, sonu başa bağlanır."
                         st.format == StudioFormat.RealLife -> "≈ $seconds sn · kanca, video (üstünde Karalak kartı), kapanış, tanıtım ve bitiş görseli."
                         st.format.isForgot && tooLong -> "≈ $seconds sn · $FORGOT_TARGET_SECONDS saniyeyi geçti, izlenme oranı düşebilir. Tahmin sayısını ya da cümleleri kısalt. Sesli videoda süre sesin uzunluğuna göre ayarlanır."
+                        st.format == StudioFormat.ForgotOrganic -> "≈ $seconds sn · hedef 15–$FORGOT_TARGET_SECONDS sn. Kodla biter, sonu yumuşak geçişle başa bağlanır; tanıtım yok."
                         st.format.isForgot -> "≈ $seconds sn · hedef 15–$FORGOT_TARGET_SECONDS sn. Sesli videoda süre sesin uzunluğuna göre ayarlanır."
                         else -> "Sesli videoda süreler sesin gerçek uzunluğuna göre ayarlanır."
                     },

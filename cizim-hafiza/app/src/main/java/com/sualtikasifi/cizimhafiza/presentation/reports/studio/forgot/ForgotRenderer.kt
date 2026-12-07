@@ -52,7 +52,9 @@ class ForgotRenderer(
     musicFile: java.io.File? = null,
     musicVolume: Float = 0f,
     /** False: the cut for watching, which ends on the code with no closing line and no end card. */
-    promo: Boolean = true
+    promo: Boolean = true,
+    /** The cut for watching: the last moments fade into the first frame, so the loop's seam is not seen and the video is watched again. */
+    private val loop: Boolean = false
 ) : VoicedVideo {
     val events: List<ForgotEvent> = ForgotTimeline.build(script, howtoMs, promo) { i, l ->
         voice?.get(i)?.let { it.size * 1000L / FPS } ?: StudioCopy.estimateMs(l.text)
@@ -109,6 +111,18 @@ class ForgotRenderer(
     private val bubbleText = RectF(484f, 1692f, 953f, 1860f)
 
     override fun draw(canvas: Canvas, t: Long) {
+        drawScene(canvas, t)
+        if (!loop || totalMs <= LOOP_FADE_MS * 2) return
+        // over the video's last moments the first frame comes in over the last, so when it starts again nothing jumps
+        val toEnd = totalMs - t
+        if (toEnd >= LOOP_FADE_MS) return
+        val a = Ease.inOut(1f - toEnd.toFloat() / LOOP_FADE_MS).coerceIn(0f, 1f)
+        canvas.saveLayerAlpha(0f, 0f, W.toFloat(), H.toFloat(), (a * 255).toInt())
+        drawScene(canvas, 0L)
+        canvas.restore()
+    }
+
+    private fun drawScene(canvas: Canvas, t: Long) {
         canvas.drawColor(C.CREAM)
         val e = ForgotTimeline.at(events, t)
         val spoken = e.line?.let { l -> voice?.get(e.lineIndex)?.let { it.size * 1000L / FPS } ?: StudioCopy.estimateMs(l.text) } ?: 0L
@@ -584,6 +598,8 @@ class ForgotRenderer(
     }
 
     companion object {
+        /** How long the end of the cut for watching takes to fade into its first frame. */
+        private const val LOOP_FADE_MS = 600L
         const val W = 1080
         /** 9:20, the proportions of a phone's full screen, like "Gerçek Olsaydı". */
         const val H = 2400
