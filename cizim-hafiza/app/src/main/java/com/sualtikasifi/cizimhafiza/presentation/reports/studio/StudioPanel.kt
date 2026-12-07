@@ -319,7 +319,7 @@ internal fun PreviewCard(st: StudioState, vm: StudioViewModel, compact: Boolean 
                 val tooLong = st.format == StudioFormat.Forgot && seconds > FORGOT_TARGET_SECONDS
                 if (!compact) Text(
                     when {
-                        st.format == StudioFormat.RealOrganic -> "≈ $seconds sn · 1 sn bitmiş çizim, yumuşak geçişle klip (kanca altyazı, Karalak kartı) ve kapanış; tanıtım yok, sonu başa bağlanır."
+                        st.format == StudioFormat.RealOrganic -> "≈ $seconds sn · 1 sn hızlı çizim, yumuşak geçişle klip (kanca altyazı, Karalak kartı) ve kapanış; tanıtım yok, sonu başa bağlanır."
                         st.format == StudioFormat.RealLife -> "≈ $seconds sn · kanca, video (üstünde Karalak kartı), kapanış, tanıtım ve bitiş görseli."
                         st.format == StudioFormat.Forgot && tooLong -> "≈ $seconds sn · $FORGOT_TARGET_SECONDS saniyeyi geçti, izlenme oranı düşebilir. Tahmin sayısını ya da cümleleri kısalt. Sesli videoda süre sesin uzunluğuna göre ayarlanır."
                         st.format == StudioFormat.Forgot -> "≈ $seconds sn · hedef 15–$FORGOT_TARGET_SECONDS sn. Sesli videoda süre sesin uzunluğuna göre ayarlanır."

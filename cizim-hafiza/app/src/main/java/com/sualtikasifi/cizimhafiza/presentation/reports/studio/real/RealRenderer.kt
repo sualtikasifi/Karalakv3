@@ -216,14 +216,14 @@ class RealRenderer(
         if (e.phase == RealPhase.EndCard) { drawEndCard(canvas, e, t); return }
         val reveal = shown.getOrNull(e.index) ?: return
         when (e.phase) {
-            RealPhase.Hook -> if (organic) drawHook(canvas, e, reveal, t, finished = true) else drawHook(canvas, e, reveal, t)
+            RealPhase.Hook -> if (organic) drawHook(canvas, e, reveal, t, fixedDrawn = ((t - e.startMs).toFloat() / ORGANIC_DRAW_MS).coerceIn(0f, 1f)) else drawHook(canvas, e, reveal, t)
             RealPhase.Outro -> drawOutro(canvas, e, reveal, t)
             else -> drawClip(canvas, e, reveal, t)
         }
         drawCaptions(canvas, t)
         if (organic) {
-            // the opening's drawing screen fades out over the clip's first moment, and (looping) back in over its last,
-            // so the end lands on the very frame the video starts on and the replay is not seen
+            // the opening's drawing screen (the drawing done) fades out over the clip's first moment; looping, the screen
+            // with its canvas still empty fades back in over the last, so the end lands on the very frame the video starts on
             val intro = events.firstOrNull { it.phase == RealPhase.Hook }
             val sinceClip = if (intro != null) t - intro.endMs else -1L
             val toEnd = totalMs - t
@@ -234,7 +234,7 @@ class RealRenderer(
             }
             if (a > 0f && intro != null) {
                 canvas.saveLayerAlpha(null, (255 * a.coerceIn(0f, 1f)).toInt())
-                drawHook(canvas, intro, reveal, intro.startMs, finished = true)
+                drawHook(canvas, intro, reveal, intro.startMs, fixedDrawn = if (sinceClip in 0 until ORGANIC_FADE_MS) 1f else 0f)
                 canvas.restore()
             }
             if (watermark) drawWatermark(canvas)
@@ -356,12 +356,13 @@ class RealRenderer(
      * again on the canvas. It is all there from the very first frame, which is also the video's cover. At the end the
      * clip opens out of the drawing in a growing circle.
      */
-    private fun drawHook(canvas: Canvas, e: RealEvent, reveal: RealReveal, t: Long, finished: Boolean = false) {
+    private fun drawHook(canvas: Canvas, e: RealEvent, reveal: RealReveal, t: Long, fixedDrawn: Float? = null) {
+        val finished = fixedDrawn != null
         val d = project.drawing(reveal.sampleId) ?: return
         val local = t - e.startMs
         canvas.drawColor(C.CREAM)
         // the clip's first frame, once it opens: the screen zooms into the drawing as it fades into it (see below);
-        // finished (the organic cut's opening): the drawing stands done and still, and the fade to the clip is drawn by [draw]
+        // with [fixedDrawn] (the organic cut's opening): the drawing is drawn that far, sped up, and the fade to the clip is drawn by [draw]
         val openFrom = e.durationMs - RealTimeline.HOOK_REVEAL
         val morph = if (finished) 0f else if (local >= openFrom) ((local - openFrom).toFloat() / RealTimeline.HOOK_REVEAL).coerceIn(0f, 1f) else 0f
         val m = Ease.inOut(morph)
@@ -385,7 +386,7 @@ class RealRenderer(
         val tease = if (teaser) RealTimeline.TEASE_MS else 0L
         val box = hookBox
         val drawEnd = (e.durationMs - tease - RealTimeline.HOOK_REVEAL - RealTimeline.HOOK_HOLD).coerceAtLeast(1L)
-        val drawn = if (finished) 1f else ((local - tease).toFloat() / drawEnd).coerceIn(0f, 1f)
+        val drawn = fixedDrawn ?: ((local - tease).toFloat() / drawEnd).coerceIn(0f, 1f)
         val secondsLeft = if (d.seconds > 0) kotlin.math.ceil(d.seconds * (1f - drawn) - 0.001f).toInt().coerceAtLeast(0) else 0
 
         // header: the match clock and which word it is, the sound button, the countdown ring
@@ -935,8 +936,10 @@ class RealRenderer(
         private const val CAPTION_SIZE = 66f
         private const val CAPTION_W = 880
         private const val CAPTION_SPACING = 0.86f
-        /** The organic cut opens on the finished drawing for this long, then fades into the clip over [ORGANIC_FADE_MS]; looping, it fades back in over the end. */
+        /** The organic cut opens on the drawing being drawn (sped up) for this long, then fades into the clip over [ORGANIC_FADE_MS]; looping, it fades back in over the end. */
         const val ORGANIC_STILL_MS = 1_000L
+        /** In the organic opening the drawing is drawn, sped up, in this long, and held done for the rest of the second. */
+        private const val ORGANIC_DRAW_MS = 850L
         private const val ORGANIC_FADE_MS = 500L
         private const val WATERMARK_ALPHA = 0.6f
         private const val CAPTION_SILENT_AT = 250L
