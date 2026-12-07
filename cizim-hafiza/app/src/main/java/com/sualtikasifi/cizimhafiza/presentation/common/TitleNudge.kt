@@ -204,6 +204,9 @@ object TitleNudge {
         "Rule Violation" to 20,
         "Infracción de las normas" to 20,
         "Violação das Regras" to 20,
+        // the gift window's pink ribbon
+        "Gelen hediyeler" to 24, "Incoming gifts" to 24, "Presentes recebidos" to 24, "Regalos recibidos" to 24,
+        "Hediye alındı" to 24, "Gift received" to 24, "Presente recebido" to 24, "Regalo recibido" to 24,
         "Profili Düzenle" to 24,
         // the date-of-birth window's ribbon (same window frame as the profile editor)
         "Doğum tarihi" to 24,

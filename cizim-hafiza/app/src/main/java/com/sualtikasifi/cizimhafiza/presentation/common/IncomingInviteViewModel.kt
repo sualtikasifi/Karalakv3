@@ -1,5 +1,6 @@
 package com.sualtikasifi.cizimhafiza.presentation.common
 
+import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.sualtikasifi.cizimhafiza.domain.model.MatchInvite
@@ -7,6 +8,9 @@ import com.sualtikasifi.cizimhafiza.domain.repository.FriendRepository
 import com.sualtikasifi.cizimhafiza.domain.repository.OnlineGameRepository
 import com.sualtikasifi.cizimhafiza.util.SettingsRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -30,6 +34,7 @@ data class IncomingInviteUiState(
  */
 @HiltViewModel
 class IncomingInviteViewModel @Inject constructor(
+    @ApplicationContext context: Context,
     private val friendRepository: FriendRepository,
     private val onlineGameRepository: OnlineGameRepository,
     private val settingsRepository: SettingsRepository
@@ -39,24 +44,45 @@ class IncomingInviteViewModel @Inject constructor(
     val uiState: StateFlow<IncomingInviteUiState> = _uiState.asStateFlow()
 
     private var pendingInvites: List<MatchInvite> = emptyList()
+    private var dismissJob: Job? = null
+
+    // Invites the banner has already shown (kept across app starts): an invite stays in Firestore until it is answered,
+    // so without this the same banner came back every time the app was opened.
+    private val prefs = context.getSharedPreferences("invite_banner", Context.MODE_PRIVATE)
+    private val shownIds: MutableSet<String> = prefs.getStringSet("shown", emptySet())!!.toMutableSet()
 
     init {
         viewModelScope.launch {
-            friendRepository.observeIncomingInvites()
-                // A banner that can't load shouldn't itself crash the app —
-                // fail silently and just show nothing until it recovers.
-                .catch { com.sualtikasifi.cizimhafiza.util.NonFatal.report("IncomingInviteViewModel", "listener failed", it) }
-                .collect { invites ->
-                    pendingInvites = invites
-                    _uiState.update { state ->
-                        // Only swap in a different invite once the one currently
-                        // shown (if any) is gone — otherwise a list update mid
-                        // accept/decline would yank the banner out from under
-                        // the player's tap.
-                        val stillPending = state.invite != null && invites.any { it.id == state.invite.id }
-                        if (stillPending) state else state.copy(invite = invites.firstOrNull())
+            // The listener is started again whenever it ends or fails (e.g. it began before the sign-in was ready),
+            // otherwise a single early failure left the banner dead until the next app start.
+            while (true) {
+                runCatching {
+                    friendRepository.observeIncomingInvites().collect { invites ->
+                        pendingInvites = invites
+                        if (_uiState.value.invite == null) showNext()
                     }
-                }
+                }.onFailure { com.sualtikasifi.cizimhafiza.util.NonFatal.report("IncomingInviteViewModel", "listener failed", it) }
+                delay(3_000)
+            }
+        }
+    }
+
+    /** Puts the next invite that was not shown yet (and is still fresh) on screen for [SHOW_MILLIS], then slides it away. */
+    private fun showNext() {
+        val now = System.currentTimeMillis()
+        val next = pendingInvites.firstOrNull { it.id !in shownIds && (it.sentAtMillis <= 0L || now - it.sentAtMillis < FRESH_MILLIS) } ?: return
+        shownIds.add(next.id)
+        prefs.edit().putStringSet("shown", shownIds.toList().takeLast(60).toSet()).apply()
+        _uiState.update { it.copy(invite = next) }
+        dismissJob?.cancel()
+        dismissJob = viewModelScope.launch {
+            delay(SHOW_MILLIS)
+            // No answer: the banner leaves by itself; the invite is left alone in Firestore.
+            if (_uiState.value.invite?.id == next.id && !_uiState.value.isResponding) {
+                _uiState.update { it.copy(invite = null) }
+                delay(400)
+                showNext()
+            }
         }
     }
 
@@ -64,6 +90,7 @@ class IncomingInviteViewModel @Inject constructor(
         val invite = _uiState.value.invite ?: return
         if (_uiState.value.isResponding) return
         val nickname = settingsRepository.nicknameOrDefault
+        dismissJob?.cancel()
         _uiState.update { it.copy(isResponding = true) }
         viewModelScope.launch {
             val result = onlineGameRepository.joinRoom(invite.roomCode, nickname)
@@ -80,6 +107,7 @@ class IncomingInviteViewModel @Inject constructor(
 
     fun decline() {
         val invite = _uiState.value.invite ?: return
+        dismissJob?.cancel()
         _uiState.update { it.copy(invite = null) }
         // declineInvite (not consumeInvite) also starts a cooldown so this
         // sender can't immediately re-invite — see FriendRepository.
@@ -87,4 +115,9 @@ class IncomingInviteViewModel @Inject constructor(
     }
 
     fun onNavigatedToWaitingRoom() = _uiState.update { it.copy(navigateToWaitingRoomCode = null) }
+
+    private companion object {
+        const val SHOW_MILLIS = 10_000L
+        const val FRESH_MILLIS = 10 * 60_000L
+    }
 }

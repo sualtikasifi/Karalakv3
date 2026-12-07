@@ -173,7 +173,15 @@ internal fun StudioViewModel.loadReal() {
         p?.let { loadRealMedia(it) }
         loadPromo()
         loadHowto(prefs.getBoolean(HOWTO_ON, true))
+        // what was kept from last time is only a first look; the pool is read again right away
+        ensureRecentFresh()
     }
+}
+
+/** Reads the pool once per session: the list kept on the phone shows at once, then is replaced by the newest drawings. */
+fun StudioViewModel.ensureRecentFresh() {
+    val r = _state.value.real
+    if (!r.recentSynced && !r.loadingRecent) refreshRecent()
 }
 
 /** The how-to video that ships in the app: copied out once, its length read, opened for the preview. */
@@ -338,7 +346,7 @@ fun StudioViewModel.refreshRecent() {
         }
         read.onSuccess { list ->
             withContext(Dispatchers.IO) { runCatching { realStore.saveRecent(list) } }
-            updateReal { it.copy(recent = list, loadingRecent = false, recentError = if (list.isEmpty()) "Havuzda çizim bulunamadı." else null) }
+            updateReal { it.copy(recent = list, loadingRecent = false, recentSynced = true, recentError = if (list.isEmpty()) "Havuzda çizim bulunamadı." else null) }
         }.onFailure { e ->
             updateReal { it.copy(loadingRecent = false, recentError = "Okunamadı: ${e.message}") }
         }
