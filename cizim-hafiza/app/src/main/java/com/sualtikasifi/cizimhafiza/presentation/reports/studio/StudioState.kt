@@ -322,6 +322,7 @@ data class StudioState(
     val preview: ImageBitmap? = null,
     val previewMs: Long = 0L,
     val totalMs: Long = 0L,
+    val previewPlaying: Boolean = false,
     val rendering: Boolean = false,
     val renderStage: String = "",
     val progress: Float = 0f,

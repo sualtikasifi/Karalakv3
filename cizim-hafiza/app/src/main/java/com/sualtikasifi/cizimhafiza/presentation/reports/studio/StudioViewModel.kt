@@ -240,7 +240,43 @@ class StudioViewModel @Inject constructor(
         refreshPreview()
     }
 
+    private var playJob: Job? = null
+
+    fun stopPreviewPlay() {
+        playJob?.cancel(); playJob = null
+        if (_state.value.previewPlaying) _state.update { it.copy(previewPlaying = false) }
+    }
+
+    /** Plays the preview in real time (silent) from the slider's position; at the end it stops on the last frame. */
+    fun togglePreviewPlay() {
+        if (_state.value.previewPlaying) { stopPreviewPlay(); return }
+        previewJob?.cancel()
+        playJob = viewModelScope.launch {
+            val s0 = _state.value
+            val renderer = withContext(Dispatchers.Default) { videoFor(s0, voice = null, preview = true) } ?: return@launch
+            val total = renderer.totalMs
+            var from = if (s0.previewMs >= total - 100) 0L else s0.previewMs
+            _state.update { it.copy(previewPlaying = true, totalMs = total) }
+            val bmp = Bitmap.createBitmap(renderer.width / 2, renderer.height / 2, Bitmap.Config.ARGB_8888)
+            val canvas = Canvas(bmp)
+            canvas.scale(0.5f, 0.5f)
+            val t0 = android.os.SystemClock.elapsedRealtime()
+            try {
+                while (true) {
+                    val t = (from + android.os.SystemClock.elapsedRealtime() - t0).coerceAtMost(total)
+                    val image = withContext(Dispatchers.Default) { renderer.draw(canvas, t); bmp.copy(Bitmap.Config.ARGB_8888, false).asImageBitmap() }
+                    _state.update { it.copy(preview = image, previewMs = t) }
+                    if (t >= total) break
+                    delay(66)
+                }
+            } finally {
+                _state.update { it.copy(previewPlaying = false) }
+            }
+        }
+    }
+
     internal fun refreshPreview() {
+        stopPreviewPlay()
         refreshVoicePlan()
         previewJob?.cancel()
         previewJob = viewModelScope.launch {

@@ -25,6 +25,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Download
+import androidx.compose.material.icons.filled.Pause
+import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.AlertDialog
@@ -296,13 +298,22 @@ internal fun PreviewCard(st: StudioState, vm: StudioViewModel, compact: Boolean 
                 else Box(frame.aspectRatio(ratio).background(Console.Grid, RoundedCornerShape(12.dp)))
             }
             if (st.totalMs > 0) {
-                Slider(
-                    value = st.previewMs.toFloat().coerceIn(0f, st.totalMs.toFloat()),
-                    onValueChange = { vm.setPreviewTime(it.toLong()) },
-                    valueRange = 0f..st.totalMs.toFloat(),
-                    colors = SliderDefaults.colors(thumbColor = Console.Accent, activeTrackColor = Console.Accent),
-                    modifier = Modifier.fillMaxWidth()
-                )
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                    IconButton(onClick = vm::togglePreviewPlay) {
+                        Icon(
+                            if (st.previewPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow,
+                            contentDescription = if (st.previewPlaying) "Durdur" else "Oynat",
+                            tint = Console.Accent
+                        )
+                    }
+                    Slider(
+                        value = st.previewMs.toFloat().coerceIn(0f, st.totalMs.toFloat()),
+                        onValueChange = { vm.setPreviewTime(it.toLong()) },
+                        valueRange = 0f..st.totalMs.toFloat(),
+                        colors = SliderDefaults.colors(thumbColor = Console.Accent, activeTrackColor = Console.Accent),
+                        modifier = Modifier.weight(1f)
+                    )
+                }
                 val seconds = ((st.totalMs + 999) / 1000).toInt()
                 // viewers drop off past ~20 s: "Çizen Bile Bilemedi" says so as soon as the video runs over
                 val tooLong = st.format == StudioFormat.Forgot && seconds > FORGOT_TARGET_SECONDS
