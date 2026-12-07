@@ -204,6 +204,8 @@ object TitleNudge {
         "Rule Violation" to 20,
         "Infracción de las normas" to 20,
         "Violação das Regras" to 20,
+        // the gold-duel offer window's purple ribbon
+        "stake_accept_title" to 22,
         "Profili Düzenle" to 24,
         // the date-of-birth window's ribbon (same window frame as the profile editor)
         "Doğum tarihi" to 24,

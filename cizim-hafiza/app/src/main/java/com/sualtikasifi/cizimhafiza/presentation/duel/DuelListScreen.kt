@@ -175,12 +175,12 @@ fun DuelListScreen(
 
     // Turning a challenge down removes it (the challenger's list drops it too), so it is asked once more first.
     acceptingDuel?.let { duel ->
-        com.sualtikasifi.cizimhafiza.presentation.common.PaintedConfirmDialog(
+        StakeArtDialog(
             title = stringResource(R.string.stake_accept_title),
             message = stringResource(R.string.stake_accept_message, duel.challengerName, duel.stake, com.sualtikasifi.cizimhafiza.domain.model.StakeRules.winnerPayout(duel.stake), (com.sualtikasifi.cizimhafiza.domain.model.StakeRules.finishMillis(duel.totalWords) / 60_000).toInt()),
+            cancelText = stringResource(R.string.duel_list_decline_cancel),
             confirmText = stringResource(R.string.stake_accept_confirm),
-            dismissText = stringResource(R.string.duel_list_decline_cancel),
-            destructive = false,
+            onCancel = { acceptingDuel = null },
             onConfirm = {
                 acceptingDuel = null
                 viewModel.acceptWager(duel, onAccepted = { onPlayDuel(duel) }, onFailed = { wagerError = it })
