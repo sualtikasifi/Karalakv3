@@ -72,12 +72,28 @@ class RealRenderer(
     /** The end card after the closing, [endCardMs] long (0: none; the promo, when there is one, takes its place). */
     endCardMs: Long = 0L,
     /** What Karalak says over the end card, when it is voiced. */
-    endVoiceFile: File? = null
+    endVoiceFile: File? = null,
+    /**
+     * The organic cut ("Gerçek Olsaydı", as opposed to the ad): no drawing-screen opening, no promo or end card. The video
+     * starts on the clip with the hook as a subtitle over it, and ends on the closing; [loop] fades its last moment into
+     * its first frame so it replays seamlessly, [watermark] puts a small "Karalak" in the corner.
+     */
+    private val organic: Boolean = false,
+    private val loop: Boolean = false,
+    private val watermark: Boolean = false
 ) : VoicedVideo {
     /** The video is one drawing's: the project's featured one. */
     private val featured = project.featured
     private val shown = listOfNotNull(featured)
-    val events: List<RealEvent> = RealTimeline.build(featured, promoMs, endCardMs, howtoMs)
+    val events: List<RealEvent> =
+        if (organic && featured != null) RealTimeline.build(listOf(featured), 0L, featured.outroMs) else RealTimeline.build(featured, promoMs, endCardMs, howtoMs)
+    /** How long the hook subtitle (and its voice) takes over the clip's start in the organic cut; the narration comes in after it. */
+    private val hookSpanMs: Long = featured?.takeIf { organic && it.hook.text.isNotBlank() }?.let { f ->
+        val voiced = f.hook.voice != null && f.hook.voiceMs > 0L
+        val starts = Reveal.charStarts(f.hook.text.trim(), if (voiced) f.hook.wordRanges() else null, if (voiced) f.hook.voiceMs else 0L)
+        if (voiced) RealTimeline.VOICE_AT + maxOf(f.hook.voiceMs, Reveal.doneAt(starts)) else CAPTION_SILENT_AT + Reveal.doneAt(starts) + CAPTION_HOLD
+    } ?: 0L
+    private val narrationAt: Long = if (organic && hookSpanMs > 0L) maxOf(RealTimeline.NARRATION_AT, hookSpanMs + 250L) else RealTimeline.NARRATION_AT
     override val totalMs: Long = RealTimeline.totalMs(events)
     override val width: Int get() = W
     override val height: Int get() = H
@@ -93,8 +109,11 @@ class RealRenderer(
                 RealPhase.EndCard -> f.endLine.takeIf { endVoiceFile != null }
                 else -> null
             }
-            line?.takeIf { it.voice != null }?.let { ((if (e.phase == RealPhase.Clip) e.clipAtMs + RealTimeline.NARRATION_AT else e.startMs + RealTimeline.VOICE_AT)).let { at -> at..at + it.voiceMs } }
-        }
+            val own = line?.takeIf { it.voice != null }?.let { ((if (e.phase == RealPhase.Clip) e.clipAtMs + narrationAt else e.startMs + RealTimeline.VOICE_AT)).let { at -> at..at + it.voiceMs } }
+            // organic: the hook is said at the clip's start
+            val hook = if (organic && e.phase == RealPhase.Clip && hookVoiceFile != null && f.hook.voice != null) (e.clipAtMs + RealTimeline.VOICE_AT).let { at -> at..at + f.hook.voiceMs } else null
+            listOfNotNull(own, hook)
+        }.flatten()
         var clipRange: LongRange? = null
         events.forEach { e ->
             when (e.phase) {
@@ -104,8 +123,11 @@ class RealRenderer(
                 RealPhase.Clip -> {
                     clipRange = e.clipAtMs until e.clipAtMs + e.clipMs
                     val at = e.clipAtMs
+                    if (organic && hookVoiceFile != null && f.hook.voice != null) {
+                        add(ClipSound(hookVoiceFile, at + RealTimeline.VOICE_AT, f.hook.voiceMs, 1f, voice = true))
+                    }
                     if (narrationVoiceFile != null && f.narration.voice != null) {
-                        add(ClipSound(narrationVoiceFile, at + RealTimeline.NARRATION_AT, f.narration.voiceMs, 1f, voice = true))
+                        add(ClipSound(narrationVoiceFile, at + narrationAt, f.narration.voiceMs, 1f, voice = true))
                     }
                     if (clipGain > 0f) clipFiles[f.sampleId]?.let { add(ClipSound(it, at, e.clipMs, clipGain, fromMs = f.clipStartMs, shape = { ms -> RealMix.clipGainAt(at + ms, at, voices) })) }
                 }
@@ -204,12 +226,28 @@ class RealRenderer(
             else -> drawClip(canvas, e, reveal, t)
         }
         drawCaptions(canvas, t)
+        if (organic && watermark) drawWatermark(canvas)
+    }
+
+    /** Organic loop: over the last moment the clip's first frame fades in, so the replay starts where the video ends. */
+    private fun loopFade(canvas: Canvas, reveal: RealReveal, t: Long) {
+        if (!organic || !loop) return
+        val from = totalMs - LOOP_FADE_MS
+        if (t <= from) return
+        val first = clips[reveal.sampleId]?.frameAt(reveal.clipStartMs) ?: return
+        clipFrame(canvas, first, Ease.inOut(((t - from).toFloat() / LOOP_FADE_MS).coerceIn(0f, 1f)))
+    }
+
+    /** A small, soft "Karalak" in the top right corner, under where a platform's own status and name sit. */
+    private fun drawWatermark(canvas: Canvas) {
+        text.draw(canvas, "Karalak", W - 190f, 170f, 300, 46f, 1, assets.display, C.WHITE, alpha = WATERMARK_ALPHA)
     }
 
     private fun drawClip(canvas: Canvas, e: RealEvent, reveal: RealReveal, t: Long) {
         canvas.drawColor(C.INK)
         val frame = clips[reveal.sampleId]?.frameAt(reveal.clipStartMs + (t - e.clipAtMs).coerceIn(0L, e.clipMs))
         if (frame != null) clipFrame(canvas, frame)
+        loopFade(canvas, reveal, t)
         val drawing = project.drawing(reveal.sampleId) ?: return
         val local = t - e.startMs
         drawCard(canvas, drawing, Ease.backOut(min(1f, local / 450f)))
@@ -234,7 +272,9 @@ class RealRenderer(
             add(Caption(words, starts, from, keepTo(from, starts)))
         }
         val hook = events.firstOrNull { it.phase == RealPhase.Hook }
-        line(f.hook, hook) { from, starts -> maxOf(hook!!.endMs, from + Reveal.doneAt(starts) + CAPTION_HOLD) }
+        if (hook != null) line(f.hook, hook) { from, starts -> maxOf(hook.endMs, from + Reveal.doneAt(starts) + CAPTION_HOLD) }
+        // organic: no opening; the hook is a subtitle over the clip's first seconds
+        else if (organic) events.firstOrNull { it.phase == RealPhase.Clip }?.let { c -> line(f.hook, c) { from, starts -> from + Reveal.doneAt(starts) + CAPTION_HOLD } }
         // the narration: a beat into the clip, up until the closing takes over
         val clip = events.firstOrNull { it.phase == RealPhase.Clip }
         val outroAt = events.firstOrNull { it.phase == RealPhase.Outro }?.startMs
@@ -243,7 +283,7 @@ class RealRenderer(
             if (words.isNotEmpty()) {
                 val voiced = f.narration.voice != null && f.narration.voiceMs > 0L
                 val starts = Reveal.charStarts(words, if (voiced) f.narration.wordRanges() else null, if (voiced) f.narration.voiceMs else 0L)
-                val from = c.clipAtMs + RealTimeline.NARRATION_AT
+                val from = c.clipAtMs + narrationAt
                 val until = minOf(from + Reveal.doneAt(starts) + CAPTION_HOLD, outroAt ?: c.endMs)
                 add(Caption(words, starts, from, maxOf(until, from + 500L)))
             }
@@ -503,6 +543,7 @@ class RealRenderer(
             clipFrame(canvas, frame)
             canvas.restore()
         }
+        loopFade(canvas, reveal, t)
         project.drawing(reveal.sampleId)?.let { drawCard(canvas, it, 1f) }
     }
 
@@ -894,6 +935,8 @@ class RealRenderer(
         private const val CAPTION_SIZE = 66f
         private const val CAPTION_W = 880
         private const val CAPTION_SPACING = 0.86f
+        private const val LOOP_FADE_MS = 450L
+        private const val WATERMARK_ALPHA = 0.6f
         private const val CAPTION_SILENT_AT = 250L
         private const val CAPTION_HOLD = 700L
         private const val CAPTION_FADE = 220L

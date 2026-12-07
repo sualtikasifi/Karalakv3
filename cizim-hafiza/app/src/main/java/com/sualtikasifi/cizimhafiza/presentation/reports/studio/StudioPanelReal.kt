@@ -131,7 +131,8 @@ internal fun realFlow(st: StudioState, vm: StudioViewModel, context: Context): L
         FlowStep("Anlatıcı", "Anlatıcı cümlesi", voiceDone(2, f), content = forDrawing { rv, pr -> voiceStepItems(st, vm, rv, pr, 2) }),
         FlowStep("Kapanış", "Kapanış cümlesi", voiceDone(3, f), content = forDrawing { rv, pr -> voiceStepItems(st, vm, rv, pr, 3) }),
         FlowStep("Müzik", "Müzik", voiceDone(4, f), content = forDrawing { rv, pr -> voiceStepItems(st, vm, rv, pr, 4) }),
-        FlowStep("Bitiş", "Bitiş kartı ve sesi", voiceDone(5, f), content = forDrawing { rv, pr -> voiceStepItems(st, vm, rv, pr, 5) }),
+        if (st.format == StudioFormat.RealOrganic) FlowStep("Son", "Filigran ve döngü", true, content = forDrawing { _, _ -> item { OrganicEndCard(st.real, vm) } })
+        else FlowStep("Bitiş", "Bitiş kartı ve sesi", voiceDone(5, f), content = forDrawing { rv, pr -> voiceStepItems(st, vm, rv, pr, 5) }),
         FlowStep("Önizleme", "Önizle", false) { item { PreviewCard(st, vm) } },
         FlowStep("Üret", "Videoyu oluştur ve paylaş", st.video != null) {
             renderItems(st, vm)
@@ -401,13 +402,15 @@ internal fun LazyListScope.voiceStepItems(st: StudioState, vm: StudioViewModel, 
             item {
                 LineCard(RealLine.Hook, p, st, vm) {
                     Text(
-                        "Video, çizimin oyun ekranında baştan çizilmesiyle başlar. Kanca beyaz altyazı olarak çıkar ve Karalak söyler; " +
+                        if (st.format == StudioFormat.RealOrganic) "Video doğrudan klibin üstünde başlar; çizim ekranı yok. Kanca beyaz altyazı olarak klibin ilk saniyelerinde çıkar ve Karalak söyler; " +
+                            "kısa olsun (≈2 sn). Cümleyi seç, seslendir, “Videoya ekle”."
+                        else "Video, çizimin oyun ekranında baştan çizilmesiyle başlar. Kanca beyaz altyazı olarak çıkar ve Karalak söyler; " +
                             "kısa olsun (≈2 sn). Cümleyi seç, seslendir, “Videoya ekle”.",
                         style = Console.Small
                     )
                 }
             }
-            item {
+            if (st.format != StudioFormat.RealOrganic) item {
                 ConsoleCard(Modifier.fillMaxWidth()) {
                     Text("Açılış stili", style = Console.Label)
                     Segmented(

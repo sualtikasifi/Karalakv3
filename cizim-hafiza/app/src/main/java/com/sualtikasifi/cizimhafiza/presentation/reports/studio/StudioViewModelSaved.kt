@@ -39,9 +39,9 @@ internal fun StudioViewModel.keepSaved(source: File, kind: String, format: Strin
 internal fun StudioViewModel.keepMadeVideo(s: StudioState, video: File) {
     when (s.format) {
         StudioFormat.Forgot -> s.forgot.script?.let { sc -> keepSaved(video, "video", "Düello", sc.word, "${sc.style.title} · ${sc.mode.title}") }
-        StudioFormat.RealLife -> s.real.project?.let { p ->
+        StudioFormat.RealLife, StudioFormat.RealOrganic -> s.real.project?.let { p ->
             val words = p.shown.mapNotNull { r -> p.drawing(r.sampleId)?.word }.take(3).joinToString(", ")
-            keepSaved(video, "video", "Gerçek Olsaydı", words.ifBlank { "çizimler" })
+            keepSaved(video, "video", s.format.title, words.ifBlank { "çizimler" })
         }
         StudioFormat.Riddle -> Unit
     }

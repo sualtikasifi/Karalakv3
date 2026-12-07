@@ -32,9 +32,9 @@ internal fun StudioViewModel.recordMadeVideo(s: StudioState) {
                 detail = "${sc.style.title} · ${sc.mode.title}", code = sc.code, reward = sc.reward, madeAt = now
             )
         }
-        StudioFormat.RealLife -> s.real.project?.let { p ->
+        StudioFormat.RealLife, StudioFormat.RealOrganic -> s.real.project?.let { p ->
             val words = p.shown.mapNotNull { r -> p.drawing(r.sampleId)?.word }.take(3).joinToString(", ")
-            PublishEntry(id = now, format = "Gerçek Olsaydı", label = words.ifBlank { "çizimler" }, madeAt = now)
+            PublishEntry(id = now, format = if (s.format == StudioFormat.RealOrganic) "Gerçek Olsaydı-Organik" else "Gerçek Olsaydı-Ad", label = words.ifBlank { "çizimler" }, madeAt = now)
         }
         StudioFormat.Riddle -> null
     } ?: return

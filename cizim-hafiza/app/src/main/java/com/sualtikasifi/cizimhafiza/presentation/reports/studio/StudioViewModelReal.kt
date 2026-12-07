@@ -106,7 +106,9 @@ import com.sualtikasifi.cizimhafiza.presentation.reports.studio.StudioViewModel.
 import com.sualtikasifi.cizimhafiza.presentation.reports.studio.StudioViewModel.Companion.STEP
 import com.sualtikasifi.cizimhafiza.presentation.reports.studio.StudioViewModel.Companion.FLOW_STEP
 import com.sualtikasifi.cizimhafiza.presentation.reports.studio.StudioViewModel.Companion.VOICE_STEP
+import com.sualtikasifi.cizimhafiza.presentation.reports.studio.StudioViewModel.Companion.LOOP_ON
 import com.sualtikasifi.cizimhafiza.presentation.reports.studio.StudioViewModel.Companion.MUSIC_ON
+import com.sualtikasifi.cizimhafiza.presentation.reports.studio.StudioViewModel.Companion.WATERMARK_ON
 import com.sualtikasifi.cizimhafiza.presentation.reports.studio.StudioViewModel.Companion.HOWTO_ON
 import com.sualtikasifi.cizimhafiza.presentation.reports.studio.StudioViewModel.Companion.PLATFORM
 import com.sualtikasifi.cizimhafiza.presentation.reports.studio.StudioViewModel.Companion.VOICE_MAX_MS
@@ -168,7 +170,7 @@ internal fun StudioViewModel.loadReal() {
         val ending = runCatching { RealEnding.valueOf(prefs.getString(ENDING, null).orEmpty()) }.getOrDefault(RealEnding.Card)
         val platform = SocialPlatform.of(prefs.getString(PLATFORM, null))
         val tab = runCatching { RealTab.valueOf(prefs.getString(TAB, null).orEmpty()) }.getOrDefault(RealTab.Prepare)
-        updateReal { it.copy(tab = tab, step = prefs.getInt(FLOW_STEP, 1).coerceIn(1, REAL_STEPS), voiceStep = prefs.getInt(VOICE_STEP, 1).coerceIn(1, 5), project = p, recent = recent, card = saved, captionY = CaptionPlace.clamp(prefs.getFloat(CAPTION_Y, CaptionPlace.DEFAULT)), library = library, libraryBytes = realStore.sizeOf(library.flatMap { i -> i.media }), ending = ending, musicOn = prefs.getBoolean(MUSIC_ON, true), platform = platform, customMusic = RealMusic.custom(context)) }
+        updateReal { it.copy(tab = tab, step = prefs.getInt(FLOW_STEP, 1).coerceIn(1, REAL_STEPS), voiceStep = prefs.getInt(VOICE_STEP, 1).coerceIn(1, 5), project = p, recent = recent, card = saved, captionY = CaptionPlace.clamp(prefs.getFloat(CAPTION_Y, CaptionPlace.DEFAULT)), library = library, libraryBytes = realStore.sizeOf(library.flatMap { i -> i.media }), ending = ending, musicOn = prefs.getBoolean(MUSIC_ON, true), watermark = prefs.getBoolean(WATERMARK_ON, true), loop = prefs.getBoolean(LOOP_ON, true), platform = platform, customMusic = RealMusic.custom(context)) }
         restoreForgotMusic(RealMusic.custom(context))
         p?.let { loadRealMedia(it) }
         loadPromo()
@@ -288,6 +290,21 @@ fun StudioViewModel.removePromo() {
 fun StudioViewModel.setEnding(ending: RealEnding) {
     prefs().edit().putString(ENDING, ending.name).apply()
     updateReal { it.copy(ending = ending) }
+    _state.update { it.copy(video = null) }
+    refreshPreview()
+}
+
+/** The organic cut's corner "Karalak" and its looping end. Kept on this phone. */
+fun StudioViewModel.setWatermark(on: Boolean) {
+    prefs().edit().putBoolean(WATERMARK_ON, on).apply()
+    updateReal { it.copy(watermark = on) }
+    _state.update { it.copy(video = null) }
+    refreshPreview()
+}
+
+fun StudioViewModel.setLoop(on: Boolean) {
+    prefs().edit().putBoolean(LOOP_ON, on).apply()
+    updateReal { it.copy(loop = on) }
     _state.update { it.copy(video = null) }
     refreshPreview()
 }
