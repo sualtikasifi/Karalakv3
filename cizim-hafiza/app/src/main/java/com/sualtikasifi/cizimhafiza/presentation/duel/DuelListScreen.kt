@@ -336,8 +336,9 @@ private fun FriendRequestRow(request: FriendRequest, badge: com.sualtikasifi.ciz
 }
 
 /**
- * A finished duel as a small scoreboard: the verdict and its delete cross on top, then both sides — avatar, name,
- * score and "X/N doğru" — either side of the splash "VS". The winner's figure is picked out in green.
+ * A finished duel on ONE slim line: your picture and name on the left, theirs on the right, the score between them with
+ * the verdict under it (the winner's figure is picked out in green), and the delete cross at the end. A tap opens the
+ * full result.
  */
 @Composable
 private fun RecentDuelRow(
@@ -350,55 +351,60 @@ private fun RecentDuelRow(
     onDelete: () -> Unit
 ) {
     val accent = when (recent.iWon) { true -> Win; false -> Loss; null -> SoftInk }
-    Column(Modifier.fillMaxWidth().pressable(pressedScale = 0.97f, onClick = onClick)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                text = when (recent.iWon) {
-                    true -> stringResource(R.string.duel_list_status_won)
-                    false -> stringResource(R.string.duel_list_status_lost)
-                    null -> stringResource(R.string.duel_list_status_tied)
-                },
-                style = PaintedStyle(color = accent, fontSize = 20.sp),
-                modifier = Modifier.weight(1f)
-            )
-            if (recent.isNew) {
-                Box(Modifier.size(9.dp).background(Loss, CircleShape))
-                Spacer(Modifier.width(8.dp))
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp).pressable(pressedScale = 0.97f, onClick = onClick)
+    ) {
+        // Both sides wear what they really chose: their own picture and ring, the other player's from their public profile.
+        LevelAvatar(
+            level = myLevel,
+            frame = AvatarFrame.resolve(myFrameId, myLevel),
+            size = 42.dp,
+            photo = avatarPhotoOfSource(myAvatarSource)
+        )
+        SideName(stringResource(R.string.quick_match_you), recent.myCorrectCount, recent.totalWords, Alignment.Start, Modifier.weight(1f))
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("${recent.myScore}", style = PaintedStyle(color = if (recent.iWon == true) Win else Ink, fontSize = 22.sp), maxLines = 1)
+                Text(" : ", style = PaintedStyle(color = SoftInk, fontSize = 18.sp), maxLines = 1)
+                Text("${recent.otherScore}", style = PaintedStyle(color = if (recent.iWon == false) Win else Ink, fontSize = 22.sp), maxLines = 1)
             }
-            Image(
-                painterResource(R.drawable.du_x),
-                contentDescription = stringResource(R.string.duel_list_delete),
-                modifier = Modifier.size(32.dp).pressable(pressedScale = 0.85f, onClick = onDelete)
-            )
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.offset(y = (-3).dp)) {
+                if (recent.isNew) {
+                    Box(Modifier.size(7.dp).background(Loss, CircleShape))
+                    Spacer(Modifier.width(4.dp))
+                }
+                Text(
+                    text = when (recent.iWon) {
+                        true -> stringResource(R.string.duel_list_status_won)
+                        false -> stringResource(R.string.duel_list_status_lost)
+                        null -> stringResource(R.string.duel_list_status_tied)
+                    },
+                    style = PaintedStyle(color = accent, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold),
+                    maxLines = 1
+                )
+            }
         }
-        Spacer(Modifier.height(4.dp))
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
-            // Both sides wear what they really chose: their own picture and ring, the other player's from their public profile.
-            LevelAvatar(
-                level = myLevel,
-                frame = AvatarFrame.resolve(myFrameId, myLevel),
-                size = 60.dp,
-                photo = avatarPhotoOfSource(myAvatarSource)
-            )
-            ScoreColumn(stringResource(R.string.quick_match_you), recent.myScore, recent.myCorrectCount, recent.totalWords, recent.iWon == true, Modifier.weight(1f))
-            Image(painterResource(R.drawable.du_vs), contentDescription = stringResource(R.string.quick_match_versus), modifier = Modifier.size(52.dp))
-            ScoreColumn(recent.otherName, recent.otherScore, recent.otherCorrectCount, recent.totalWords, recent.iWon == false, Modifier.weight(1f))
-            PlayerBadgeAvatar(badge, 60.dp)
-        }
+        SideName(recent.otherName, recent.otherCorrectCount, recent.totalWords, Alignment.End, Modifier.weight(1f))
+        PlayerBadgeAvatar(badge, 42.dp)
+        Image(
+            painterResource(R.drawable.du_x),
+            contentDescription = stringResource(R.string.duel_list_delete),
+            modifier = Modifier.size(28.dp).pressable(pressedScale = 0.85f, onClick = onDelete)
+        )
     }
 }
 
+/** A side's name over its "9/10 doğru", for the slim recent-duel line. */
 @Composable
-private fun ScoreColumn(name: String, score: Int, correctCount: Int, totalWords: Int, highlighted: Boolean, modifier: Modifier = Modifier) {
-    Column(modifier = modifier, horizontalAlignment = Alignment.CenterHorizontally) {
-        // The three lines sit close together (the font's own padding is what used to hold them apart).
-        Text(name, style = PaintedStyle(color = Ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center), maxLines = 1, overflow = TextOverflow.Ellipsis)
-        Text("$score", style = PaintedStyle(color = if (highlighted) Win else Ink, fontSize = 26.sp, textAlign = TextAlign.Center), maxLines = 1, modifier = Modifier.offset(y = (-5).dp))
+private fun SideName(name: String, correctCount: Int, totalWords: Int, align: Alignment.Horizontal, modifier: Modifier = Modifier) {
+    Column(modifier = modifier, horizontalAlignment = align) {
+        Text(name, style = PaintedStyle(color = Ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold), maxLines = 1, overflow = TextOverflow.Ellipsis)
         Text(
             stringResource(R.string.online_correct_of_total, correctCount, totalWords),
-            style = PaintedStyle(color = SoftInk, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center),
-            maxLines = 1,
-            modifier = Modifier.offset(y = (-10).dp)
+            style = PaintedStyle(color = SoftInk, fontSize = 11.sp, fontWeight = FontWeight.SemiBold),
+            maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.offset(y = (-3).dp)
         )
     }
 }
