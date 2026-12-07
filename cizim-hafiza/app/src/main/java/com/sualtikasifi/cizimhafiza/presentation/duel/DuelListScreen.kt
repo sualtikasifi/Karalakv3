@@ -1,6 +1,11 @@
 package com.sualtikasifi.cizimhafiza.presentation.duel
 
 import com.sualtikasifi.cizimhafiza.presentation.common.edgeFade
+import com.sualtikasifi.cizimhafiza.domain.model.AvatarFrame
+import com.sualtikasifi.cizimhafiza.presentation.common.AvatarPhoto
+import com.sualtikasifi.cizimhafiza.presentation.common.LevelAvatar
+import com.sualtikasifi.cizimhafiza.presentation.common.avatarPhotoOf
+import com.sualtikasifi.cizimhafiza.presentation.common.avatarPhotoOfSource
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -70,6 +75,7 @@ fun DuelListScreen(
     viewModel: DuelListViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsState()
+    val badges by viewModel.badges.collectAsState()
     var resultDuel by remember { mutableStateOf<RecentDuel?>(null) }
     // the challenge the player is about to turn down (asked first: it is gone for the challenger too)
     var decliningDuel by remember { mutableStateOf<Duel?>(null) }
@@ -113,10 +119,11 @@ fun DuelListScreen(
                 } else if (uiState.incoming.isEmpty() && uiState.friendRequests.isEmpty()) {
                     EmptyPanel(R.drawable.du_ic_mail, stringResource(R.string.duel_list_requests_empty))
                 } else {
-                    uiState.incoming.forEach { duel -> androidx.compose.runtime.key("duel_" + duel.id) { IncomingDuelRow(duel = duel, onClick = { if (duel.isWager) acceptingDuel = duel else onPlayDuel(duel) }, onDecline = { decliningDuel = duel }) } }
+                    uiState.incoming.forEach { duel -> androidx.compose.runtime.key("duel_" + duel.id) { IncomingDuelRow(duel = duel, badge = badges[duel.challengerUid], onClick = { if (duel.isWager) acceptingDuel = duel else onPlayDuel(duel) }, onDecline = { decliningDuel = duel }) } }
                     uiState.friendRequests.forEach { request ->
                         androidx.compose.runtime.key("req_" + request.uid) {
                             FriendRequestRow(
+                                badge = badges[request.uid],
                                 request = request,
                                 busy = uiState.answeringRequestUid == request.uid,
                                 onAccept = { viewModel.acceptFriendRequest(request) },
@@ -136,6 +143,10 @@ fun DuelListScreen(
                         androidx.compose.runtime.key("recent_" + recent.id) {
                             RecentDuelRow(
                                 recent = recent,
+                                badge = badges[DuelListViewModel.recentKey(recent.id)],
+                                myLevel = viewModel.myLevel,
+                                myFrameId = viewModel.myFrameId,
+                                myAvatarSource = viewModel.myAvatarSource,
                                 onClick = {
                                     resultDuel = recent
                                     if (recent.isNew) viewModel.markSeen(recent.id)
@@ -152,7 +163,7 @@ fun DuelListScreen(
                 if (!uiState.isLoading && uiState.pendingSent.isEmpty()) {
                     EmptyPanel(R.drawable.du_ic_out, stringResource(R.string.duel_list_sent_empty))
                 } else {
-                    uiState.pendingSent.forEach { duel -> androidx.compose.runtime.key("sent_" + duel.id) { PendingSentRow(duel = duel, onDelete = { viewModel.deleteDuel(duel.id) }) } }
+                    uiState.pendingSent.forEach { duel -> androidx.compose.runtime.key("sent_" + duel.id) { PendingSentRow(duel = duel, badge = badges[duel.opponentUid], onDelete = { viewModel.deleteDuel(duel.id) }) } }
                 }
             }
             Spacer(Modifier.height(24.dp))
@@ -278,13 +289,13 @@ private fun PillButton(res: Int, text: String, modifier: Modifier = Modifier, on
 }
 
 @Composable
-private fun IncomingDuelRow(duel: Duel, onClick: () -> Unit, onDecline: () -> Unit) {
+private fun IncomingDuelRow(duel: Duel, badge: com.sualtikasifi.cizimhafiza.domain.repository.PublicBadge?, onClick: () -> Unit, onDecline: () -> Unit) {
     Row(
         modifier = Modifier.fillMaxWidth().pressable(pressedScale = 0.96f, onClick = onClick),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        Image(painterResource(R.drawable.du_av_other), contentDescription = null, modifier = Modifier.size(46.dp))
+        PlayerBadgeAvatar(badge, 52.dp)
         Column(modifier = Modifier.weight(1f)) {
             Text(duel.challengerName, style = PaintedStyle(color = Ink, fontSize = 18.sp), maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(stringResource(R.string.duel_list_word_count, duel.totalWords), style = PaintedStyle(color = SoftInk, fontSize = 14.sp, fontWeight = FontWeight.SemiBold))
@@ -301,10 +312,10 @@ private fun IncomingDuelRow(duel: Duel, onClick: () -> Unit, onDecline: () -> Un
 }
 
 @Composable
-private fun FriendRequestRow(request: FriendRequest, busy: Boolean, onAccept: () -> Unit, onDecline: () -> Unit) {
+private fun FriendRequestRow(request: FriendRequest, badge: com.sualtikasifi.cizimhafiza.domain.repository.PublicBadge?, busy: Boolean, onAccept: () -> Unit, onDecline: () -> Unit) {
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Image(painterResource(R.drawable.du_av_other), contentDescription = null, modifier = Modifier.size(46.dp))
+            PlayerBadgeAvatar(badge, 52.dp)
             Text(
                 text = stringResource(R.string.duel_list_friend_request, request.nickname),
                 style = PaintedStyle(color = Ink, fontSize = 16.sp, lineHeight = 19.sp),
@@ -329,7 +340,15 @@ private fun FriendRequestRow(request: FriendRequest, busy: Boolean, onAccept: ()
  * score and "X/N doğru" — either side of the splash "VS". The winner's figure is picked out in green.
  */
 @Composable
-private fun RecentDuelRow(recent: RecentDuel, onClick: () -> Unit, onDelete: () -> Unit) {
+private fun RecentDuelRow(
+    recent: RecentDuel,
+    badge: com.sualtikasifi.cizimhafiza.domain.repository.PublicBadge?,
+    myLevel: Int,
+    myFrameId: String,
+    myAvatarSource: String,
+    onClick: () -> Unit,
+    onDelete: () -> Unit
+) {
     val accent = when (recent.iWon) { true -> Win; false -> Loss; null -> SoftInk }
     Column(Modifier.fillMaxWidth().pressable(pressedScale = 0.97f, onClick = onClick)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -354,11 +373,17 @@ private fun RecentDuelRow(recent: RecentDuel, onClick: () -> Unit, onDelete: () 
         }
         Spacer(Modifier.height(4.dp))
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
-            Image(painterResource(R.drawable.du_av_me), contentDescription = null, modifier = Modifier.size(52.dp))
+            // Both sides wear what they really chose: their own picture and ring, the other player's from their public profile.
+            LevelAvatar(
+                level = myLevel,
+                frame = AvatarFrame.resolve(myFrameId, myLevel),
+                size = 60.dp,
+                photo = avatarPhotoOfSource(myAvatarSource)
+            )
             ScoreColumn(stringResource(R.string.quick_match_you), recent.myScore, recent.myCorrectCount, recent.totalWords, recent.iWon == true, Modifier.weight(1f))
             Image(painterResource(R.drawable.du_vs), contentDescription = stringResource(R.string.quick_match_versus), modifier = Modifier.size(52.dp))
             ScoreColumn(recent.otherName, recent.otherScore, recent.otherCorrectCount, recent.totalWords, recent.iWon == false, Modifier.weight(1f))
-            Image(painterResource(R.drawable.du_av_other), contentDescription = null, modifier = Modifier.size(52.dp))
+            PlayerBadgeAvatar(badge, 60.dp)
         }
     }
 }
@@ -366,20 +391,22 @@ private fun RecentDuelRow(recent: RecentDuel, onClick: () -> Unit, onDelete: () 
 @Composable
 private fun ScoreColumn(name: String, score: Int, correctCount: Int, totalWords: Int, highlighted: Boolean, modifier: Modifier = Modifier) {
     Column(modifier = modifier, horizontalAlignment = Alignment.CenterHorizontally) {
+        // The three lines sit close together (the font's own padding is what used to hold them apart).
         Text(name, style = PaintedStyle(color = Ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center), maxLines = 1, overflow = TextOverflow.Ellipsis)
-        Text("$score", style = PaintedStyle(color = if (highlighted) Win else Ink, fontSize = 26.sp, textAlign = TextAlign.Center), maxLines = 1)
+        Text("$score", style = PaintedStyle(color = if (highlighted) Win else Ink, fontSize = 26.sp, textAlign = TextAlign.Center), maxLines = 1, modifier = Modifier.offset(y = (-5).dp))
         Text(
             stringResource(R.string.online_correct_of_total, correctCount, totalWords),
             style = PaintedStyle(color = SoftInk, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center),
-            maxLines = 1
+            maxLines = 1,
+            modifier = Modifier.offset(y = (-10).dp)
         )
     }
 }
 
 @Composable
-private fun PendingSentRow(duel: Duel, onDelete: () -> Unit) {
+private fun PendingSentRow(duel: Duel, badge: com.sualtikasifi.cizimhafiza.domain.repository.PublicBadge?, onDelete: () -> Unit) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        Image(painterResource(R.drawable.du_av_other), contentDescription = null, modifier = Modifier.size(46.dp))
+        PlayerBadgeAvatar(badge, 52.dp)
         Column(Modifier.weight(1f)) {
             Text(duel.opponentName, style = PaintedStyle(color = Ink, fontSize = 18.sp), maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(stringResource(R.string.duel_list_status_waiting), style = PaintedStyle(color = SoftInk, fontSize = 14.sp, fontWeight = FontWeight.SemiBold))
@@ -390,4 +417,16 @@ private fun PendingSentRow(duel: Duel, onDelete: () -> Unit) {
             modifier = Modifier.size(32.dp).pressable(pressedScale = 0.85f, onClick = onDelete)
         )
     }
+}
+
+/** Another player's picture in the ring they chose, from their public profile (the mascot in the plain ring until it is read). */
+@Composable
+private fun PlayerBadgeAvatar(badge: com.sualtikasifi.cizimhafiza.domain.repository.PublicBadge?, size: androidx.compose.ui.unit.Dp) {
+    val level = badge?.level ?: 1
+    LevelAvatar(
+        level = level,
+        frame = AvatarFrame.resolve(badge?.frameId, level),
+        size = size,
+        photo = if (badge != null) avatarPhotoOf(badge.avatarUrl) else AvatarPhoto.Dino
+    )
 }

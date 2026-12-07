@@ -119,6 +119,9 @@ interface FriendRepository {
      */
     fun observeLeagueTable(): Flow<LeagueTable>
 
+    /** Another player's public badge (level, frame, picture) from their profile; null when it cannot be read. Cached for a while. */
+    suspend fun publicBadge(uid: String): PublicBadge?
+
     /**
      * Attributes this device's account to whoever owns [inviterFriendCode] —
      * called once, when the app is opened via a friend-invite deep link (see
@@ -162,3 +165,6 @@ class BotFriendRequestPendingException : Exception("İstek gönderildi, henüz c
 data class PendingRewardTotals(val xp: Int = 0, val gold: Int = 0, val giftXp: Int = 0, val giftGold: Int = 0) {
     val isEmpty get() = xp <= 0 && gold <= 0 && giftXp <= 0 && giftGold <= 0
 }
+
+/** What other players see of someone: the level on their ring, the ring they chose and the picture they published. */
+data class PublicBadge(val level: Int, val frameId: String, val avatarUrl: String)

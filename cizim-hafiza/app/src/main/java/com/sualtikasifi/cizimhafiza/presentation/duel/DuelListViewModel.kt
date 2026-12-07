@@ -7,6 +7,7 @@ import com.sualtikasifi.cizimhafiza.domain.model.DuelStatus
 import com.sualtikasifi.cizimhafiza.domain.model.FriendRequest
 import com.sualtikasifi.cizimhafiza.domain.repository.DuelRepository
 import com.sualtikasifi.cizimhafiza.domain.repository.FriendRepository
+import com.sualtikasifi.cizimhafiza.domain.repository.PublicBadge
 import com.sualtikasifi.cizimhafiza.util.DuelHistoryEntry
 import com.sualtikasifi.cizimhafiza.util.SettingsRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -14,7 +15,9 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
@@ -76,10 +79,20 @@ class DuelListViewModel @Inject constructor(
 
     private val answeringUid = MutableStateFlow<String?>(null)
 
+    /** This player's own ring and picture, as other players see them. */
+    val myLevel: Int get() = settingsRepository.playerLevelNow()
+    val myFrameId: String get() = settingsRepository.selectedAvatarFrameId.value
+    val myAvatarSource: String get() = settingsRepository.avatarSource.value
+
+    private val _badges = MutableStateFlow<Map<String, PublicBadge>>(emptyMap())
+    /** Other players' published level, frame and picture — read from their profile, never guessed. Keyed by uid; a finished duel's other side by [recentKey]. */
+    val badges: StateFlow<Map<String, PublicBadge>> = _badges.asStateFlow()
+
     init {
         // Duels this player answered on an older version have no on-phone copy yet; listening here copies them
         // in once (the repository archives whatever a snapshot carries). Nothing is shown from this stream.
         viewModelScope.launch { runCatching { duelRepository.settleWagers() } }
+        viewModelScope.launch { duelRepository.history.collect { loadBadges(it) } }
         duelRepository.observeCompletedReceivedDuels().catch { com.sualtikasifi.cizimhafiza.util.NonFatal.report("DuelListViewModel", "listener failed", it) }.launchIn(viewModelScope)
     }
 
@@ -103,6 +116,38 @@ class DuelListViewModel @Inject constructor(
     val uiState: StateFlow<DuelListUiState> = combine(sources, answeringUid) { state, answering ->
         state.copy(answeringRequestUid = answering)
     }.stateIn(scope = viewModelScope, started = SharingStarted.WhileSubscribed(5_000), initialValue = DuelListUiState())
+
+    init {
+        viewModelScope.launch {
+            sources.collect { s ->
+                loadPeople(s.incoming.map { it.challengerUid } + s.pendingSent.map { it.opponentUid } + s.friendRequests.map { it.uid })
+            }
+        }
+    }
+
+    private suspend fun loadBadges(history: List<DuelHistoryEntry>) {
+        var friends: List<com.sualtikasifi.cizimhafiza.domain.model.Friend>? = null
+        for (e in history.sortedByDescending { it.finishedAt }.take(RECENT_LIMIT)) {
+            if (e.id in _badges.value) continue
+            // Results saved before the other player's account was kept are matched to a friend by name — only when that is unambiguous.
+            val uid = e.otherUid.ifBlank {
+                val list = friends ?: runCatching { friendRepository.observeFriends().first() }.getOrDefault(emptyList()).also { friends = it }
+                list.filter { it.nickname == e.otherName }.singleOrNull()?.uid.orEmpty()
+            }
+            if (uid.isBlank()) continue
+            val badge = friendRepository.publicBadge(uid) ?: continue
+            _badges.value = _badges.value + (recentKey(e.id) to badge) + (uid to badge)
+        }
+    }
+
+    /** Reads the badges of everyone waiting in the lists (challengers, people challenged, friend requests) once each. */
+    private suspend fun loadPeople(uids: List<String>) {
+        for (uid in uids.filter { it.isNotBlank() }.distinct()) {
+            if (uid in _badges.value) continue
+            val badge = friendRepository.publicBadge(uid) ?: continue
+            _badges.value = _badges.value + (uid to badge)
+        }
+    }
 
     /** Marks a completed sent duel as seen — call when its result card is opened. */
     fun markSeen(duelId: String) {
@@ -145,7 +190,10 @@ class DuelListViewModel @Inject constructor(
         }
     }
 
-    private companion object {
+    companion object {
         const val RECENT_LIMIT = 20
+
+        /** The badge map's key for the other side of a finished duel. */
+        fun recentKey(duelId: String) = "recent:$duelId"
     }
 }
