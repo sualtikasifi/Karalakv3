@@ -106,15 +106,13 @@ class RealDirector(private val client: OpenRouterClient, private val model: Stri
         - "inanılmaz", "muhteşem", "harika", "şok", "efsane", "bunu görmelisin", "hazır mısın", "şaşıracaksın", "sen de dene", "bakalım", "işte", "gerçekten", "kesinlikle"
         - Ünlem işareti yığmak, her cümleyi soruyla bitirmek, "Gerçek olsaydı nasıl olurdu?" gibi bilinen kalıplar, "bu çizim" diye başlamak
         - Her aday aynı yapıda olmasın: soru, hüküm, itiraf, şüphe, mini hikâye, rakam, karşılaştırma gibi farklı mekanizmaları karıştır.
-        Komiklik nereden gelir: herkesin yaşadığı ortak bir insan durumundan ve nesnenin gerçek hayattaki huyundan (bunları kullan, açıklama yapma, espri yapar gibi durma):
-        - Ciddiyetle absürt bir bilgi: "Türünün son örneği. Sebebi bilinmiyor."
-        - Aşırı kesin rakam ya da ölçü: "Boyu 40 santim, kibri 2 metre."
-        - Gereksiz derin sonuç: "Bundan sonra hiçbir şey eskisi gibi olmadı."
-        - Sakin, kendinden emin hüküm: "Bence bu bir kaza değil." / "Evet, bu bir şey."
-        - Beklentiyi son kelimede kıran cümle: önce ciddi başla, en sonda küçük bir tuhaflık bırak.
-        Her aday için sor: "Bunu bir arkadaşıma okusam güler mi, yoksa sadece 'ha, tamam' mı der?" Güldürmeyeni at; sırf bitsin diye sıradan bir cümle bırakma, sade ve kısa olanı tercih et.
+        ÖZGÜN ve komik ol; kalıp, formül ya da bilinen espri yapısı kullanma (hazır cümle örneği verilmedi, çünkü kopyalanır):
+        - Her aday için önce aklına İLK gelen espriyi yaz, sonra onu ve ona benzeyen her şeyi at; ikinci ya da üçüncü akla gelen, daha tuhaf ve daha doğru olanı bırak.
+        - Komiklik, bu nesneye ya da bu olaya özgü, daha önce duymadığımız ama "evet, tam öyle" dedirten bir gözlemden gelir; her nesneye uyabilecek bir kalıp (bilinmezlik, "kimse sormaz", "bilim insanları", rakam yığmak) değil.
+        - Açıklama yapma, espri yaptığını belli etme, sesini yükseltme; ciddi ve sakin dur, tuhaflığı sadece bırak.
+        - Her aday farklı bir açıdan gelsin (nesnenin huyu, olaya şahit olanın hâli, küçük bir saçma kural, yanlış ama kendinden emin bir yorum); aynı yapıyı iki kez kullanma.
+        Her aday için sor: "Bunu bir arkadaşıma okusam güler mi, yoksa sadece 'ha, tamam' mı der? Bunu daha önce başka bir videoda duydum mu?" Güldürmeyeni ve tanıdık geleni at; sırf bitsin diye sıradan bir cümle bırakma, sade ve kısa olanı tercih et.
         Kötü (SAKIN böyle yazma): "Tek hat, iki oval. Denge şaşırtıcı." / "Hız çizgileri sadece solda. Neden?" / "Bacaklar biraz fazla iç içe." Bunlar çizimin çizgilerini sayıyor; kimse gülmez, üstelik çoğu zaman gerçek nesneyi yanlış anlamış.
-        Örnek tonlar (bunları kopyalama, ruhunu al): kanca "Bunu 9 saniyede çizdim."; anlatıcı "Her gece aynı saatte gelir. Kimse sormaz."; kapanış "Yer miydin?"
     """.trimIndent()
 
     /**
@@ -165,8 +163,7 @@ class RealDirector(private val client: OpenRouterClient, private val model: Stri
 
             $CRAFT
             Anlatıcıya özel:
-            - Tek bir kuru, somut ayrıntı en iyisidir: sayı, ölçü, kesin bir iddia ya da bilinmezlik ("kimse bilmiyor", "hâlâ çözülemedi"); büyük laf etme.
-            - "Bilim insanları…" kalıbını en fazla bir adayda kullan; diğerlerinde farklı bir yapı kur (gözlem, saha notu, kayıt, ölçüm, sessiz bir hüküm).
+            - Tek bir kuru, somut, bu nesneye özgü gözlem en iyisidir; büyük laf etme. Belgesel kalıplarına ("bilim insanları", "kimse bilmiyor", "hâlâ çözülemedi") yaslanma.
             - Klipte olmayan bir şey uydurma.
 
             Önce "candidates" listesine 12 farklı aday yaz, sonra en iyi $NARRATION_COUNT tanesini "narrations" listesine yaz; en iyisi başta olsun.
