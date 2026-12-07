@@ -200,7 +200,10 @@ fun LetteredText(
                     shadow = androidx.compose.ui.graphics.Shadow(Color(0x66200C00), androidx.compose.ui.geometry.Offset(0f, with(density) { (d * 0.09f).dp.toPx() }), with(density) { (d * 0.16f).dp.toPx() })
                 ),
                 maxLines = maxLines,
-                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                // Visible: the soft shadow reaches past the letters' own box and must not be cut off along it
+                // (it used to end in a hard vertical edge at both sides of the title).
+                overflow = androidx.compose.ui.text.style.TextOverflow.Visible,
+                softWrap = maxLines > 1,
                 modifier = Modifier.offset(x = nx, y = lift + ny + (d * 0.07f).dp)
             )
         }
