@@ -26,6 +26,7 @@ import com.sualtikasifi.cizimhafiza.presentation.reports.studio.real.RealMix
 import com.sualtikasifi.cizimhafiza.presentation.reports.studio.mascot.MascotEmotion
 import com.sualtikasifi.cizimhafiza.presentation.reports.studio.mascot.MascotSprites
 import com.sualtikasifi.cizimhafiza.presentation.reports.studio.mascot.MouthState
+import com.sualtikasifi.cizimhafiza.presentation.reports.studio.mascot.blinkMouthFor
 import com.sualtikasifi.cizimhafiza.presentation.reports.studio.mascot.mouthFor
 import kotlin.math.min
 import kotlin.math.sin
@@ -253,9 +254,10 @@ class ForgotRenderer(
     }
 
     private fun drawMascot(canvas: Canvas, box: RectF, emotion: MascotEmotion, speaking: Boolean, level: Float, t: Long) {
+        val blinking = (t % 3_400L) < 140L
         val mouth = when {
-            speaking -> mouthFor(level)
-            (t % 3_400L) < 140L -> MouthState.Blink
+            speaking -> if (blinking) blinkMouthFor(level) else mouthFor(level)
+            blinking -> MouthState.Blink
             else -> MouthState.Closed
         }
         val sprite = sprites.frame(emotion, mouth)
