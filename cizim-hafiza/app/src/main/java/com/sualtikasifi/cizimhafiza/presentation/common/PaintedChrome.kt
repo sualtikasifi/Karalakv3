@@ -32,6 +32,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
@@ -127,11 +128,19 @@ fun PaintedPillButton(
     textSize: androidx.compose.ui.unit.TextUnit = 18.sp,
     danger: Boolean = false,
     /** A slow glint and breath on the main button of a window, so the eye lands on it. */
-    attention: Boolean = false
+    attention: Boolean = false,
+    /** A soft shadow round the sides and underneath, and a firm press that sinks at once and settles back without bouncing. */
+    lifted: Boolean = false
 ) {
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
-    val scale by animateFloatAsState(if (pressed && enabled) 0.92f else 1f, animationSpec = androidx.compose.animation.core.spring(dampingRatio = 0.5f, stiffness = 650f), label = "pill")
+    val scale by animateFloatAsState(
+        if (pressed && enabled) (if (lifted) 0.94f else 0.92f) else 1f,
+        animationSpec = if (lifted) {
+            if (pressed) androidx.compose.animation.core.tween(40) else androidx.compose.animation.core.spring(dampingRatio = 1f, stiffness = 700f)
+        } else androidx.compose.animation.core.spring(dampingRatio = 0.5f, stiffness = 650f),
+        label = "pill"
+    )
     NinePatch(
         res = if (primary) R.drawable.offline_pill_on else R.drawable.offline_pill_off,
         slicePx = 90,
@@ -145,6 +154,23 @@ fun PaintedPillButton(
             .height(height)
             .then(if (attention && enabled) Modifier.breathing(0.025f, 1300) else Modifier)
             .graphicsLayer { scaleX = scale; scaleY = scale; alpha = if (enabled) 1f else 0.7f }
+            .then(
+                if (!lifted) Modifier else Modifier.drawBehind {
+                    // the shadow shrinks as the button sinks into it
+                    val rest = ((scale - 0.94f) / 0.06f).coerceIn(0f, 1f)
+                    val r = size.height / 2f
+                    val dy = 2.2.dp.toPx() * rest
+                    for (i in 4 downTo 1) {
+                        val g = i * 1.4.dp.toPx()
+                        drawRoundRect(
+                            Color(0xFF3A1E08).copy(alpha = 0.085f * (0.4f + 0.6f * rest)),
+                            topLeft = androidx.compose.ui.geometry.Offset(-g, dy - g * 0.6f),
+                            size = androidx.compose.ui.geometry.Size(size.width + 2 * g, size.height + 2 * g * 0.9f),
+                            cornerRadius = androidx.compose.ui.geometry.CornerRadius(r + g)
+                        )
+                    }
+                }
+            )
             .then(if (attention && enabled) Modifier.glint(3000, 0.42f, height / 2) else Modifier)
             .clickable(enabled = enabled, interactionSource = interaction, indication = null, onClick = onClick)
     ) {

@@ -466,14 +466,14 @@ private fun GiftArtWindow(title: String, lines: List<String>, button: String, on
             Column(
                 verticalArrangement = Arrangement.Center,
                 horizontalAlignment = Alignment.CenterHorizontally,
-                modifier = Modifier.offset(w * 0.12f, h * 0.64f).size(w * 0.76f, h * 0.105f)
+                modifier = Modifier.offset(w * 0.12f, h * 0.625f).size(w * 0.76f, h * 0.135f)
             ) {
                 lines.take(3).forEachIndexed { i, line ->
                     FitText(
                         text = line,
                         style = PaintedStyle(
-                            color = if (i == 0) Ink else InkSoft, fontSize = if (i == 0) 18.sp else 16.sp,
-                            fontWeight = FontWeight.ExtraBold, textAlign = TextAlign.Center, lineHeight = 21.sp
+                            color = if (i == 0) Ink else Color(0xFF8A5A24), fontSize = if (i == 0) 20.sp else 22.sp,
+                            fontWeight = FontWeight.ExtraBold, textAlign = TextAlign.Center, lineHeight = 25.sp
                         ),
                         minScale = 0.6f,
                         modifier = Modifier.fillMaxWidth()
@@ -481,7 +481,11 @@ private fun GiftArtWindow(title: String, lines: List<String>, button: String, on
                 }
             }
             // the orange button: it caves in with its label
-            PaintedPress(R.drawable.gift_window, 0.211f, 0.785f, 0.561f, 0.138f, w, h, corner = 28.dp, onClick = onClick) {
+            PaintedPress(
+                R.drawable.gift_window, 0.211f, 0.785f, 0.561f, 0.138f, w, h, corner = 28.dp,
+                art = PressArt(R.drawable.giftbtn_0_cut, R.drawable.giftbtn_0_patch, 0.18333f, 0.75822f, 0.61667f, 0.19088f, shrink = 0.04f, dropDp = 2f),
+                onClick = onClick
+            ) {
                 LetteredText(
                     text = button, size = 24.sp, fill = Color.White, outline = Color(0xFF9A3B00), minScale = 0.55f,
                     modifier = Modifier.fillMaxSize().padding(horizontal = 6.dp)

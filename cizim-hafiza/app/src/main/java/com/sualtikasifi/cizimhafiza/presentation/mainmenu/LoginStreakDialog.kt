@@ -31,6 +31,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -184,17 +185,27 @@ internal fun LoginStreakDialog(
                                 onClick = onClaim,
                                 modifier = Modifier.fillMaxWidth(0.8f)
                             )
-                            is LoginPopup.Missed -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            // Smaller than the box and kept between the painted leaves at the frame's foot, which they used to cover.
+                            is LoginPopup.Missed -> Row(
+                                horizontalArrangement = Arrangement.spacedBy(u * 22f),
+                                modifier = Modifier.width(u * 690f)
+                            ) {
                                 PaintedPillButton(
                                     text = stringResource(R.string.login_streak_save),
                                     onClick = adOnly(onRescue),
-                                    modifier = Modifier.weight(1f)
+                                    modifier = Modifier.weight(1f),
+                                    height = u * 92f,
+                                    textSize = 14.sp,
+                                    lifted = true
                                 )
                                 PaintedPillButton(
                                     text = stringResource(R.string.login_streak_restart),
                                     onClick = onRestart,
                                     primary = false,
-                                    modifier = Modifier.weight(1f)
+                                    modifier = Modifier.weight(1f),
+                                    height = u * 92f,
+                                    textSize = 14.sp,
+                                    lifted = true
                                 )
                             }
                             // once the reward is taken the painted claim button turns into a painted "Great!" of the same make, not a plain pill
