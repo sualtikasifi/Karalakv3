@@ -144,6 +144,15 @@ class FriendRepositoryImpl @Inject constructor(
             ?: throw IllegalStateException("Firebase oturumu açılamadı")
     }
 
+    override suspend fun publicBadge(uid: String): com.sualtikasifi.cizimhafiza.domain.repository.PublicBadge? = runCatching {
+        val doc = readLeagueProfile(uid)?.takeIf { it.exists() } ?: return@runCatching null
+        com.sualtikasifi.cizimhafiza.domain.repository.PublicBadge(
+            level = (doc.getLong("level") ?: 1L).toInt(),
+            frameId = doc.getString("frameId") ?: AvatarFrame.DEFAULT.name,
+            avatarUrl = doc.getString("avatarUrl").orEmpty()
+        )
+    }.getOrNull()
+
     override suspend fun ensureFriendCode(nickname: String): String {
         val uid = requireUid()
         // A friend code is assigned once and never rotates (see the class

@@ -25,7 +25,9 @@ data class DuelHistoryEntry(
     val totalWords: Int,
     val finishedAt: Long,
     /** Only meaningful for the challenger: false until they have opened the result once. */
-    val seen: Boolean = true
+    val seen: Boolean = true,
+    /** The other player's account, so their photo and frame can be shown; empty on results saved before this existed. */
+    val otherUid: String = ""
 )
 
 /**
@@ -69,7 +71,8 @@ class DuelHistoryStore @Inject constructor(@ApplicationContext context: Context)
             myCorrect = myCorrect,
             otherCorrect = duel.challengerCorrectCount,
             totalWords = duel.totalWords,
-            finishedAt = System.currentTimeMillis()
+            finishedAt = System.currentTimeMillis(),
+            otherUid = duel.challengerUid
         )
         synchronized(lock) {
             if (_entries.value.any { it.id == entry.id }) return
@@ -101,7 +104,8 @@ class DuelHistoryStore @Inject constructor(@ApplicationContext context: Context)
             otherCorrect = if (mine) opponentCorrectCount ?: 0 else challengerCorrectCount,
             totalWords = totalWords,
             finishedAt = completedAt ?: createdAt,
-            seen = if (mine) seenByChallenger else true
+            seen = if (mine) seenByChallenger else true,
+            otherUid = if (mine) opponentUid else challengerUid
         )
     }
 
