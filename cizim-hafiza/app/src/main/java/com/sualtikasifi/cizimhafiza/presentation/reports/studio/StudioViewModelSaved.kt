@@ -38,7 +38,7 @@ internal fun StudioViewModel.keepSaved(source: File, kind: String, format: Strin
 /** The video just rendered: its title is what the log line says (the Düello's word, the words of the Gerçek Olsaydı drawings). */
 internal fun StudioViewModel.keepMadeVideo(s: StudioState, video: File) {
     when (s.format) {
-        StudioFormat.Forgot -> s.forgot.script?.let { sc -> keepSaved(video, "video", "Düello", sc.word, "${sc.style.title} · ${sc.mode.title}") }
+        StudioFormat.Forgot, StudioFormat.ForgotOrganic -> s.forgot.script?.let { sc -> keepSaved(video, "video", if (s.format == StudioFormat.ForgotOrganic) "Düello-Organik" else "Düello", sc.word, "${sc.style.title} · ${sc.mode.title}") }
         StudioFormat.RealLife, StudioFormat.RealOrganic -> s.real.project?.let { p ->
             val words = p.shown.mapNotNull { r -> p.drawing(r.sampleId)?.word }.take(3).joinToString(", ")
             keepSaved(video, "video", s.format.title, words.ifBlank { "çizimler" })

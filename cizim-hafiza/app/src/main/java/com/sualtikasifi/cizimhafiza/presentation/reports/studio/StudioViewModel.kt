@@ -188,7 +188,7 @@ class StudioViewModel @Inject constructor(
     fun setFormat(f: StudioFormat) {
         _state.update { it.copy(format = f, video = null, renderError = null, previewMs = 0L) }
         // Karalak speaks here with the voice "Gerçek Olsaydı" uses (the settings are shared): ElevenLabs, its last chosen voice
-        if (f == StudioFormat.Forgot && _state.value.eleven.keySet && _state.value.voiceEngine != VoiceEngine.ElevenLabs) setVoiceEngine(VoiceEngine.ElevenLabs)
+        if (f.isForgot && _state.value.eleven.keySet && _state.value.voiceEngine != VoiceEngine.ElevenLabs) setVoiceEngine(VoiceEngine.ElevenLabs)
         if (f.isReal || f == StudioFormat.Riddle) ensureRecentFresh()
         refreshPreview()
     }
@@ -344,15 +344,16 @@ class StudioViewModel @Inject constructor(
         }
         val sp = sprites ?: return null
         return when (s.format) {
-            StudioFormat.Forgot -> {
+            StudioFormat.Forgot, StudioFormat.ForgotOrganic -> {
+                val promo = s.format == StudioFormat.Forgot
                 val script = s.forgot.script ?: return null
                 val drawing = s.forgotDrawing(script.drawingId) ?: return null
                 // the closing is the same end card with the phone as "Gerçek Olsaydı"'s, the how-to video playing in it
-                val howtoFile = s.real.howto?.takeIf { s.real.howtoMs > 0 }
+                val howtoFile = s.real.howto?.takeIf { s.real.howtoMs > 0 && promo }
                 ForgotRenderer(
                     assetsOrLoad(), sp, script, drawing, voice, wordTimes,
                     howto = howtoFile?.let(howtoSource), howtoMs = if (howtoFile != null) s.real.howtoMs else 0L,
-                    musicFile = s.forgot.music?.let { RealMusic.target(context, it) }, musicVolume = s.forgot.musicVolume
+                    musicFile = s.forgot.music?.let { RealMusic.target(context, it) }, musicVolume = s.forgot.musicVolume, promo = promo
                 )
             }
             StudioFormat.RealLife, StudioFormat.RealOrganic, StudioFormat.Riddle -> null
@@ -361,7 +362,7 @@ class StudioViewModel @Inject constructor(
 
     /** The current format's spoken lines, in the order the video says them. */
     internal fun linesFor(s: StudioState): List<SpokenLine>? = when (s.format) {
-        StudioFormat.Forgot -> s.forgot.script?.lines()
+        StudioFormat.Forgot, StudioFormat.ForgotOrganic -> s.forgot.script?.lines(promo = s.format == StudioFormat.Forgot)
         // the video has no voice, no subtitles: nothing to say
         StudioFormat.RealLife, StudioFormat.RealOrganic, StudioFormat.Riddle -> emptyList()
     }
@@ -429,7 +430,7 @@ class StudioViewModel @Inject constructor(
                         if (s.voiceOn) placed += renderer.voiceStarts.mapNotNull { (index, start) -> voices[index]?.let { Placed(it, start) } }
                         // the background music is copied out of the app the first time it is used
                         if (s.format.isReal && s.real.musicOn) s.real.project?.featured?.music?.let { runCatching { RealMusic.ensure(context, it) } }
-                        if (s.format == StudioFormat.Forgot) s.forgot.music?.let { runCatching { RealMusic.ensure(context, it) } }
+                        if (s.format.isForgot) s.forgot.music?.let { runCatching { RealMusic.ensure(context, it) } }
                         renderer.sounds.forEach { snd ->
                             runCatching { ClipAudio.decode(snd.file, snd.durationMs, snd.fromMs) }.getOrNull()?.let { pcm ->
                                 val at = PcmOps.resample(pcm, RATE).let { if (snd.voice) PcmOps.softEnd(it) else it }
@@ -468,7 +469,7 @@ class StudioViewModel @Inject constructor(
             }
             result.onSuccess {
                 // a finished Çizen Bile Bilemedi video hands the next one the next wording (unless one is picked by hand)
-                if (s.format == StudioFormat.Forgot) prefs().edit().putInt(FORGOT_TURN, prefs().getInt(FORGOT_TURN, 0) + 1).apply()
+                if (s.format.isForgot) prefs().edit().putInt(FORGOT_TURN, prefs().getInt(FORGOT_TURN, 0) + 1).apply()
                 // the log of made videos: which day went out with which code
                 recordMadeVideo(s)
                 keepDraftVideo(s, out)

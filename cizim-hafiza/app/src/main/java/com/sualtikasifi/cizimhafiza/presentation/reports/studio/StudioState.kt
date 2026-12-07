@@ -98,7 +98,9 @@ import javax.inject.Inject
 
 /** The studio's video formats. */
 enum class StudioFormat(val title: String, val blurb: String) {
-    Forgot("Ödüllü Karalak Düellosu", "Çizenin bile tanıyamadığı çizim; doğru cevap kupon kodu"),
+    Forgot("Ödüllü Karalak Düellosu-Ad", "Reklam için: kupon kodu ve oyunu tanıtan bitiş kartı"),
+    /** The same Düello cut for watching, not selling: it ends on the code, with no closing and no end card. */
+    ForgotOrganic("Ödüllü Karalak Düellosu", "İzlenip kaydırılan video: reklamsız, kodla biter"),
     RealLife("Gerçek Olsaydı-Ad", "Reklam için: çizim ekranıyla açılır, tanıtımla biter"),
     /** The same project cut for watching, not selling: it opens on the clip and ends on Karalak's closing, with no app promo. */
     RealOrganic("Gerçek Olsaydı", "İzlenip kaydırılan video: reklamsız, döngü"),
@@ -284,6 +286,7 @@ enum class RealTab { Prepare, Library, Settings }
 enum class StudioPage { Make, Library, Saved, Log, Settings }
 
 /** Both "Gerçek Olsaydı" tabs (the ad and the organic cut) work on the same project and steps. */
+val StudioFormat.isForgot: Boolean get() = this == StudioFormat.Forgot || this == StudioFormat.ForgotOrganic
 val StudioFormat.isReal: Boolean get() = this == StudioFormat.RealLife || this == StudioFormat.RealOrganic
 
 /** The number of screens of the Düello and of "Gerçek Olsaydı" (see StudioPanel). */
@@ -348,7 +351,7 @@ data class StudioState(
     val lang: StudioLang get() = eleven.lang
 
     val ready: Boolean get() = !rendering && when (format) {
-        StudioFormat.Forgot -> forgot.script != null
+        StudioFormat.Forgot, StudioFormat.ForgotOrganic -> forgot.script != null
         StudioFormat.RealLife, StudioFormat.RealOrganic -> real.project?.shown?.isNotEmpty() == true
         StudioFormat.Riddle -> false
     }

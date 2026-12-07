@@ -26,9 +26,9 @@ internal fun StudioViewModel.changeLog(change: (List<PublishEntry>) -> List<Publ
 internal fun StudioViewModel.recordMadeVideo(s: StudioState) {
     val now = System.currentTimeMillis()
     val entry = when (s.format) {
-        StudioFormat.Forgot -> s.forgot.script?.let { sc ->
+        StudioFormat.Forgot, StudioFormat.ForgotOrganic -> s.forgot.script?.let { sc ->
             PublishEntry(
-                id = now, format = "Düello", label = sc.word.trim(),
+                id = now, format = if (s.format == StudioFormat.ForgotOrganic) "Düello-Organik" else "Düello", label = sc.word.trim(),
                 detail = "${sc.style.title} · ${sc.mode.title}", code = sc.code, reward = sc.reward, madeAt = now
             )
         }
@@ -38,7 +38,7 @@ internal fun StudioViewModel.recordMadeVideo(s: StudioState) {
         }
         StudioFormat.Riddle -> null
     } ?: return
-    val draftId = if (s.format == StudioFormat.Forgot) s.forgot.draftId else null
+    val draftId = if (s.format.isForgot) s.forgot.draftId else null
     if (draftId != null) {
         // the draft's own line becomes the made video's (keeping its id); a draft with no line gets one
         changeLog { list -> PublishLog.finish(list, draftId, entry.detail, entry.code, entry.reward, now) ?: PublishLog.record(list, entry.copy(draftId = draftId)) }

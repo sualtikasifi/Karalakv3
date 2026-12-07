@@ -50,9 +50,11 @@ class ForgotRenderer(
     private val howtoMs: Long = 0L,
     /** The app's music under the whole video (null: none), at [musicVolume] before it steps back under Karalak's voice. */
     musicFile: java.io.File? = null,
-    musicVolume: Float = 0f
+    musicVolume: Float = 0f,
+    /** False: the cut for watching, which ends on the code with no closing line and no end card. */
+    promo: Boolean = true
 ) : VoicedVideo {
-    val events: List<ForgotEvent> = ForgotTimeline.build(script, howtoMs) { i, l ->
+    val events: List<ForgotEvent> = ForgotTimeline.build(script, howtoMs, promo) { i, l ->
         voice?.get(i)?.let { it.size * 1000L / FPS } ?: StudioCopy.estimateMs(l.text)
     }
     override val width: Int get() = W

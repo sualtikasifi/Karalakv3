@@ -303,11 +303,14 @@ internal fun LazyListScope.forgotStepClosing(st: StudioState, vm: StudioViewMode
             LineEditor(script.askLine, { vm.editLine(LineRef.ForgotAsk, it) }, { vm.editEmotion(LineRef.ForgotAsk, it) }) { vm.listen(script.askLine) }
             Text("Tepki ve kod anı (tek cümle)", style = Console.Label, modifier = Modifier.padding(top = 8.dp))
             LineEditor(script.codeLine, { vm.editLine(LineRef.ForgotCode, it) }, { vm.editEmotion(LineRef.ForgotCode, it) }) { vm.listen(script.codeLine) }
-            Text("Kapanış", style = Console.Label, modifier = Modifier.padding(top = 8.dp))
-            LineEditor(script.outro, { vm.editLine(LineRef.ForgotOutro, it) }, { vm.editEmotion(LineRef.ForgotOutro, it) }) { vm.listen(script.outro) }
+            // the cut for watching ends on the code: it has no closing line
+            if (st.format == StudioFormat.Forgot) {
+                Text("Kapanış", style = Console.Label, modifier = Modifier.padding(top = 8.dp))
+                LineEditor(script.outro, { vm.editLine(LineRef.ForgotOutro, it) }, { vm.editEmotion(LineRef.ForgotOutro, it) }) { vm.listen(script.outro) }
+            }
         }
     }
-    item { ForgotCueSheet(script, st.real.howtoMs) }
+    item { ForgotCueSheet(script, st.real.howtoMs, st.format == StudioFormat.Forgot) }
 }
 
 /** Step 7: whether Karalak speaks and how, and the music under the video. */
@@ -371,8 +374,8 @@ internal fun StopScrubber(strokes: List<com.sualtikasifi.cizimhafiza.domain.mode
  * so it answers "which line plays when" at a glance.
  */
 @Composable
-internal fun ForgotCueSheet(script: ForgotScript, howtoMs: Long) {
-    val events = remember(script, howtoMs) { ForgotTimeline.build(script, howtoMs) { _, l -> StudioCopy.estimateMs(l.text) } }
+internal fun ForgotCueSheet(script: ForgotScript, howtoMs: Long, promo: Boolean = true) {
+    val events = remember(script, howtoMs, promo) { ForgotTimeline.build(script, howtoMs, promo) { _, l -> StudioCopy.estimateMs(l.text) } }
     ConsoleCard(Modifier.fillMaxWidth()) {
         Text("Sahne akışı ve seslendirme", style = Console.Subtitle)
         Text("Hangi cümle, videonun hangi anında, ekranda ne varken söylenir. Süreler tahmin; gerçek ses uzunluğuna göre ayarlanır.", style = Console.Small)
