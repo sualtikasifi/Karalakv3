@@ -105,6 +105,14 @@ class RealDirector(private val client: OpenRouterClient, private val model: Stri
         - "inanılmaz", "muhteşem", "harika", "şok", "efsane", "bunu görmelisin", "hazır mısın", "şaşıracaksın", "sen de dene", "bakalım", "işte", "gerçekten", "kesinlikle"
         - Ünlem işareti yığmak, her cümleyi soruyla bitirmek, "Gerçek olsaydı nasıl olurdu?" gibi bilinen kalıplar, "bu çizim" diye başlamak
         - Her aday aynı yapıda olmasın: soru, hüküm, itiraf, şüphe, mini hikâye, rakam, karşılaştırma gibi farklı mekanizmaları karıştır.
+        Komiklik nereden gelir (bunları kullan, açıklama yapma, espri yapar gibi durma):
+        - Ciddiyetle absürt bir bilgi: "Türünün son örneği. Sebebi bilinmiyor." / "Yılda bir kez yer değiştirir."
+        - Aşırı kesin rakam ya da ölçü: "Tam 3 bacak. Dördüncüsü hiç olmadı." / "Boyu 40 santim, kibri 2 metre."
+        - Gereksiz derin sonuç: "Bundan sonra hiçbir şey eskisi gibi olmadı."
+        - Sakin, kendinden emin hüküm: "Bence bu bir kaza değil." / "Evet, bu bir şey."
+        - Beklentiyi son kelimede kıran cümle: önce ciddi başla, en sonda küçük bir tuhaflık bırak.
+        Her aday için sor: "Bunu bir arkadaşıma okusam güler mi, yoksa sadece 'ha, tamam' mı der?" Güldürmeyeni at; sırf bitsin diye sıradan bir cümle bırakma, sade ve kısa olanı tercih et.
+        Örnek tonlar (bunları kopyalama, ruhunu al): kanca "Bunu 9 saniyede çizdim." / "Üç bacak. Neden?"; anlatıcı "Her gece aynı saatte gelir. Kimse sormaz."; kapanış "Bence 6 puan. Sence?" / "Yer miydin?"
     """.trimIndent()
 
     /**
@@ -125,7 +133,7 @@ class RealDirector(private val client: OpenRouterClient, private val model: Stri
 
             Önce "candidates" listesine 16 farklı aday yaz (her biri tek kısa cümle), sonra yukarıdaki testi ve kuralları en iyi geçen $HOOK_COUNT tanesini "hooks" listesine yaz; en iyisi başta olsun.
             Kurallar:
-            - Türkçe, konuşma dilinde; en fazla 8 kelime. Emoji, etiket, tırnak yok.
+            - Türkçe, konuşma dilinde; EN FAZLA ${LineRules.HOOK_WORDS} kelime (yaklaşık 1,5 saniye: video toplam 8 saniye, kanca, anlatıcı ve kapanış hepsi bu sürenin içinde söyleniyor). Emoji, etiket, tırnak yok.
             - ${if (seconds > 0) "Süreden söz edersen tam olarak $seconds saniye de, başka bir sayı yazma. Süre güçlü bir malzeme: kısa süreyi tuhaf sonuçla yan yana koyabilirsin." else "Süre bilinmiyor: saniyeden ya da süreden hiç söz etme."}
             - Sonu söyleme: gerçek hâlinin neye benzediğini anlatma.
             - Çizeni küçümseme, kimseyle alay etme; komiklik çizimin kendi tuhaflığından gelsin.
@@ -162,7 +170,7 @@ class RealDirector(private val client: OpenRouterClient, private val model: Stri
 
             Önce "candidates" listesine 12 farklı aday yaz, sonra en iyi $NARRATION_COUNT tanesini "narrations" listesine yaz; en iyisi başta olsun.
             Kurallar:
-            - Türkçe, konuşma dilinde; en fazla ${LineRules.NARRATION_WORDS} kelime (yaklaşık 4 saniye). Bir ya da iki kısa cümle. Emoji, etiket, tırnak, ünlem yok.
+            - Türkçe, konuşma dilinde; EN FAZLA ${LineRules.NARRATION_WORDS} kelime (yaklaşık 3 saniye; video toplam 8 saniye, kanca ve kapanış da bu sürenin içinde söyleniyor). Tek kısa cümle ya da iki çok kısa cümle. Emoji, etiket, tırnak, ünlem yok.
             - Nesneyi ya da hayvanı gerçekmiş gibi anlat; "çizim", "çocuk" ya da "oyun" deme.
             - Kimseyle alay etme; ciddiyetini hiç bozma.
 
@@ -199,7 +207,7 @@ class RealDirector(private val client: OpenRouterClient, private val model: Stri
 
             Önce "candidates" listesine 10 farklı aday yaz, sonra en iyi $OUTRO_COUNT tanesini "outros" listesine yaz; en iyisi başta olsun.
             Kurallar:
-            - Türkçe, konuşma dilinde; en fazla 8 kelime. Emoji, etiket, tırnak yok.
+            - Türkçe, konuşma dilinde; EN FAZLA ${LineRules.CLOSING_WORDS} kelime (yaklaşık 2 saniye). Emoji, etiket, tırnak yok.
             - ${if (seconds > 0) "Süreden söz edersen tam olarak $seconds saniye de." else "Saniyeden ya da süreden söz etme."}
             - Uygulamayı indirmeye çağırma, site ya da mağaza adı verme.
             - Çizeni küçümseme, kimseyle alay etme.

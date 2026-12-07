@@ -457,7 +457,7 @@ object RealCopy {
     const val HOOK_COUNT = 10
     const val OUTRO_COUNT = 5
     /** Longer than this and a line no longer fits the board or the subtitle, nor is read in time. */
-    const val HOOK_CHARS = 80
+    const val HOOK_CHARS = 60
     private val SECONDS = Regex("(\\d+)(\\s*(?:saniye|sn|seconds?|secs?|segundos?|seg))", RegexOption.IGNORE_CASE)
     private val NUMBERING = Regex("^\\d+[.)]\\s+")
 
@@ -674,7 +674,7 @@ object RealCopy {
 
     /** Longest a line of Karalak's may be, by what it is for: the end card's lines are whole sentences, the hook one breath. */
     fun maxChars(kind: RealLine): Int = when (kind) { RealLine.End -> END_CHARS; RealLine.Narration -> NARRATION_CHARS; else -> HOOK_CHARS }
-    const val NARRATION_CHARS = 110
+    const val NARRATION_CHARS = 80
     const val NARRATION_COUNT = 5
     const val END_CHARS = 140
 

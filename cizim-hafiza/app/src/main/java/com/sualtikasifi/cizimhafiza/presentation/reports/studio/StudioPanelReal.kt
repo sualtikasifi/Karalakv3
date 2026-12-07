@@ -403,9 +403,9 @@ internal fun LazyListScope.voiceStepItems(st: StudioState, vm: StudioViewModel, 
                 LineCard(RealLine.Hook, p, st, vm) {
                     Text(
                         if (st.format == StudioFormat.RealOrganic) "Video oyun ekranında çizimin hızlandırılmış çizilmesiyle başlar (1 sn), sonra yumuşakça klibe geçer. Kanca beyaz altyazı olarak hemen çıkar ve Karalak söyler; " +
-                            "kısa olsun (≈2 sn). Cümleyi seç, seslendir, “Videoya ekle”."
+                            "en fazla 5 kelime (≈1,5 sn). Cümleyi seç, seslendir, “Videoya ekle”."
                         else "Video, çizimin oyun ekranında baştan çizilmesiyle başlar. Kanca beyaz altyazı olarak çıkar ve Karalak söyler; " +
-                            "kısa olsun (≈2 sn). Cümleyi seç, seslendir, “Videoya ekle”.",
+                            "en fazla 5 kelime (≈1,5 sn). Cümleyi seç, seslendir, “Videoya ekle”.",
                         style = Console.Small
                     )
                 }
@@ -432,7 +432,7 @@ internal fun LazyListScope.voiceStepItems(st: StudioState, vm: StudioViewModel, 
                 Text(
                     "Komedi video modeline bırakılmaz, burada yazılır: Karalak klibin üstünde ciddi bir belgesel spikeri gibi konuşur; " +
                         "tuhaf olanı ciddiyetle anlatması komik olur. Klip başladıktan yarım saniye sonra girer, altyazı olarak da görünür. " +
-                        "Kısa tut (≈4 sn).",
+                        "Kısa tut: en fazla 8 kelime (≈3 sn); video toplam 8 sn.",
                     style = Console.Small
                 )
             }
