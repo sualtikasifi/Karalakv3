@@ -99,7 +99,9 @@ import javax.inject.Inject
 /** The studio's video formats. */
 enum class StudioFormat(val title: String, val blurb: String) {
     Forgot("Ödüllü Karalak Düellosu", "Çizenin bile tanıyamadığı çizim; doğru cevap kupon kodu"),
-    RealLife("Gerçek Olsaydı", "Çizimler gerçek hayata dönüşüyor"),
+    RealLife("Gerçek Olsaydı-Ad", "Reklam için: çizim ekranıyla açılır, tanıtımla biter"),
+    /** The same project cut for watching, not selling: it opens on the clip and ends on Karalak's closing, with no app promo. */
+    RealOrganic("Gerçek Olsaydı", "İzlenip kaydırılan video: reklamsız, döngü"),
     /** A picture for an Instagram story with a drawing in it; the poll is made in Instagram from the question and four answers written here. */
     Riddle("Bil Bakalım Story", "Çizim, soru ve 4 şık: story için")
 }
@@ -256,6 +258,9 @@ data class RealUi(
     val howtoOn: Boolean = true,
     /** Whether the app's music is mixed into the video; off, it is left out so a trending sound can be added in the app it is posted to. */
     val musicOn: Boolean = true,
+    /** The organic cut's small "Karalak" in the corner, and its last moment fading into the first frame so it loops. */
+    val watermark: Boolean = true,
+    val loop: Boolean = true,
     /** The music the person added from their own files (names, see RealMusic), after the app's own tracks. */
     val customMusic: List<String> = emptyList(),
     /** How many of the ready-made closing lines are voiced with the current settings, and how many voices are kept for good. */
@@ -277,6 +282,9 @@ enum class RealTab { Prepare, Library, Settings }
 
 /** What the studio shows: the video being made, step by step, or one of the pages beside it. */
 enum class StudioPage { Make, Library, Saved, Log, Settings }
+
+/** Both "Gerçek Olsaydı" tabs (the ad and the organic cut) work on the same project and steps. */
+val StudioFormat.isReal: Boolean get() = this == StudioFormat.RealLife || this == StudioFormat.RealOrganic
 
 /** The number of screens of the Düello and of "Gerçek Olsaydı" (see StudioPanel). */
 const val FORGOT_STEPS = 9
@@ -340,7 +348,7 @@ data class StudioState(
 
     val ready: Boolean get() = !rendering && when (format) {
         StudioFormat.Forgot -> forgot.script != null
-        StudioFormat.RealLife -> real.project?.shown?.isNotEmpty() == true
+        StudioFormat.RealLife, StudioFormat.RealOrganic -> real.project?.shown?.isNotEmpty() == true
         StudioFormat.Riddle -> false
     }
 

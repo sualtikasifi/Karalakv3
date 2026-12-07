@@ -103,6 +103,28 @@ internal fun NotesEditor(rv: RealReveal, vm: StudioViewModel) {
     Field("Boyutu belli eden şey (ör. yanında bir tükenmez kalem)", rv.scaleHint, { vm.setRevealScaleHint(rv.sampleId, it) }, lines = 1)
 }
 
+/** The organic cut's last step: a small "Karalak" in the corner, and the video's end fading into its start so it replays seamlessly. */
+@Composable
+internal fun OrganicEndCard(r: RealUi, vm: StudioViewModel) {
+    ConsoleCard(Modifier.fillMaxWidth()) {
+        Text("Bu videoda tanıtım ya da bitiş görseli yok: Karalak'ın kapanışıyla biter, çağrı yalnızca açıklamada ve sabit yorumda olur.", style = Console.Small)
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 10.dp)) {
+            Column(Modifier.weight(1f)) {
+                Text("Köşede “Karalak” filigranı", style = Console.Subtitle)
+                Text("Sağ üstte küçük ve soluk bir yazı; videoyu paylaşılırsa kaynağı belli eder.", style = Console.Small)
+            }
+            Switch(checked = r.watermark, onCheckedChange = vm::setWatermark, colors = SwitchDefaults.colors(checkedTrackColor = Console.Accent))
+        }
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 10.dp)) {
+            Column(Modifier.weight(1f)) {
+                Text("Döngü", style = Console.Subtitle)
+                Text("Son yarım saniye klibin ilk karesine karışır; video bitince baştan başladığı fark edilmez, izlenme süresi uzar.", style = Console.Small)
+            }
+            Switch(checked = r.loop, onCheckedChange = vm::setLoop, colors = SwitchDefaults.colors(checkedTrackColor = Console.Accent))
+        }
+    }
+}
+
 /**
  * What closes every video. The closing picture is the default: the game's own card (what it is, in three steps, and where
  * to get it) with a line of Karalak's over it, as long as that line takes. The long promo video is still here for when it

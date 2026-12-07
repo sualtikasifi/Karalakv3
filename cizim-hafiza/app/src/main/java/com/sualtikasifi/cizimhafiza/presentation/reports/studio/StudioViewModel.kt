@@ -189,7 +189,7 @@ class StudioViewModel @Inject constructor(
         _state.update { it.copy(format = f, video = null, renderError = null, previewMs = 0L) }
         // Karalak speaks here with the voice "Gerçek Olsaydı" uses (the settings are shared): ElevenLabs, its last chosen voice
         if (f == StudioFormat.Forgot && _state.value.eleven.keySet && _state.value.voiceEngine != VoiceEngine.ElevenLabs) setVoiceEngine(VoiceEngine.ElevenLabs)
-        if (f == StudioFormat.RealLife || f == StudioFormat.Riddle) ensureRecentFresh()
+        if (f.isReal || f == StudioFormat.Riddle) ensureRecentFresh()
         refreshPreview()
     }
 
@@ -276,13 +276,14 @@ class StudioViewModel @Inject constructor(
         promoSource: (File) -> ClipFrames? = { previewPromo },
         howtoSource: (File) -> ClipFrames? = { previewHowto }
     ): VoicedVideo? {
-        if (s.format == StudioFormat.RealLife) {
+        if (s.format.isReal) {
+            val organic = s.format == StudioFormat.RealOrganic
             val p = s.real.project ?: return null
             // the video is one drawing's: only its clip is opened
             val f = p.featured ?: return null
             val clip = f.clip ?: return null
-            val promo = s.real.promo?.takeIf { s.real.ending == RealEnding.Promo && s.real.promoMs > 0 }
-            val howto = s.real.howto?.takeIf { s.real.ending == RealEnding.Card && s.real.howtoOn && s.real.howtoMs > 0 }
+            val promo = s.real.promo?.takeIf { !organic && s.real.ending == RealEnding.Promo && s.real.promoMs > 0 }
+            val howto = s.real.howto?.takeIf { !organic && s.real.ending == RealEnding.Card && s.real.howtoOn && s.real.howtoMs > 0 }
             return RealRenderer(
                 assetsOrLoad(), p,
                 clips = listOfNotNull(clipSource(clip)?.let { f.sampleId to it }).toMap(),
@@ -300,8 +301,9 @@ class StudioViewModel @Inject constructor(
                 promoMs = if (promo != null) s.real.promoMs else 0L,
                 howto = howto?.let(howtoSource),
                 howtoMs = if (howto != null) s.real.howtoMs else 0L,
-                endCardMs = if (s.real.ending == RealEnding.Card) f.endCardMs else 0L,
-                endVoiceFile = f.endLine.voice?.let { realStore.file(it) }
+                endCardMs = if (!organic && s.real.ending == RealEnding.Card) f.endCardMs else 0L,
+                endVoiceFile = f.endLine.voice?.takeIf { !organic }?.let { realStore.file(it) },
+                organic = organic, loop = organic && s.real.loop, watermark = organic && s.real.watermark
             )
         }
         val sp = sprites ?: return null
@@ -317,7 +319,7 @@ class StudioViewModel @Inject constructor(
                     musicFile = s.forgot.music?.let { RealMusic.target(context, it) }, musicVolume = s.forgot.musicVolume
                 )
             }
-            StudioFormat.RealLife, StudioFormat.Riddle -> null
+            StudioFormat.RealLife, StudioFormat.RealOrganic, StudioFormat.Riddle -> null
         }
     }
 
@@ -325,7 +327,7 @@ class StudioViewModel @Inject constructor(
     internal fun linesFor(s: StudioState): List<SpokenLine>? = when (s.format) {
         StudioFormat.Forgot -> s.forgot.script?.lines()
         // the video has no voice, no subtitles: nothing to say
-        StudioFormat.RealLife, StudioFormat.Riddle -> emptyList()
+        StudioFormat.RealLife, StudioFormat.RealOrganic, StudioFormat.Riddle -> emptyList()
     }
 
     fun render() {
@@ -338,7 +340,7 @@ class StudioViewModel @Inject constructor(
             val dir = File(context.cacheDir, "studio").apply { mkdirs() }
             dir.listFiles()?.forEach { it.deleteRecursively() }
             // a video made without the app's music is named so, to tell the two apart in the gallery
-            val noMusic = if (s.format == StudioFormat.RealLife && !s.real.musicOn) "_muziksiz" else ""
+            val noMusic = if (s.format.isReal && !s.real.musicOn) "_muziksiz" else ""
             val out = File(dir, "karalak_" + SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(Date()) + noMusic + ".mp4")
             val job = coroutineContext[Job]
             val result = runCatching {
@@ -390,7 +392,7 @@ class StudioViewModel @Inject constructor(
                         val placed = mutableListOf<Placed>()
                         if (s.voiceOn) placed += renderer.voiceStarts.mapNotNull { (index, start) -> voices[index]?.let { Placed(it, start) } }
                         // the background music is copied out of the app the first time it is used
-                        if (s.format == StudioFormat.RealLife && s.real.musicOn) s.real.project?.featured?.music?.let { runCatching { RealMusic.ensure(context, it) } }
+                        if (s.format.isReal && s.real.musicOn) s.real.project?.featured?.music?.let { runCatching { RealMusic.ensure(context, it) } }
                         if (s.format == StudioFormat.Forgot) s.forgot.music?.let { runCatching { RealMusic.ensure(context, it) } }
                         renderer.sounds.forEach { snd ->
                             runCatching { ClipAudio.decode(snd.file, snd.durationMs, snd.fromMs) }.getOrNull()?.let { pcm ->
@@ -516,6 +518,8 @@ class StudioViewModel @Inject constructor(
         const val FORGOT_STEP = "studio_forgot_step"
         const val VOICE_STEP = "studio_real_voice_step"
         const val MUSIC_ON = "studio_real_music_on"
+        const val WATERMARK_ON = "studio_real_watermark_on"
+        const val LOOP_ON = "studio_real_loop_on"
         const val FORGOT_MUSIC = "studio_forgot_music"
         const val FORGOT_MUSIC_VOLUME = "studio_forgot_music_volume"
         const val HOWTO_ON = "studio_real_howto_on"

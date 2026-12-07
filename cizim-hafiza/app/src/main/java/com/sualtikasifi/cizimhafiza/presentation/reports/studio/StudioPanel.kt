@@ -105,22 +105,29 @@ fun StudioPanel(viewModel: StudioViewModel = hiltViewModel()) {
 
     Column(Modifier.fillMaxSize()) {
         // the format and the page on top; what each is made of is below, one screen at a time
-        Segmented(
-            options = StudioFormat.entries.map { it.name to it.title },
-            selected = st.format.name,
-            onSelect = { viewModel.setFormat(StudioFormat.valueOf(it)) },
-            modifier = Modifier.fillMaxWidth()
-        )
+        // two rows: the four titles are too long for one (the thumb shows only on the row that holds the chosen format)
+        listOf(
+            listOf(StudioFormat.RealLife, StudioFormat.RealOrganic),
+            listOf(StudioFormat.Forgot, StudioFormat.Riddle)
+        ).forEachIndexed { row, formats ->
+            if (row > 0) Spacer(Modifier.height(6.dp))
+            Segmented(
+                options = formats.map { it.name to it.title },
+                selected = st.format.name,
+                onSelect = { viewModel.setFormat(StudioFormat.valueOf(it)) },
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
         Spacer(Modifier.height(8.dp))
         val pages = buildList {
             add(StudioPage.Make.name to "Video")
-            if (st.format == StudioFormat.RealLife) add(StudioPage.Library.name to "Kütüphane (${st.real.library.size})")
+            if (st.format.isReal) add(StudioPage.Library.name to "Kütüphane (${st.real.library.size})")
             add(StudioPage.Saved.name to "Kayıtlar (${st.saved.size})")
             add(StudioPage.Log.name to "Geçmiş")
             add(StudioPage.Settings.name to "Ayarlar")
         }
         // the library belongs to "Gerçek Olsaydı": on the other format its page falls back to the video
-        val page = if (st.page == StudioPage.Library && st.format != StudioFormat.RealLife) StudioPage.Make else st.page
+        val page = if (st.page == StudioPage.Library && !st.format.isReal) StudioPage.Make else st.page
         Segmented(
             options = pages,
             selected = page.name,
@@ -131,7 +138,7 @@ fun StudioPanel(viewModel: StudioViewModel = hiltViewModel()) {
         when (page) {
             StudioPage.Make -> when (st.format) {
                 StudioFormat.Forgot -> StepFlow(forgotFlow(st, viewModel, context), st.forgot.step - 1, { viewModel.setForgotStep(it + 1) })
-                StudioFormat.RealLife -> StepFlow(realFlow(st, viewModel, context), st.real.step - 1, { viewModel.setRealStep(it + 1) })
+                StudioFormat.RealLife, StudioFormat.RealOrganic -> StepFlow(realFlow(st, viewModel, context), st.real.step - 1, { viewModel.setRealStep(it + 1) })
                 StudioFormat.Riddle -> PageList { riddleTab(st, viewModel, context) }
             }
             StudioPage.Library -> PageList { libraryTab(st, viewModel) }
@@ -272,7 +279,7 @@ internal fun PreviewCard(st: StudioState, vm: StudioViewModel, compact: Boolean 
         if (st.preview == null && st.totalMs == 0L) {
             Text(
                 when (st.format) {
-                    StudioFormat.RealLife -> "Önizleme için çizim seç ve Gemini videosunu yükle."
+                    StudioFormat.RealLife, StudioFormat.RealOrganic -> "Önizleme için çizim seç ve Gemini videosunu yükle."
                     StudioFormat.Forgot -> "Önizleme için kendi çizimini tanıyamadığın bir çizim seç."
                     StudioFormat.Riddle -> "Bu formatın görseli kendi sayfasında."
                     else -> "Önizleme için bir kelime seç."
@@ -301,6 +308,7 @@ internal fun PreviewCard(st: StudioState, vm: StudioViewModel, compact: Boolean 
                 val tooLong = st.format == StudioFormat.Forgot && seconds > FORGOT_TARGET_SECONDS
                 if (!compact) Text(
                     when {
+                        st.format == StudioFormat.RealOrganic -> "≈ $seconds sn · video (kanca altyazı olarak üstünde, Karalak kartı) ve kapanış; tanıtım yok, sonu başa bağlanır."
                         st.format == StudioFormat.RealLife -> "≈ $seconds sn · kanca, video (üstünde Karalak kartı), kapanış, tanıtım ve bitiş görseli."
                         st.format == StudioFormat.Forgot && tooLong -> "≈ $seconds sn · $FORGOT_TARGET_SECONDS saniyeyi geçti, izlenme oranı düşebilir. Tahmin sayısını ya da cümleleri kısalt. Sesli videoda süre sesin uzunluğuna göre ayarlanır."
                         st.format == StudioFormat.Forgot -> "≈ $seconds sn · hedef 15–$FORGOT_TARGET_SECONDS sn. Sesli videoda süre sesin uzunluğuna göre ayarlanır."
@@ -347,7 +355,7 @@ internal fun LazyListScope.renderItems(st: StudioState, vm: StudioViewModel) {
 
 /** The finished video: to watch, share (with where it goes), save, and its post text. */
 internal fun LazyListScope.resultItems(st: StudioState, vm: StudioViewModel, context: Context) {
-    val real = st.format == StudioFormat.RealLife
+    val real = st.format.isReal
     st.video?.let { file ->
         item { Step("✓", "Hazır") }
         item {
