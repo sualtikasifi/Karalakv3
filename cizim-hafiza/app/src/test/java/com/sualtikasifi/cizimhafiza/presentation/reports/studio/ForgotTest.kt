@@ -480,4 +480,14 @@ class ForgotTest {
         assertEquals("SEMSIYE", sc.code)
         assertEquals(listOf('S', 'S'), sc.revealed.sorted().map { sc.code[it] })
     }
+
+    @Test
+    fun `the cut for watching ends on the code with no closing`() {
+        val ad = ForgotTimeline.build(script()) { _, _ -> 500L }
+        val watch = ForgotTimeline.build(script(), promo = false) { _, _ -> 500L }
+        assertEquals(ForgotPhase.Outro, ad.last().phase)
+        assertEquals(ForgotPhase.Code, watch.last().phase)
+        assertEquals(ad.size - 1, watch.size)
+        assertEquals(listOf("hook", "tahmin 0", "tahmin 1", "tahmin 2", "soru", "kod"), script().lines(promo = false).map { it.text })
+    }
 }

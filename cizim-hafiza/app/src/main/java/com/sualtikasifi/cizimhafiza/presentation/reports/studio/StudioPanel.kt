@@ -110,7 +110,8 @@ fun StudioPanel(viewModel: StudioViewModel = hiltViewModel()) {
         // two rows: the four titles are too long for one (the thumb shows only on the row that holds the chosen format)
         listOf(
             listOf(StudioFormat.RealLife, StudioFormat.RealOrganic),
-            listOf(StudioFormat.Forgot, StudioFormat.Riddle)
+            listOf(StudioFormat.Forgot, StudioFormat.ForgotOrganic),
+            listOf(StudioFormat.Riddle)
         ).forEachIndexed { row, formats ->
             if (row > 0) Spacer(Modifier.height(6.dp))
             Segmented(
@@ -139,7 +140,7 @@ fun StudioPanel(viewModel: StudioViewModel = hiltViewModel()) {
         Spacer(Modifier.height(10.dp))
         when (page) {
             StudioPage.Make -> when (st.format) {
-                StudioFormat.Forgot -> StepFlow(forgotFlow(st, viewModel, context), st.forgot.step - 1, { viewModel.setForgotStep(it + 1) })
+                StudioFormat.Forgot, StudioFormat.ForgotOrganic -> StepFlow(forgotFlow(st, viewModel, context), st.forgot.step - 1, { viewModel.setForgotStep(it + 1) })
                 StudioFormat.RealLife, StudioFormat.RealOrganic -> StepFlow(realFlow(st, viewModel, context), st.real.step - 1, { viewModel.setRealStep(it + 1) })
                 StudioFormat.Riddle -> PageList { riddleTab(st, viewModel, context) }
             }
@@ -200,7 +201,7 @@ internal fun forgotFlow(st: StudioState, vm: StudioViewModel, context: Context):
         FlowStep("Ödül", "Ödül ve kupon", f.couponStatus?.startsWith("Kupon hazır") == true) { forgotStepReward(st, vm) },
         FlowStep("Kanca", "Karalak yazsın: açılış cümlesi", script?.hook?.text?.isNotBlank() == true) { forgotStepHook(st, vm) },
         FlowStep("Tahminler", "Tahminler", script != null && script.guesses.isNotEmpty()) { forgotStepGuesses(st, vm) },
-        FlowStep("Kapanış", "Soru, tepki ve kapanış", script?.outro?.text?.isNotBlank() == true) { forgotStepClosing(st, vm) },
+        FlowStep("Kapanış", if (st.format == StudioFormat.Forgot) "Soru, tepki ve kapanış" else "Soru ve tepki", if (st.format == StudioFormat.Forgot) script?.outro?.text?.isNotBlank() == true else script?.codeLine?.text?.isNotBlank() == true) { forgotStepClosing(st, vm) },
         FlowStep("Ses", "Ses ve müzik", st.voiceOn && f.music != null) { forgotStepSound(st, vm) },
         FlowStep("Önizleme", "Önizle", false) { item { PreviewCard(st, vm) } },
         FlowStep("Üret", "Videoyu oluştur ve paylaş", st.video != null) {
@@ -282,7 +283,7 @@ internal fun PreviewCard(st: StudioState, vm: StudioViewModel, compact: Boolean 
             Text(
                 when (st.format) {
                     StudioFormat.RealLife, StudioFormat.RealOrganic -> "Önizleme için çizim seç ve Gemini videosunu yükle."
-                    StudioFormat.Forgot -> "Önizleme için kendi çizimini tanıyamadığın bir çizim seç."
+                    StudioFormat.Forgot, StudioFormat.ForgotOrganic -> "Önizleme için kendi çizimini tanıyamadığın bir çizim seç."
                     StudioFormat.Riddle -> "Bu formatın görseli kendi sayfasında."
                     else -> "Önizleme için bir kelime seç."
                 },
@@ -316,13 +317,13 @@ internal fun PreviewCard(st: StudioState, vm: StudioViewModel, compact: Boolean 
                 }
                 val seconds = ((st.totalMs + 999) / 1000).toInt()
                 // viewers drop off past ~20 s: "Çizen Bile Bilemedi" says so as soon as the video runs over
-                val tooLong = st.format == StudioFormat.Forgot && seconds > FORGOT_TARGET_SECONDS
+                val tooLong = st.format.isForgot && seconds > FORGOT_TARGET_SECONDS
                 if (!compact) Text(
                     when {
                         st.format == StudioFormat.RealOrganic -> "≈ $seconds sn · 1 sn hızlı çizim, yumuşak geçişle klip (kanca altyazı, Karalak kartı) ve kapanış; tanıtım yok, sonu başa bağlanır."
                         st.format == StudioFormat.RealLife -> "≈ $seconds sn · kanca, video (üstünde Karalak kartı), kapanış, tanıtım ve bitiş görseli."
-                        st.format == StudioFormat.Forgot && tooLong -> "≈ $seconds sn · $FORGOT_TARGET_SECONDS saniyeyi geçti, izlenme oranı düşebilir. Tahmin sayısını ya da cümleleri kısalt. Sesli videoda süre sesin uzunluğuna göre ayarlanır."
-                        st.format == StudioFormat.Forgot -> "≈ $seconds sn · hedef 15–$FORGOT_TARGET_SECONDS sn. Sesli videoda süre sesin uzunluğuna göre ayarlanır."
+                        st.format.isForgot && tooLong -> "≈ $seconds sn · $FORGOT_TARGET_SECONDS saniyeyi geçti, izlenme oranı düşebilir. Tahmin sayısını ya da cümleleri kısalt. Sesli videoda süre sesin uzunluğuna göre ayarlanır."
+                        st.format.isForgot -> "≈ $seconds sn · hedef 15–$FORGOT_TARGET_SECONDS sn. Sesli videoda süre sesin uzunluğuna göre ayarlanır."
                         else -> "Sesli videoda süreler sesin gerçek uzunluğuna göre ayarlanır."
                     },
                     style = if (tooLong) Console.Small.copy(color = Console.Critical) else Console.Small,

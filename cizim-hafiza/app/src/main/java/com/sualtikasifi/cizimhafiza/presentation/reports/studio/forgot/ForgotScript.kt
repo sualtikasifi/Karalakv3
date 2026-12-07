@@ -127,12 +127,12 @@ data class ForgotScript(
     val stops: List<Float> get() = ForgotTimeline.stopsFor(guesses.size, guessAt)
 
     /** Every spoken line in order: the voice is recorded and laid out in this order. */
-    fun lines(): List<SpokenLine> = buildList {
+    fun lines(promo: Boolean = true): List<SpokenLine> = buildList {
         add(hook)
         addAll(guesses.take(ForgotTimeline.MAX_GUESSES))
         add(askLine)
         add(codeLine)
-        add(outro)
+        if (promo) add(outro)
     }
 }
 
@@ -194,7 +194,7 @@ object ForgotTimeline {
      * [howtoMs] > 0: the closing is the end card with the phone, and it stays until the how-to video has played in it
      * (see [RealTimeline.END_VIDEO_LEAD]) and a moment more, however short Karalak's line is.
      */
-    fun build(script: ForgotScript, howtoMs: Long = 0L, durationOf: (index: Int, line: SpokenLine) -> Long): List<ForgotEvent> {
+    fun build(script: ForgotScript, howtoMs: Long = 0L, promo: Boolean = true, durationOf: (index: Int, line: SpokenLine) -> Long): List<ForgotEvent> {
         val out = mutableListOf<ForgotEvent>()
         var t = 0L
         var index = 0
@@ -221,6 +221,8 @@ object ForgotTimeline {
         speak(ForgotPhase.Countdown, -1, script.askLine, COUNTDOWN_MS, 150, 1f, 1f)
         // Karalak's reaction and the code are one line, said as the code comes up
         speak(ForgotPhase.Code, -1, script.codeLine, CODE_MIN + ERASE_MS, 400 + ERASE_MS, 1f, 1f)
+        // the version for watching, not selling, ends on the code: no closing, no end card
+        if (!promo) return out
         val cardMin = if (howtoMs > 0) howtoMs.coerceAtMost(RealTimeline.HOWTO_MAX) + RealTimeline.END_VIDEO_LEAD + RealTimeline.END_VIDEO_TAIL else 0L
         speak(ForgotPhase.Outro, -1, script.outro, cardMin, OUTRO_HOLD, 1f, 1f)
         return out
