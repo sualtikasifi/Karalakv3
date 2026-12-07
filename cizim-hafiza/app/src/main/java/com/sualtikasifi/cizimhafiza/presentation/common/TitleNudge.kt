@@ -237,6 +237,11 @@ object TitleNudge {
         "Você terminou!" to 17,
         "Edit Profile" to 24,
         "Editar perfil" to 24,
+        // the gold-duel results window: its ribbon is the same arched one as the profile editor's
+        "Düello sonuçları" to 24,
+        "Duel results" to 24,
+        "Resultados dos duelos" to 24,
+        "Resultados de duelos" to 24,
         "Altın Düellosu" to 15,
         "Gold duel" to 15,
         "Duelo con oro" to 15,
