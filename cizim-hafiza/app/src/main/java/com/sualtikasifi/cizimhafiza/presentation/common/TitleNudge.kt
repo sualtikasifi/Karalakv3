@@ -56,6 +56,9 @@ object TitleNudge {
     /** dx, dy in hundredths of the title size; positive is right / down. Filled in from the hand-tuned values. */
     private val DEFAULTS: Map<String, Pair<Int, Int>> = mapOf(
         // Hand-tuned in the developer panel (Başlık ayarı); each title in every language it is written in.
+        "Berabere" to (0 to -27),
+        "A draw" to (0 to -27),
+        "Empate" to (0 to -27),
         "Profili Düzenle" to (0 to -1),
         "Edit Profile" to (0 to -1),
         "Editar perfil" to (0 to -1),
@@ -209,6 +212,7 @@ object TitleNudge {
         // the gift window's pink ribbon
         "Gelen hediyeler" to 24, "Incoming gifts" to 24, "Presentes recebidos" to 24, "Regalos recibidos" to 24,
         "Hediye alındı" to 24, "Gift received" to 24, "Presente recebido" to 24, "Regalo recibido" to 24,
+        "Berabere" to 8, "A draw" to 8, "Empate" to 8,
         "Profili Düzenle" to 24,
         // the date-of-birth window's ribbon (same window frame as the profile editor)
         "Doğum tarihi" to 24,
