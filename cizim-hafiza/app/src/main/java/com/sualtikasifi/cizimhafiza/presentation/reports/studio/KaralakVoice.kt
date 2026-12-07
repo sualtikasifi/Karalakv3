@@ -59,9 +59,9 @@ object LineRules {
     const val REACTION_WORDS = 10
     const val OUTRO_WORDS = 14
     // The "Gerçek Olsaydı" video is about eight seconds and says all three lines in it: at a lively ~2.5 words a second
-    // that is room for roughly 5 + 8 + 5 words, with a breath between.
+    // that is room for roughly 5 + 8 + 6 words, with a breath between.
     const val HOOK_WORDS = 5
-    const val CLOSING_WORDS = 5
+    const val CLOSING_WORDS = 6
     const val NARRATION_WORDS = 8
     const val PICK_WORDS = 7
 

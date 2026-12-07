@@ -70,10 +70,10 @@ class RealDirector(private val client: OpenRouterClient, private val model: Stri
     class Lines(val lines: List<String>, val costUsd: Double?)
 
     /** Ideas for one of Karalak's lines in the video of [drawing] and its [reveal]: the hook, or the closing reaction. */
-    suspend fun lines(kind: RealLine, drawing: RealDrawing, reveal: RealReveal): Result<Lines> = when (kind) {
+    suspend fun lines(kind: RealLine, drawing: RealDrawing, reveal: RealReveal, invite: Boolean = false): Result<Lines> = when (kind) {
         RealLine.Hook -> hooks(drawing, reveal)
         RealLine.Narration -> narrations(drawing, reveal)
-        RealLine.Outro -> outros(drawing, reveal, reveal.motion, reveal.hook.text)
+        RealLine.Outro -> outros(drawing, reveal, reveal.motion, reveal.hook.text, invite)
         // the end card's lines are ready-made, not written by the assistant
         RealLine.End -> Result.success(Lines(RealCopy.END_LINES, null))
     }
@@ -189,7 +189,7 @@ class RealDirector(private val client: OpenRouterClient, private val model: Stri
      * Five ideas for the closing, said over the clip's last seconds: a real reaction to what happened, and an invitation
      * to argue in the comments, because a divided audience comments.
      */
-    suspend fun outros(drawing: RealDrawing, reveal: RealReveal, scene: String, hook: String): Result<Lines> = runCatching {
+    suspend fun outros(drawing: RealDrawing, reveal: RealReveal, scene: String, hook: String, invite: Boolean = false): Result<Lines> = runCatching {
         val image = withContext(Dispatchers.Default) { StrokeReplay.png(drawing.strokes, 1f, 512) }
         val seconds = drawing.seconds
         val happens = scene.trim().ifBlank { "Çizimin gerçek hâli sakin, gerçekçi bir mekânda duruyor ve kısa, komik bir an yaşanıyor" }
@@ -198,18 +198,18 @@ class RealDirector(private val client: OpenRouterClient, private val model: Stri
             Video: oyunda birkaç saniyede yapılmış bir karalama (ekteki görsel) çiziliyor${if (hook.isNotBlank()) "; ekranda ve sesli olarak \"${hook.trim()}\" söyleniyor" else ""}; sonra karalamanın gerçek hâli 8 saniyelik bir videoda gösteriliyor. Videoda olan: $happens.
             Video bitince son kare donuyor, bu cümle söyleniyor, sonra video başa dönüyor. Bilinenler:
             ${facts(drawing, reveal)}
-            Kapanışın işi: izleyiciyi YORUM yazmaya itmek. Bunun en iyi yolu, izleyiciyi iki tarafa bölen ya da bir şeyi tartışmaya açan bir cümledir (bir tercih, bir puan, bir iddia, "sen olsan" sorusu). Gerçek bir insan tepkisi gibi dur: önce kısa bir tepki ya da hüküm, sonra isteğe göre soru.
+            ${if (invite) "Kapanışın işi: izleyiciyi ÇİZMEYE davet etmek, ama emirle değil meydan okumayla: gördüğü tuhaf çizimden sonra \"bundan kötüsünü / daha iyisini sen çiz\" dedirtmek. Gerçek bir insan gibi dur: kısa bir tepki ya da meydan okuma, sonunda oyunun adı Karalak." else "Kapanışın işi: izleyiciyi YORUM yazmaya itmek. Bunun en iyi yolu, izleyiciyi iki tarafa bölen ya da bir şeyi tartışmaya açan bir cümledir (bir tercih, bir puan, bir iddia, \"sen olsan\" sorusu). Gerçek bir insan tepkisi gibi dur: önce kısa bir tepki ya da hüküm, sonra isteğe göre soru."}
 
             $CRAFT
             Kapanışa özel:
-            - "Yorumlara yaz" demeden yorum yazdır: iki seçenek ya da bir iddia ver ("Bunu yer miydin yoksa saklar mıydın?", "Bence bu en az 7. Sence?").
+            ${if (invite) "- Oyunun adı \"Karalak\" cümlede TAM BİR KEZ, en sonda geçsin (\"Bundan kötüsünü çizebilir misin? Karalak.\", \"Sen de çiz. Karalak'ta.\"). Bir meydan okuma ya da davet olsun; \"indir\", \"mağaza\", \"link\" deme." else "- \"Yorumlara yaz\" demeden yorum yazdır: iki seçenek ya da bir iddia ver (\"Bunu yer miydin yoksa saklar mıydın?\", \"Bence bu en az 7. Sence?\")."}
             ${if (hook.isNotBlank()) "- En az biri videonun başındaki kancaya bağlansın; video başa dönünce cümle devam ediyormuş gibi olsun." else ""}
 
             Önce "candidates" listesine 10 farklı aday yaz, sonra en iyi $OUTRO_COUNT tanesini "outros" listesine yaz; en iyisi başta olsun.
             Kurallar:
             - Türkçe, konuşma dilinde; EN FAZLA ${LineRules.CLOSING_WORDS} kelime (yaklaşık 2 saniye). Emoji, etiket, tırnak yok.
             - ${if (seconds > 0) "Süreden söz edersen tam olarak $seconds saniye de." else "Saniyeden ya da süreden söz etme."}
-            - Uygulamayı indirmeye çağırma, site ya da mağaza adı verme.
+            ${if (invite) "- Mağaza ya da site adı verme; yalnızca oyunun adı Karalak geçebilir." else "- Uygulamayı indirmeye çağırma, site ya da mağaza adı verme."}
             - Çizeni küçümseme, kimseyle alay etme.
 
             Yalnızca şu JSON'u yaz:

@@ -676,6 +676,47 @@ object RealCopy {
     fun maxChars(kind: RealLine): Int = when (kind) { RealLine.End -> END_CHARS; RealLine.Narration -> NARRATION_CHARS; else -> HOOK_CHARS }
     const val NARRATION_CHARS = 80
     const val NARRATION_COUNT = 5
+
+    /**
+     * Closings written by hand, to pick from next to the assistant's. The ad's end on a dare to draw with the game's name said
+     * once (never "indir"); the others end on a question that gets a comment and name no app, for the video that is not an ad.
+     */
+    val OUTRO_READY_AD: List<String> = listOf(
+        "Bundan kötüsünü çizebilir misin? Karalak.",
+        "Sen de çiz. Karalak'ta.",
+        "Daha iyisini sen çiz. Karalak.",
+        "Bunu sen çizsen ne olurdu? Karalak'ta dene.",
+        "Çiz, hatırla, tahmin et. Karalak.",
+        "Kendi karalamanı tanıyabilir misin? Karalak.",
+        "Bunu 10 saniyede çiz. Karalak'ta.",
+        "Arkadaşın bunu tanır mı? Karalak'ta dene.",
+        "Senin çizimin ne olurdu? Karalak.",
+        "Buna bir şey olamaz. Seninkine? Karalak.",
+        "Sen çiz, gerisini Karalak halletsin.",
+        "Beceri değil, hafıza. Karalak'ta gör.",
+        "Hadi çiz bakalım. Karalak'ta.",
+        "Kötü çizmek serbest. Karalak'ta."
+    )
+    val OUTRO_READY_SOFT: List<String> = listOf(
+        "Bence 6 puan. Sence?",
+        "Yer miydin, saklar mıydın?",
+        "Bu bir kaza mıydı, plan mı?",
+        "Kaç puan verirsin? Ben 7 dedim.",
+        "Ben çözemedim. Sen çözdün mü?",
+        "Evet, bu bir şey. Ama ne?",
+        "Bunu kim satın alır?",
+        "Sence nereden çıktı bu?",
+        "Hâlâ gözümün önünden gitmiyor.",
+        "Bir daha asla bakma.",
+        "Bu bir hayvan mı, bir plan mı?",
+        "Yorumlara yaz: sen olsan ne yapardın?"
+    )
+
+    /** [n] of the ready-made closings in [pool], those not in [seen] first so the same ones do not come back; all of them again once too few are left. */
+    fun pickReady(pool: List<String>, seen: Set<String>, n: Int, random: kotlin.random.Random = kotlin.random.Random): List<String> {
+        val fresh = pool.filter { it !in seen }
+        return (if (fresh.size >= n) fresh else pool).shuffled(random).take(n)
+    }
     const val END_CHARS = 140
 
     /**

@@ -308,6 +308,12 @@ internal fun LineCard(kind: RealLine, p: RealProject, st: StudioState, vm: Studi
             busy = r.lineWriting == kind,
             enabled = r.lineWriting == null && opening != null
         ) { vm.writeLines(kind) }
+        // the closing's hand-written lines: a few different ones each tap, next to the assistant's
+        if (kind == RealLine.Outro) ActionButton(
+            Icons.Filled.Refresh,
+            if (st.format == StudioFormat.RealLife) "Hazır davet cümlelerinden 5 tane getir" else "Hazır tepki cümlelerinden 5 tane getir",
+            Console.Surface, Console.Ink, Modifier.fillMaxWidth().padding(top = 8.dp)
+        ) { vm.addReadyLines(kind) }
         r.lineErrors[kind]?.let { Text(it, style = Console.Small.copy(color = Console.Critical), modifier = Modifier.padding(top = 4.dp)) }
         if (line.text.isNotBlank()) {
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 10.dp)) {
