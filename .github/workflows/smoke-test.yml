@@ -76,6 +76,7 @@ on:
           - xpbannerpreview.sh
           - doublexppreview.sh
           - xpofferpreview.sh
+          - stakeoffer.sh
           - wordsignpreview.sh
           - duelresultpreview.sh
           - friendchoicepreview.sh

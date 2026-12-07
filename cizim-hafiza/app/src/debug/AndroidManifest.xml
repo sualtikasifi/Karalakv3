@@ -41,6 +41,9 @@
         <activity
             android:name="com.sualtikasifi.cizimhafiza.debug.GuessInboxPreviewActivity"
             android:exported="true" />
+        <activity
+            android:name="com.sualtikasifi.cizimhafiza.debug.StakeOfferPreviewActivity"
+            android:exported="true" />
         <!-- Debug builds only: the double-XP question on its own (see XpOfferPreviewActivity). -->
         <activity
             android:name="com.sualtikasifi.cizimhafiza.debug.XpOfferPreviewActivity"
