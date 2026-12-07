@@ -140,8 +140,8 @@ fun StudioPanel(viewModel: StudioViewModel = hiltViewModel()) {
         Spacer(Modifier.height(10.dp))
         when (page) {
             StudioPage.Make -> when (st.format) {
-                StudioFormat.Forgot, StudioFormat.ForgotOrganic -> StepFlow(forgotFlow(st, viewModel, context), st.forgot.step - 1, { viewModel.setForgotStep(it + 1) })
-                StudioFormat.RealLife, StudioFormat.RealOrganic -> StepFlow(realFlow(st, viewModel, context), st.real.step - 1, { viewModel.setRealStep(it + 1) })
+                StudioFormat.Forgot, StudioFormat.ForgotOrganic -> StepFlow(forgotFlow(st, viewModel, context), st.forgot.step - 1, { viewModel.setForgotStep(it + 1) }, onNew = viewModel::newForgot)
+                StudioFormat.RealLife, StudioFormat.RealOrganic -> StepFlow(realFlow(st, viewModel, context), st.real.step - 1, { viewModel.setRealStep(it + 1) }, onNew = { viewModel.resetReal() })
                 StudioFormat.Riddle -> PageList { riddleTab(st, viewModel, context) }
             }
             StudioPage.Library -> PageList { libraryTab(st, viewModel) }

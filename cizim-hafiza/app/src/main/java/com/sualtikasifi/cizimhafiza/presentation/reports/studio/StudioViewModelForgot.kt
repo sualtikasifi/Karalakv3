@@ -158,6 +158,25 @@ internal fun StudioViewModel.rebuildForgot(change: (ForgotUi) -> ForgotUi) {
     refreshPreview()
 }
 
+/**
+ * "Yeni video": the Düello starts over on its first screen with no drawing chosen, no script and no coupon. The reward and
+ * code settings, the wording, the music and the lists stay as they were; the finished work is kept in the drafts.
+ */
+fun StudioViewModel.newForgot() {
+    prefs().edit().putInt(FORGOT_STEP, 1).apply()
+    _state.update { s ->
+        s.copy(
+            forgot = s.forgot.copy(
+                drawingId = null, script = null, step = 1, shownCode = CouponCodes.generate(), writing = false, writeError = null,
+                draftId = null, draftDrawing = null, done = false, draftVideo = null, draftVideoFingerprint = 0,
+                hookWriting = false, hookError = null, hookTurn = 0, hookTried = emptyList(), couponBusy = false, couponStatus = null
+            ),
+            video = null, previewMs = 0L, renderError = null
+        )
+    }
+    refreshPreview()
+}
+
 /** Shows the next [FORGOT_PAGE] drawings in the list. */
 /** Goes to one of the [FORGOT_STEPS] screens of the Düello. Kept on this phone. */
 fun StudioViewModel.setForgotStep(step: Int) {
