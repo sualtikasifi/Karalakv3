@@ -475,7 +475,7 @@
         <item>Don\'t leave this challenge unanswered!</item>
         <item>Run away and you lose by default!</item>
     </string-array>
-    <string name="duel_result_notification_title">%1$s played your duel!</string>
+    <string name="duel_result_notification_title">%1$s answered your duel!</string>
     <string name="duel_result_notification_body">The result is in. See who won.</string>
     <string name="settings_language">Language</string>
     <string name="settings_language_turkish">Türkçe</string>

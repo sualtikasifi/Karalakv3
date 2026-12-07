@@ -476,7 +476,7 @@
         <item>Não deixe este desafio sem resposta!</item>
         <item>Se fugir, perde por desistência!</item>
     </string-array>
-    <string name="duel_result_notification_title">%1$s jogou o seu duelo!</string>
+    <string name="duel_result_notification_title">%1$s respondeu ao seu duelo!</string>
     <string name="duel_result_notification_body">O resultado saiu. Veja quem ganhou.</string>
     <string name="settings_language">Idioma</string>
     <string name="settings_language_turkish">Türkçe</string>
