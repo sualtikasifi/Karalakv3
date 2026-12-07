@@ -190,7 +190,7 @@ class DuelListViewModel @Inject constructor(
         }
     }
 
-    private companion object {
+    companion object {
         const val RECENT_LIMIT = 20
 
         /** The badge map's key for the other side of a finished duel. */
