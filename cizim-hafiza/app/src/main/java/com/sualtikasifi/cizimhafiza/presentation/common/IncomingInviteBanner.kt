@@ -47,13 +47,17 @@ fun IncomingInviteBanner(
     onDecline: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    // Keep the last invite while the banner slides away, so it does not vanish before the animation ends.
+    val lastInvite = androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(invite) }
+    if (invite != null) lastInvite.value = invite
+    val shownInvite = invite ?: lastInvite.value
     AnimatedVisibility(
         visible = invite != null,
         enter = slideInVertically(animationSpec = tween(280)) { -it } + fadeIn(tween(280)),
-        exit = slideOutVertically(animationSpec = tween(220)) { -it } + fadeOut(tween(220)),
+        exit = slideOutVertically(animationSpec = tween(380)) { -it } + fadeOut(tween(380)),
         modifier = modifier.statusBarsPadding().padding(top = 8.dp)
     ) {
-        if (invite != null) {
+        if (shownInvite != null) {
             androidx.compose.foundation.layout.BoxWithConstraints(
                 modifier = Modifier
                     .fillMaxWidth(0.86f)
@@ -71,7 +75,7 @@ fun IncomingInviteBanner(
                 )
                 // the words, on the parchment to the right of the brush
                 FitText(
-                    text = stringResource(R.string.friends_incoming_invite, invite.fromNickname),
+                    text = stringResource(R.string.friends_incoming_invite, shownInvite.fromNickname),
                     style = PaintedStyle(
                         color = Color(0xFF3B2314), fontSize = 19.sp, fontWeight = FontWeight.ExtraBold,
                         textAlign = TextAlign.Center, lineHeight = 22.sp
