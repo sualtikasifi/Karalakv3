@@ -76,6 +76,7 @@ on:
           - xpbannerpreview.sh
           - doublexppreview.sh
           - xpofferpreview.sh
+          - stakeresult.sh
           - loginmissed.sh
           - wordsignpreview.sh
           - duelresultpreview.sh

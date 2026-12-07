@@ -31,6 +31,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -287,22 +288,42 @@ fun StakeResultDialog(results: List<StakeSettlement>, onClose: () -> Unit) {
                 modifier = Modifier.fillMaxWidth(0.62f).padding(top = 14.dp, bottom = 8.dp).align(Alignment.CenterHorizontally))
         }
     ) {
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth().padding(top = 6.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth().padding(top = 6.dp)) {
             results.take(8).forEach { r ->
-                val line = when {
-                    r.status == DuelStatus.DECLINED || r.status == DuelStatus.EXPIRED -> stringResource(R.string.stake_settle_refund, r.otherName, r.paid)
-                    r.status == DuelStatus.FORFEIT && r.paid > 0 -> stringResource(R.string.stake_settle_forfeit_win, r.otherName, r.paid - r.stake)
-                    r.status == DuelStatus.FORFEIT -> stringResource(R.string.stake_settle_forfeit_loss, r.otherName, r.stake)
-                    r.paid == r.stake -> stringResource(R.string.stake_settle_tie, r.otherName, r.stake)
-                    r.paid > r.stake -> stringResource(R.string.stake_settle_won, r.otherName, r.paid - r.stake)
-                    else -> stringResource(R.string.stake_settle_lost, r.otherName, r.stake)
+                // What happened, in the colour of what it did to the wallet: green gained, red lost, brown handed back.
+                val (line, tint) = when {
+                    r.status == DuelStatus.DECLINED || r.status == DuelStatus.EXPIRED -> stringResource(R.string.stake_out_refund, r.paid) to StakeBack
+                    r.status == DuelStatus.FORFEIT && r.paid > 0 -> stringResource(R.string.stake_out_forfeit_win, r.paid - r.stake) to StakeGain
+                    r.status == DuelStatus.FORFEIT -> stringResource(R.string.stake_out_forfeit_loss, r.stake) to StakeLoss
+                    r.paid == r.stake -> stringResource(R.string.stake_out_tie, r.stake) to StakeBack
+                    r.paid > r.stake -> stringResource(R.string.stake_out_won, r.paid - r.stake) to StakeGain
+                    else -> stringResource(R.string.stake_out_lost, r.stake) to StakeLoss
                 }
-                Text(line, color = Ink, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+                val card = RoundedCornerShape(16.dp)
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(Brush.verticalGradient(listOf(Color(0xFFFFF8E6), Color(0xFFF7E6BE))), card)
+                        .border(1.5.dp, Color(0xFFE0B66A), card)
+                        .padding(horizontal = 14.dp, vertical = 10.dp)
+                ) {
+                    Text(
+                        r.otherName, color = Ink, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, textAlign = TextAlign.Center,
+                        maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.fillMaxWidth()
+                    )
+                    Text(line, color = tint, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+                }
             }
             if (results.size > 8) Spacer(Modifier.width(1.dp))
         }
     }
 }
+
+private val StakeGain = Color(0xFF1F8A3A)
+private val StakeLoss = Color(0xFFC0392B)
+private val StakeBack = Color(0xFF8A5A24)
 
 /** Settles the wagers that came due while the player was away and reports what they paid, once per launch. */
 @HiltViewModel

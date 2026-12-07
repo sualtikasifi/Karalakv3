@@ -41,6 +41,10 @@
         <activity
             android:name="com.sualtikasifi.cizimhafiza.debug.GuessInboxPreviewActivity"
             android:exported="true" />
+        <!-- Debug builds only: the duel results window on its own (see StakeResultPreviewActivity). -->
+        <activity
+            android:name="com.sualtikasifi.cizimhafiza.debug.StakeResultPreviewActivity"
+            android:exported="true" />
         <!-- Debug builds only: the login-streak window after a missed day (see LoginMissedPreviewActivity). -->
         <activity
             android:name="com.sualtikasifi.cizimhafiza.debug.LoginMissedPreviewActivity"
