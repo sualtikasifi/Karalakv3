@@ -289,7 +289,7 @@ object ForgotCopy {
         ),
         Crowd(
             "Çoğu yanlış bildi",
-            "başkalarının yanıldığını söyle (ama HİÇBİR sayı, yüzde ya da kişi sayısı uydurma) ve izleyiciyi \"ben farklı olurum\" demeye it.",
+            "başkalarının yanıldığını söyle ama bunu çizimde gördüğün somut bir ayrıntıya bağla (HİÇBİR sayı, yüzde ya da kişi sayısı uydurma, boş bir \"herkes\" genellemesi yapma) ve izleyiciyi \"ben farklı olurum\" demeye it.",
             listOf("Bunu görenlerin çoğu yanlış bildi.", "Bu çizimde herkes aynı yere takıldı.", "Bakınca kolay sanıyorlar. Sonra yanılıyorlar.")
         );
 
@@ -310,12 +310,20 @@ object ForgotCopy {
         companion object { fun forTurn(turn: Int): OutroAngle = entries[Math.floorMod(turn, entries.size)] }
     }
 
+    /** The moods Karalak may open the video with: lively and cheerful, never doubtful or flat. */
+    val ENERGETIC = listOf(MascotEmotion.Excited, MascotEmotion.Laughing, MascotEmotion.Wave, MascotEmotion.Victory)
+
+    /** [e] if it is lively enough to open the video with, else [MascotEmotion.Excited]. */
+    fun energetic(e: MascotEmotion): MascotEmotion = if (e in ENERGETIC) e else MascotEmotion.Excited
+
     /** What every hook must keep to, whatever its kind. */
     private fun hookRules(kind: HookKind): String = """
         KANCA KURALLARI (ilk 2 saniyede izleyiciyi durdurmalı ve "ben bilirim" dedirtmeli):
         - Tür: ${kind.title}. ${kind.how}
-        - Örnekler (kopyalama, aynı havada yeni bir cümle kur): ${kind.examples.joinToString(" / ") { "\"$it\"" }}
+        - Karalak videoya ENERJİK, NEŞELİ ve MERAKLI açar: coşkulu, gülümseyen, canlı bir sesle, heyecanını izleyiciye bulaştırır. Cümle küçük bir sır ya da kışkırtan bir soru gibi merak uyandırsın; cevabın hemen ardından geleceği hissini versin. Donuk, şüpheci ya da ciddi bir hava YOK.
+        - Kancanın duygusu (emotion) YALNIZCA şunlardan biri olmalı: ${ENERGETIC.joinToString(", ") { it.key }}.
         - Emir ya da soruyla başla; en fazla $HOOK_WORDS kelime, tek nefeste söylenecek kadar kısa.
+        - Cümle bu çizime özgü olsun, her çizime uyabilecek genel bir cümle ("Bu çizimde herkes takıldı" gibi) yazma.
         - Selamlama, tanıtım ya da "Bugün size…" gibi girişler YASAK. Cevabı ya da cevaba dair ipucu verme. Çizenle alay etme.
         - Ödülün adını söyleme (kod ekranında zaten yazıyor).
     """.trimIndent()
@@ -354,7 +362,7 @@ object ForgotCopy {
         val h = o["hook"] as? JsonObject ?: return null
         val l = (h["line"] ?: h["text"])?.jsonPrimitive?.contentOrNull?.trim()?.takeIf { it.isNotEmpty() } ?: return null
         if (leaks(l, word)) return null
-        return SpokenLine(l, MascotEmotion.of(h["emotion"]?.jsonPrimitive?.contentOrNull))
+        return SpokenLine(l, energetic(MascotEmotion.of(h["emotion"]?.jsonPrimitive?.contentOrNull)))
     }
 
     /** The code a [word] is worth in [ForgotMode.Word]: the word itself, Turkish letters folded; null when it cannot be one (too short or long). */

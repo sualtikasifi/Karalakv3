@@ -10,6 +10,7 @@ import com.sualtikasifi.cizimhafiza.R
 import com.sualtikasifi.cizimhafiza.presentation.reports.studio.EndCardPhone
 import com.sualtikasifi.cizimhafiza.presentation.reports.studio.real.ClipFrames
 import com.sualtikasifi.cizimhafiza.presentation.reports.studio.real.RealTimeline
+import kotlin.math.abs
 import kotlin.math.hypot
 import com.sualtikasifi.cizimhafiza.presentation.reports.studio.Ease
 import com.sualtikasifi.cizimhafiza.presentation.reports.studio.Lettering
@@ -265,12 +266,12 @@ class ForgotRenderer(
         canvas.save()
         canvas.clipRect(tile.left + 4f, tile.top + 4f, tile.right - 4f, tile.bottom - 4f)
         val emotion = e.line?.emotion ?: if (e.phase == ForgotPhase.Countdown) MascotEmotion.Suspicious else MascotEmotion.Thinking
-        drawMascot(canvas, RectF(tile.left + 14f, tile.top + 14f, tile.right - 14f, tile.bottom - 14f), emotion, speaking, level, t)
+        drawMascot(canvas, RectF(tile.left + 14f, tile.top + 14f, tile.right - 14f, tile.bottom - 14f), emotion, speaking, level, t, lively = e.phase == ForgotPhase.Hook)
         canvas.restore()
     }
 
-    private fun drawMascot(canvas: Canvas, box: RectF, emotion: MascotEmotion, speaking: Boolean, level: Float, t: Long) {
-        val blinking = (t % 3_400L) < 140L
+    private fun drawMascot(canvas: Canvas, box: RectF, emotion: MascotEmotion, speaking: Boolean, level: Float, t: Long, lively: Boolean = false) {
+        val blinking = (t % BLINK_EVERY_MS) < BLINK_MS
         val mouth = when {
             speaking -> if (blinking) blinkMouthFor(level) else mouthFor(level)
             blinking -> MouthState.Blink
@@ -281,10 +282,13 @@ class ForgotRenderer(
         val scale = min(box.width() / bmp.width, box.height() / bmp.height)
         val w = bmp.width * scale
         val h = bmp.height * scale
-        val bob = if (speaking) level * (if (sprite == null) 14f else 5f) else 0f
+        // opening the video: Karalak hops with his voice, bouncing in from slightly small, so he starts energetic
+        val hop = if (lively) abs(sin(t / 190.0)).toFloat() * 14f else 0f
+        val bob = (if (speaking) level * (if (sprite == null) 14f else 5f) else 0f) + hop
         // centred in the box both ways (it is the square's middle that is Karalak's, not its floor)
         val dst = RectF(box.centerX() - w / 2f, box.centerY() - h / 2f - bob, box.centerX() + w / 2f, box.centerY() + h / 2f - bob)
-        val breathe = 1f + 0.012f * sin(t / 520.0).toFloat()
+        val pop = if (lively && t < POP_MS) 0.82f + 0.18f * Ease.backOut(t.toFloat() / POP_MS) else 1f
+        val breathe = (1f + 0.012f * sin(t / 520.0).toFloat()) * pop
         canvas.save()
         canvas.scale(breathe, breathe, dst.centerX(), dst.centerY())
         canvas.drawBitmap(bmp, null, dst, fill)
@@ -598,6 +602,10 @@ class ForgotRenderer(
     }
 
     companion object {
+        /** Karalak blinks for [BLINK_MS] every [BLINK_EVERY_MS], and pops in over the first [POP_MS] of an energetic opening. */
+        private const val BLINK_EVERY_MS = 2_800L
+        private const val BLINK_MS = 170L
+        private const val POP_MS = 380L
         /** How long the end of the cut for watching takes to fade into its first frame. */
         private const val LOOP_FADE_MS = 600L
         const val W = 1080
