@@ -10,6 +10,7 @@ import com.sualtikasifi.cizimhafiza.R
 import com.sualtikasifi.cizimhafiza.presentation.reports.studio.EndCardPhone
 import com.sualtikasifi.cizimhafiza.presentation.reports.studio.real.ClipFrames
 import com.sualtikasifi.cizimhafiza.presentation.reports.studio.real.RealTimeline
+import kotlin.math.abs
 import kotlin.math.hypot
 import com.sualtikasifi.cizimhafiza.presentation.reports.studio.Ease
 import com.sualtikasifi.cizimhafiza.presentation.reports.studio.Lettering
@@ -24,6 +25,7 @@ import com.sualtikasifi.cizimhafiza.presentation.reports.studio.StudioCopy
 import com.sualtikasifi.cizimhafiza.presentation.reports.studio.ClipSound
 import com.sualtikasifi.cizimhafiza.presentation.reports.studio.real.RealMix
 import com.sualtikasifi.cizimhafiza.presentation.reports.studio.mascot.MascotEmotion
+import com.sualtikasifi.cizimhafiza.presentation.reports.studio.mascot.MascotMotion
 import com.sualtikasifi.cizimhafiza.presentation.reports.studio.mascot.MascotSprites
 import com.sualtikasifi.cizimhafiza.presentation.reports.studio.mascot.MouthState
 import com.sualtikasifi.cizimhafiza.presentation.reports.studio.mascot.blinkMouthFor
@@ -62,6 +64,7 @@ class ForgotRenderer(
     override val width: Int get() = W
     override val height: Int get() = H
     override val totalMs: Long = ForgotTimeline.totalMs(events)
+    private val blinks = MascotMotion.Blinks(totalMs)
     override val voiceStarts: List<Pair<Int, Long>> = events.filter { it.line != null }.map { it.lineIndex to it.startMs }
 
     /** The music, when there is one: under the whole video, stepping back while Karalak is voiced (the same mix as "Gerçek Olsaydı"), fading out at the end. */
@@ -127,7 +130,6 @@ class ForgotRenderer(
         val e = ForgotTimeline.at(events, t)
         val spoken = e.line?.let { l -> voice?.get(e.lineIndex)?.let { it.size * 1000L / FPS } ?: StudioCopy.estimateMs(l.text) } ?: 0L
         val speaking = e.line != null && t - e.startMs < spoken
-        val level = level(e, t, speaking)
         if (e.phase == ForgotPhase.Outro) {
             if (phoneCard != null) {
                 drawPhoneEnd(canvas, phoneCard, e, t)
@@ -135,7 +137,7 @@ class ForgotRenderer(
                 // no how-to video to play: the closing keeps its own plain card, laid out for 1080 × 1920 and centred
                 canvas.save()
                 canvas.translate(0f, TOP_PAD)
-                drawEndCard(canvas, e, t, speaking, level)
+                drawEndCard(canvas, e, t)
                 canvas.restore()
             }
             return
@@ -143,7 +145,7 @@ class ForgotRenderer(
         template?.let { canvas.drawBitmap(it, null, RectF(0f, 0f, W.toFloat(), H.toFloat()), fill) }
 
         drawBanner(canvas)
-        drawMascotTile(canvas, e, speaking, level, t)
+        drawMascotTile(canvas, e, speaking, t)
         e.line?.let { l ->
             text.reveal(
                 canvas, l.text, startsOf(e.lineIndex, l.text, spoken), t - e.startMs, bubbleText.centerX(), bubbleText.centerY(),
@@ -256,7 +258,7 @@ class ForgotRenderer(
         size to (bannerText.centerY() - (full - body) / 2f)
     }
 
-    private fun drawMascotTile(canvas: Canvas, e: ForgotEvent, speaking: Boolean, level: Float, t: Long) {
+    private fun drawMascotTile(canvas: Canvas, e: ForgotEvent, speaking: Boolean, t: Long) {
         if (speaking) {
             line.color = C.ORANGE
             line.strokeWidth = 9f
@@ -264,31 +266,96 @@ class ForgotRenderer(
         }
         canvas.save()
         canvas.clipRect(tile.left + 4f, tile.top + 4f, tile.right - 4f, tile.bottom - 4f)
-        val emotion = e.line?.emotion ?: if (e.phase == ForgotPhase.Countdown) MascotEmotion.Suspicious else MascotEmotion.Thinking
-        drawMascot(canvas, RectF(tile.left + 14f, tile.top + 14f, tile.right - 14f, tile.bottom - 14f), emotion, speaking, level, t)
+        drawMascot(canvas, RectF(tile.left + 14f, tile.top + 14f, tile.right - 14f, tile.bottom - 14f), t, lively = e.phase == ForgotPhase.Hook)
         canvas.restore()
     }
 
-    private fun drawMascot(canvas: Canvas, box: RectF, emotion: MascotEmotion, speaking: Boolean, level: Float, t: Long) {
-        val blinking = (t % 3_400L) < 140L
-        val mouth = when {
-            speaking -> if (blinking) blinkMouthFor(level) else mouthFor(level)
-            blinking -> MouthState.Blink
-            else -> MouthState.Closed
+    // ---- Karalak himself: every frame is worked out from the time alone (see MascotMotion)
+
+    private fun spokenAt(e: ForgotEvent, t: Long): Boolean {
+        val l = e.line ?: return false
+        val spoken = voice?.get(e.lineIndex)?.let { it.size * 1000L / FPS } ?: StudioCopy.estimateMs(l.text)
+        return t - e.startMs < spoken
+    }
+
+    private fun voiceLevelAt(t: Long): Float {
+        if (t < 0L) return 0f
+        val e = ForgotTimeline.at(events, t)
+        return level(e, t, spokenAt(e, t))
+    }
+
+    private fun emotionAt(t: Long): MascotEmotion {
+        val e = ForgotTimeline.at(events, t.coerceAtLeast(0L))
+        return e.line?.emotion ?: when (e.phase) {
+            ForgotPhase.Countdown -> MascotEmotion.Suspicious
+            ForgotPhase.Outro -> MascotEmotion.Point
+            else -> MascotEmotion.Thinking
         }
-        val sprite = sprites.frame(emotion, mouth)
-        val bmp = sprite ?: sprites.fallback ?: return
+    }
+
+    private fun poseAt(t: Long): MascotMotion.Pose {
+        val e = ForgotTimeline.at(events, t.coerceAtLeast(0L))
+        val blinking = blinks.isBlinking(t)
+        val mouth = if (spokenAt(e, t)) {
+            val l = MascotMotion.mouthLevel(t, ::voiceLevelAt)
+            if (blinking) blinkMouthFor(l) else mouthFor(l)
+        } else if (blinking) MouthState.Blink else MouthState.Closed
+        return MascotMotion.Pose(emotionAt(t), mouth)
+    }
+
+    /**
+     * Karalak at [t] in [box]: the picture for his pose, melting from the one before when it just changed; swaying,
+     * squashing and stretching with his voice about his feet; a little hop when his mood changes. [lively]: the opening,
+     * where he bounces in and hops along with his first words.
+     */
+    private fun drawMascot(canvas: Canvas, box: RectF, t: Long, lively: Boolean = false) {
+        val pose = poseAt(t)
+        val bmp = sprites.frame(pose.emotion, pose.mouth) ?: sprites.fallback ?: return
+        val usesSprites = sprites.count > 0
+        val e = ForgotTimeline.at(events, t.coerceAtLeast(0L))
+        val speaking = spokenAt(e, t)
+        val level = if (speaking) MascotMotion.mouthLevel(t, ::voiceLevelAt) else 0f
+
+        val change = if (usesSprites) MascotMotion.lastChange(t, MascotMotion.MOOD_FADE_MS, ::poseAt) else null
+        val from = change?.let { c ->
+            val p = c.sinceMs.toFloat() / MascotMotion.fadeMs(c.from, pose)
+            if (p >= 1f) null else sprites.frame(c.from.emotion, c.from.mouth)?.takeIf { it !== bmp }?.let { it to MascotMotion.crossfade(p) }
+        }
+        val (hopY, hopScale) = MascotMotion.moodHop(MascotMotion.lastMoodChange(t, MascotMotion.MOOD_HOP_MS, ::emotionAt))
+        val body = MascotMotion.body(t, level, speaking)
+
+        // opening the video: Karalak hops with his voice, bouncing in from slightly small, so he starts energetic
+        val hop = if (lively) abs(sin(t / 190.0)).toFloat() * 14f else 0f
+        val bob = level * (if (usesSprites) 5f else 14f) + hop + hopY
+        val pop = if (lively && t < POP_MS) 0.82f + 0.18f * Ease.backOut(t.toFloat() / POP_MS) else 1f
+        val breathe = (1f + 0.012f * sin(t / 520.0).toFloat()) * pop * hopScale
+
+        val scale = min(box.width() / bmp.width, box.height() / bmp.height)
+        val feetX = box.centerX()
+        val feetY = box.centerY() + bmp.height * scale / 2f - bob
+        canvas.save()
+        canvas.rotate(body.tiltDeg, feetX, feetY)
+        canvas.scale(breathe * body.scaleX, breathe * body.scaleY, feetX, feetY)
+        if (from != null) {
+            val (old, alphas) = from
+            drawSprite(canvas, old, box, bob, alphas.first)
+            drawSprite(canvas, bmp, box, bob, alphas.second)
+        } else {
+            drawSprite(canvas, bmp, box, bob, 1f)
+        }
+        canvas.restore()
+    }
+
+    /** [bmp] fitted and centred in [box] (it is the square's middle that is Karalak's, not its floor), raised by [bob]. */
+    private fun drawSprite(canvas: Canvas, bmp: android.graphics.Bitmap, box: RectF, bob: Float, alpha: Float) {
+        if (alpha <= 0.01f) return
         val scale = min(box.width() / bmp.width, box.height() / bmp.height)
         val w = bmp.width * scale
         val h = bmp.height * scale
-        val bob = if (speaking) level * (if (sprite == null) 14f else 5f) else 0f
-        // centred in the box both ways (it is the square's middle that is Karalak's, not its floor)
         val dst = RectF(box.centerX() - w / 2f, box.centerY() - h / 2f - bob, box.centerX() + w / 2f, box.centerY() + h / 2f - bob)
-        val breathe = 1f + 0.012f * sin(t / 520.0).toFloat()
-        canvas.save()
-        canvas.scale(breathe, breathe, dst.centerX(), dst.centerY())
+        fill.alpha = (alpha.coerceIn(0f, 1f) * 255).toInt()
         canvas.drawBitmap(bmp, null, dst, fill)
-        canvas.restore()
+        fill.alpha = 255
     }
 
     /**
@@ -574,7 +641,7 @@ class ForgotRenderer(
 
     // ---- the closing card
 
-    private fun drawEndCard(canvas: Canvas, e: ForgotEvent, t: Long, speaking: Boolean, level: Float) {
+    private fun drawEndCard(canvas: Canvas, e: ForgotEvent, t: Long) {
         val a = Ease.out(min(1f, e.progress(t) * 4f))
         fill.color = C.CREAM
         fill.alpha = (a * 255).toInt()
@@ -583,7 +650,7 @@ class ForgotRenderer(
         if (a < 0.6f) return
         canvas.save()
         canvas.translate(0f, (1f - a) * 60f)
-        drawMascot(canvas, RectF(240f, 170f, 840f, 820f), e.line?.emotion ?: MascotEmotion.Point, speaking, level, t)
+        drawMascot(canvas, RectF(240f, 170f, 840f, 820f), t)
         text.draw(canvas, "Sen de katıl!", 540f, 900f, 960, 76f, 1, assets.display, C.INK)
         e.line?.let { l ->
             val spoken = voice?.get(e.lineIndex)?.let { it.size * 1000L / FPS } ?: StudioCopy.estimateMs(l.text)
@@ -598,6 +665,8 @@ class ForgotRenderer(
     }
 
     companion object {
+        /** Karalak pops in over the first [POP_MS] of an energetic opening. */
+        private const val POP_MS = 380L
         /** How long the end of the cut for watching takes to fade into its first frame. */
         private const val LOOP_FADE_MS = 600L
         const val W = 1080

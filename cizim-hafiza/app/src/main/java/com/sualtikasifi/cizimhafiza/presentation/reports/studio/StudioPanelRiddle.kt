@@ -71,7 +71,7 @@ internal fun LazyListScope.riddleTab(st: StudioState, vm: StudioViewModel, conte
             }
         }
         st.loading && !fromPool -> item { Box(Modifier.fillMaxWidth().height(80.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = Console.Accent) } }
-        pool.isEmpty() -> item { ConsoleCard(Modifier.fillMaxWidth()) { Text("Bu telefonda kayıtlı çizim yok. Birkaç tur oyna, sonra buraya dön.", style = Console.Small) } }
+        pool.isEmpty() -> item { ConsoleCard(Modifier.fillMaxWidth()) { Text(st.drawingsError ?: "Çizim bulunamadı. Düello’nun Çizimlerim sekmesinden \"Çizimleri yenile\"ye dokun.", style = Console.Small) } }
         else -> pool.take(r.shown).chunked(3).forEach { row ->
             item(key = "rd-" + row.first().id) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

@@ -47,7 +47,7 @@ class ForgotDirector(private val client: OpenRouterClient, private val model: St
         Written(
             ForgotCopy.Written(
                 parsed.guesses.take(n).map { it.copy(text = LineRules.fit(it.text, ForgotCopy.GUESS_WORDS)) },
-                parsed.hook.fit(ForgotCopy.HOOK_WORDS), parsed.ask.fit(ForgotCopy.ASK_WORDS), parsed.codeLine.fit(ForgotCopy.CODE_WORDS), parsed.outro.fit(ForgotCopy.OUTRO_WORDS),
+                parsed.hook.fit(ForgotCopy.HOOK_WORDS)?.let { it.copy(emotion = ForgotCopy.energetic(it.emotion)) }, parsed.ask.fit(ForgotCopy.ASK_WORDS), parsed.codeLine.fit(ForgotCopy.CODE_WORDS), parsed.outro.fit(ForgotCopy.OUTRO_WORDS),
                 parsed.caption, parsed.hashtags
             ),
             answer.costUsd

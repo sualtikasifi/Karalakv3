@@ -112,7 +112,7 @@ internal fun StudioViewModel.buildForgot(d: StudioDrawing, ui: ForgotUi, previou
     val other = ForgotCopy.codeLineFor(if (ui.mode == ForgotMode.Word) ForgotMode.Shown else ForgotMode.Word)
     return ForgotScript(
         drawingId = d.id, word = d.word,
-        hook = previous?.hook ?: SpokenLine(ForgotCopy.HOOK, MascotEmotion.Shocked),
+        hook = previous?.hook ?: SpokenLine(ForgotCopy.HOOK, MascotEmotion.Excited),
         guesses = previous?.guesses ?: ForgotCopy.placeholderGuesses().take(ForgotCopy.DEFAULT_GUESSES),
         guessAt = previous?.guessAt ?: ForgotTimeline.stopsFor(ForgotCopy.DEFAULT_GUESSES, emptyList()),
         askLine = previous?.askLine ?: SpokenLine(ForgotCopy.ASK, MascotEmotion.Suspicious),
@@ -381,3 +381,6 @@ fun StudioViewModel.createForgotCoupon() {
         updateForgot { it.copy(couponBusy = false, couponStatus = status) }
     }
 }
+
+/** Reads "Çizimlerim" (Sude's drawings) from the server again. */
+fun StudioViewModel.refreshDrawings() = loadDrawings(fresh = true)

@@ -18,6 +18,7 @@ import com.sualtikasifi.cizimhafiza.R
 import com.sualtikasifi.cizimhafiza.data.local.dao.DrawingResultDao
 import com.sualtikasifi.cizimhafiza.domain.model.AvatarFrame
 import com.sualtikasifi.cizimhafiza.domain.model.DrawingPoint
+import kotlinx.coroutines.tasks.await
 import com.sualtikasifi.cizimhafiza.domain.repository.AuthRepository
 import com.sualtikasifi.cizimhafiza.domain.repository.AuthState
 import com.sualtikasifi.cizimhafiza.presentation.reports.console.AssistantViewModel
@@ -116,7 +117,8 @@ class StudioViewModel @Inject constructor(
     internal val auth: AuthRepository,
     internal val wordDao: WordDao,
     internal val moderation: ModerationRepository,
-    internal val couponRepository: CouponRepository
+    internal val couponRepository: CouponRepository,
+    internal val firestore: com.google.firebase.firestore.FirebaseFirestore
 ) : ViewModel() {
     internal val _state = MutableStateFlow(StudioState())
     val state: StateFlow<StudioState> = _state.asStateFlow()
@@ -157,17 +159,35 @@ class StudioViewModel @Inject constructor(
 
     // ---- loading
 
-    internal fun loadDrawings() {
+    /**
+     * "Çizimlerim": Sude's hand-trained drawings (botTrainedWords), one per word. The phone's own rounds are not listed here: they
+     * are in the pool already. The copy kept on the phone is read first (the whole set is megabytes); [fresh] asks the server again.
+     * A drawing's id is the word's id made negative, so it never meets the id of a round.
+     */
+    internal fun loadDrawings(fresh: Boolean = false) {
+        _state.update { it.copy(loading = true, drawingsError = null) }
         viewModelScope.launch {
-            val list = withContext(Dispatchers.IO) {
-                runCatching { drawingResultDao.getRecentWithWords(240) }.getOrDefault(emptyList()).mapNotNull { row ->
-                    val strokes = runCatching { json.decodeFromString<List<List<DrawingPoint>>>(row.pathDataJson) }.getOrNull()
-                        ?.filter { it.isNotEmpty() }
-                    if (strokes.isNullOrEmpty()) null
-                    else StudioDrawing(row.id, row.word, row.category, strokes, row.isCorrect, row.userAnswer)
+            val result = withContext(Dispatchers.IO) {
+                runCatching {
+                    val col = firestore.collection("botTrainedWords")
+                    val cached = if (fresh) null else runCatching { col.get(com.google.firebase.firestore.Source.CACHE).await() }.getOrNull()?.takeIf { !it.isEmpty }
+                    val snap = cached ?: col.get(com.google.firebase.firestore.Source.SERVER).await()
+                    snap.documents.mapNotNull { doc ->
+                        val wordId = doc.id.toLongOrNull() ?: return@mapNotNull null
+                        val strokes = runCatching { json.decodeFromString<List<List<DrawingPoint>>>(doc.getString("strokesJson") ?: "[]") }.getOrNull()
+                            ?.filter { it.isNotEmpty() }
+                        val word = doc.getString("word").orEmpty()
+                        if (strokes.isNullOrEmpty() || word.isBlank()) null
+                        else StudioDrawing(-wordId, word, doc.getString("category").orEmpty(), strokes, correct = true)
+                    }.sortedBy { it.word }
                 }
             }
-            _state.update { it.copy(loading = false, drawings = list) }
+            _state.update { s ->
+                result.fold(
+                    { s.copy(loading = false, drawings = it) },
+                    { s.copy(loading = false, drawingsError = "Çizimler okunamadı: ${it.message ?: "bağlantıyı kontrol et"}") }
+                )
+            }
         }
     }
 
