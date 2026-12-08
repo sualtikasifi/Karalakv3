@@ -81,12 +81,17 @@ internal fun LazyListScope.forgotStepDrawing(st: StudioState, vm: StudioViewMode
     }
     item {
         Text(
-            if (f.source == ForgotSource.Phone) "Bu telefonda kayıtlı çizimlerden biri; kendi çizimini tanıyamadığın turlar başta."
+            if (f.source == ForgotSource.Phone) "Sude'nin elle çizdiği çizimlerden biri; kelimeye göre sıralı."
             else "Havuzdaki oyuncu turlarından biri; çizeni tanıyamayanlar başta. Çizenlerin adı videoda görünmez.",
             style = Console.Small
         )
     }
     val fromPool = f.source == ForgotSource.Pool
+    if (!fromPool) {
+        item(key = "fg-own-refresh") {
+            ActionButton(Icons.Filled.Refresh, if (st.loading) "Okunuyor…" else "Çizimleri yenile", if (st.loading) Console.InkMuted else Console.Surface, Console.Ink, Modifier.fillMaxWidth()) { vm.refreshDrawings() }
+        }
+    }
     if (fromPool) {
         item(key = "fg-refresh") {
             // the pool's drawings are read again on tap (new rounds keep arriving), the same as the "Gerçek Olsaydı" list's Yenile
@@ -104,7 +109,7 @@ internal fun LazyListScope.forgotStepDrawing(st: StudioState, vm: StudioViewMode
             }
         }
         st.loading && !fromPool -> item { Box(Modifier.fillMaxWidth().height(80.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = Console.Accent) } }
-        pool.isEmpty() -> item { ConsoleCard(Modifier.fillMaxWidth()) { Text("Bu telefonda kayıtlı çizim yok. Birkaç tur oyna, sonra buraya dön.", style = Console.Small) } }
+        pool.isEmpty() -> item { ConsoleCard(Modifier.fillMaxWidth()) { Text(st.drawingsError ?: "Çizim bulunamadı. \"Çizimleri yenile\"ye dokun.", style = Console.Small) } }
         else -> pool.take(f.shown).chunked(3).forEach { row ->
             item(key = "fg-" + row.first().id) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

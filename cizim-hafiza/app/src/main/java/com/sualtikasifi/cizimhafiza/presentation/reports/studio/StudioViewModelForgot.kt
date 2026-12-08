@@ -381,3 +381,6 @@ fun StudioViewModel.createForgotCoupon() {
         updateForgot { it.copy(couponBusy = false, couponStatus = status) }
     }
 }
+
+/** Reads "Çizimlerim" (Sude's drawings) from the server again. */
+fun StudioViewModel.refreshDrawings() = loadDrawings(fresh = true)

@@ -65,7 +65,8 @@ enum class ForgotStyle(
 
 /** Where the Düello's drawing comes from. */
 enum class ForgotSource(val title: String) {
-    Phone("Telefonum"),
+    /** Sude's hand-drawn set (the name stays "Phone" because saved drafts carry it). */
+    Phone("Çizimlerim"),
     /** The players' rounds in the reviewed pool: the ones whose drawer did not recognise them come first. */
     Pool("Havuz")
 }

@@ -307,6 +307,8 @@ data class StudioState(
     val loading: Boolean = true,
     /** This phone's own drawings. */
     val drawings: List<StudioDrawing> = emptyList(),
+    /** Why "Çizimlerim" could not be read, or null. */
+    val drawingsError: String? = null,
     val mascotPoses: Int = 0,
     val mascotLoading: Boolean = true,
     val aiCost: Double? = null,
