@@ -408,6 +408,12 @@ fun StudioViewModel.resetReal(confirmed: Boolean = false) {
 
 fun StudioViewModel.cancelResetReal() = updateReal { it.copy(confirmReset = false) }
 
+/** Switches step 1 between the pool and \"Çizimlerim\" (Sude's drawings, read the first time they are asked for). */
+fun StudioViewModel.setRealOwnTab(own: Boolean) {
+    updateReal { it.copy(ownTab = own) }
+    if (own && _state.value.drawings.isEmpty() && !_state.value.loading) loadDrawings()
+}
+
 /** Puts a drawing in the video, or takes it out (with its picture and clip); at most [MAX_REVEALS]. */
 fun StudioViewModel.toggleReveal(drawing: RecentDrawing) {
     if (_state.value.real.project == null) updateReal { it.copy(project = RealProject()) }
