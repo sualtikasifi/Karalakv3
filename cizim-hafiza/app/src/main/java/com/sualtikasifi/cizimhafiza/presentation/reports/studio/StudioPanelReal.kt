@@ -207,6 +207,38 @@ internal fun LazyListScope.stepChoose(st: StudioState, vm: StudioViewModel) {
     val p = r.project
     val chosenIds = p?.reveals?.map { it.sampleId }.orEmpty()
     item {
+        Segmented(
+            options = listOf("pool" to "Havuz", "own" to "Çizimlerim"),
+            selected = if (r.ownTab) "own" else "pool",
+            onSelect = { vm.setRealOwnTab(it == "own") },
+            modifier = Modifier.fillMaxWidth()
+        )
+    }
+    if (r.ownTab) {
+        item {
+            ConsoleCard(Modifier.fillMaxWidth()) {
+                Text("Sude'nin elle çizdiği çizimler, kelimeye göre sıralı. Her video tek çizimle yapılır: ilk seçtiğin çizim videonun olur, diğerleri hazır bekler (stok).", style = Console.Small)
+                Spacer(Modifier.height(8.dp))
+                DarkButton(text = if (st.loading) "Okunuyor…" else "Çizimleri yenile", busy = st.loading, enabled = !st.loading) { vm.refreshDrawings() }
+                st.drawingsError?.let { Text(it, style = Console.Small.copy(color = Console.Critical), modifier = Modifier.padding(top = 4.dp)) }
+                Text("${chosenIds.size}/5 seçili", style = Console.Label, modifier = Modifier.padding(top = 6.dp))
+                if (p != null && p.reveals.isNotEmpty()) SmallLink("Seçimi temizle (kütüphane durur)", Console.Critical) { vm.resetReal() }
+            }
+        }
+        val own = st.drawings.map { RecentDrawing("sude-${-it.id}", it.word, 20, "Sude", 0, "", it.strokes) }
+        val goneOwn = p?.drawings?.filter { d -> d.id in chosenIds && own.none { it.id == d.id } }
+            ?.map { RecentDrawing(it.id, it.word, it.seconds, it.nickname, it.level, it.frameId, it.strokes) }.orEmpty()
+        (goneOwn + own).chunked(3).forEach { row ->
+            item(key = "ro-" + row.first().id) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    row.forEach { d -> RealThumb(d.strokes, d.word, chosenIds.indexOf(d.id), Modifier.weight(1f)) { vm.toggleReveal(d) } }
+                    repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
+                }
+            }
+        }
+        return
+    }
+    item {
         ConsoleCard(Modifier.fillMaxWidth()) {
             Text(
                 "Havuzdaki en son 100 çizim. “Videolarda öne çık” izni veren oyuncunun adı videoda görünür; " +
