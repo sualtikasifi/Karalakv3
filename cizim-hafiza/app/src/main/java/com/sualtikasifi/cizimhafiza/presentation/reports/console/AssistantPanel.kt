@@ -78,6 +78,14 @@ import java.util.Locale
 fun AssistantPanel(pendingPlan: SpecialDay?, onPlanConsumed: () -> Unit, viewModel: AssistantViewModel = hiltViewModel()) {
     val st by viewModel.state.collectAsState()
     LaunchedEffect(pendingPlan) { pendingPlan?.let { viewModel.planFor(it); onPlanConsumed() } }
+    // Handed over from another tab (the funnel's "Yapay zekayla yorumla").
+    val inbox by AssistantInbox.task.collectAsState()
+    LaunchedEffect(inbox) {
+        when (inbox) {
+            AiTask.Funnel -> { AssistantInbox.task.value = null; viewModel.runFunnelReport() }
+            else -> Unit
+        }
+    }
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),

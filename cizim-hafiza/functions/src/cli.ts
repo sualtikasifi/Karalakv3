@@ -23,7 +23,7 @@ import {
   runGrantReferralRewards,
 } from "./index";
 import * as admin from "firebase-admin";
-import { runProcessAdminCommands, runRefreshCoupons, runRollupStats } from "./adminTasks";
+import { runProcessAdminCommands, runRefreshCoupons, runRollupStats, runSetMaintenance } from "./adminTasks";
 import { runNotifyDuels } from "./duelPush";
 import { runMigrateWebEmails, runProcessDeletions } from "./maintenance";
 
@@ -42,6 +42,9 @@ const tasks: Record<string, () => Promise<void>> = {
   "notify-duels": runNotifyDuels,
   // Nightly: folds the day's statistics rows into one adminSummary document.
   "rollup-stats": runRollupStats,
+  // By hand only (maintenance.yml): the app-free way to switch maintenance mode, should the app itself be unreachable.
+  "maintenance-on": () => runSetMaintenance(true),
+  "maintenance-off": () => runSetMaintenance(false),
   // Hourly: the apps' count of open coupon codes (config/coupons), without the used-up ones.
   "refresh-coupons": runRefreshCoupons,
 };

@@ -76,6 +76,8 @@ fun DashboardPanel(
                 else ConsoleIconButton(Icons.Filled.Refresh, "Yenile", viewModel::refresh, size = 32.dp)
             }
         }
+        // new installs since midnight, against yesterday: the number that says the videos work
+        item { NewPlayersCard() }
         if (st.loading && s == null) {
             item { ConsoleSkeleton(rows = 2, rowHeight = 88.dp) }
         }

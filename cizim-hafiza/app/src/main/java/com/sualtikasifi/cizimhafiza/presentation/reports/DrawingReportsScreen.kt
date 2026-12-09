@@ -530,6 +530,10 @@ private fun PlaceContent(
 
         tab == ReportsTab.Studio -> com.sualtikasifi.cizimhafiza.presentation.reports.studio.StudioPanel()
         tab == ReportsTab.Stats -> StatsPanel()
+        tab == ReportsTab.Funnel -> FunnelPanel(onAskAi = {
+            com.sualtikasifi.cizimhafiza.presentation.reports.console.AssistantInbox.task.value = com.sualtikasifi.cizimhafiza.presentation.reports.console.AiTask.Funnel
+            viewModel.selectTab(ReportsTab.Assistant)
+        })
         tab == ReportsTab.Coupons -> CouponPanel()
         tab == ReportsTab.Locks -> LocksPanel()
         tab == ReportsTab.Runes -> RunesDevPanel()
@@ -1510,11 +1514,12 @@ private val TOOLS = listOf(
     ToolSpec("push", ReportsTab.Push, Icons.Filled.Notifications, "Bildirim gönder", "Tüm oyunculara push", ToolGroup.Live),
     ToolSpec("xp", ReportsTab.XpEvent, Icons.Filled.Bolt, "XP etkinliği", "x1.5 / x2 XP kampanyası", ToolGroup.Live),
     ToolSpec("league", ReportsTab.League, Icons.Filled.EmojiEvents, "Lig ödülü", "Bu ayın ilk 3 ödülü", ToolGroup.Live),
+    ToolSpec("funnel", ReportsTab.Funnel, Icons.Filled.Insights, "Huni (oyuncu kaybı)", "Oyuncular nerede bırakıyor + yapay zekâ raporu", ToolGroup.Live),
     ToolSpec("coupons", ReportsTab.Coupons, Icons.Filled.ConfirmationNumber, "Kuponlar", "Altın / XP / kasa kodları", ToolGroup.Live),
     ToolSpec("economy", ReportsTab.Economy, Icons.Filled.Tune, "Ekonomi", "Altın ve ödül ayarları", ToolGroup.Game),
     ToolSpec("runes", ReportsTab.Runes, Icons.Filled.Diamond, "Rünler", "Rün ayarları", ToolGroup.Game),
     ToolSpec("titleNudge", ReportsTab.TitleNudge, Icons.Filled.Tune, "Başlık ayarı", "Sayfa başlıklarını elle ortala", ToolGroup.System),
-    ToolSpec("update", ReportsTab.Update, Icons.Filled.SystemUpdate, "Güncelleme", "Eski sürümlerde oyunu kilitle", ToolGroup.System),
+    ToolSpec("update", ReportsTab.Update, Icons.Filled.SystemUpdate, "Güncelleme ve bakım", "Eski sürümleri kilitle, bakım modunu aç", ToolGroup.System),
     ToolSpec("jobs", ReportsTab.Jobs, Icons.Filled.Schedule, "Arka plan işleri", "Zamanlanmış işlerin durumu", ToolGroup.System),
     ToolSpec("audit", ReportsTab.Audit, Icons.Filled.History, "Denetim kaydı", "Panelde yapılan işlemler", ToolGroup.System),
     ToolSpec("apiKeys", ReportsTab.ApiKeys, Icons.Filled.Key, "API anahtarları", "OpenRouter ve ElevenLabs anahtarları", ToolGroup.System)

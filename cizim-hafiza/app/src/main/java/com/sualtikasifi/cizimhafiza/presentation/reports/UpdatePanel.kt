@@ -92,6 +92,26 @@ class UpdateAdminViewModel @Inject constructor(
     /** Reads the document from the server now, so the number shown is what players will get. */
     fun refresh() = economyConfigRepository.refreshNow()
 
+    /** Turns maintenance mode on (with an expected return [minutes] from now, 0 = not said) or off; see MaintenanceGate. */
+    fun setMaintenance(on: Boolean, minutes: Int = 0) {
+        if (_state.value.busy) return
+        val until = if (on && minutes > 0) System.currentTimeMillis() + minutes * 60_000L else 0L
+        _state.update { UpdateAdminState(busy = true) }
+        viewModelScope.launch {
+            runCatching {
+                val batch = firestore.batch()
+                batch.set(firestore.document("config/maintenance"), mapOf("on" to on, "untilMillis" to until, "setAt" to System.currentTimeMillis()))
+                AdminAudit.add(firestore, batch, auth.currentUser?.email, "maintenance", "config/maintenance",
+                    if (on) "bakım açıldı" + (if (minutes > 0) " (~$minutes dk)" else "") else "bakım kapatıldı")
+                batch.commit().await()
+            }.onSuccess {
+                _state.update { UpdateAdminState(message = if (on) "Bakım modu açık: oyuncular saniyeler içinde bakım kartını görür. Sen oynayabilirsin." else "Bakım modu kapandı, herkes oyunda.") }
+            }.onFailure {
+                _state.update { UpdateAdminState(message = "Yazılamadı (internet ya da yetki).") }
+            }
+        }
+    }
+
     fun setMinimum(versionCode: Int, thisBuild: Int = BuildConfig.VERSION_CODE) {
         if (_state.value.busy) return
         val problem = UpdateLock.problem(versionCode, thisBuild)
@@ -127,6 +147,7 @@ internal fun UpdatePanel(viewModel: UpdateAdminViewModel = hiltViewModel()) {
     LaunchedEffect(Unit) { viewModel.refresh() }
     var input by remember { mutableStateOf(BuildConfig.VERSION_CODE.toString()) }
     var confirm by remember { mutableStateOf(false) }
+    var maintenanceConfirm by remember { mutableStateOf<Int?>(null) }
     val code = input.toIntOrNull()
     // the same limit the write enforces, shown while typing
     val tooHigh = code?.let { UpdateLock.problem(it, BuildConfig.VERSION_CODE) }
@@ -163,7 +184,39 @@ internal fun UpdatePanel(viewModel: UpdateAdminViewModel = hiltViewModel()) {
                 ConsoleButton("Kilidi koy", { confirm = true }, Modifier.weight(1f), enabled = !state.busy && code != null && code > 0 && tooHigh == null, loading = state.busy, icon = Icons.Filled.Lock, style = ConsoleButtonStyle.Danger)
             }
         }
+        val maintenance by com.sualtikasifi.cizimhafiza.util.MaintenanceGate.state.collectAsState()
+        ConsoleSection("Bakım modu") {
+            ConsoleNotice(
+                if (maintenance.on) "AÇIK: oyuncular \"Kısa bir mola\" kartını görüyor, oyuna giremiyor. Bu hesap etkilenmez."
+                else "Kapalı. Açınca tüm oyuncular (bu hesap hariç) saniyeler içinde bakım kartını görür; kapatınca anında oyuna döner.",
+                kind = if (maintenance.on) NoticeKind.Error else NoticeKind.Info
+            )
+            Spacer(Modifier.height(10.dp))
+            ConsoleNotice("Uygulamaya giremezsen: GitHub > Actions > \"Maintenance mode\" > Run workflow > off. Ya da Firebase konsolunda config/maintenance belgesinde on = false.", kind = NoticeKind.Warning)
+            Spacer(Modifier.height(12.dp))
+            if (maintenance.on) {
+                ConsoleButton("Bakımı bitir", { viewModel.setMaintenance(false) }, Modifier.fillMaxWidth(), enabled = !state.busy, loading = state.busy, icon = Icons.Filled.LockOpen)
+            } else {
+                Text("Tahmini süre (oyuncuya dönüş saati gösterilir):", style = androidx.compose.material3.MaterialTheme.typography.bodySmall)
+                Spacer(Modifier.height(6.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    listOf(15, 30, 60, 0).forEach { m ->
+                        ConsoleSecondaryButton(if (m == 0) "Belirsiz" else "$m dk", { maintenanceConfirm = m }, Modifier.weight(1f), enabled = !state.busy)
+                    }
+                }
+            }
+        }
         state.message?.let { ConsoleNotice(it, kind = noticeKindOf(it)) }
+    }
+
+    maintenanceConfirm?.let { m ->
+        AlertDialog(
+            onDismissRequest = { maintenanceConfirm = null },
+            title = { Text("Bakım modu açılsın mı?") },
+            text = { Text("Tüm oyuncular oyundan çıkarılıp bakım kartını görecek" + (if (m > 0) " (tahmini $m dk)" else "") + ". Sen oynamaya devam edebilirsin. İşlem denetim kaydına yazılır.") },
+            confirmButton = { TextButton(onClick = { maintenanceConfirm = null; viewModel.setMaintenance(true, m) }) { Text("Bakımı aç", color = Console.Critical) } },
+            dismissButton = { TextButton(onClick = { maintenanceConfirm = null }) { Text("Vazgeç") } }
+        )
     }
 
     if (confirm && code != null) {

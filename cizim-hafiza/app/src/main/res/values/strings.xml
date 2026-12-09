@@ -777,6 +777,11 @@
     <string name="rating_prompt_body">You\'ve played 3 rounds already. If you have a minute, tell us what you think on the Play Store. Every review helps us make the game better.</string>
     <string name="rating_prompt_rate_button">Rate on Play Store</string>
     <string name="rating_prompt_later_button">Later</string>
+    <string name="rating_prompt_feedback_button">Got an idea? Tell us</string>
+    <string name="maintenance_title">Short break!</string>
+    <string name="maintenance_message">We are making Karalak even better for you. Back very soon!</string>
+    <string name="maintenance_until">Expected back: %1$s</string>
+    <string name="maintenance_retry">Try again</string>
     <string name="sign_in_prompt_title">Don\'t lose your progress!</string>
     <string name="sign_in_prompt_body">Sign in with Google so your score and badges stay with you, even if you switch phones.</string>
     <string name="sign_in_prompt_later_button">Later</string>

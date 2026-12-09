@@ -151,6 +151,8 @@ fun MainMenuScreen(
     onLeague: () -> Unit,
     /** Opens the rune map; [guide] when the mascot's first-rune offer leads there (the map then points at that rune). */
     onRunes: (guide: Boolean) -> Unit = {},
+    /** The rating ask's "Önerin mi var?" link: the feedback / bug report screen. */
+    onFeedback: () -> Unit = {},
     viewModel: MainMenuViewModel = hiltViewModel()
 ) {
     val hasUnseenAchievement by viewModel.hasUnseenAchievement.collectAsState()
@@ -397,8 +399,9 @@ fun MainMenuScreen(
         val ratingPrompt by viewModel.ratingPrompt.collectAsState()
         if (openingClear && !featureTourOpen && ratingPrompt && freeChestReward == null) {
             com.sualtikasifi.cizimhafiza.presentation.common.RatingPromptDialog(
-                onRate = viewModel::dismissRatingPrompt,
-                onDismiss = viewModel::dismissRatingPrompt
+                onRate = viewModel::ratingRated,
+                onDismiss = viewModel::dismissRatingPrompt,
+                onFeedback = { viewModel.dismissRatingPrompt(); onFeedback() }
             )
         }
 

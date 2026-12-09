@@ -1171,8 +1171,19 @@ class SettingsRepository @Inject constructor(
         get() = prefs.getBoolean(KEY_RATING_PROMPT_PENDING, false)
         set(value) = prefs.edit { putBoolean(KEY_RATING_PROMPT_PENDING, value) }
 
-    fun markRatingDueIfEligible() {
-        if (!ratingPromptShown && quickMatchGamesFinished >= com.sualtikasifi.cizimhafiza.util.PostMatchPrompts.RATING_PROMPT_AT_GAME) {
+    /** "Puanla" was tapped once: the ask never comes back for this account. */
+    var ratingRated: Boolean
+        get() = flagPrefs.getBoolean(KEY_RATING_RATED, false)
+        set(value) = flagPrefs.edit { putBoolean(KEY_RATING_RATED, value) }
+
+    /** The second, later ask (see PostMatchPrompts.RATING_SECOND_AT_GAME) has been shown. */
+    var ratingSecondShown: Boolean
+        get() = flagPrefs.getBoolean(KEY_RATING_SECOND_SHOWN, false)
+        set(value) = flagPrefs.edit { putBoolean(KEY_RATING_SECOND_SHOWN, value) }
+
+    /** Called when a Quick Match round finishes; only a WON round can make the ask due (see PostMatchPrompts.ratingDue). */
+    fun markRatingDueIfEligible(won: Boolean) {
+        if (com.sualtikasifi.cizimhafiza.util.PostMatchPrompts.ratingDue(won, ratingRated, ratingPromptShown, ratingSecondShown, quickMatchGamesFinished)) {
             ratingPromptPending = true
         }
     }
@@ -1295,6 +1306,8 @@ class SettingsRepository @Inject constructor(
         const val KEY_SIGN_IN_REMINDER_STAGE = "sign_in_reminder_stage"
         const val KEY_SIGN_IN_PROMPT_SHOWN = "sign_in_prompt_shown"
         const val KEY_RATING_PROMPT_SHOWN = "rating_prompt_shown"
+        const val KEY_RATING_RATED = "rating_rated"
+        const val KEY_RATING_SECOND_SHOWN = "rating_second_shown"
         const val KEY_QUICK_MATCH_GAMES_FINISHED = "quick_match_games_finished"
         const val KEY_TUTORIAL_JOKERS_GRANTED = "tutorial_jokers_granted"
         const val TUTORIAL_JOKER_GIFT = 3

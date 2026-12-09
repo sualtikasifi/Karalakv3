@@ -798,6 +798,12 @@ service cloud.firestore {
     }
 
     // The rune map's pace (when each ring opens, the price factor): readable by everyone signed in, written by reviewers.
+    // Maintenance mode (MaintenanceGate): readable by anyone, even before sign-in, so the card shows from the first frame.
+    match /config/maintenance {
+      allow read: if true;
+      allow write: if reviewer();
+    }
+
     match /config/economy {
       allow read: if signedIn();
       allow write: if reviewer();
@@ -1715,6 +1721,27 @@ service cloud.firestore {
     // XP events planned ahead; the cron script switches config/xpEvent on when one is due.
     match /xpEventPlans/{id} {
       allow read, write: if reviewer();
+    }
+
+    // One marker per new install (AdminStats.markNewPlayer): only the developer reads them; nobody can change or remove one.
+    match /newPlayers/{uid} {
+      allow read: if reviewer();
+      allow create: if signedIn() && request.auth.uid == uid
+                    && request.resource.data.keys().hasOnly(['at', 'uid', 'lang', 'v'])
+                    && request.resource.data.uid == uid
+                    && request.resource.data.at == request.time
+                    && request.resource.data.lang is string && request.resource.data.lang.size() <= 8
+                    && request.resource.data.v is int;
+      allow update, delete: if false;
+    }
+    // Notes the developer pins to a day on the new-players card ("Reels yayınlandı").
+    match /adminVideoNotes/{id} {
+      allow read, delete: if reviewer();
+      allow create, update: if reviewer()
+                            && request.resource.data.keys().hasOnly(['day', 'text', 'at'])
+                            && request.resource.data.day is string && request.resource.data.day.size() == 10
+                            && request.resource.data.text is string && request.resource.data.text.size() <= 140
+                            && request.resource.data.at is int;
     }
 
     match /adminStats/{day} {

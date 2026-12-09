@@ -12,6 +12,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.scaleIn
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -37,10 +38,10 @@ import com.sualtikasifi.cizimhafiza.presentation.theme.AppTheme
 import com.sualtikasifi.cizimhafiza.util.AppReviewLauncher
 
 /**
- * Shown once, right after a new player's 3rd finished match (see
- * util/PostMatchPrompts.shouldShowRating) — early enough to still be a
- * first impression of the app, late enough that they've actually played
- * something worth rating.
+ * Shown on the menu after a WON Quick Match round: first from the 3rd round
+ * on, once more from the 15th if the first was put off, never again after
+ * "Puanla" (see util/PostMatchPrompts.ratingDue) — a happy moment, never
+ * right after a loss. "Önerin mi var?" is offered to everyone alike.
  *
  * "Puanla" opens the Play Store listing and nothing else. There is no reward
  * of any kind for rating and the text never asks for a particular score:
@@ -48,7 +49,7 @@ import com.sualtikasifi.cizimhafiza.util.AppReviewLauncher
  * for ratings can be removed from the store.
  */
 @Composable
-fun RatingPromptDialog(onRate: () -> Unit, onDismiss: () -> Unit) {
+fun RatingPromptDialog(onRate: () -> Unit, onDismiss: () -> Unit, onFeedback: (() -> Unit)? = null) {
     val context = LocalContext.current
     val activity = context as? Activity
 
@@ -73,6 +74,17 @@ fun RatingPromptDialog(onRate: () -> Unit, onDismiss: () -> Unit) {
                 textSize = 16.sp,
                 modifier = Modifier.fillMaxWidth().closeButtonShadow()
             )
+            // Always offered, whatever the player thinks of the game: it never depends on a score, so it is not the
+            // "happy players to the store, unhappy ones to a form" steering the store's policy forbids.
+            if (onFeedback != null) {
+                Text(
+                    text = stringResource(R.string.rating_prompt_feedback_button),
+                    style = MaterialTheme.typography.bodyMedium.copy(textDecoration = androidx.compose.ui.text.style.TextDecoration.Underline),
+                    color = androidx.compose.ui.graphics.Color(0xFF8A4B12),
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth().clickable(onClick = onFeedback).padding(vertical = 8.dp)
+                )
+            }
         }
     ) {
         // five stars in a row, the middle one the biggest

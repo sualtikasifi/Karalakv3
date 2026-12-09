@@ -65,6 +65,11 @@ class TutorialViewModel @Inject constructor(
     // rather than the real word pool (see class doc) — but still needs to
     // follow the device's language, so this is the one place in this class
     // that reads a resource at all.
+    init {
+        // The funnel (util/Funnel): this device has started the tutorial.
+        runCatching { adminStats.reachOnce("tutorial_started") }
+    }
+
     private val words = listOf(
         Word(id = -1, text = context.getString(R.string.tutorial_word_1), category = "", difficulty = Difficulty.EASY),
         Word(id = -2, text = context.getString(R.string.tutorial_word_2), category = "", difficulty = Difficulty.EASY),
@@ -347,6 +352,12 @@ class TutorialViewModel @Inject constructor(
         // The developer panel's funnel: how many play the tutorial through and how many skip it.
         val playedThrough = _isFinished.value || _coach.value == FINALE_COACH
         runCatching { adminStats.record(if (playedThrough) "tutorial__finished__count" else "tutorial__skipped__count") }
+        // The funnel (util/Funnel): once per device; a skip also says at which guess.
+        runCatching {
+            adminStats.reachOnce("tutorial_done")
+            if (playedThrough) adminStats.reachOnce("tutorial_finished")
+            else { adminStats.reachOnce("tutorial_skipped"); adminStats.record("fn__quit__tutorial__w${guessIndex + 1}") }
+        }
         // Whoever plays it through gets the practice jokers for real (once); skipping does not.
         if (_isFinished.value || _coach.value == FINALE_COACH) settingsRepository.grantTutorialJokersOnce()
     }

@@ -73,6 +73,14 @@ fun CizimHafizaNavGraph(
 ) {
     val navController = rememberNavController()
     LaunchedEffect(navController) { onNavControllerReady(navController) }
+    // The funnel's "where was the app left" count needs to know the screen (AdminStats.recordSessionEnd).
+    androidx.compose.runtime.DisposableEffect(navController) {
+        val listener = androidx.navigation.NavController.OnDestinationChangedListener { _, destination, _ ->
+            com.sualtikasifi.cizimhafiza.util.ScreenTracker.route = com.sualtikasifi.cizimhafiza.util.ScreenTracker.routeName(destination.route)
+        }
+        navController.addOnDestinationChangedListener(listener)
+        onDispose { navController.removeOnDestinationChangedListener(listener) }
+    }
 
     // Scoped to this composable (not any single screen), so the invite
     // listener and its "someone invited you" banner stay alive across
@@ -141,6 +149,7 @@ fun CizimHafizaNavGraph(
 
         composable(Screen.MainMenu) {
             MainMenuScreen(
+                onFeedback = { navController.navigate(Screen.ReportBug) },
                 onPlay = { navController.navigate(Screen.WordCountSelect) },
                 onQuickMatch = { navController.navigate(Screen.QuickMatch) },
                 onPlayOnline = { navController.navigate(Screen.OnlineLobby) },

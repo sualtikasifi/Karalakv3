@@ -31,6 +31,7 @@ import javax.inject.Inject
 enum class AiTask(val title: String, val blurb: String) {
     Event("Etkinlik planı", "Özel bir gün için oyun içi etkinlik, ödüller, kelime paketi ve duyurular"),
     Social("Sosyal medya içeriği", "Paylaşıma hazır video senaryosu, gönderi metni, etiketler"),
+    Funnel("Huni raporu", "Oyuncuların nerede bıraktığını verilerle çözümler; neden ve somut çözüm önerir"),
     Growth("Büyüme stratejisi", "Canlı verilere bakıp ücretsiz/az bütçeli büyüme hamleleri"),
     Improve("Geliştirme önerileri", "Geri bildirim ve istatistiklerden ürün iyileştirmeleri"),
     Store("Mağaza sayfası (ASO)", "Play Store başlık, kısa/uzun açıklama, anahtar kelimeler"),
@@ -213,6 +214,13 @@ class AssistantViewModel @Inject constructor(
         // and from Firestore, so it does not come back from there (best effort)
         viewModelScope.launch { runCatching { historyDocs.document(AssistantHistory.docId(s)).delete().await() } }
     }
+    /** The funnel report, asked for from the Huni tab: fresh numbers, then straight to the answer. */
+    fun runFunnelReport() {
+        refreshContext()
+        _state.value = _state.value.copy(task = AiTask.Funnel, answer = null, error = null)
+        run()
+    }
+
     /** Reads the live figures again on the next run, past the shared copy of the statistics. */
     fun refreshContext() { liveContext = null; forceSeries = true }
     private var forceSeries = false
@@ -234,6 +242,8 @@ class AssistantViewModel @Inject constructor(
                 sb.append("14 günlük reklam geliri: ").append(String.format(Locale.US, "%.2f", rev)).append(' ').append(cur).append('\n')
             }
         } ?: sb.append("\n(Canlı veri okunamadı.)\n")
+        // The funnel of the last 30 days (counters start with the release that carries them), for every task.
+        runCatching { SharedDaySeries.get(firestore, 30) }.getOrNull()?.let { sb.append('\n').append(it.funnelText()) }
         bugReports.allReports(25).getOrNull()?.takeIf { it.isNotEmpty() }?.let { list ->
             sb.append("\n## Oyunculardan son geri bildirimler\n")
             list.forEach { e -> sb.append("- [").append(e.report.category.name).append("] ").append(e.report.description.replace('\n', ' ').take(240)).append('\n') }
@@ -271,6 +281,18 @@ class AssistantViewModel @Inject constructor(
             - **Paylaşım zamanı** ve **CTA** (indirme bağlantısı / karalak.com / oda kodu)
             - **Neden işe yarar** (tek cümle, hangi psikolojik tetikleyici)
             Platformun kendi diline uy. Ekşi/Reddit gibi topluluklar seçildiyse reklam gibi değil, değer katan dürüst geliştirici paylaşımı yaz ve topluluk kurallarına dikkat et.
+        """.trimIndent()
+        AiTask.Funnel -> "Huni raporu" to """
+            # Görev: Oyuncu kaybı (huni) raporu
+            Yukarıdaki "Huni" bölümü, yeni oyuncuların uygulamadaki yolunu gösteriyor: ilk açılış, eğitim, yaş/şart onayı, ilk maç, 3. maç, geri dönüş.
+            Rapor şu başlıklarla olsun, hepsi Türkçe ve kısa cümlelerle:
+            1. **Özet** (3 cümle: tablo iyi mi kötü mü, en önemli tek bulgu)
+            2. **Nerede kaybediyoruz** (adım adım yüzdelerle; en büyük kaybı kırmızı bayrakla işaretle, "çok mu normal?" yorumu yap: mobil oyunda eğitim ve ilk maç arası, D1 %25-40 gibi sektör aralıklarıyla karşılaştır ama bunların yaklaşık olduğunu belirt)
+            3. **Olası nedenler** (her büyük kayıp için en çok 3 neden, hangi verinin hangi nedeni desteklediğiyle; yarım bırakılan maç yerleri, son ekran, ziyaret süresi, dil ve sürüm kırılımını kullan)
+            4. **Bu hafta yapılacaklar** (en çok 5 madde, her biri: ne, hangi ekran/dosya türü, beklenen etki, efor S/M/L; kod gerektirmeyenleri başa koy: panelden XP etkinliği, kupon, duyuru, bildirim)
+            5. **Ölçüm** (bu işlerden sonra hangi adıma bakılır, hedef yüzde)
+            6. **Veri yeterli mi?** (az veri varsa açıkça söyle; örneklem 30'un altındaysa yüzdelere güvenme)
+            Veride olmayan bir şeyi uydurma; emin olmadığın yerde "veri yok" de.
         """.trimIndent()
         AiTask.Growth -> "Büyüme stratejisi" to """
             # Görev: Karalak'ı sıfıra yakın bütçeyle büyütme planı

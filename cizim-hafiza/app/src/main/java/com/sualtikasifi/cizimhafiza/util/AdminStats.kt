@@ -52,16 +52,80 @@ class AdminStats @Inject constructor(
 
     /** Flushes when the app goes to the background; call once from Application.onCreate. */
     fun install(app: Application) {
+        restorePending()
         app.registerActivityLifecycleCallbacks(object : Application.ActivityLifecycleCallbacks {
-            override fun onActivityStopped(activity: Activity) = flush()
+            override fun onActivityStopped(activity: Activity) {
+                // A visit ends when NO activity is on screen: an ad or the Google sign-in sheet is an activity of its own,
+                // and the game going behind it for a moment is not the player leaving.
+                startedActivities = (startedActivities - 1).coerceAtLeast(0)
+                if (startedActivities == 0) recordSessionEnd()
+                // Write-quota guard: a device's first few flushes of the day go out at once (so a player who leaves for good
+                // is still counted), later ones wait [STOP_FLUSH_MIN_GAP_MILLIS]; what waits is kept on disk meanwhile.
+                if (stopFlushDue(System.currentTimeMillis(), lastFlushAt, flushesToday())) flush() else persistPending()
+            }
             override fun onActivityCreated(activity: Activity, savedInstanceState: Bundle?) = Unit
-            override fun onActivityStarted(activity: Activity) = Unit
+            override fun onActivityStarted(activity: Activity) {
+                if (startedActivities++ == 0) sessionStartedAt = System.currentTimeMillis()
+            }
             override fun onActivityResumed(activity: Activity) = Unit
             override fun onActivityPaused(activity: Activity) = Unit
             override fun onActivitySaveInstanceState(activity: Activity, outState: Bundle) = Unit
             override fun onActivityDestroyed(activity: Activity) = Unit
         })
     }
+
+    @Volatile private var sessionStartedAt = 0L
+    private var startedActivities = 0
+
+    /** How long the app was on screen and where it was left: `fn__sess__<bucket>` and `fn__exit__<screen>` (see [Funnel]). */
+    private fun flushesToday(): Int =
+        if (prefs.getString(KEY_FLUSH_DAY, null) == today()) prefs.getInt(KEY_FLUSH_COUNT, 0) else 0
+
+    private fun countFlush() {
+        prefs.edit().putString(KEY_FLUSH_DAY, today()).putInt(KEY_FLUSH_COUNT, flushesToday() + 1).apply()
+    }
+
+    /** Keeps the counters that are waiting for their flush, so a process killed in the background does not lose them. */
+    private fun persistPending() {
+        val snapshot = synchronized(pending) { HashMap(pending) }
+        if (snapshot.isEmpty()) return
+        runCatching { prefs.edit().putString(KEY_PENDING, org.json.JSONObject(snapshot as Map<*, *>).toString()).apply() }
+    }
+
+    /** Takes back what an earlier run kept (see [persistPending]); it goes out with the next flush. */
+    private fun restorePending() {
+        val raw = prefs.getString(KEY_PENDING, null) ?: return
+        prefs.edit().remove(KEY_PENDING).apply()
+        runCatching {
+            val o = org.json.JSONObject(raw)
+            synchronized(pending) {
+                o.keys().forEach { k -> pending[k] = (pending[k] ?: 0L) + o.getLong(k); pendingEvents++ }
+            }
+        }
+    }
+
+    private fun recordSessionEnd() {
+        val started = sessionStartedAt.takeIf { it > 0L } ?: return
+        sessionStartedAt = 0L
+        record(Funnel.KEY_SESSION + Funnel.sessionBucket(System.currentTimeMillis() - started))
+        record(Funnel.KEY_EXIT + Funnel.cleanScreen(ScreenTracker.route))
+    }
+
+    /**
+     * Counts a funnel step ONCE per device, ever (`fn__<step>`, and `fn__<step>__<dim>` for each of [dims]): the day a
+     * player first reaches it. Nothing is marked as done while counting is off (a possible child), so the step is
+     * still counted if counting comes on later. Best-effort like everything here.
+     */
+    fun reachOnce(step: String, vararg dims: String) {
+        if (!counting) return
+        val done = synchronized(doneLock) { prefs.getStringSet(KEY_DONE_STEPS, emptySet()).orEmpty() }
+        if (step in done) return
+        synchronized(doneLock) { prefs.edit().putStringSet(KEY_DONE_STEPS, done + step).apply() }
+        record(Funnel.KEY_STEP + step)
+        dims.forEach { record(Funnel.KEY_STEP + step + "__" + Funnel.cleanScreen(it)) }
+    }
+
+    private val doneLock = Any()
 
     fun record(key: String, amount: Long = 1L) {
         if (amount == 0L || !counting) return
@@ -71,6 +135,34 @@ class AdminStats @Inject constructor(
             pendingEvents >= FLUSH_AT_EVENTS || System.currentTimeMillis() - lastFlushAt >= FLUSH_INTERVAL_MILLIS
         }
         if (flushNow) flush()
+    }
+
+    /**
+     * Writes this install's `newPlayers/{uid}` marker, once, when the install itself is new (see [NewPlayers.FRESH_INSTALL_MILLIS]):
+     * what the developer's "new players" card and notification count. Holds a time, language and app version, nothing else.
+     */
+    fun markNewPlayer() {
+        if (!counting || prefs.getBoolean(KEY_NEW_MARKED, false)) return
+        val installedAt = runCatching { context.packageManager.getPackageInfo(context.packageName, 0).firstInstallTime }.getOrDefault(0L)
+        if (installedAt <= 0L || System.currentTimeMillis() - installedAt > NewPlayers.FRESH_INSTALL_MILLIS) {
+            // an older install updating: never a new player, and not looked at again
+            prefs.edit().putBoolean(KEY_NEW_MARKED, true).apply()
+            return
+        }
+        scope.launch {
+            runCatching {
+                val uid = auth.get().currentUser?.uid ?: return@launch
+                firestore.get().collection(NewPlayers.COLLECTION).document(uid).set(
+                    mapOf(
+                        "at" to FieldValue.serverTimestamp(),
+                        "uid" to uid,
+                        "lang" to java.util.Locale.getDefault().language.take(2),
+                        "v" to com.sualtikasifi.cizimhafiza.BuildConfig.VERSION_CODE
+                    )
+                ).await()
+                prefs.edit().putBoolean(KEY_NEW_MARKED, true).apply()
+            }
+        }
     }
 
     /** Counts this player once for today; the day's document is the distinct-player list. */
@@ -99,6 +191,9 @@ class AdminStats @Inject constructor(
             lastFlushAt = System.currentTimeMillis()
             copy
         }
+        // what was kept on disk is on its way now
+        prefs.edit().remove(KEY_PENDING).apply()
+        countFlush()
         val day = today()
         scope.launch {
             runCatching {
@@ -125,6 +220,23 @@ class AdminStats @Inject constructor(
 
         private const val PREFS_NAME = "admin_stats"
         private const val KEY_LAST_ACTIVE_DAY = "last_active_day"
+        private const val KEY_DONE_STEPS = "funnel_done_steps"
+        private const val KEY_PENDING = "pending_counts"
+        private const val KEY_NEW_MARKED = "new_player_marked"
+        private const val KEY_FLUSH_DAY = "flush_day"
+        private const val KEY_FLUSH_COUNT = "flush_count"
+
+        /** Flushes a device may make at the end of a visit each day before the gap below applies. */
+        const val STOP_FLUSHES_FREE = 4
+        const val STOP_FLUSH_MIN_GAP_MILLIS = 15 * 60 * 1000L
+
+        /**
+         * Whether the end of a visit writes now: always for the day's first [STOP_FLUSHES_FREE] flushes, then only when the
+         * last write is [STOP_FLUSH_MIN_GAP_MILLIS] old. Keeps one phone to a handful of writes a day however often it is
+         * opened and closed (Firestore's free plan allows 20,000 writes a day for everyone together).
+         */
+        fun stopFlushDue(now: Long, lastFlushAt: Long, flushesToday: Int): Boolean =
+            flushesToday < STOP_FLUSHES_FREE || now - lastFlushAt >= STOP_FLUSH_MIN_GAP_MILLIS
         private const val FLUSH_AT_EVENTS = 25
         private const val FLUSH_INTERVAL_MILLIS = 10 * 60 * 1000L
 

@@ -24,6 +24,22 @@ object PostMatchPrompts {
     /** Finished Quick Match rounds (not games in general) after which the rating ask may appear. */
     const val RATING_PROMPT_AT_GAME = 3
 
+    /** A player who tapped "Sonra" the first time is asked once more, after a win from this many rounds on. */
+    const val RATING_SECOND_AT_GAME = 15
+
+    /**
+     * Whether a Quick Match round that just finished makes the rating ask due. Only a WON round counts: the ask
+     * comes in a happy moment, never right after a loss. The first ask from the 3rd round on, one more from the
+     * 15th if the first was put off, never again once "Puanla" was tapped. The text never asks for a score and no
+     * answer changes where the button goes (Google Play forbids steering only happy players to the store).
+     */
+    fun ratingDue(won: Boolean, rated: Boolean, firstShown: Boolean, secondShown: Boolean, games: Int): Boolean = when {
+        !won || rated -> false
+        !firstShown -> games >= RATING_PROMPT_AT_GAME
+        !secondShown -> games >= RATING_SECOND_AT_GAME
+        else -> false
+    }
+
     /**
      * Later, softer reminders for a player who is still a guest: by the 10th and the 30th finished game there is real
      * progress to lose, which is exactly when "do not lose it" is persuasive. Each is shown once.
@@ -53,12 +69,14 @@ object PostMatchPrompts {
     }
 
     fun shouldShowRating(settingsRepository: SettingsRepository): Boolean {
-        if (settingsRepository.ratingPromptShown) return false
-        // Due only once a Quick Match round has finished with the count at three or more — see
-        // SettingsRepository.markRatingDueIfEligible. Counters restored from a backup alone never qualify.
+        if (settingsRepository.ratingRated) return false
+        // Due only once a won Quick Match round has finished — see SettingsRepository.markRatingDueIfEligible.
+        // Counters restored from a backup alone never qualify.
         if (!settingsRepository.ratingPromptPending) return false
         settingsRepository.ratingPromptPending = false
-        settingsRepository.ratingPromptShown = true
+        if (!settingsRepository.ratingPromptShown) settingsRepository.ratingPromptShown = true
+        else if (!settingsRepository.ratingSecondShown) settingsRepository.ratingSecondShown = true
+        else return false
         return true
     }
 }

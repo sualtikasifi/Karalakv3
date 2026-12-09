@@ -75,7 +75,8 @@ val LocalChildMode = staticCompositionLocalOf { false }
 @HiltViewModel
 class LegalConsentViewModel @Inject constructor(
     private val store: LegalConsentStore,
-    settingsRepository: SettingsRepository
+    settingsRepository: SettingsRepository,
+    private val adminStats: com.sualtikasifi.cizimhafiza.util.AdminStats
 ) : ViewModel() {
 
     /**
@@ -91,7 +92,11 @@ class LegalConsentViewModel @Inject constructor(
     ) { tutorialDone, needed -> tutorialDone && needed }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
 
-    fun accept(date: com.sualtikasifi.cizimhafiza.util.BirthDate) = store.accept(date)
+    fun accept(date: com.sualtikasifi.cizimhafiza.util.BirthDate) {
+        store.accept(date)
+        // The funnel (util/Funnel): after the answer is stored, so a possible child (counting off) is never counted.
+        runCatching { adminStats.reachOnce("terms_accepted") }
+    }
 }
 
 /**

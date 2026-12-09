@@ -19,7 +19,7 @@ import { layoutFriends, openFriends, renderFriends, stop as stopFriends } from "
 import { loadWorlds, layoutWorlds, renderWorlds, layoutMap, renderMap, mixFor, starsFor, recordLevel, currentWorld } from "./levels.js";
 import { layoutAccount, renderAccount } from "./account.js";
 import { layoutOffline, renderOffline } from "./offline.js";
-import { setLang, loadStrings, S, useAppTexts, LANGS, fmtNum } from "./i18n.js";
+import { setLang, loadStrings, S, useAppTexts, LANGS, fmtNum, locale } from "./i18n.js";
 import { syncNow, scheduleBackup } from "./sync.js";
 import { openRankLadder } from "./ranks.js";
 import { startSearch, stopSearch } from "./search.js";
@@ -1167,6 +1167,20 @@ setTimeout(() => net.economyConfig().then((d) => eco.applyConfig(d)).catch(() =>
 initPhoneBack(ctx);
 window.__karalak = ctx; // handle for the visual checks in docs/web-parity.md (opens dialogs and scenes without playing a round)
 loadStrings().then(() => { applyLang(); }).catch(() => {});
+// Maintenance mode (config/maintenance, set from the app's developer panel): a card over the whole game while it is on.
+{
+  let mt = null;
+  const paint = (d) => {
+    const on = !!(d && d.on === true);
+    if (!on) { if (mt) { mt.remove(); mt = null; } return; }
+    if (!mt) { mt = document.createElement("div"); mt.id = "maint"; mt.className = "maint"; document.body.appendChild(mt); }
+    const until = Number(d.untilMillis) || 0;
+    const back = until > Date.now() ? `<p class="maint-until">${S("maintenance_until", new Date(until).toLocaleTimeString(locale(), { hour: "2-digit", minute: "2-digit" }))}</p>` : "";
+    mt.innerHTML = `<div class="maint-card"><h2>${S("maintenance_title")}</h2><p>${S("maintenance_message")}</p>${back}</div>`;
+  };
+  let last = null;
+  net.watchMaintenance((d) => { last = d; loadStrings().then(() => paint(last)).catch(() => paint(last)); });
+}
 // A signed-in browser picks up the cloud save (when it holds more) and keeps it current; hiding the page uploads at once.
 setTimeout(() => syncNow(ctx).then((r) => { if (r === "restored") { refreshHome(); if (current === "home") show("home"); } }), 2500);
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") scheduleBackup(ctx, true); });
