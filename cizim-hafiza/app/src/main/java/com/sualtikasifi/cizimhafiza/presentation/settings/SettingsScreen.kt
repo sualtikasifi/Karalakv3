@@ -7,13 +7,16 @@ import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -389,7 +392,7 @@ fun SettingsScreen(
             ) {
                 FitText(
                     text = label,
-                    style = PaintedStyle(color = if (n > 0) Color(0xFFB8400E) else Ink, fontSize = fs(31f), textAlign = TextAlign.Center),
+                    style = PaintedStyle(color = if (n > 0) Color(0xFFB8400E) else Ink, fontSize = fs(28f), textAlign = TextAlign.Center),
                     maxLines = 1,
                     minScale = 0.5f,
                     modifier = Modifier.weight(1f)
@@ -416,11 +419,29 @@ fun SettingsScreen(
         fun SocialButton(x0: Float, x1: Float, icon: Int, label: String, colors: List<Color>, url: String) {
             // the logo above its name: the name gets the whole width, so it can be read at a good size
             val shape = RoundedCornerShape((20f * us).dp)
+            // pressed, the button sinks: it drops a little, its shadow goes flat and its face darkens, then it springs back
+            val source = remember { MutableInteractionSource() }
+            val pressed by source.collectIsPressedAsState()
+            val sink by animateFloatAsState(
+                targetValue = if (pressed) 1f else 0f,
+                animationSpec = spring(dampingRatio = 0.55f, stiffness = Spring.StiffnessMedium),
+                label = "socialSink"
+            )
             Column(
                 box(x0, 1078f, x1, 1138f)
-                    .shadow((3 * us).dp, shape)
+                    .graphicsLayer {
+                        translationY = sink * 4f * us * density
+                        scaleX = 1f - 0.03f * sink
+                        scaleY = 1f - 0.03f * sink
+                    }
+                    .shadow((3 * us * (1f - sink)).dp, shape)
+                    .clip(shape)
                     .background(Brush.linearGradient(colors), shape)
-                    .pressable(pressedScale = 0.95f) {
+                    .drawWithContent {
+                        drawContent()
+                        drawRect(Color.Black.copy(alpha = 0.22f * sink))
+                    }
+                    .clickable(interactionSource = source, indication = null) {
                         runCatching { context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(url)).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) }
                     }
                     .a11yButton(label)
