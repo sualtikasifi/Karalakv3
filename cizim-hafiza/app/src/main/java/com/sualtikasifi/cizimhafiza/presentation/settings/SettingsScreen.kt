@@ -34,7 +34,6 @@ import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.ConfirmationNumber
-import androidx.compose.material.icons.filled.Campaign
 import androidx.compose.material.icons.filled.ErrorOutline
 import androidx.compose.material.icons.filled.PrivacyTip
 import androidx.compose.material.icons.filled.Settings
@@ -383,13 +382,13 @@ fun SettingsScreen(
                     .background(Brush.verticalGradient(listOf(Color(0xFFFFF3D6), Color(0xFFFFD98A))), RoundedCornerShape(50))
                     .border((2.5f * us).dp, Color(0xFFE08A1B), RoundedCornerShape(50))
                     .a11yButton(label)
-                    .padding(horizontal = (12f * us).dp),
+                    .padding(horizontal = (8f * us).dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy((6f * us).dp, Alignment.CenterHorizontally)
+                horizontalArrangement = Arrangement.Center
             ) {
                 FitText(
                     text = label,
-                    style = PaintedStyle(color = if (n > 0) Color(0xFFB8400E) else Ink, fontSize = fs(29f), textAlign = TextAlign.Center),
+                    style = PaintedStyle(color = if (n > 0) Color(0xFFB8400E) else Ink, fontSize = fs(31f), textAlign = TextAlign.Center),
                     maxLines = 1,
                     minScale = 0.5f,
                     modifier = Modifier.weight(1f)
@@ -401,20 +400,16 @@ fun SettingsScreen(
             visible = !pillShown,
             enter = androidx.compose.animation.fadeIn(tween(260)),
             exit = androidx.compose.animation.fadeOut(tween(120)),
-            modifier = box(352f, 1042f, 754f, 1090f)
+            modifier = box(352f, 1040f, 754f, 1092f)
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxSize().padding(horizontal = (6f * us).dp)) {
-                Icon(Icons.Filled.Campaign, contentDescription = null, tint = Color(0xFFC77A14), modifier = Modifier.size((36f * us).dp))
-                Spacer(Modifier.width((8f * us).dp))
-                FitText(
-                    text = stringResource(R.string.coupon_social_line),
-                    style = PaintedStyle(color = Ink, fontSize = fs(26f), textAlign = TextAlign.Start),
-                    maxLines = 1,
-                    minScale = 0.55f,
-                    contentAlignment = Alignment.CenterStart,
-                    modifier = Modifier.weight(1f)
-                )
-            }
+            // no icon, two lines allowed: the words get the whole width and the biggest size that fits
+            FitText(
+                text = stringResource(R.string.coupon_social_line),
+                style = PaintedStyle(color = Ink, fontSize = fs(28f), textAlign = TextAlign.Center).copy(lineHeight = fs(29f)),
+                maxLines = 2,
+                minScale = 0.6f,
+                modifier = Modifier.fillMaxSize()
+            )
         }
         @Composable
         fun SocialButton(x0: Float, x1: Float, icon: Int, label: String, colors: List<Color>, url: String) {
