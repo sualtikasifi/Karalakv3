@@ -1597,15 +1597,9 @@
     <string name="login_streak_milestone">🎉 Bônus do dia %1$d: um baú Surpresa está abrindo!</string>
     <string name="login_reward_joker">Curinga</string>
     <string name="login_reward_chest">Baú</string>
-    <string name="coupon_how_button">Como conseguir códigos</string>
-    <string name="coupon_how_title">Como consigo um código de cupom?</string>
-    <string name="coupon_how_body">Compartilhamos códigos de cupom nas nossas redes sociais @karalakapp. Siga a gente no Instagram e no TikTok para não perder!</string>
-    <string name="coupon_how_instagram">Instagram @karalakapp</string>
-    <string name="coupon_how_tiktok">TikTok @karalakapp</string>
     <string name="coupon_active_one">1 código ativo te esperando!</string>
     <string name="coupon_active_many">%1$d códigos ativos te esperando!</string>
     <string name="coupon_active_none">Novos códigos nas nossas redes!</string>
-    <string name="coupon_how_close">Fechar</string>
     <string name="login_streak_subtitle">Entre todo dia e nunca perca uma recompensa!</string>
     <string name="online_chat_empty_window">Nenhuma mensagem ainda. Envie uma pronta aqui embaixo!</string>
     <string name="rune_screen_title">Runas do Karalak</string>
