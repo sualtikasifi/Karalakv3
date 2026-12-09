@@ -47,8 +47,6 @@ import java.time.format.DateTimeFormatter
 import java.util.Locale
 import javax.inject.Inject
 
-data class VideoNote(val id: String, val day: String, val text: String)
-
 data class NewPlayersState(
     val loading: Boolean = true,
     val failed: Boolean = false,
@@ -58,11 +56,10 @@ data class NewPlayersState(
     /** The last 14 days, oldest first, by the phone's own days. */
     val days: List<Pair<LocalDate, Long>> = emptyList(),
     val languages: List<Pair<String, Int>> = emptyList(),
-    val notes: List<VideoNote> = emptyList(),
     val digestOn: Boolean = true
 )
 
-/** The Pano's "new players" card: today against yesterday, two weeks, languages, notes pinned to days, the notification switch. */
+/** The Pano's "new players" card: today against yesterday, two weeks, languages, the notification switch. */
 @HiltViewModel
 class NewPlayersViewModel @Inject constructor(
     @ApplicationContext private val context: Context,
@@ -88,7 +85,6 @@ class NewPlayersViewModel @Inject constructor(
                     val sameTimeYesterday = async { stats.count(w.yesterdayStart, w.yesterdaySameTime + 1) }
                     val total = async { stats.total() }
                     val langs = async { stats.languages(w.todayStart) }
-                    val notes = async { readNotes() }
                     val counts = dayCounts.map { it.await() }
                     NewPlayersState(
                         loading = false,
@@ -97,7 +93,6 @@ class NewPlayersViewModel @Inject constructor(
                         total = total.await(),
                         days = counts,
                         languages = langs.await().toList().sortedByDescending { it.second },
-                        notes = notes.await(),
                         digestOn = DevDigest.isEnabled(context)
                     )
                 }
@@ -108,34 +103,9 @@ class NewPlayersViewModel @Inject constructor(
         DevDigest.arm(context)
     }
 
-    private suspend fun readNotes(): List<VideoNote> =
-        firestore.collection(NewPlayers.NOTES).orderBy("day", Query.Direction.DESCENDING).limit(6).get().await().documents.mapNotNull { d ->
-            VideoNote(d.id, d.getString("day") ?: return@mapNotNull null, d.getString("text") ?: return@mapNotNull null)
-        }
-
     fun setDigest(on: Boolean) {
         DevDigest.setEnabled(context, on)
         _state.value = _state.value.copy(digestOn = on)
-    }
-
-    fun addNote(text: String) {
-        val t = text.trim().take(140)
-        if (t.isEmpty()) return
-        viewModelScope.launch {
-            runCatching {
-                firestore.collection(NewPlayers.NOTES).add(
-                    mapOf("day" to LocalDate.now().toString(), "text" to t, "at" to System.currentTimeMillis())
-                ).await()
-                readNotes()
-            }.onSuccess { _state.value = _state.value.copy(notes = it) }
-        }
-    }
-
-    fun deleteNote(note: VideoNote) {
-        viewModelScope.launch {
-            runCatching { firestore.collection(NewPlayers.NOTES).document(note.id).delete().await() }
-                .onSuccess { _state.value = _state.value.copy(notes = _state.value.notes.filterNot { it.id == note.id }) }
-        }
     }
 }
 
@@ -143,13 +113,12 @@ private val DAY_LABEL = DateTimeFormatter.ofPattern("d MMM", Locale("tr"))
 
 /**
  * "Yeni oyuncular": today's new installs since midnight against yesterday over the same stretch, the way to the next round
- * number, two weeks as bars, which languages they speak, and notes pinned to days (a video's day, with what that day brought).
+ * number, two weeks as bars, which languages they speak, and the switch for the developer's own daily notification.
  */
 @Composable
 fun NewPlayersCard(viewModel: NewPlayersViewModel = hiltViewModel()) {
     val st by viewModel.state.collectAsState()
     LaunchedEffect(Unit) { viewModel.load() }
-    var noteText by remember { mutableStateOf("") }
 
     ConsoleCard(Modifier.fillMaxWidth()) {
         SectionHeader("Yeni oyuncular", subtitle = "Bu uygulamayı bugün ilk kez açanlar (00:00'dan beri)")
@@ -189,24 +158,6 @@ fun NewPlayersCard(viewModel: NewPlayersViewModel = hiltViewModel()) {
             if (st.languages.isNotEmpty()) {
                 Spacer(Modifier.height(8.dp))
                 Text("Bugün gelenler: " + st.languages.joinToString(" · ") { "${it.first.uppercase(Locale.ROOT)} ${it.second}" }, style = Console.Small)
-            }
-            Spacer(Modifier.height(12.dp))
-            Text("Video notları", style = Console.Label)
-            Spacer(Modifier.height(4.dp))
-            val perDay = st.days.associate { it.first.toString() to it.second }
-            if (st.notes.isEmpty()) Text("Bir videoyu yayınladığında buraya günün notunu ekle; o günün getirdiği oyuncu sayısı yanında görünür.", style = Console.Small)
-            st.notes.forEach { n ->
-                Row(Modifier.fillMaxWidth().padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
-                    val label = runCatching { LocalDate.parse(n.day).format(DAY_LABEL) }.getOrDefault(n.day)
-                    val brought = perDay[n.day]?.let { " · +$it yeni" }.orEmpty()
-                    Text("$label · ${n.text}$brought", style = Console.Small.copy(color = Console.Ink), modifier = Modifier.weight(1f))
-                    ConsoleIconButton(Icons.Filled.Close, "Sil", { viewModel.deleteNote(n) }, size = 28.dp)
-                }
-            }
-            Spacer(Modifier.height(6.dp))
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                ConsoleTextField(noteText, { noteText = it.take(140) }, Modifier.weight(1f), placeholder = "Örn. Reels yayınlandı")
-                ConsoleButton("Ekle", { viewModel.addNote(noteText); noteText = "" }, enabled = noteText.isNotBlank())
             }
             Spacer(Modifier.height(12.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
