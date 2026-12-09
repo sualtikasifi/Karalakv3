@@ -64,6 +64,8 @@ fun DashboardPanel(
         verticalArrangement = Arrangement.spacedBy(Console.Gap),
         contentPadding = PaddingValues(bottom = 24.dp)
     ) {
+        // the chat with the panel's model comes first: ask, teach it, plan the ad side together
+        item { PanoChatCard() }
         // the screen's name is in the header; here only the day, and a way to read it all again
         item {
             Row(verticalAlignment = Alignment.CenterVertically) {

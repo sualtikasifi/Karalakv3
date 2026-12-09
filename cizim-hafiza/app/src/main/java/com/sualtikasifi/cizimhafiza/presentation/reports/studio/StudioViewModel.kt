@@ -142,6 +142,10 @@ class StudioViewModel @Inject constructor(
     @Volatile internal var previewHowto: ClipFrames? = null
 
     init {
+        // what the developer taught the assistant also guides the voice-over and captions written here
+        com.sualtikasifi.cizimhafiza.presentation.reports.console.AiMemory.set(
+            com.sualtikasifi.cizimhafiza.presentation.reports.console.AiMemory.fromJson(prefs().getString(AssistantViewModel.MEMORY, null))
+        )
         // the reading step used Claude Sonnet by default; the panel now uses DeepSeek V4.1 Flash everywhere, a saved Sonnet or the old Gemini default included
         prefs().takeIf { it.getString(OpenRouterClient.ANALYSIS_MODEL_PREF, null)?.trim() in listOf(OpenRouterClient.OLD_ANALYSIS_MODEL, OpenRouterClient.OLD_DEFAULT_MODEL) }
             ?.edit()?.remove(OpenRouterClient.ANALYSIS_MODEL_PREF)?.apply()

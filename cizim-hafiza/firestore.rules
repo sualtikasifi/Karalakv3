@@ -1694,6 +1694,15 @@ service cloud.firestore {
                             && (!('costUsd' in request.resource.data) || request.resource.data.costUsd is number);
     }
 
+    // What the developer taught the panel's assistant in the dashboard chat (one short note per document): the reviewer's own.
+    match /adminAiMemory/{id} {
+      allow read, delete: if reviewer();
+      allow create, update: if reviewer()
+                            && request.resource.data.keys().hasOnly(['text', 'at'])
+                            && request.resource.data.text is string && request.resource.data.text.size() >= 1 && request.resource.data.text.size() <= 600
+                            && request.resource.data.at is int;
+    }
+
     // Who was active on each day, and who was new (written by the nightly roll-up): the panel's coupon card counts how many of a
     // code's users were new players from it.
     match /adminSummaryUids/{day} {

@@ -63,6 +63,8 @@ class OpenRouterClient(private val apiKey: String) {
         maxTokens: Int = 8192
     ): Result<AiAnswer> =
         withContext(Dispatchers.IO) {
+            // what the developer taught the assistant rides along with every request (chat, plans, the studio's voice-over)
+            val system = system + AiMemory.block()
             val models = (listOf(model.trim()) + FALLBACK_MODELS).filter { it.isNotBlank() }.distinct()
             var lastError: Throwable = IllegalStateException("Model yok")
             for (m in models) {

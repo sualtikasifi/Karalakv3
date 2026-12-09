@@ -42,6 +42,9 @@ enum class SocialPlatform(val label: String) { Reels("TikTok / Reels / Shorts"),
 
 data class SavedAnswer(val title: String, val text: String, val at: Long, val model: String = "", val costUsd: Double? = null)
 
+/** One line of the dashboard chat: [fromMe] is the developer, otherwise the assistant. */
+data class ChatMsg(val fromMe: Boolean, val text: String, val at: Long)
+
 data class AssistantState(
     val hasKey: Boolean = false,
     val keyPreview: String = "",
@@ -60,7 +63,12 @@ data class AssistantState(
     val answerTitle: String = "",
     val error: String? = null,
     val history: List<SavedAnswer> = emptyList(),
-    val showSettings: Boolean = false
+    val showSettings: Boolean = false,
+    /** The dashboard chat (the last [CHAT_KEEP] lines) and what the developer has taught the assistant. */
+    val chat: List<ChatMsg> = emptyList(),
+    val chatRunning: Boolean = false,
+    val chatError: String? = null,
+    val memory: List<MemoryNote> = emptyList()
 )
 
 /**
@@ -92,10 +100,112 @@ class AssistantViewModel @Inject constructor(
                 .ifBlank { OpenRouterClient.DEFAULT_MODEL },
             webSearch = prefs.getBoolean(SEARCH, false),
             history = readHistory(),
-            showSettings = key.isBlank()
+            showSettings = key.isBlank(),
+            chat = readChat(),
+            memory = AiMemory.fromJson(prefs.getString(MEMORY, null)).also { AiMemory.set(it) }
         )
         refreshUsage()
         syncHistory()
+        syncMemory()
+    }
+
+    private val memoryDocs get() = firestore.collection("adminAiMemory")
+
+    /** Brings the taught notes together with the copy in Firestore (the phone's own copy shows while that is out of reach). */
+    private fun syncMemory() {
+        viewModelScope.launch {
+            runCatching {
+                val remote = memoryDocs.limit(AiMemory.MAX_NOTES.toLong() * 2).get().await().documents.mapNotNull { d ->
+                    val t = d.getString("text")?.takeIf { it.isNotBlank() } ?: return@mapNotNull null
+                    MemoryNote(t, d.getLong("at") ?: return@mapNotNull null)
+                }
+                val local = _state.value.memory
+                val remoteIds = remote.map { it.id }.toSet()
+                local.filter { it.id !in remoteIds }.takeIf { it.isNotEmpty() }?.let { up ->
+                    val batch = firestore.batch()
+                    up.forEach { batch.set(memoryDocs.document(it.id), mapOf("text" to it.text, "at" to it.at)) }
+                    batch.commit().await()
+                }
+                val merged = AiMemory.tidy(local + remote)
+                if (merged != local) setMemory(merged)
+            }
+        }
+    }
+
+    private fun setMemory(list: List<MemoryNote>) {
+        prefs.edit().putString(MEMORY, AiMemory.toJson(list)).apply()
+        AiMemory.set(list)
+        _state.value = _state.value.copy(memory = list)
+    }
+
+    /** Teaches the assistant one more thing (from any chat line or typed by hand); every later answer follows it. */
+    fun teach(text: String) {
+        val t = text.trim().take(AiMemory.MAX_NOTE_CHARS)
+        if (t.isEmpty()) return
+        val note = MemoryNote(t, System.currentTimeMillis())
+        val before = _state.value.memory
+        if (before.any { it.text == t }) return
+        val list = AiMemory.tidy(before + note)
+        setMemory(list)
+        viewModelScope.launch {
+            runCatching {
+                val batch = firestore.batch()
+                batch.set(memoryDocs.document(note.id), mapOf("text" to note.text, "at" to note.at))
+                before.filter { it !in list }.forEach { batch.delete(memoryDocs.document(it.id)) }
+                batch.commit().await()
+            }
+        }
+    }
+
+    fun forget(note: MemoryNote) {
+        setMemory(_state.value.memory.filterNot { it.id == note.id })
+        viewModelScope.launch { runCatching { memoryDocs.document(note.id).delete().await() } }
+    }
+
+    private fun readChat(): List<ChatMsg> = runCatching {
+        Json.parseToJsonElement(prefs.getString(CHAT, "[]").orEmpty()).jsonArray.mapNotNull { e ->
+            val o = e.jsonObject
+            ChatMsg(
+                o["me"]?.jsonPrimitive?.contentOrNull == "1",
+                o["text"]?.jsonPrimitive?.contentOrNull ?: return@mapNotNull null,
+                o["at"]?.jsonPrimitive?.longOrNull ?: 0L
+            )
+        }
+    }.getOrDefault(emptyList())
+
+    private fun writeChat(list: List<ChatMsg>) {
+        val arr: JsonArray = buildJsonArray { list.forEach { m -> addJsonObject { put("me", if (m.fromMe) "1" else "0"); put("text", m.text); put("at", m.at) } } }
+        prefs.edit().putString(CHAT, arr.toString()).apply()
+    }
+
+    fun clearChat() { writeChat(emptyList()); _state.value = _state.value.copy(chat = emptyList(), chatError = null) }
+
+    /**
+     * One turn of the dashboard chat. The model gets the brief of the game, the live numbers and feedback, the taught notes
+     * (added by the client) and the last lines of the talk, and answers as a partner: it also asks, checks and teaches back.
+     */
+    fun sendChat(text: String) {
+        val t = text.trim().take(4000)
+        val st = _state.value
+        if (t.isEmpty() || st.chatRunning) return
+        val key = com.sualtikasifi.cizimhafiza.util.SecretStore.get(prefs, KEY)
+        if (key.isBlank()) { _state.value = st.copy(chatError = "Önce Asistan sekmesinde OpenRouter anahtarını gir."); return }
+        val withMe = (st.chat + ChatMsg(true, t, System.currentTimeMillis())).takeLast(CHAT_KEEP)
+        writeChat(withMe)
+        _state.value = st.copy(chat = withMe, chatRunning = true, chatError = null)
+        viewModelScope.launch {
+            val ctx = liveContext ?: buildLiveContext().also { liveContext = it }
+            val talk = withMe.takeLast(CHAT_SENT).joinToString("\n\n") { (if (it.fromMe) "Geliştirici: " else "Sen: ") + it.text.take(3000) }
+            val prompt = ctx + "\n\n## Sohbet (son mesajlar)\n" + talk + "\n\n## Görev\nGeliştiricinin son mesajına cevap ver."
+            OpenRouterClient(key).generate(CHAT_SYSTEM, prompt, _state.value.model, _state.value.webSearch, temperature = 0.8, maxTokens = 3000)
+                .onSuccess { a ->
+                    val list = (_state.value.chat + ChatMsg(false, a.text.trim(), System.currentTimeMillis())).takeLast(CHAT_KEEP)
+                    writeChat(list)
+                    _state.value = _state.value.copy(chat = list, chatRunning = false)
+                }
+                .onFailure { e -> _state.value = _state.value.copy(chatRunning = false, chatError = e.message ?: e::class.simpleName) }
+            refreshUsage()
+        }
     }
 
     private val historyDocs get() = firestore.collection("adminAssistantHistory")
@@ -346,6 +456,21 @@ class AssistantViewModel @Inject constructor(
         internal const val MODEL = "or_model"
         private const val SEARCH = "or_web_search"
         private const val HISTORY = "history"
+        private const val CHAT = "pano_chat"
+        internal const val MEMORY = "ai_memory"
+        private const val CHAT_KEEP = 40
+        private const val CHAT_SENT = 12
+
+        /** The chat's voice: the same brief, as a partner who teaches and is taught. */
+        private val CHAT_SYSTEM get() = SYSTEM + """
+
+            ## Bu sohbette rolün
+            Geliştirici seninle panelin ana sayfasında konuşuyor. Birbirinizi eğitiyorsunuz:
+            - Geliştirici sana kuralları, tonu ve tercihlerini öğretir (video stüdyosundaki seslendirme ve altyazı metinleri dahil). Yeni bir kural duyduğunda onu tek cümleyle geri söyle ve "Hafızaya ekle" düğmesine basarsa kalıcı olacağını hatırlat; kendi kendine kalıcı not yazdığını iddia etme.
+            - Sen de ona öğretirsin: özellikle reklam tarafında (ödüllü/geçiş reklam yerleşimi, izlenme oranı, eCPM, oyuncuyu yormadan gelir artırma) verilere bakıp neyi neden yaptığını anlat, varsayımlarını sorgula, eksik veriyi söyle.
+            - Kısa, net ve sohbet gibi yaz; gerektiğinde tek bir açıklayıcı soru sor. Uzun rapor istenmedikçe en çok 8-10 cümle.
+            - Verideki sayıları uydurma; canlı veride yoksa "bende yok" de.
+        """.trimIndent()
 
         private val SYSTEM = """
             Sen Karalak'ın kıdemli büyüme pazarlamacısı ve oyun yapımcısısın. Mobil oyunları sıfır bütçeyle viral büyütmüş, Türkiye pazarını ve gençlerin internet kültürünü (TikTok, Instagram, Ekşi Sözlük, Reddit, Discord, okul ortamı) çok iyi bilen birisin.
