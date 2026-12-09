@@ -412,6 +412,11 @@ await check("a saved answer has a size limit", assertFails(setDoc(doc(reviewer()
 await check("a player cannot read the saved answers", assertFails(getDoc(doc(db("cp5"), "adminAssistantHistory", "1700000000000"))));
 await check("the reviewer reads the saved answers back", assertSucceeds(getDocs(collection(reviewer(), "adminAssistantHistory"))));
 await check("the reviewer removes a saved answer", assertSucceeds(deleteDoc(doc(reviewer(), "adminAssistantHistory", "1700000000000"))));
+await check("the reviewer teaches the assistant a note", assertSucceeds(setDoc(doc(reviewer(), "adminAiMemory", "1700000000001"), { text: "Seslendirme kısa olsun", at: 1700000000001 })));
+await check("a memory note cannot carry other keys", assertFails(setDoc(doc(reviewer(), "adminAiMemory", "m2"), { text: "x", at: 1, other: 1 })));
+await check("a memory note has a size limit", assertFails(setDoc(doc(reviewer(), "adminAiMemory", "m3"), { text: "x".repeat(601), at: 1 })));
+await check("a player cannot read the memory notes", assertFails(getDoc(doc(db("cp5"), "adminAiMemory", "1700000000001"))));
+await check("the reviewer removes a memory note", assertSucceeds(deleteDoc(doc(reviewer(), "adminAiMemory", "1700000000001"))));
 await seed(["adminSummaryUids", "2026-10-27"], { uids: ["a"], newUids: ["a"] });
 await check("the reviewer reads who was new on a day", assertSucceeds(getDoc(doc(reviewer(), "adminSummaryUids", "2026-10-27"))));
 await check("a player cannot read who was active", assertFails(getDoc(doc(db("cp5"), "adminSummaryUids", "2026-10-27"))));

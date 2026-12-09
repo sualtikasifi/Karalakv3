@@ -46,8 +46,8 @@ import java.time.format.DateTimeFormatter
 import java.util.Locale
 
 /**
- * The panel's front page: today against yesterday, two weeks of players, what is waiting for a
- * decision, and the special days coming up (each one a tap away from an event plan).
+ * The panel's front page: what needs a look, what is waiting for a decision, and the special days coming up
+ * (each one a tap away from an event plan). Every figure and chart lives in the statistics page.
  */
 @Composable
 fun DashboardPanel(
@@ -64,6 +64,8 @@ fun DashboardPanel(
         verticalArrangement = Arrangement.spacedBy(Console.Gap),
         contentPadding = PaddingValues(bottom = 24.dp)
     ) {
+        // the chat with the panel's model comes first: ask, teach it, plan the ad side together
+        item { PanoChatCard() }
         // the screen's name is in the header; here only the day, and a way to read it all again
         item {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -76,8 +78,6 @@ fun DashboardPanel(
                 else ConsoleIconButton(Icons.Filled.Refresh, "Yenile", viewModel::refresh, size = 32.dp)
             }
         }
-        // new installs since midnight, against yesterday: the number that says the videos work
-        item { NewPlayersCard() }
         if (st.loading && s == null) {
             item { ConsoleSkeleton(rows = 2, rowHeight = 88.dp) }
         }
@@ -98,69 +98,6 @@ fun DashboardPanel(
         if (st.failed && s == null) {
             item {
                 ConsoleNotice("İstatistikler okunamadı. Bu cihaz geliştirici hesabıyla giriş yapmamış olabilir ya da internet yok.", kind = NoticeKind.Warning)
-            }
-        }
-        if (s != null && s.size >= 2) {
-            val t = s.size - 1
-            val y = s.size - 2
-            fun change(now: Long, before: Long): Double? = if (before <= 0L) null else (now - before).toDouble() / before
-            val last7 = (s.size - 7 until s.size)
-            val prev7 = (s.size - 14 until s.size - 7)
-            val avg7 = s.sumOf(last7) { s.players[it] } / 7.0
-            val avgPrev7 = s.sumOf(prev7) { s.players[it] } / 7.0
-            item {
-                Row(horizontalArrangement = Arrangement.spacedBy(Console.Gap)) {
-                    StatTile(
-                        "Bugün oyuncu", Console.compact(s.players[t].toDouble()), Modifier.weight(1f),
-                        change = change(s.players[t], s.players[y]), changeCaption = "düne göre",
-                        trend = s.players.map { it.toFloat() }, onClick = onOpenStats
-                    )
-                    StatTile(
-                        "7 gün ort. oyuncu", Console.compact(avg7), Modifier.weight(1f),
-                        change = if (avgPrev7 > 0) (avg7 - avgPrev7) / avgPrev7 else null, changeCaption = "önceki 7 gün",
-                        onClick = onOpenStats
-                    )
-                }
-            }
-            item {
-                Row(horizontalArrangement = Arrangement.spacedBy(Console.Gap)) {
-                    StatTile(
-                        "Bugün oyun", Console.compact(s.games(t).toDouble()), Modifier.weight(1f),
-                        change = change(s.games(t), s.games(y)), changeCaption = "düne göre",
-                        trend = (0..t).map { s.games(it).toFloat() }, trendColor = Console.Blue, onClick = onOpenStats
-                    )
-                    val perPlayer = if (s.players[t] > 0) s.games(t).toDouble() / s.players[t] else 0.0
-                    StatTile(
-                        "Oyuncu başı oyun", String.format(Locale("tr"), "%.1f", perPlayer), Modifier.weight(1f),
-                        changeCaption = "bugün, derinlik ölçüsü", onClick = onOpenStats
-                    )
-                }
-            }
-            item {
-                val req = s.adRequested(t)
-                val earned = s.adEarned(t)
-                val rev = s.revenueMicros(t)
-                val cur = s.currency()
-                Row(horizontalArrangement = Arrangement.spacedBy(Console.Gap)) {
-                    StatTile(
-                        "Ödüllü reklam izlendi", if (req > 0) Console.percent(earned.toDouble() / req) else "—", Modifier.weight(1f),
-                        changeCaption = "$earned / $req istek", onClick = onOpenStats
-                    )
-                    StatTile(
-                        "Reklam geliri (bugün)",
-                        if (cur != null) String.format(Locale("tr"), "%.2f %s", rev / 1_000_000.0, cur) else "—",
-                        Modifier.weight(1f),
-                        change = change(rev, s.revenueMicros(y)), changeCaption = if (cur == null) "AdMob gelir verisi bekleniyor" else "düne göre",
-                        onClick = onOpenStats
-                    )
-                }
-            }
-            item { RuneFunnelCard(s) }
-            item {
-                ConsoleCard(Modifier.fillMaxWidth(), onClick = onOpenStats) {
-                    SectionHeader("Aktif oyuncular", subtitle = "Son 14 gün · dokunup gün seç")
-                    LineChart(s.days.indices.map { ChartPoint(s.label(it), s.players[it].toDouble()) })
-                }
             }
         }
         item {

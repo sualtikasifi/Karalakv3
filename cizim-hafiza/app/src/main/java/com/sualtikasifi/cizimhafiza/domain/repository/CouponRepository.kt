@@ -26,6 +26,9 @@ interface CouponRepository {
     /** How many codes this player can still use (see [com.sualtikasifi.cizimhafiza.domain.model.CouponLive]); null when it could not be read. */
     suspend fun liveCount(): Int?
 
+    /** The count from the last successful read, worked out from the phone's own copy (no network), so the screen can show it at once; null before the first read. */
+    fun cachedLiveCount(): Int?
+
     /** Developer panel only: writes the public summary of the codes still open, after a code is made, ended or deleted. */
     suspend fun publishLive(): Result<Unit>
 }

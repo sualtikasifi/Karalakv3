@@ -63,6 +63,8 @@ class OpenRouterClient(private val apiKey: String) {
         maxTokens: Int = 8192
     ): Result<AiAnswer> =
         withContext(Dispatchers.IO) {
+            // what the developer taught the assistant rides along with every request (chat, plans, the studio's voice-over)
+            val system = system + AiMemory.block()
             val models = (listOf(model.trim()) + FALLBACK_MODELS).filter { it.isNotBlank() }.distinct()
             var lastError: Throwable = IllegalStateException("Model yok")
             for (m in models) {
@@ -231,11 +233,13 @@ class OpenRouterClient(private val apiKey: String) {
          * 2.5 Flash Lite was the first choice, but OpenRouter lists it for removal on 2026-10-20,
          * so its successor is the default; 2.5 can still be typed in while it lasts.
          */
-        const val DEFAULT_MODEL = "google/gemini-3.1-flash-lite"
+        const val DEFAULT_MODEL = "deepseek/deepseek-v4.1-flash-1017"
+        /** The panel's earlier defaults; a phone that still has it saved is moved to [DEFAULT_MODEL]. */
+        const val OLD_DEFAULT_MODEL = "google/gemini-3.1-flash-lite"
 
         /**
          * The model that reads a drawing and writes the studio's copy ("Gerçek Olsaydı": the shapes, the parts, the scene, the
-         * hook, the narrator and the closing). It is Gemini 3.1 Flash Lite like every other place in the panel: one model
+         * hook, the narrator and the closing). It is DeepSeek V4.1 Flash like every other place in the panel: one model
          * everywhere. It can still be changed by hand in the panel; if the model is refused or renamed the client falls
          * back (see [FALLBACK_MODELS]), and the panel says which model really wrote.
          * [OLD_ANALYSIS_MODEL] was this step's default before; a phone that still has it saved is moved to the default.
@@ -244,7 +248,7 @@ class OpenRouterClient(private val apiKey: String) {
         const val OLD_ANALYSIS_MODEL = "anthropic/claude-sonnet-5.5"
         const val ANALYSIS_MODEL_PREF = "studio_analysis_model"
         /** The model that writes the scene flow and the voiced lines of "Ödüllü Karalak Düellosu" (fast and cheap, sees the drawing). */
-        const val FORGOT_MODEL = "google/gemini-3.1-flash-lite"
+        const val FORGOT_MODEL = DEFAULT_MODEL
         /** Tried in order when the chosen model fails (OpenRouter model list, October 2026). */
         val FALLBACK_MODELS = listOf("google/gemini-3.1-flash-lite", "google/gemini-3.5-flash-lite", "google/gemini-3.8-flash")
 

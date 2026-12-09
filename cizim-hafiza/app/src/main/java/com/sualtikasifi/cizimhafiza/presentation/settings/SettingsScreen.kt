@@ -446,13 +446,19 @@ fun SettingsScreen(
                     }
                     .a11yButton(label)
                     .padding(horizontal = (6f * us).dp, vertical = (3f * us).dp),
-                verticalArrangement = Arrangement.spacedBy((1f * us).dp, Alignment.CenterVertically),
+                verticalArrangement = Arrangement.spacedBy((3f * us).dp, Alignment.CenterVertically),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Icon(androidx.compose.ui.res.painterResource(icon), contentDescription = null, tint = Color.White, modifier = Modifier.size((24f * us).dp))
                 FitText(
                     text = label,
-                    style = PaintedStyle(color = Color.White, fontSize = fs(21f), textAlign = TextAlign.Center),
+                    // the line's own spare space above and below is cut, so logo + name sit exactly in the middle of the button
+                    style = PaintedStyle(color = Color.White, fontSize = fs(21f), textAlign = TextAlign.Center, lineHeight = fs(21f)).copy(
+                        lineHeightStyle = androidx.compose.ui.text.style.LineHeightStyle(
+                            androidx.compose.ui.text.style.LineHeightStyle.Alignment.Center,
+                            androidx.compose.ui.text.style.LineHeightStyle.Trim.Both
+                        )
+                    ),
                     maxLines = 1,
                     minScale = 0.7f
                 )
