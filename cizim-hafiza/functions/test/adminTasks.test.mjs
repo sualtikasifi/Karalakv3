@@ -83,6 +83,8 @@ test("rows older than sixty days are due for deletion, a few nights' worth at a 
   assert.equal(days[0], "2026-10-09"); // 61 days before
   assert.equal(days[9], "2026-09-30");
   assert.ok(days.every((d) => d < "2026-10-10"));
+});
+
 test("only open codes that give something are listed, by when they were made, and never by name", async () => {
   const { liveCoupons } = await import("../lib/adminTasks.js");
   const now = 1_000_000;
