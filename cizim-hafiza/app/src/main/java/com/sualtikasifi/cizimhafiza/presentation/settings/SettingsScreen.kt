@@ -35,6 +35,8 @@ import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.ConfirmationNumber
+import androidx.compose.material.icons.filled.LocalFireDepartment
+import androidx.compose.material.icons.filled.Campaign
 import androidx.compose.material.icons.filled.ErrorOutline
 import androidx.compose.material.icons.filled.PrivacyTip
 import androidx.compose.material.icons.filled.Settings
@@ -384,7 +386,7 @@ fun SettingsScreen(
             )
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxSize().padding(horizontal = (6f * us).dp)) {
                 Icon(
-                    if (n > 0) androidx.compose.material.icons.Icons.Filled.LocalFireDepartment else androidx.compose.material.icons.Icons.Filled.Campaign,
+                    if (n > 0) Icons.Filled.LocalFireDepartment else Icons.Filled.Campaign,
                     contentDescription = null,
                     tint = if (n > 0) Color(0xFFE8650F) else Color(0xFFC77A14),
                     modifier = Modifier.size((36f * us).dp).graphicsLayer { scaleX = beat; scaleY = beat }
