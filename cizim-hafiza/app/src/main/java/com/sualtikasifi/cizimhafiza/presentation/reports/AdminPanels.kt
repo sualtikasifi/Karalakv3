@@ -668,6 +668,7 @@ internal val JOBS = listOf(
     "build-global-leaderboard" to "Küresel lig özeti (saatlik)",
     "notify-duels" to "Düello bildirimi (5 dk)",
     "process-admin-commands" to "Panel komutları: telafi, bildirim, planlı XP (5 dk)",
+    "refresh-coupons" to "Açık kupon sayısı (saatlik)",
     "rollup-stats" to "Günlük istatistik özeti (gece)",
     "cleanup-abandoned-rooms" to "Terk edilmiş oda temizliği (gece)",
     "finalize-league-period" to "Lig dönemi kapanışı (gece)",

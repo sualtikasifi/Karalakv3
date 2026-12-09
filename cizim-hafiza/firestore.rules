@@ -1705,6 +1705,13 @@ service cloud.firestore {
       allow write: if reviewer();
     }
 
+    // How many coupon codes are still open, without their names (CouponLive): one entry per code, its creation time and
+    // expiry. Everyone signed in reads it for "2 aktif kod seni bekliyor!"; the panel writes it, and the hourly job (admin).
+    match /config/coupons {
+      allow read: if signedIn();
+      allow write: if reviewer();
+    }
+
     // XP events planned ahead; the cron script switches config/xpEvent on when one is due.
     match /xpEventPlans/{id} {
       allow read, write: if reviewer();

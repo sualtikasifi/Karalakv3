@@ -23,7 +23,7 @@ import {
   runGrantReferralRewards,
 } from "./index";
 import * as admin from "firebase-admin";
-import { runProcessAdminCommands, runRollupStats } from "./adminTasks";
+import { runProcessAdminCommands, runRefreshCoupons, runRollupStats } from "./adminTasks";
 import { runNotifyDuels } from "./duelPush";
 import { runMigrateWebEmails, runProcessDeletions } from "./maintenance";
 
@@ -42,6 +42,8 @@ const tasks: Record<string, () => Promise<void>> = {
   "notify-duels": runNotifyDuels,
   // Nightly: folds the day's statistics rows into one adminSummary document.
   "rollup-stats": runRollupStats,
+  // Hourly: the apps' count of open coupon codes (config/coupons), without the used-up ones.
+  "refresh-coupons": runRefreshCoupons,
 };
 
 /** Leaves the task's last run where the developer panel's "Arka plan işleri" tab can read it. */

@@ -95,6 +95,10 @@ import com.sualtikasifi.cizimhafiza.presentation.mainmenu.sunkenFace
 import com.sualtikasifi.cizimhafiza.util.AppReviewLauncher
 
 // bg_settings is this size; every control is laid over its painted frame by the frame's own coordinates.
+/** The accounts the coupon codes are given out on (the same in hosting/oyna/settings.js). */
+private const val SOCIAL_INSTAGRAM = "https://www.instagram.com/karalakapp"
+private const val SOCIAL_TIKTOK = "https://www.tiktok.com/@karalakapp"
+
 private const val ArtW = 841f
 private const val ArtH = 1870f
 private val Ink = Color(0xFF3B2314)
@@ -361,9 +365,74 @@ fun SettingsScreen(
                 pillHidden = true
             }
         }
-        Box(box(352f, 1042f, 754f, 1100f), contentAlignment = Alignment.CenterStart) {
+        val pillShown = couponState.message != null && !pillHidden
+        // ---- Under the buttons: how many codes are waiting for this player (where the result pill is not), and the two
+        // accounts the codes are given out on. "2 aktif kod seni bekliyor!" makes the player curious to go and look.
+        val activeCodes = couponState.activeCodes
+        androidx.compose.animation.AnimatedVisibility(
+            visible = !pillShown && activeCodes != null,
+            enter = androidx.compose.animation.fadeIn(tween(260)),
+            exit = androidx.compose.animation.fadeOut(tween(120)),
+            modifier = box(352f, 1042f, 754f, 1090f)
+        ) {
+            val n = activeCodes ?: 0
+            // a live code's flame breathes, so the line reads as news rather than a label
+            val beat by androidx.compose.animation.core.rememberInfiniteTransition(label = "codeFlame").animateFloat(
+                initialValue = 1f, targetValue = if (n > 0) 1.18f else 1f,
+                animationSpec = androidx.compose.animation.core.infiniteRepeatable(tween(650), androidx.compose.animation.core.RepeatMode.Reverse),
+                label = "codeFlameT"
+            )
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxSize().padding(horizontal = (6f * us).dp)) {
+                Icon(
+                    if (n > 0) androidx.compose.material.icons.Icons.Filled.LocalFireDepartment else androidx.compose.material.icons.Icons.Filled.Campaign,
+                    contentDescription = null,
+                    tint = if (n > 0) Color(0xFFE8650F) else Color(0xFFC77A14),
+                    modifier = Modifier.size((36f * us).dp).graphicsLayer { scaleX = beat; scaleY = beat }
+                )
+                Spacer(Modifier.width((8f * us).dp))
+                FitText(
+                    text = when {
+                        n > 1 -> stringResource(R.string.coupon_active_many, n)
+                        n == 1 -> stringResource(R.string.coupon_active_one)
+                        else -> stringResource(R.string.coupon_active_none)
+                    },
+                    style = PaintedStyle(color = if (n > 0) Color(0xFFB8400E) else Ink, fontSize = fs(26f), textAlign = TextAlign.Start),
+                    maxLines = 1,
+                    minScale = 0.55f,
+                    contentAlignment = Alignment.CenterStart,
+                    modifier = Modifier.weight(1f)
+                )
+            }
+        }
+        @Composable
+        fun SocialButton(x0: Float, x1: Float, icon: Int, label: String, colors: List<Color>, url: String) {
+            Row(
+                box(x0, 1098f, x1, 1146f)
+                    .shadow((3 * us).dp, RoundedCornerShape(50))
+                    .background(Brush.linearGradient(colors), RoundedCornerShape(50))
+                    .pressable(pressedScale = 0.95f) {
+                        runCatching { context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(url)).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) }
+                    }
+                    .a11yButton(label)
+                    .padding(horizontal = (12f * us).dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy((8f * us).dp, Alignment.CenterHorizontally)
+            ) {
+                Icon(androidx.compose.ui.res.painterResource(icon), contentDescription = null, tint = Color.White, modifier = Modifier.size((28f * us).dp))
+                FitText(
+                    text = label,
+                    style = PaintedStyle(color = Color.White, fontSize = fs(24f), textAlign = TextAlign.Center),
+                    maxLines = 1,
+                    minScale = 0.6f
+                )
+            }
+        }
+        SocialButton(352f, 548f, R.drawable.ic_social_instagram, "Instagram", listOf(Color(0xFFF58529), Color(0xFFDD2A7B), Color(0xFF8134AF)), SOCIAL_INSTAGRAM)
+        SocialButton(558f, 754f, R.drawable.ic_social_tiktok, "TikTok", listOf(Color(0xFF111111), Color(0xFF2B2B2B)), SOCIAL_TIKTOK)
+
+        Box(box(352f, 1042f, 754f, 1092f), contentAlignment = Alignment.CenterStart) {
             androidx.compose.animation.AnimatedVisibility(
-                visible = couponState.message != null && !pillHidden,
+                visible = pillShown,
                 enter = androidx.compose.animation.fadeIn(tween(160)) + androidx.compose.animation.slideInVertically(tween(220)) { it / 3 },
                 exit = androidx.compose.animation.fadeOut(tween(700))
             ) {
@@ -484,8 +553,8 @@ fun SettingsScreen(
                                     onClick = { openLink(url) }
                                 ) { Box(Modifier.fillMaxSize().a11yButton(label)) }
                             }
-                            Social(art.subList(6, 10), R.drawable.coupon_press_ig_cut, R.drawable.coupon_press_ig_patch, pr.subList(0, 4), stringResource(R.string.coupon_how_instagram), "https://www.instagram.com/karalakapp")
-                            Social(art.subList(10, 14), R.drawable.coupon_press_tt_cut, R.drawable.coupon_press_tt_patch, pr.subList(4, 8), stringResource(R.string.coupon_how_tiktok), "https://www.tiktok.com/@karalakapp")
+                            Social(art.subList(6, 10), R.drawable.coupon_press_ig_cut, R.drawable.coupon_press_ig_patch, pr.subList(0, 4), stringResource(R.string.coupon_how_instagram), SOCIAL_INSTAGRAM)
+                            Social(art.subList(10, 14), R.drawable.coupon_press_tt_cut, R.drawable.coupon_press_tt_patch, pr.subList(4, 8), stringResource(R.string.coupon_how_tiktok), SOCIAL_TIKTOK)
                             // The picture's own "Kapat" was painted out of it: a live button stands in its place (a real press, a shadow all around).
                             // Smaller than before and set a clear gap below the TikTok button's leaves, so the two never touch.
                             val closeW = frameW * 0.34f
@@ -509,11 +578,11 @@ fun SettingsScreen(
                 onDismiss = { couponInfoOpen = false },
                 buttons = {
                     com.sualtikasifi.cizimhafiza.presentation.common.PaintedPillButton(
-                        text = stringResource(R.string.coupon_how_instagram), onClick = { openLink("https://www.instagram.com/karalakapp") },
+                        text = stringResource(R.string.coupon_how_instagram), onClick = { openLink(SOCIAL_INSTAGRAM) },
                         modifier = Modifier.fillMaxWidth()
                     )
                     com.sualtikasifi.cizimhafiza.presentation.common.PaintedPillButton(
-                        text = stringResource(R.string.coupon_how_tiktok), onClick = { openLink("https://www.tiktok.com/@karalakapp") },
+                        text = stringResource(R.string.coupon_how_tiktok), onClick = { openLink(SOCIAL_TIKTOK) },
                         primary = false, modifier = Modifier.fillMaxWidth().closeButtonShadow()
                     )
                     com.sualtikasifi.cizimhafiza.presentation.common.PaintedCloseButton(text = stringResource(R.string.coupon_how_close), onClick = { couponInfoOpen = false })

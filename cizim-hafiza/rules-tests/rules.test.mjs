@@ -322,6 +322,9 @@ await check("a player reads the ad switches", assertSucceeds(getDoc(doc(db("nm2"
 await check("a player cannot change the ad switches", assertFails(setDoc(doc(db("nm2"), "config", "ads"), { off: [] })));
 await check("a player reads the announcement", assertSucceeds(getDoc(doc(db("nm2"), "config", "announcement"))));
 await check("a player cannot set the announcement", assertFails(setDoc(doc(db("nm2"), "config", "announcement"), { active: true })));
+await check("the reviewer publishes the open codes' count", assertSucceeds(setDoc(doc(reviewer(), "config", "coupons"), { live: [{ id: 1, e: 0 }], updatedAt: 1 })));
+await check("a player reads how many codes are open", assertSucceeds(getDoc(doc(db("nm2"), "config", "coupons"))));
+await check("a player cannot change how many codes are open", assertFails(setDoc(doc(db("nm2"), "config", "coupons"), { live: [] })));
 await check("the reviewer plans an XP event", assertSucceeds(setDoc(doc(reviewer(), "xpEventPlans", "p1"), { startAtMillis: 1, durationHours: 24, multiplier: 2 })));
 await check("a player cannot plan an XP event", assertFails(setDoc(doc(db("nm2"), "xpEventPlans", "p2"), { startAtMillis: 1, durationHours: 24, multiplier: 10 })));
 

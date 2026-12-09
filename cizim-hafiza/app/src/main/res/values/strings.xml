@@ -1596,6 +1596,9 @@
     <string name="coupon_how_body">We share coupon codes on our social media accounts @karalakapp. Follow us on Instagram and TikTok so you don\'t miss them!</string>
     <string name="coupon_how_instagram">Instagram @karalakapp</string>
     <string name="coupon_how_tiktok">TikTok @karalakapp</string>
+    <string name="coupon_active_one">1 active code is waiting for you!</string>
+    <string name="coupon_active_many">%1$d active codes are waiting for you!</string>
+    <string name="coupon_active_none">New codes drop on our socials!</string>
     <string name="coupon_how_close">Close</string>
     <string name="login_streak_subtitle">Log in every day, never miss a reward!</string>
     <string name="online_chat_empty_window">No messages yet. Send a ready-made one below!</string>
