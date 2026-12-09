@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { capPerDevice, returnRate, planBroadcast, weekTopic } from "../lib/adminTasks.js";
+import { capPerDevice, returnRate, planBroadcast, weekTopic, staleStatDays } from "../lib/adminTasks.js";
 
 test("a device's counters are held to what one phone can produce in a day", () => {
   assert.equal(capPerDevice("app__open__count", 5), 5);
@@ -75,4 +75,12 @@ test("no condition holds more than five topics, however many languages have a te
 
 test("a broadcast with no text plans nothing", () => {
   assert.deepEqual(planBroadcast({ title: "", body: "" }, new Date()), []);
+});
+
+test("rows older than sixty days are due for deletion, a few nights' worth at a time", () => {
+  const days = staleStatDays("2026-12-09");
+  assert.equal(days.length, 10);
+  assert.equal(days[0], "2026-10-09"); // 61 days before
+  assert.equal(days[9], "2026-09-30");
+  assert.ok(days.every((d) => d < "2026-10-10"));
 });

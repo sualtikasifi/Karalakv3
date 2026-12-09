@@ -279,6 +279,41 @@ export async function rollupDay(db: admin.firestore.Firestore, day: string): Pro
   return summary;
 }
 
+/** How long the per-device rows of a day are kept: the day's roll-up (adminSummary) is all the panel needs after that. */
+export const STATS_KEEP_DAYS = 60;
+
+/** The days whose per-device rows are due for deletion: older than [keep] days, going back [catchUp] days so a missed night is made up. */
+export function staleStatDays(today: string, keep: number = STATS_KEEP_DAYS, catchUp = 10): string[] {
+  return Array.from({ length: catchUp }, (_, i) => shiftDay(today, -(keep + 1 + i)));
+}
+
+async function deleteAll(db: admin.firestore.Firestore, collectionPath: string): Promise<number> {
+  let total = 0;
+  for (;;) {
+    const snap = await db.collection(collectionPath).limit(400).get();
+    if (snap.empty) return total;
+    const batch = db.batch();
+    snap.docs.forEach((d) => batch.delete(d.ref));
+    await batch.commit();
+    total += snap.size;
+  }
+}
+
+/**
+ * Keeps the statistics from growing for ever (Firestore's free plan holds 1 GiB): the per-device rows and the player markers
+ * of days older than [STATS_KEEP_DAYS] go. The day's adminSummary and adminSummaryUids stay; they are small and are what the
+ * panel reads for closed days.
+ */
+export async function runPruneStats(db: admin.firestore.Firestore, today: string): Promise<number> {
+  let removed = 0;
+  for (const day of staleStatDays(today)) {
+    removed += await deleteAll(db, `adminStats/${day}/devices`);
+    removed += await deleteAll(db, `adminStats/${day}/users`);
+    await db.doc(`adminStats/${day}`).delete();
+  }
+  return removed;
+}
+
 export async function runRollupStats(): Promise<void> {
   const db = admin.firestore();
   const today = isoDay(new Date());
@@ -289,6 +324,13 @@ export async function runRollupStats(): Promise<void> {
   for (const day of todo) {
     const s = await rollupDay(db, day);
     logger.info(`Rolled up ${day}: ${s.players} player(s), ${s.devices} device row(s), ${s.newPlayers} new`);
+  }
+  // Housekeeping after the roll-up; it never fails the night's job.
+  try {
+    const removed = await runPruneStats(db, today);
+    if (removed > 0) logger.info(`Pruned ${removed} statistics row(s) older than ${STATS_KEEP_DAYS} days`);
+  } catch (e) {
+    logger.warn("Statistics pruning failed", e);
   }
 }
 
