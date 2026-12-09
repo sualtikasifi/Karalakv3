@@ -49,7 +49,7 @@ export function layoutSettings(c) {
   const { place, $ } = c;
   place($("se-back"), 28, 95, 114, 100); place($("se-title"), 196, 186, 304, 90); place($("se-sound"), 112, 358, 262, 48);
   [467, 562, 656, 751].forEach((cy, i) => place($("se-r" + i), 88, cy - 42, 664, 84));
-  place($("se-code"), 353, 888, 399, 62); place($("se-use"), 353, 964, 399, 64); place($("se-msg"), 353, 1042, 399, 50);
+  place($("se-code"), 353, 888, 399, 62); place($("se-use"), 353, 964, 190, 64); place($("se-badge"), 556, 964, 196, 64); place($("se-msg"), 353, 1042, 399, 50);
   // under the buttons: how many codes are waiting (where the result is not), and the two accounts the codes come out on
   place($("se-live"), 353, 1042, 399, 48); place($("se-ig"), 352, 1098, 196, 48); place($("se-tt"), 558, 1098, 196, 48);
   [["se-lang", 1237], ["se-tut", 1347], ["se-bug", 1457], ["se-acc", 1567], ["se-rate", 1677]].forEach(([id, cy]) => place($(id), 52, cy - 47, 738, 94));
@@ -104,13 +104,15 @@ export function renderSettings(c) {
 let couponFails = 0, couponLockedUntil = 0;
 
 let liveWatch = null, liveSync = () => {};
-/** "2 aktif kod seni bekliyor!" (SettingsScreen's line): hidden while a result is shown in its place. */
+/** "Aktif Kupon: 2" in the frame beside "Kullan", and the fixed line under the buttons (hidden while a result is shown in its place). */
 async function showLiveCodes(c) {
-  const n = await net.liveCouponCount(), el = c.$("se-live");
-  if (n === null) { el.classList.add("hidden"); return; }
-  const text = n > 1 ? S("coupon_active_many", n) : n === 1 ? S("coupon_active_one") : S("coupon_active_none");
-  el.className = "se-live" + (n > 0 ? " hot" : "");
-  el.innerHTML = `<i>${n > 0 ? "🔥" : "📣"}</i><span></span>`; el.querySelector("span").textContent = text;
+  const n = await net.liveCouponCount(), badge = c.$("se-badge"), el = c.$("se-live");
+  if (n === null) badge.classList.add("hidden");
+  else {
+    badge.className = "se-badge" + (n > 0 ? " hot" : "");
+    badge.innerHTML = `<i>🔥</i><span></span>`; badge.querySelector("span").textContent = S("coupon_active_label", n);
+  }
+  el.className = "se-live"; el.innerHTML = `<i>📣</i><span></span>`; el.querySelector("span").textContent = S("coupon_social_line");
   // the result of a try takes the line's place until the code box is typed in again
   const sync = () => el.classList.toggle("hidden", !!c.$("se-msg").textContent.trim());
   sync();

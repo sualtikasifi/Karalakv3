@@ -1597,9 +1597,8 @@
     <string name="login_streak_milestone">🎉 Bonificación del día %1$d: ¡se está abriendo un cofre Sorpresa!</string>
     <string name="login_reward_joker">Comodín</string>
     <string name="login_reward_chest">Cofre</string>
-    <string name="coupon_active_one">¡1 código activo te espera!</string>
-    <string name="coupon_active_many">¡%1$d códigos activos te esperan!</string>
-    <string name="coupon_active_none">¡Nuevos códigos en nuestras redes!</string>
+    <string name="coupon_active_label">Cupones activos: %1$d</string>
+    <string name="coupon_social_line">¡Nuevos códigos en nuestras redes sociales!</string>
     <string name="login_streak_subtitle">¡Entra cada día y no te pierdas ninguna recompensa!</string>
     <string name="online_chat_empty_window">Aún no hay mensajes. ¡Envía uno de los de abajo!</string>
     <string name="rune_screen_title">Runas de Karalak</string>

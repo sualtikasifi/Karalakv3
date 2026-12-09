@@ -1596,9 +1596,8 @@
     <string name="login_streak_milestone">🎉 Day %1$d bonus: a Surprise chest is opening!</string>
     <string name="login_reward_joker">Joker</string>
     <string name="login_reward_chest">Chest</string>
-    <string name="coupon_active_one">1 active code is waiting for you!</string>
-    <string name="coupon_active_many">%1$d active codes are waiting for you!</string>
-    <string name="coupon_active_none">New codes drop on our socials!</string>
+    <string name="coupon_active_label">Active coupons: %1$d</string>
+    <string name="coupon_social_line">New codes on our social media accounts!</string>
     <string name="login_streak_subtitle">Log in every day, never miss a reward!</string>
     <string name="online_chat_empty_window">No messages yet. Send a ready-made one below!</string>
     <string name="rune_screen_title">Karalak Runes</string>

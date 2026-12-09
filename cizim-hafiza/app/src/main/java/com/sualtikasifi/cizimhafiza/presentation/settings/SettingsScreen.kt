@@ -306,9 +306,9 @@ fun SettingsScreen(
             }
         }
             val useLabel = stringResource(R.string.coupon_use)
-            // The redeem button takes the whole row under the code field; the codes' news and the two accounts are below it.
+            // The redeem button has the left of the row; how many codes are open is on the right.
             Box(
-                box(352f, 962f, 754f, 1030f)
+                box(352f, 962f, 544f, 1030f)
                     .shadow(if (canUse) (3 * us).dp else 0.dp, RoundedCornerShape(50))
                     .background(
                         Brush.verticalGradient(
@@ -366,37 +366,63 @@ fun SettingsScreen(
             }
         }
         val pillShown = couponState.message != null && !pillHidden
-        // ---- Under the buttons: how many codes are waiting for this player (where the result pill is not), and the two
-        // accounts the codes are given out on. "2 aktif kod seni bekliyor!" makes the player curious to go and look.
+        // ---- Beside "Kullan": how many codes are open, in a frame like the button's (the number makes the player curious to
+        // go and look), and under the buttons the fixed line that says where the codes are given out.
         val activeCodes = couponState.activeCodes
         androidx.compose.animation.AnimatedVisibility(
-            visible = !pillShown && activeCodes != null,
+            visible = activeCodes != null,
             enter = androidx.compose.animation.fadeIn(tween(260)),
             exit = androidx.compose.animation.fadeOut(tween(120)),
-            modifier = box(352f, 1042f, 754f, 1090f)
+            modifier = box(554f, 962f, 754f, 1030f)
         ) {
             val n = activeCodes ?: 0
-            // a live code's flame breathes, so the line reads as news rather than a label
+            val label = stringResource(R.string.coupon_active_label, n)
+            // a live code's flame breathes, so the badge reads as news rather than a label
             val beat by androidx.compose.animation.core.rememberInfiniteTransition(label = "codeFlame").animateFloat(
                 initialValue = 1f, targetValue = if (n > 0) 1.18f else 1f,
                 animationSpec = androidx.compose.animation.core.infiniteRepeatable(tween(650), androidx.compose.animation.core.RepeatMode.Reverse),
                 label = "codeFlameT"
             )
-            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxSize().padding(horizontal = (6f * us).dp)) {
+            Row(
+                Modifier
+                    .fillMaxSize()
+                    .shadow((3 * us).dp, RoundedCornerShape(50))
+                    .background(Brush.verticalGradient(listOf(Color(0xFFFFF3D6), Color(0xFFFFD98A))), RoundedCornerShape(50))
+                    .border((2.5f * us).dp, Color(0xFFE08A1B), RoundedCornerShape(50))
+                    .a11yButton(label)
+                    .padding(horizontal = (10f * us).dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy((5f * us).dp)
+            ) {
                 Icon(
-                    if (n > 0) Icons.Filled.LocalFireDepartment else Icons.Filled.Campaign,
+                    Icons.Filled.LocalFireDepartment,
                     contentDescription = null,
                     tint = if (n > 0) Color(0xFFE8650F) else Color(0xFFC77A14),
-                    modifier = Modifier.size((36f * us).dp).graphicsLayer { scaleX = beat; scaleY = beat }
+                    modifier = Modifier.size((32f * us).dp).graphicsLayer { scaleX = beat; scaleY = beat }
                 )
+                FitText(
+                    text = label,
+                    style = PaintedStyle(color = if (n > 0) Color(0xFFB8400E) else Ink, fontSize = fs(26f), textAlign = TextAlign.Start),
+                    maxLines = 1,
+                    minScale = 0.55f,
+                    contentAlignment = Alignment.CenterStart,
+                    modifier = Modifier.weight(1f)
+                )
+            }
+        }
+        // Where the result pill is not: the line that stays, the reason to go and look at the two accounts below.
+        androidx.compose.animation.AnimatedVisibility(
+            visible = !pillShown,
+            enter = androidx.compose.animation.fadeIn(tween(260)),
+            exit = androidx.compose.animation.fadeOut(tween(120)),
+            modifier = box(352f, 1042f, 754f, 1090f)
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxSize().padding(horizontal = (6f * us).dp)) {
+                Icon(Icons.Filled.Campaign, contentDescription = null, tint = Color(0xFFC77A14), modifier = Modifier.size((36f * us).dp))
                 Spacer(Modifier.width((8f * us).dp))
                 FitText(
-                    text = when {
-                        n > 1 -> stringResource(R.string.coupon_active_many, n)
-                        n == 1 -> stringResource(R.string.coupon_active_one)
-                        else -> stringResource(R.string.coupon_active_none)
-                    },
-                    style = PaintedStyle(color = if (n > 0) Color(0xFFB8400E) else Ink, fontSize = fs(26f), textAlign = TextAlign.Start),
+                    text = stringResource(R.string.coupon_social_line),
+                    style = PaintedStyle(color = Ink, fontSize = fs(26f), textAlign = TextAlign.Start),
                     maxLines = 1,
                     minScale = 0.55f,
                     contentAlignment = Alignment.CenterStart,
