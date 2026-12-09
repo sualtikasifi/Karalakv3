@@ -100,3 +100,34 @@ test("only open codes that give something are listed, by when they were made, an
   assert.deepEqual(live, [{ id: 20, e: now + 60_000 }, { id: 30, e: 0 }]);
   assert.ok(live.every((c) => Object.keys(c).join() === "id,e"));
 });
+
+test("a code is announced once: only open codes that were not told before count", async () => {
+  const { newCouponIds, couponNotice } = await import("../lib/adminTasks.js");
+  const now = 1_000;
+  const live = [{ id: 1, e: 0 }, { id: 2, e: now + 5 }, { id: 3, e: now - 1 }, { id: 4, e: 0 }];
+  assert.deepEqual(newCouponIds(live, new Set([1]), now), [2, 4]);
+  assert.deepEqual(newCouponIds(live, new Set([1, 2, 4]), now), []);
+  for (const n of [1, 3]) {
+    const t = couponNotice(n);
+    assert.deepEqual(Object.keys(t), ["tr", "en", "pt", "es"]);
+    assert.ok(Object.values(t).every((x) => x.title.length <= 60 && x.body.length <= 200));
+  }
+});
+
+test("the notice goes to the players with notifications on, in their language, Turkish to the rest", async () => {
+  const { planBroadcast, couponNotice } = await import("../lib/adminTasks.js");
+  const sends = planBroadcast({ texts: couponNotice(1) }, new Date("2026-11-07T10:00:00Z"));
+  assert.deepEqual(sends.map((s) => s.label), ["tr", "en", "pt", "es", "fallback"]);
+  assert.ok(sends.every((s) => s.condition.includes("'news' in topics")));
+});
+
+test("a code is due for deletion a week after it ended, or after it was made and used up", async () => {
+  const { couponDue, COUPON_KEEP_MILLIS: week } = await import("../lib/adminTasks.js");
+  const now = 100 * week;
+  assert.equal(couponDue({ expiresAt: now - week - 1, maxUses: 5, usedCount: 0, createdAt: 1 }, now), true);
+  assert.equal(couponDue({ expiresAt: now - week + 1, maxUses: 5, usedCount: 0, createdAt: 1 }, now), false);
+  assert.equal(couponDue({ expiresAt: 0, maxUses: 5, usedCount: 5, createdAt: now - week - 1 }, now), true);
+  assert.equal(couponDue({ expiresAt: 0, maxUses: 5, usedCount: 5, createdAt: now - 1000 }, now), false);
+  // a code with no end and uses left is never deleted
+  assert.equal(couponDue({ expiresAt: 0, maxUses: 5, usedCount: 4, createdAt: 1 }, now), false);
+});

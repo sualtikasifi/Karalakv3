@@ -33,7 +33,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.ConfirmationNumber
 import androidx.compose.material.icons.filled.LocalFireDepartment
 import androidx.compose.material.icons.filled.Campaign
@@ -81,7 +80,6 @@ import com.sualtikasifi.cizimhafiza.BuildConfig
 import com.sualtikasifi.cizimhafiza.R
 import com.sualtikasifi.cizimhafiza.domain.model.SupportedLanguage
 import com.sualtikasifi.cizimhafiza.presentation.common.BackdropCache
-import com.sualtikasifi.cizimhafiza.presentation.common.closeButtonShadow
 import com.sualtikasifi.cizimhafiza.presentation.common.DEVELOPER_REVEAL_TAPS
 import com.sualtikasifi.cizimhafiza.presentation.common.DescriptionStyle
 import com.sualtikasifi.cizimhafiza.presentation.common.FitText
@@ -308,9 +306,9 @@ fun SettingsScreen(
             }
         }
             val useLabel = stringResource(R.string.coupon_use)
-            // The redeem button has the row below, on the left of "how to get codes".
+            // The redeem button takes the whole row under the code field; the codes' news and the two accounts are below it.
             Box(
-                box(352f, 962f, 544f, 1030f)
+                box(352f, 962f, 754f, 1030f)
                     .shadow(if (canUse) (3 * us).dp else 0.dp, RoundedCornerShape(50))
                     .background(
                         Brush.verticalGradient(
@@ -474,124 +472,6 @@ fun SettingsScreen(
                         modifier = Modifier.weight(1f)
                     )
                 }
-            }
-        }
-        // ---- How to win a code: the other half of the row under "Kullan", opening a page that points to the socials --
-        var couponInfoOpen by remember { mutableStateOf(false) }
-        val infoLabel = stringResource(R.string.coupon_how_button)
-        Row(
-            box(554f, 962f, 754f, 1030f)
-                .shadow((3 * us).dp, RoundedCornerShape(50))
-                .background(Brush.verticalGradient(listOf(Color(0xFFFFF3D6), Color(0xFFFFD98A))), RoundedCornerShape(50))
-                .border((2.5f * us).dp, Color(0xFFE08A1B), RoundedCornerShape(50))
-                .pressable(pressedScale = 0.95f) { couponInfoOpen = true }
-                .a11yButton(infoLabel)
-                .padding(horizontal = (10f * us).dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy((5f * us).dp)
-        ) {
-            Icon(Icons.Filled.Info, contentDescription = null, tint = Ink, modifier = Modifier.size((28f * us).dp))
-            FitText(
-                text = infoLabel,
-                style = PaintedStyle(color = Ink, fontSize = fs(24f), textAlign = TextAlign.Start).copy(
-                    lineHeight = fs(26f),
-                    platformStyle = androidx.compose.ui.text.PlatformTextStyle(includeFontPadding = false),
-                    lineHeightStyle = androidx.compose.ui.text.style.LineHeightStyle(
-                        androidx.compose.ui.text.style.LineHeightStyle.Alignment.Center,
-                        androidx.compose.ui.text.style.LineHeightStyle.Trim.Both
-                    )
-                ),
-                maxLines = 2,
-                minScale = 0.6f,
-                contentAlignment = Alignment.CenterStart,
-                modifier = Modifier.weight(1f)
-            )
-        }
-        if (couponInfoOpen) {
-            val openLink = { url: String ->
-                runCatching { activity?.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(url))) }
-                Unit
-            }
-            if (androidx.compose.ui.res.booleanResource(R.bool.coupon_how_painted_art)) {
-                // The painted window (ls_coupon_frame, one per language, sizes in the coupon_art array): its buttons are part of the picture, so live, invisible
-                // buttons sit over them and cave in by redrawing their own pixels while pressed.
-                androidx.compose.ui.window.Dialog(
-                    onDismissRequest = { couponInfoOpen = false },
-                    properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)
-                ) {
-                    BoxWithConstraints(Modifier.fillMaxSize().padding(horizontal = 12.dp), contentAlignment = Alignment.Center) {
-                        val art = androidx.compose.ui.res.integerArrayResource(R.array.coupon_art).map { it.toFloat() }
-                        val artW = art[0]; val artH = art[1]
-                        val frameW = minOf(maxWidth, (maxHeight - 24.dp) * artW / artH)
-                        val k = frameW / artW
-                        val frameBitmap = remember { runCatching { BackdropCache.get(context.resources, R.drawable.ls_coupon_frame) }.getOrNull() }
-                        val px = (frameBitmap?.width ?: artW.toInt()) / artW
-                        @Composable
-                        fun Hit(x0: Float, y0: Float, x1: Float, y1: Float, corner: Float, label: String, onClick: () -> Unit) {
-                            val sink = com.sualtikasifi.cizimhafiza.presentation.mainmenu.rememberSink(0.94f)
-                            Box(
-                                Modifier
-                                    .offset(k * x0, k * y0)
-                                    .size(k * (x1 - x0), k * (y1 - y0))
-                                    .sunkenArt(sink, frameBitmap, x0 * px, y0 * px, (x1 - x0) * px, (y1 - y0) * px, k * corner)
-                                    .clickable(interactionSource = sink.source, indication = null, onClick = onClick)
-                                    .a11yButton(label)
-                            )
-                        }
-                        Box(Modifier.size(frameW, k * artH)) {
-                            Image(androidx.compose.ui.res.painterResource(R.drawable.ls_coupon_frame), contentDescription = null, contentScale = ContentScale.FillBounds, modifier = Modifier.fillMaxSize())
-                            Hit(art[2], art[3], art[4], art[5], 62f, stringResource(R.string.coupon_how_close)) { couponInfoOpen = false }
-                            // The two social buttons are pressed for real, each as one piece with its leaves: its cut-out sinks over the plain
-                            // parchment that lies behind it (coupon_press_ig_* / coupon_press_tt_*).
-                            val pr = androidx.compose.ui.res.integerArrayResource(R.array.coupon_press_art).map { it.toFloat() }
-                            val frameDp = frameW
-                            val frameHDp = k * artH
-                            @Composable
-                            fun Social(hit: List<Float>, cutRes: Int, patchRes: Int, p: List<Float>, label: String, url: String) {
-                                com.sualtikasifi.cizimhafiza.presentation.common.PaintedPress(
-                                    R.drawable.ls_coupon_frame, hit[0] / artW, hit[1] / artH, (hit[2] - hit[0]) / artW, (hit[3] - hit[1]) / artH,
-                                    frameDp, frameHDp, corner = 40.dp,
-                                    art = com.sualtikasifi.cizimhafiza.presentation.common.PressArt(cutRes, patchRes, p[0] / artW, p[1] / artH, p[2] / artW, p[3] / artH, shrink = 0.03f, dropDp = 2f),
-                                    onClick = { openLink(url) }
-                                ) { Box(Modifier.fillMaxSize().a11yButton(label)) }
-                            }
-                            Social(art.subList(6, 10), R.drawable.coupon_press_ig_cut, R.drawable.coupon_press_ig_patch, pr.subList(0, 4), stringResource(R.string.coupon_how_instagram), SOCIAL_INSTAGRAM)
-                            Social(art.subList(10, 14), R.drawable.coupon_press_tt_cut, R.drawable.coupon_press_tt_patch, pr.subList(4, 8), stringResource(R.string.coupon_how_tiktok), SOCIAL_TIKTOK)
-                            // The picture's own "Kapat" was painted out of it: a live button stands in its place (a real press, a shadow all around).
-                            // Smaller than before and set a clear gap below the TikTok button's leaves, so the two never touch.
-                            val closeW = frameW * 0.34f
-                            Box(
-                                Modifier
-                                    .offset(k * ((art[14] + art[16]) / 2f) - closeW / 2f, k * (art[13] + 40f))
-                                    .width(closeW)
-                            ) {
-                                com.sualtikasifi.cizimhafiza.presentation.common.PaintedPillButton(
-                                    text = stringResource(R.string.coupon_how_close), onClick = { couponInfoOpen = false },
-                                    height = 38.dp, textSize = 16.sp,
-                                    modifier = Modifier.fillMaxWidth().then(Modifier.closeButtonShadow())
-                                )
-                            }
-                        }
-                    }
-                }
-            } else {
-            com.sualtikasifi.cizimhafiza.presentation.common.PaintedDialog(
-                title = stringResource(R.string.coupon_how_title),
-                onDismiss = { couponInfoOpen = false },
-                buttons = {
-                    com.sualtikasifi.cizimhafiza.presentation.common.PaintedPillButton(
-                        text = stringResource(R.string.coupon_how_instagram), onClick = { openLink(SOCIAL_INSTAGRAM) },
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                    com.sualtikasifi.cizimhafiza.presentation.common.PaintedPillButton(
-                        text = stringResource(R.string.coupon_how_tiktok), onClick = { openLink(SOCIAL_TIKTOK) },
-                        primary = false, modifier = Modifier.fillMaxWidth().closeButtonShadow()
-                    )
-                    com.sualtikasifi.cizimhafiza.presentation.common.PaintedCloseButton(text = stringResource(R.string.coupon_how_close), onClick = { couponInfoOpen = false })
-                }
-            ) {
-                com.sualtikasifi.cizimhafiza.presentation.common.PaintedDialogText(stringResource(R.string.coupon_how_body))
-            }
             }
         }
         // ---- Rows ----------------------------------------------------------------------------------------------

@@ -360,14 +360,102 @@ export function liveCoupons(docs: Array<Record<string, unknown>>, now: number): 
     .map((c) => ({ id: n(c.createdAt), e: n(c.expiresAt) }));
 }
 
+/** How long a code that has ended (or been used up) is kept before the nightly job deletes it. */
+export const COUPON_KEEP_MILLIS = 7 * 86_400_000;
+
+/** The push a new code earns, in each language of the app (one code, or several found in the same run). */
+export function couponNotice(count: number): Record<(typeof BROADCAST_LANGS)[number], BroadcastText> {
+  const many = count > 1;
+  return {
+    tr: many
+      ? { title: "Yeni kupon kodları! 🎁", body: "Kodlar sosyal medyamızda. Süreli, hemen bak!" }
+      : { title: "Yeni kupon kodu! 🎁", body: "Kod sosyal medyamızda. Süreli, hemen bak!" },
+    en: many
+      ? { title: "New coupon codes! 🎁", body: "The codes are on our social media. They won't last, go look!" }
+      : { title: "New coupon code! 🎁", body: "The code is on our social media. It won't last, go look!" },
+    pt: many
+      ? { title: "Novos códigos de cupom! 🎁", body: "Os códigos estão nas nossas redes sociais. É por tempo limitado!" }
+      : { title: "Novo código de cupom! 🎁", body: "O código está nas nossas redes sociais. É por tempo limitado!" },
+    es: many
+      ? { title: "¡Nuevos códigos de cupón! 🎁", body: "Los códigos están en nuestras redes sociales. ¡Son por tiempo limitado!" }
+      : { title: "¡Nuevo código de cupón! 🎁", body: "El código está en nuestras redes sociales. ¡Es por tiempo limitado!" },
+  };
+}
+
+/** The ids in [live] that are still open at [now] and that [told] does not hold yet: the codes a push has not announced. */
+export function newCouponIds(live: ReadonlyArray<{ id: number; e: number }>, told: ReadonlySet<number>, now: number): number[] {
+  return live.filter((c) => !told.has(c.id) && (c.e === 0 || c.e > now)).map((c) => c.id);
+}
+
 /**
- * Hourly: rewrites config/coupons, so a code whose uses ran out since the developer panel last wrote it stops being
- * counted as "waiting" in the apps (expiry needs no job: each entry carries its own).
+ * Hourly: tells the players with notifications on that a new coupon code is out. Two documents are read, whatever the
+ * number of codes: config/coupons (the open codes, kept by the developer panel and rewritten nightly) and
+ * config/couponNotify (the ids already announced, written only here). The first run only records what is open now.
  */
 export async function runRefreshCoupons(): Promise<void> {
   const db = admin.firestore();
-  const snap = await db.collection("coupons").limit(1000).get();
-  const live = liveCoupons(snap.docs.map((d) => d.data()), Date.now());
-  await db.doc("config/coupons").set({ live, updatedAt: Date.now() });
-  logger.info(`config/coupons: ${live.length} open code(s)`);
+  const now = Date.now();
+  const live = parseLive((await db.doc("config/coupons").get()).get("live"));
+  const toldSnap = await db.doc("config/couponNotify").get();
+  if (!toldSnap.exists) {
+    await db.doc("config/couponNotify").set({ ids: live.map((c) => c.id), updatedAt: now });
+    logger.info(`config/couponNotify: started with ${live.length} open code(s), nothing sent`);
+    return;
+  }
+  const told = new Set<number>(((toldSnap.get("ids") as unknown[] | undefined) ?? []).filter((x): x is number => typeof x === "number"));
+  const fresh = newCouponIds(live, told, now);
+  if (fresh.length > 0) {
+    const sends = planBroadcast({ texts: couponNotice(fresh.length) }, new Date(now));
+    for (const send of sends) {
+      await admin.messaging().send({
+        ...(send.topic ? { topic: send.topic } : { condition: send.condition }),
+        data: { type: "broadcast", title: send.title, body: send.body },
+        android: { priority: "high" },
+      } as admin.messaging.Message);
+      logger.info(`New coupon code(s): sent "${send.label}"`);
+    }
+  }
+  // only the codes still open are kept, so the list stays as short as the list of open codes
+  const keep = live.map((c) => c.id);
+  if (fresh.length > 0 || keep.length !== told.size) await db.doc("config/couponNotify").set({ ids: keep, updatedAt: now });
+  logger.info(`Coupon notice: ${fresh.length} new, ${live.length} open`);
+}
+
+function parseLive(v: unknown): Array<{ id: number; e: number }> {
+  if (!Array.isArray(v)) return [];
+  const out: Array<{ id: number; e: number }> = [];
+  for (const x of v) {
+    const m = x as { id?: unknown; e?: unknown } | null;
+    if (m && typeof m.id === "number") out.push({ id: m.id, e: typeof m.e === "number" ? m.e : 0 });
+  }
+  return out;
+}
+
+/** Whether a code is due for deletion: ended more than a week ago, or used up and made more than a week ago. */
+export function couponDue(c: Record<string, unknown>, now: number): boolean {
+  const n = (v: unknown, d = 0) => (typeof v === "number" && Number.isFinite(v) ? v : d);
+  const cutoff = now - COUPON_KEEP_MILLIS;
+  const expires = n(c.expiresAt);
+  if (expires > 0 && expires < cutoff) return true;
+  return n(c.createdAt) > 0 && n(c.createdAt) < cutoff && n(c.usedCount) >= n(c.maxUses, 1);
+}
+
+/**
+ * Nightly: deletes the codes (with their redemption records) that ended, or were used up, more than a week ago, then
+ * rewrites config/coupons from what is left. Both queries read only documents that are old enough to be candidates.
+ */
+export async function runPruneCoupons(): Promise<void> {
+  const db = admin.firestore();
+  const now = Date.now();
+  const cutoff = now - COUPON_KEEP_MILLIS;
+  const ended = await db.collection("coupons").where("expiresAt", ">", 0).where("expiresAt", "<", cutoff).limit(500).get();
+  const old = await db.collection("coupons").where("createdAt", ">", 0).where("createdAt", "<", cutoff).limit(500).get();
+  const due = new Map<string, admin.firestore.DocumentReference>();
+  for (const d of [...ended.docs, ...old.docs]) if (couponDue(d.data(), now)) due.set(d.id, d.ref);
+  for (const ref of due.values()) await db.recursiveDelete(ref);
+  // what is left is about a week of codes, so reading it all is cheap
+  const rest = await db.collection("coupons").limit(1000).get();
+  const live = liveCoupons(rest.docs.map((d) => d.data()), now);
+  await db.doc("config/coupons").set({ live, updatedAt: now });
+  logger.info(`Coupons: ${due.size} deleted, ${live.length} open`);
 }

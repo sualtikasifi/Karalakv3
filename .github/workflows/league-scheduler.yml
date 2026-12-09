@@ -49,6 +49,7 @@ on:
           - rollup-stats
           - notify-duels
           - refresh-coupons
+          - prune-coupons
 
 jobs:
   run-task:
@@ -91,9 +92,9 @@ jobs:
             "10 21 * * *") echo "task=finalize-league-period" >> "$GITHUB_OUTPUT" ;;
             "13 0 * * *") echo "task=grant-referral-rewards" >> "$GITHUB_OUTPUT" ;;
             "37 2 * * *") echo "task=process-deletions" >> "$GITHUB_OUTPUT" ;;
-            # with it, the apps' count of open coupon codes (config/coupons) loses the codes used up in the hour
+            # with it, a push goes out when a new coupon code has appeared
             "47 * * * *") echo "task=process-admin-commands refresh-coupons" >> "$GITHUB_OUTPUT" ;;
-            "53 0 * * *") echo "task=rollup-stats" >> "$GITHUB_OUTPUT" ;;
+            "53 0 * * *") echo "task=rollup-stats prune-coupons" >> "$GITHUB_OUTPUT" ;;
             *) echo "Unrecognized schedule: ${{ github.event.schedule }}"; exit 1 ;;
           esac
 
