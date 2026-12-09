@@ -231,13 +231,13 @@ class OpenRouterClient(private val apiKey: String) {
          * 2.5 Flash Lite was the first choice, but OpenRouter lists it for removal on 2026-10-20,
          * so its successor is the default; 2.5 can still be typed in while it lasts.
          */
-        const val DEFAULT_MODEL = "anthropic/claude-haiku-5.5"
-        /** The panel's default before Haiku; a phone that still has it saved is moved to [DEFAULT_MODEL]. */
+        const val DEFAULT_MODEL = "deepseek/deepseek-v4.1-flash-1017"
+        /** The panel's earlier defaults; a phone that still has it saved is moved to [DEFAULT_MODEL]. */
         const val OLD_DEFAULT_MODEL = "google/gemini-3.1-flash-lite"
 
         /**
          * The model that reads a drawing and writes the studio's copy ("Gerçek Olsaydı": the shapes, the parts, the scene, the
-         * hook, the narrator and the closing). It is Claude Haiku 5.5 like every other place in the panel: one model
+         * hook, the narrator and the closing). It is DeepSeek V4.1 Flash like every other place in the panel: one model
          * everywhere. It can still be changed by hand in the panel; if the model is refused or renamed the client falls
          * back (see [FALLBACK_MODELS]), and the panel says which model really wrote.
          * [OLD_ANALYSIS_MODEL] was this step's default before; a phone that still has it saved is moved to the default.
