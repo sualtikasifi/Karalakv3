@@ -87,7 +87,9 @@ class AssistantViewModel @Inject constructor(
         _state.value = _state.value.copy(
             hasKey = key.isNotBlank(),
             keyPreview = preview(key),
-            model = prefs.getString(MODEL, OpenRouterClient.DEFAULT_MODEL).orEmpty().ifBlank { OpenRouterClient.DEFAULT_MODEL },
+            model = prefs.getString(MODEL, OpenRouterClient.DEFAULT_MODEL).orEmpty().trim()
+                .let { if (it == OpenRouterClient.OLD_DEFAULT_MODEL) OpenRouterClient.DEFAULT_MODEL else it }
+                .ifBlank { OpenRouterClient.DEFAULT_MODEL },
             webSearch = prefs.getBoolean(SEARCH, false),
             history = readHistory(),
             showSettings = key.isBlank()

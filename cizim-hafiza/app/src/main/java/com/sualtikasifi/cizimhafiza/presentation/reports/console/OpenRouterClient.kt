@@ -231,11 +231,13 @@ class OpenRouterClient(private val apiKey: String) {
          * 2.5 Flash Lite was the first choice, but OpenRouter lists it for removal on 2026-10-20,
          * so its successor is the default; 2.5 can still be typed in while it lasts.
          */
-        const val DEFAULT_MODEL = "google/gemini-3.1-flash-lite"
+        const val DEFAULT_MODEL = "anthropic/claude-haiku-5.5"
+        /** The panel's default before Haiku; a phone that still has it saved is moved to [DEFAULT_MODEL]. */
+        const val OLD_DEFAULT_MODEL = "google/gemini-3.1-flash-lite"
 
         /**
          * The model that reads a drawing and writes the studio's copy ("Gerçek Olsaydı": the shapes, the parts, the scene, the
-         * hook, the narrator and the closing). It is Gemini 3.1 Flash Lite like every other place in the panel: one model
+         * hook, the narrator and the closing). It is Claude Haiku 5.5 like every other place in the panel: one model
          * everywhere. It can still be changed by hand in the panel; if the model is refused or renamed the client falls
          * back (see [FALLBACK_MODELS]), and the panel says which model really wrote.
          * [OLD_ANALYSIS_MODEL] was this step's default before; a phone that still has it saved is moved to the default.
@@ -244,7 +246,7 @@ class OpenRouterClient(private val apiKey: String) {
         const val OLD_ANALYSIS_MODEL = "anthropic/claude-sonnet-5.5"
         const val ANALYSIS_MODEL_PREF = "studio_analysis_model"
         /** The model that writes the scene flow and the voiced lines of "Ödüllü Karalak Düellosu" (fast and cheap, sees the drawing). */
-        const val FORGOT_MODEL = "google/gemini-3.1-flash-lite"
+        const val FORGOT_MODEL = DEFAULT_MODEL
         /** Tried in order when the chosen model fails (OpenRouter model list, October 2026). */
         val FALLBACK_MODELS = listOf("google/gemini-3.1-flash-lite", "google/gemini-3.5-flash-lite", "google/gemini-3.8-flash")
 

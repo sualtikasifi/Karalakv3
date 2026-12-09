@@ -142,8 +142,8 @@ class StudioViewModel @Inject constructor(
     @Volatile internal var previewHowto: ClipFrames? = null
 
     init {
-        // the reading step used Claude Sonnet by default; the panel now uses Gemini 3.1 Flash Lite everywhere, a saved Sonnet included
-        prefs().takeIf { it.getString(OpenRouterClient.ANALYSIS_MODEL_PREF, null)?.trim() == OpenRouterClient.OLD_ANALYSIS_MODEL }
+        // the reading step used Claude Sonnet by default; the panel now uses Claude Haiku 5.5 everywhere, a saved Sonnet or the old Gemini default included
+        prefs().takeIf { it.getString(OpenRouterClient.ANALYSIS_MODEL_PREF, null)?.trim() in listOf(OpenRouterClient.OLD_ANALYSIS_MODEL, OpenRouterClient.OLD_DEFAULT_MODEL) }
             ?.edit()?.remove(OpenRouterClient.ANALYSIS_MODEL_PREF)?.apply()
         loadDrawings()
         loadMascot()
