@@ -331,8 +331,6 @@ await check("a marker cannot be rewritten", assertFails(setDoc(doc(db("np1"), "n
 await check("a marker cannot carry extra fields", assertFails(setDoc(doc(db("np3"), "newPlayers", "np3"), { at: serverTimestamp(), uid: "np3", lang: "tr", v: 12, name: "x" })));
 await check("only the developer reads the markers", assertSucceeds(getDocs(collection(reviewer(), "newPlayers"))));
 await check("a player cannot read the markers", assertFails(getDoc(doc(db("np1"), "newPlayers", "np1"))));
-await check("the developer pins a note to a day", assertSucceeds(setDoc(doc(reviewer(), "adminVideoNotes", "n1"), { day: "2026-12-09", text: "Reels yayınlandı", at: 1 })));
-await check("a player cannot write a note", assertFails(setDoc(doc(db("np1"), "adminVideoNotes", "n2"), { day: "2026-12-09", text: "x", at: 1 })));
 await check("the reviewer publishes the open codes' count", assertSucceeds(setDoc(doc(reviewer(), "config", "coupons"), { live: [{ id: 1, e: 0 }], updatedAt: 1 })));
 await check("a player reads how many codes are open", assertSucceeds(getDoc(doc(db("nm2"), "config", "coupons"))));
 await check("a player cannot change how many codes are open", assertFails(setDoc(doc(db("nm2"), "config", "coupons"), { live: [] })));

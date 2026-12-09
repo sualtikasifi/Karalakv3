@@ -1734,15 +1734,6 @@ service cloud.firestore {
                     && request.resource.data.v is int;
       allow update, delete: if false;
     }
-    // Notes the developer pins to a day on the new-players card ("Reels yayınlandı").
-    match /adminVideoNotes/{id} {
-      allow read, delete: if reviewer();
-      allow create, update: if reviewer()
-                            && request.resource.data.keys().hasOnly(['day', 'text', 'at'])
-                            && request.resource.data.day is string && request.resource.data.day.size() == 10
-                            && request.resource.data.text is string && request.resource.data.text.size() <= 140
-                            && request.resource.data.at is int;
-    }
 
     match /adminStats/{day} {
       allow read: if reviewer();

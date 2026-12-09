@@ -11,8 +11,6 @@ import java.time.ZonedDateTime
  */
 object NewPlayers {
     const val COLLECTION = "newPlayers"
-    /** Notes the developer pins to a day ("Reels yayınlandı"), shown next to that day's new players. */
-    const val NOTES = "adminVideoNotes"
 
     /** A marker is written only for an install this young: an older install updating to this version is not a new player. */
     const val FRESH_INSTALL_MILLIS = 24 * 3_600_000L
