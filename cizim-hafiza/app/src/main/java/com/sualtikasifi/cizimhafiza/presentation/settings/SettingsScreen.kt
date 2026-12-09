@@ -401,14 +401,14 @@ fun SettingsScreen(
             visible = !pillShown,
             enter = androidx.compose.animation.fadeIn(tween(260)),
             exit = androidx.compose.animation.fadeOut(tween(120)),
-            modifier = box(352f, 1040f, 754f, 1092f)
+            modifier = box(352f, 1042f, 754f, 1090f)
         ) {
-            // no icon, two lines allowed: the words get the whole width and the biggest size that fits
+            // no icon, one line: the words get the whole width and the biggest size that fits
             FitText(
                 text = stringResource(R.string.coupon_social_line),
-                style = PaintedStyle(color = Ink, fontSize = fs(28f), textAlign = TextAlign.Center).copy(lineHeight = fs(29f)),
-                maxLines = 2,
-                minScale = 0.6f,
+                style = PaintedStyle(color = Ink, fontSize = fs(28f), textAlign = TextAlign.Center),
+                maxLines = 1,
+                minScale = 0.5f,
                 modifier = Modifier.fillMaxSize()
             )
         }

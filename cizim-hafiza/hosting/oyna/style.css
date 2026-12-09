@@ -769,7 +769,7 @@ canvas{width:100%;height:100%;display:block;touch-action:none}
 #se-code{text-transform:none;padding-left:calc(var(--u)*72);background:#fffaf0 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23c98a2b' d='M22 10V6a2 2 0 00-2-2H4a2 2 0 00-2 2v4a2 2 0 010 4v4a2 2 0 002 2h16a2 2 0 002-2v-4a2 2 0 010-4z'/%3E%3C/svg%3E") calc(var(--u)*20) 50%/calc(var(--u)*34) no-repeat;font-weight:700;color:#7a5a40}
 #se-code::placeholder{color:#a8977f}
 #se-use.dis{filter:grayscale(1) brightness(1.25);opacity:.7}
-.se-live{display:flex;align-items:center;justify-content:center;text-align:center;color:#3b2314;font-size:calc(var(--u)*30);font-weight:800;line-height:1.05;overflow:hidden}
+.se-live{display:flex;align-items:center;justify-content:center;text-align:center;color:#3b2314;font-size:calc(var(--u)*30);font-weight:800;line-height:1.05;white-space:nowrap;overflow:hidden}
 .se-live.hidden{display:none}
 .se-live span{overflow:hidden;min-width:0;display:block}
 .se-badge{gap:calc(var(--u)*8);padding:0 calc(var(--u)*8);white-space:nowrap;overflow:hidden;font-weight:800}
