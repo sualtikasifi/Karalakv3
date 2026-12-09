@@ -42,7 +42,11 @@ class SettingsViewModel @Inject constructor(
     private var couponFailures = 0
     private var couponLockedUntilMillis = 0L
 
-    init { refreshActiveCodes() }
+    init {
+        // the last count the phone saw is shown at once; the fresh read below replaces it a moment later
+        couponRepository.cachedLiveCount()?.let { n -> _coupon.update { it.copy(activeCodes = n) } }
+        refreshActiveCodes()
+    }
 
     /** How many codes the player can still use, for the line under the coupon box ("2 aktif kod seni bekliyor!"). */
     fun refreshActiveCodes() {

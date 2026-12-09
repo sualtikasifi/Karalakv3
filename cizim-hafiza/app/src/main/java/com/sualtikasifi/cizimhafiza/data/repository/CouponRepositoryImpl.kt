@@ -105,14 +105,27 @@ class CouponRepositoryImpl @Inject constructor(
         Unit
     }
 
+    private fun liveEntries(raw: List<*>): List<CouponLive.Entry> = raw.mapNotNull { e ->
+        val m = e as? Map<*, *> ?: return@mapNotNull null
+        val id = (m["id"] as? Number)?.toLong() ?: return@mapNotNull null
+        CouponLive.Entry(id, (m["e"] as? Number)?.toLong() ?: 0L)
+    }
+
+    override fun cachedLiveCount(): Int? {
+        val raw = prefs.getString(LIVE_CACHE_KEY, null) ?: return null
+        val entries = raw.split(',').filter { it.isNotBlank() }.mapNotNull { part ->
+            val bits = part.split(':')
+            val id = bits.getOrNull(0)?.toLongOrNull() ?: return@mapNotNull null
+            CouponLive.Entry(id, bits.getOrNull(1)?.toLongOrNull() ?: 0L)
+        }
+        return CouponLive.count(entries, usedIds(), System.currentTimeMillis())
+    }
+
     override suspend fun liveCount(): Int? = runCatching {
         requireUid()
         val snap = liveDoc.get().await()
-        val entries = (snap.get("live") as? List<*>).orEmpty().mapNotNull { e ->
-            val m = e as? Map<*, *> ?: return@mapNotNull null
-            val id = (m["id"] as? Number)?.toLong() ?: return@mapNotNull null
-            CouponLive.Entry(id, (m["e"] as? Number)?.toLong() ?: 0L)
-        }
+        val entries = liveEntries((snap.get("live") as? List<*>).orEmpty())
+        prefs.edit().putString(LIVE_CACHE_KEY, entries.joinToString(",") { "${it.id}:${it.expiresAt}" }).apply()
         CouponLive.count(entries, usedIds(), System.currentTimeMillis())
     }.getOrNull()
 
@@ -150,6 +163,7 @@ class CouponRepositoryImpl @Inject constructor(
 }
 
 private const val USED_KEY = "ids"
+private const val LIVE_CACHE_KEY = "live_cache"
 
 /** One line for the audit log: what a code gives, how many may use it and until when. */
 internal fun couponSummary(c: Coupon): String {
