@@ -34,8 +34,6 @@ import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.ConfirmationNumber
-import androidx.compose.material.icons.filled.LocalFireDepartment
-import androidx.compose.material.icons.filled.Campaign
 import androidx.compose.material.icons.filled.ErrorOutline
 import androidx.compose.material.icons.filled.PrivacyTip
 import androidx.compose.material.icons.filled.Settings
@@ -98,6 +96,7 @@ import com.sualtikasifi.cizimhafiza.util.AppReviewLauncher
 /** The accounts the coupon codes are given out on (the same in hosting/oyna/settings.js). */
 private const val SOCIAL_INSTAGRAM = "https://www.instagram.com/karalakapp"
 private const val SOCIAL_TIKTOK = "https://www.tiktok.com/@karalakapp"
+private const val SOCIAL_YOUTUBE = "https://www.youtube.com/@karalakapp"
 
 private const val ArtW = 841f
 private const val ArtH = 1870f
@@ -306,9 +305,9 @@ fun SettingsScreen(
             }
         }
             val useLabel = stringResource(R.string.coupon_use)
-            // The redeem button takes the whole row under the code field; the codes' news and the two accounts are below it.
+            // The redeem button has the left of the row; how many codes are open is on the right.
             Box(
-                box(352f, 962f, 754f, 1030f)
+                box(352f, 962f, 548f, 1030f)
                     .shadow(if (canUse) (3 * us).dp else 0.dp, RoundedCornerShape(50))
                     .background(
                         Brush.verticalGradient(
@@ -366,69 +365,81 @@ fun SettingsScreen(
             }
         }
         val pillShown = couponState.message != null && !pillHidden
-        // ---- Under the buttons: how many codes are waiting for this player (where the result pill is not), and the two
-        // accounts the codes are given out on. "2 aktif kod seni bekliyor!" makes the player curious to go and look.
+        // ---- Beside "Kullan": how many codes are open, in a frame like the button's (the number makes the player curious to
+        // go and look), and under the buttons the fixed line that says where the codes are given out.
         val activeCodes = couponState.activeCodes
         androidx.compose.animation.AnimatedVisibility(
-            visible = !pillShown && activeCodes != null,
+            visible = activeCodes != null,
             enter = androidx.compose.animation.fadeIn(tween(260)),
             exit = androidx.compose.animation.fadeOut(tween(120)),
-            modifier = box(352f, 1042f, 754f, 1090f)
+            modifier = box(558f, 962f, 754f, 1030f)
         ) {
             val n = activeCodes ?: 0
-            // a live code's flame breathes, so the line reads as news rather than a label
-            val beat by androidx.compose.animation.core.rememberInfiniteTransition(label = "codeFlame").animateFloat(
-                initialValue = 1f, targetValue = if (n > 0) 1.18f else 1f,
-                animationSpec = androidx.compose.animation.core.infiniteRepeatable(tween(650), androidx.compose.animation.core.RepeatMode.Reverse),
-                label = "codeFlameT"
-            )
-            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxSize().padding(horizontal = (6f * us).dp)) {
-                Icon(
-                    if (n > 0) Icons.Filled.LocalFireDepartment else Icons.Filled.Campaign,
-                    contentDescription = null,
-                    tint = if (n > 0) Color(0xFFE8650F) else Color(0xFFC77A14),
-                    modifier = Modifier.size((36f * us).dp).graphicsLayer { scaleX = beat; scaleY = beat }
-                )
-                Spacer(Modifier.width((8f * us).dp))
+            val label = stringResource(R.string.coupon_active_label, n)
+            Row(
+                Modifier
+                    .fillMaxSize()
+                    .shadow((3 * us).dp, RoundedCornerShape(50))
+                    .background(Brush.verticalGradient(listOf(Color(0xFFFFF3D6), Color(0xFFFFD98A))), RoundedCornerShape(50))
+                    .border((2.5f * us).dp, Color(0xFFE08A1B), RoundedCornerShape(50))
+                    .a11yButton(label)
+                    .padding(horizontal = (8f * us).dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.Center
+            ) {
                 FitText(
-                    text = when {
-                        n > 1 -> stringResource(R.string.coupon_active_many, n)
-                        n == 1 -> stringResource(R.string.coupon_active_one)
-                        else -> stringResource(R.string.coupon_active_none)
-                    },
-                    style = PaintedStyle(color = if (n > 0) Color(0xFFB8400E) else Ink, fontSize = fs(26f), textAlign = TextAlign.Start),
+                    text = label,
+                    style = PaintedStyle(color = if (n > 0) Color(0xFFB8400E) else Ink, fontSize = fs(31f), textAlign = TextAlign.Center),
                     maxLines = 1,
-                    minScale = 0.55f,
-                    contentAlignment = Alignment.CenterStart,
+                    minScale = 0.5f,
                     modifier = Modifier.weight(1f)
                 )
             }
         }
+        // Where the result pill is not: the line that stays, the reason to go and look at the two accounts below.
+        androidx.compose.animation.AnimatedVisibility(
+            visible = !pillShown,
+            enter = androidx.compose.animation.fadeIn(tween(260)),
+            exit = androidx.compose.animation.fadeOut(tween(120)),
+            modifier = box(352f, 1040f, 754f, 1068f)
+        ) {
+            // no icon, one line: the words get the whole width and the biggest size that fits
+            FitText(
+                text = stringResource(R.string.coupon_social_line),
+                style = PaintedStyle(color = Ink, fontSize = fs(28f), textAlign = TextAlign.Center),
+                maxLines = 1,
+                minScale = 0.5f,
+                modifier = Modifier.fillMaxSize()
+            )
+        }
         @Composable
         fun SocialButton(x0: Float, x1: Float, icon: Int, label: String, colors: List<Color>, url: String) {
-            Row(
-                box(x0, 1098f, x1, 1146f)
-                    .shadow((3 * us).dp, RoundedCornerShape(50))
-                    .background(Brush.linearGradient(colors), RoundedCornerShape(50))
+            // the logo above its name: the name gets the whole width, so it can be read at a good size
+            val shape = RoundedCornerShape((20f * us).dp)
+            Column(
+                box(x0, 1078f, x1, 1138f)
+                    .shadow((3 * us).dp, shape)
+                    .background(Brush.linearGradient(colors), shape)
                     .pressable(pressedScale = 0.95f) {
                         runCatching { context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(url)).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) }
                     }
                     .a11yButton(label)
-                    .padding(horizontal = (12f * us).dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy((8f * us).dp, Alignment.CenterHorizontally)
+                    .padding(horizontal = (6f * us).dp, vertical = (3f * us).dp),
+                verticalArrangement = Arrangement.spacedBy((1f * us).dp, Alignment.CenterVertically),
+                horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                Icon(androidx.compose.ui.res.painterResource(icon), contentDescription = null, tint = Color.White, modifier = Modifier.size((28f * us).dp))
+                Icon(androidx.compose.ui.res.painterResource(icon), contentDescription = null, tint = Color.White, modifier = Modifier.size((24f * us).dp))
                 FitText(
                     text = label,
-                    style = PaintedStyle(color = Color.White, fontSize = fs(24f), textAlign = TextAlign.Center),
+                    style = PaintedStyle(color = Color.White, fontSize = fs(21f), textAlign = TextAlign.Center),
                     maxLines = 1,
-                    minScale = 0.6f
+                    minScale = 0.7f
                 )
             }
         }
-        SocialButton(352f, 548f, R.drawable.ic_social_instagram, "Instagram", listOf(Color(0xFFF58529), Color(0xFFDD2A7B), Color(0xFF8134AF)), SOCIAL_INSTAGRAM)
-        SocialButton(558f, 754f, R.drawable.ic_social_tiktok, "TikTok", listOf(Color(0xFF111111), Color(0xFF2B2B2B)), SOCIAL_TIKTOK)
+        SocialButton(352f, 480f, R.drawable.ic_social_instagram, "Instagram", listOf(Color(0xFFF58529), Color(0xFFDD2A7B), Color(0xFF8134AF)), SOCIAL_INSTAGRAM)
+        SocialButton(626f, 754f, R.drawable.ic_social_tiktok, "TikTok", listOf(Color(0xFF111111), Color(0xFF2B2B2B)), SOCIAL_TIKTOK)
+        SocialButton(489f, 617f, R.drawable.ic_social_youtube, "YouTube", listOf(Color(0xFFFF2B2B), Color(0xFFC4001B)), SOCIAL_YOUTUBE)
 
         Box(box(352f, 1042f, 754f, 1092f), contentAlignment = Alignment.CenterStart) {
             androidx.compose.animation.AnimatedVisibility(

@@ -1609,9 +1609,8 @@
     <string name="login_streak_milestone">🎉 %1$d. gün bonusu: Sürpriz kasa açılıyor!</string>
     <string name="login_reward_joker">Joker</string>
     <string name="login_reward_chest">Kasa</string>
-    <string name="coupon_active_one">1 aktif kod seni bekliyor!</string>
-    <string name="coupon_active_many">%1$d aktif kod seni bekliyor!</string>
-    <string name="coupon_active_none">Yeni kodlar sosyal medyamızda!</string>
+    <string name="coupon_active_label">Aktif Kupon: %1$d</string>
+    <string name="coupon_social_line">Yeni kodlar sosyal medya hesaplarımızda!</string>
     <string name="login_streak_subtitle">Her gün giriş yap, ödülleri kaçırma!</string>
     <string name="online_chat_empty_window">Henüz mesaj yok. Aşağıdan hazır bir mesaj gönder!</string>
     <string name="rune_screen_title">Karalak Rünleri</string>

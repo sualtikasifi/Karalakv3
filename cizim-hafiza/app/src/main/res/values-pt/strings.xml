@@ -1597,9 +1597,8 @@
     <string name="login_streak_milestone">🎉 Bônus do dia %1$d: um baú Surpresa está abrindo!</string>
     <string name="login_reward_joker">Curinga</string>
     <string name="login_reward_chest">Baú</string>
-    <string name="coupon_active_one">1 código ativo te esperando!</string>
-    <string name="coupon_active_many">%1$d códigos ativos te esperando!</string>
-    <string name="coupon_active_none">Novos códigos nas nossas redes!</string>
+    <string name="coupon_active_label">Cupons ativos: %1$d</string>
+    <string name="coupon_social_line">Novos códigos nas nossas redes sociais!</string>
     <string name="login_streak_subtitle">Entre todo dia e nunca perca uma recompensa!</string>
     <string name="online_chat_empty_window">Nenhuma mensagem ainda. Envie uma pronta aqui embaixo!</string>
     <string name="rune_screen_title">Runas do Karalak</string>
