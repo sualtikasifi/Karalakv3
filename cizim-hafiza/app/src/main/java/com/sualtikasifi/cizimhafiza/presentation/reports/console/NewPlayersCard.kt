@@ -1,6 +1,8 @@
 package com.sualtikasifi.cizimhafiza.presentation.reports.console
 
 import android.content.Context
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -198,7 +200,7 @@ fun NewPlayersCard(viewModel: NewPlayersViewModel = hiltViewModel()) {
                     val label = runCatching { LocalDate.parse(n.day).format(DAY_LABEL) }.getOrDefault(n.day)
                     val brought = perDay[n.day]?.let { " · +$it yeni" }.orEmpty()
                     Text("$label · ${n.text}$brought", style = Console.Small.copy(color = Console.Ink), modifier = Modifier.weight(1f))
-                    ConsoleIconButton(androidx.compose.material.icons.Icons.Filled.Close, "Sil", { viewModel.deleteNote(n) }, size = 28.dp)
+                    ConsoleIconButton(Icons.Filled.Close, "Sil", { viewModel.deleteNote(n) }, size = 28.dp)
                 }
             }
             Spacer(Modifier.height(6.dp))
