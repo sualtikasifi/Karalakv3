@@ -288,3 +288,34 @@ export async function runRollupStats(): Promise<void> {
     logger.info(`Rolled up ${day}: ${s.players} player(s), ${s.devices} device row(s), ${s.newPlayers} new`);
   }
 }
+
+/** One open code in config/coupons, as the apps read it (CouponLive.kt): its creation time as an id, and its expiry (0: none). */
+export interface LiveCoupon { id: number; e: number }
+
+/**
+ * The codes still open, from the coupons' own documents: not ended, not used up, giving something, oldest first. Their
+ * names never leave the coupons collection (they are the secret); only their creation time and expiry are listed.
+ */
+export function liveCoupons(docs: Array<Record<string, unknown>>, now: number): LiveCoupon[] {
+  const n = (v: unknown, d = 0) => (typeof v === "number" && Number.isFinite(v) ? v : d);
+  return docs
+    .filter((c) => {
+      const expires = n(c.expiresAt);
+      const gives = n(c.gold) > 0 || n(c.xp) > 0 || n(c.chestSilver) + n(c.chestGold) + n(c.chestRare) > 0;
+      return (expires === 0 || expires > now) && n(c.usedCount) < n(c.maxUses, 1) && gives && n(c.createdAt) > 0;
+    })
+    .sort((a, b) => n(a.createdAt) - n(b.createdAt))
+    .map((c) => ({ id: n(c.createdAt), e: n(c.expiresAt) }));
+}
+
+/**
+ * Hourly: rewrites config/coupons, so a code whose uses ran out since the developer panel last wrote it stops being
+ * counted as "waiting" in the apps (expiry needs no job: each entry carries its own).
+ */
+export async function runRefreshCoupons(): Promise<void> {
+  const db = admin.firestore();
+  const snap = await db.collection("coupons").limit(1000).get();
+  const live = liveCoupons(snap.docs.map((d) => d.data()), Date.now());
+  await db.doc("config/coupons").set({ live, updatedAt: Date.now() });
+  logger.info(`config/coupons: ${live.length} open code(s)`);
+}

@@ -42,6 +42,15 @@ class SettingsViewModel @Inject constructor(
     private var couponFailures = 0
     private var couponLockedUntilMillis = 0L
 
+    init { refreshActiveCodes() }
+
+    /** How many codes the player can still use, for the line under the coupon box ("2 aktif kod seni bekliyor!"). */
+    fun refreshActiveCodes() {
+        viewModelScope.launch {
+            couponRepository.liveCount()?.let { n -> _coupon.update { it.copy(activeCodes = n) } }
+        }
+    }
+
     fun setCouponCode(text: String) {
         _coupon.update {
             it.copy(code = text.uppercase().filter { c -> c.isLetterOrDigit() || c == '-' }.take(CouponCodes.MAX_LENGTH), message = null)
@@ -83,6 +92,8 @@ class SettingsViewModel @Inject constructor(
             _coupon.update {
                 it.copy(busy = false, message = message, code = if (message is CouponMessage.Ok) "" else it.code)
             }
+            // a used code no longer waits for this player
+            if (result is RedeemResult.Success || result == RedeemResult.AlreadyUsed) refreshActiveCodes()
         }
     }
 
@@ -181,7 +192,9 @@ data class CouponUiState(
     val busy: Boolean = false,
     val message: CouponMessage? = null,
     /** Chests a code just gave, waiting to be opened in turn. */
-    val chestRewards: List<com.sualtikasifi.cizimhafiza.domain.model.ChestReward> = emptyList()
+    val chestRewards: List<com.sualtikasifi.cizimhafiza.domain.model.ChestReward> = emptyList(),
+    /** Codes still open that this player has not used (null until read). */
+    val activeCodes: Int? = null
 )
 
 sealed interface CouponMessage {

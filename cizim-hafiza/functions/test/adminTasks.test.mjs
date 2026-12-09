@@ -76,3 +76,19 @@ test("no condition holds more than five topics, however many languages have a te
 test("a broadcast with no text plans nothing", () => {
   assert.deepEqual(planBroadcast({ title: "", body: "" }, new Date()), []);
 });
+
+test("only open codes that give something are listed, by when they were made, and never by name", async () => {
+  const { liveCoupons } = await import("../lib/adminTasks.js");
+  const now = 1_000_000;
+  const docs = [
+    { gold: 100, maxUses: 10, usedCount: 3, expiresAt: 0, createdAt: 30 },
+    { gold: 100, maxUses: 10, usedCount: 10, expiresAt: 0, createdAt: 40 }, // used up
+    { xp: 50, maxUses: 5, usedCount: 0, expiresAt: now - 1, createdAt: 50 }, // ended
+    { chestGold: 1, maxUses: 5, usedCount: 0, expiresAt: now + 60_000, createdAt: 20 },
+    { maxUses: 5, usedCount: 0, expiresAt: 0, createdAt: 60 }, // gives nothing
+    { gold: 5, maxUses: 5, usedCount: 0, expiresAt: 0 }, // no creation time to tell it by
+  ];
+  const live = liveCoupons(docs, now);
+  assert.deepEqual(live, [{ id: 20, e: now + 60_000 }, { id: 30, e: 0 }]);
+  assert.ok(live.every((c) => Object.keys(c).join() === "id,e"));
+});
