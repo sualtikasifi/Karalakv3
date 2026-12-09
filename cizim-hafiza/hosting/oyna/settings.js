@@ -104,6 +104,13 @@ export function renderSettings(c) {
 let couponFails = 0, couponLockedUntil = 0;
 
 let liveWatch = null, liveSync = () => {};
+/** Shrinks the text until it fits its box on one line (the app's FitText), so no language is cut off with "…". */
+function fitText(span) {
+  span.style.fontSize = "";
+  let f = parseFloat(getComputedStyle(span).fontSize);
+  const min = f * 0.5;
+  while (span.scrollWidth > span.clientWidth + 1 && f > min) { f -= 0.5; span.style.fontSize = f + "px"; }
+}
 /** "Aktif Kupon: 2" in the frame beside "Kullan", and the fixed line under the buttons (hidden while a result is shown in its place). */
 async function showLiveCodes(c) {
   const n = await net.liveCouponCount(), badge = c.$("se-badge"), el = c.$("se-live");
@@ -114,6 +121,8 @@ async function showLiveCodes(c) {
   }
   el.className = "se-live"; el.innerHTML = `<i>📣</i><span></span>`; el.querySelector("span").textContent = S("coupon_social_line");
   // the result of a try takes the line's place until the code box is typed in again
+  try { await document.fonts.ready; } catch {}
+  fitText(el.querySelector("span")); if (n !== null) fitText(badge.querySelector("span"));
   const sync = () => el.classList.toggle("hidden", !!c.$("se-msg").textContent.trim());
   sync();
   if (!liveWatch) { liveWatch = new MutationObserver(() => liveSync()); liveWatch.observe(c.$("se-msg"), { childList: true, characterData: true, subtree: true }); }
