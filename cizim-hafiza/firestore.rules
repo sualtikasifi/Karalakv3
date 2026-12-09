@@ -1716,6 +1716,27 @@ service cloud.firestore {
       allow read, write: if reviewer();
     }
 
+    // One marker per new install (AdminStats.markNewPlayer): only the developer reads them; nobody can change or remove one.
+    match /newPlayers/{uid} {
+      allow read: if reviewer();
+      allow create: if signedIn() && request.auth.uid == uid
+                    && request.resource.data.keys().hasOnly(['at', 'uid', 'lang', 'v'])
+                    && request.resource.data.uid == uid
+                    && request.resource.data.at == request.time
+                    && request.resource.data.lang is string && request.resource.data.lang.size() <= 8
+                    && request.resource.data.v is int;
+      allow update, delete: if false;
+    }
+    // Notes the developer pins to a day on the new-players card ("Reels yayınlandı").
+    match /adminVideoNotes/{id} {
+      allow read, delete: if reviewer();
+      allow create, update: if reviewer()
+                            && request.resource.data.keys().hasOnly(['day', 'text', 'at'])
+                            && request.resource.data.day is string && request.resource.data.day.size() == 10
+                            && request.resource.data.text is string && request.resource.data.text.size() <= 140
+                            && request.resource.data.at is int;
+    }
+
     match /adminStats/{day} {
       allow read: if reviewer();
       allow create, update, delete: if false;

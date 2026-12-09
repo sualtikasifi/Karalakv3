@@ -244,7 +244,10 @@ class CizimHafizaApp : Application(), Configuration.Provider {
                 )
                 delay(3_000L)
                 adminStats.get().markActiveToday()
+                adminStats.get().markNewPlayer()
             }
+            // The developer's own noon / evening "new players" notification; nothing is armed on any other account.
+            guarded("developer digest") { com.sualtikasifi.cizimhafiza.notifications.DevDigest.arm(this@CizimHafizaApp) }
         }
     }
 

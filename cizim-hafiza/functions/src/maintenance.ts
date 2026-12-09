@@ -115,6 +115,7 @@ export async function deleteAccountData(db: FirebaseFirestore.Firestore, uid: st
   for (const coupon of await db.collection("coupons").listDocuments()) {
     await coupon.collection("redemptions").doc(uid).delete();
   }
+  await db.doc(`newPlayers/${uid}`).delete();
   await db.doc(`referrals/${uid}`).delete();
   await db.doc(`referralStats/${uid}`).delete();
   // The published league table (and the last month's winners) name accounts by uid and nickname.

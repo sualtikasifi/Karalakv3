@@ -137,6 +137,34 @@ class AdminStats @Inject constructor(
         if (flushNow) flush()
     }
 
+    /**
+     * Writes this install's `newPlayers/{uid}` marker, once, when the install itself is new (see [NewPlayers.FRESH_INSTALL_MILLIS]):
+     * what the developer's "new players" card and notification count. Holds a time, language and app version, nothing else.
+     */
+    fun markNewPlayer() {
+        if (!counting || prefs.getBoolean(KEY_NEW_MARKED, false)) return
+        val installedAt = runCatching { context.packageManager.getPackageInfo(context.packageName, 0).firstInstallTime }.getOrDefault(0L)
+        if (installedAt <= 0L || System.currentTimeMillis() - installedAt > NewPlayers.FRESH_INSTALL_MILLIS) {
+            // an older install updating: never a new player, and not looked at again
+            prefs.edit().putBoolean(KEY_NEW_MARKED, true).apply()
+            return
+        }
+        scope.launch {
+            runCatching {
+                val uid = auth.get().currentUser?.uid ?: return@launch
+                firestore.get().collection(NewPlayers.COLLECTION).document(uid).set(
+                    mapOf(
+                        "at" to FieldValue.serverTimestamp(),
+                        "uid" to uid,
+                        "lang" to java.util.Locale.getDefault().language.take(2),
+                        "v" to com.sualtikasifi.cizimhafiza.BuildConfig.VERSION_CODE
+                    )
+                ).await()
+                prefs.edit().putBoolean(KEY_NEW_MARKED, true).apply()
+            }
+        }
+    }
+
     /** Counts this player once for today; the day's document is the distinct-player list. */
     fun markActiveToday() {
         if (!counting) return
@@ -194,6 +222,7 @@ class AdminStats @Inject constructor(
         private const val KEY_LAST_ACTIVE_DAY = "last_active_day"
         private const val KEY_DONE_STEPS = "funnel_done_steps"
         private const val KEY_PENDING = "pending_counts"
+        private const val KEY_NEW_MARKED = "new_player_marked"
         private const val KEY_FLUSH_DAY = "flush_day"
         private const val KEY_FLUSH_COUNT = "flush_count"
 
