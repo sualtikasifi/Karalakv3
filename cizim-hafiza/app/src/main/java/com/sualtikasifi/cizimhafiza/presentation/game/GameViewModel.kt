@@ -1293,7 +1293,7 @@ class GameViewModel @Inject constructor(
 
         if (ghost != null) {
             settingsRepository.recordQuickMatchFinished()
-            settingsRepository.markRatingDueIfEligible()
+            settingsRepository.markRatingDueIfEligible(quickMatchWon)
         }
         val chestAward = if (quickMatchWon) settingsRepository.awardChestForWinOrPay() else null
         val chestWon = chestAward?.chest

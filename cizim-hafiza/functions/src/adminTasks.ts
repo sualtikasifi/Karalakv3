@@ -288,3 +288,10 @@ export async function runRollupStats(): Promise<void> {
     logger.info(`Rolled up ${day}: ${s.players} player(s), ${s.devices} device row(s), ${s.newPlayers} new`);
   }
 }
+
+/** Switches maintenance mode (config/maintenance, see the app's MaintenanceGate) without the app: maintenance.yml. */
+export async function runSetMaintenance(on: boolean): Promise<void> {
+  const db = admin.firestore();
+  await db.doc("config/maintenance").set({ on, untilMillis: 0, setAt: Date.now() });
+  console.log(`Maintenance mode ${on ? "ON" : "OFF"}`);
+}

@@ -787,6 +787,11 @@
     <string name="rating_prompt_body">3 tur oynadın bile. Bir dakikan varsa Play Store\'da görüşünü paylaşır mısın? Her yorum oyunu geliştirmemize yardım ediyor.</string>
     <string name="rating_prompt_rate_button">Play Store\'da değerlendir</string>
     <string name="rating_prompt_later_button">Daha sonra</string>
+    <string name="rating_prompt_feedback_button">Önerin mi var? Bize yaz</string>
+    <string name="maintenance_title">Kısa bir mola!</string>
+    <string name="maintenance_message">Karalak\'ı senin için daha da güzelleştiriyoruz. Çok yakında döneceğiz!</string>
+    <string name="maintenance_until">Tahmini dönüş: %1$s</string>
+    <string name="maintenance_retry">Tekrar dene</string>
     <string name="sign_in_prompt_title">İlerlemeni kaybetme!</string>
     <string name="sign_in_prompt_body">Google hesabınla giriş yap, puanların ve rozetlerin telefon değişse bile hep seninle kalsın.</string>
     <string name="sign_in_prompt_later_button">Daha sonra</string>

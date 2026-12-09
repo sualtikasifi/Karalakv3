@@ -1514,7 +1514,7 @@ private val TOOLS = listOf(
     ToolSpec("economy", ReportsTab.Economy, Icons.Filled.Tune, "Ekonomi", "Altın ve ödül ayarları", ToolGroup.Game),
     ToolSpec("runes", ReportsTab.Runes, Icons.Filled.Diamond, "Rünler", "Rün ayarları", ToolGroup.Game),
     ToolSpec("titleNudge", ReportsTab.TitleNudge, Icons.Filled.Tune, "Başlık ayarı", "Sayfa başlıklarını elle ortala", ToolGroup.System),
-    ToolSpec("update", ReportsTab.Update, Icons.Filled.SystemUpdate, "Güncelleme", "Eski sürümlerde oyunu kilitle", ToolGroup.System),
+    ToolSpec("update", ReportsTab.Update, Icons.Filled.SystemUpdate, "Güncelleme ve bakım", "Eski sürümleri kilitle, bakım modunu aç", ToolGroup.System),
     ToolSpec("jobs", ReportsTab.Jobs, Icons.Filled.Schedule, "Arka plan işleri", "Zamanlanmış işlerin durumu", ToolGroup.System),
     ToolSpec("audit", ReportsTab.Audit, Icons.Filled.History, "Denetim kaydı", "Panelde yapılan işlemler", ToolGroup.System),
     ToolSpec("apiKeys", ReportsTab.ApiKeys, Icons.Filled.Key, "API anahtarları", "OpenRouter ve ElevenLabs anahtarları", ToolGroup.System)

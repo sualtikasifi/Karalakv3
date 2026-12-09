@@ -141,6 +141,7 @@ fun CizimHafizaNavGraph(
 
         composable(Screen.MainMenu) {
             MainMenuScreen(
+                onFeedback = { navController.navigate(Screen.ReportBug) },
                 onPlay = { navController.navigate(Screen.WordCountSelect) },
                 onQuickMatch = { navController.navigate(Screen.QuickMatch) },
                 onPlayOnline = { navController.navigate(Screen.OnlineLobby) },

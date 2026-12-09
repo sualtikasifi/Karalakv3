@@ -798,6 +798,12 @@ service cloud.firestore {
     }
 
     // The rune map's pace (when each ring opens, the price factor): readable by everyone signed in, written by reviewers.
+    // Maintenance mode (MaintenanceGate): readable by anyone, even before sign-in, so the card shows from the first frame.
+    match /config/maintenance {
+      allow read: if true;
+      allow write: if reviewer();
+    }
+
     match /config/economy {
       allow read: if signedIn();
       allow write: if reviewer();

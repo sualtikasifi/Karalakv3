@@ -316,6 +316,9 @@ class MainMenuViewModel @Inject constructor(
 
     fun dismissRatingPrompt() { _ratingPrompt.value = false }
 
+    /** "Puanla" was tapped: the store opens and the ask never comes back. */
+    fun ratingRated() { settingsRepository.ratingRated = true; _ratingPrompt.value = false }
+
     private val _signInPrompt = MutableStateFlow(false)
 
     /** True when the one-time (and 10th/30th game reminder) Google sign-in ask should be on screen: asked here, never on a result screen. */
