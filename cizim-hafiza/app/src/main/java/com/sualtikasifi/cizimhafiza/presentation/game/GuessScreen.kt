@@ -340,13 +340,22 @@ fun GuessScreen(
             val bottomTo = ArtH + (1630f - ArtH) * compactT
             fun yTop(v: Float): Dp = shift + a(v - topFrom)
             fun yBottom(v: Float): Dp = boxHeight - a(bottomTo - v)
+            // A tall keyboard (one with a number row, a big display size) can leave less height above it than the top and
+            // bottom bands of the picture need. The bands then give up plain paper rows of the notebook rather than
+            // overlapping, so the painted buttons stay exactly under what is drawn on them.
+            val fit = com.sualtikasifi.cizimhafiza.presentation.common.PaintedBands.fit(
+                needArt = (TopBandEnd - topFrom) + (bottomTo - BottomBandStart),
+                haveArt = (boxHeight - shift) / unit,
+                topEnd = TopBandEnd, topEndMin = TopPaperStart,
+                bottomStart = BottomBandStart, bottomStartMax = BottomPaperEnd
+            )
 
             StretchBackground(
                 res = R.drawable.bg_guess,
                 artHeight = ArtH,
                 topFrom = topFrom,
-                topEnd = TopBandEnd,
-                bottomStart = BottomBandStart,
+                topEnd = fit.topEnd,
+                bottomStart = fit.bottomStart,
                 bottomTo = bottomTo,
                 shift = shift,
                 modifier = Modifier.fillMaxSize()
@@ -739,6 +748,12 @@ private const val ArtH = 1870f
 private const val HeaderTop = 125f
 private const val TopBandEnd = 430f
 private const val BottomBandStart = 1000f
+/**
+ * The notebook page in bg_guess is the same plain paper row after row from here (under its rings) down to
+ * [BottomPaperEnd] (above the drawing's bottom edge): a band may be cut anywhere in between without a seam.
+ */
+private const val TopPaperStart = 360f
+private const val BottomPaperEnd = 1230f
 
 private val JokerSparkles = listOf(
     com.sualtikasifi.cizimhafiza.presentation.common.SparkleSpot(0.10f, 0.14f, 0.085f),
