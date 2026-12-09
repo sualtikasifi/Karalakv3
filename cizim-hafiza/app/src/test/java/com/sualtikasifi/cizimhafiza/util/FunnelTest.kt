@@ -28,7 +28,8 @@ class FunnelTest {
 
     @Test
     fun `the biggest drop is the worst share lost, and tiny samples are ignored`() {
-        val big = Funnel.rows(counts("fn__first_open" to 100, "fn__tutorial_started" to 90, "fn__tutorial_done" to 85, "fn__terms_accepted" to 40))
+        val big = Funnel.rows(counts("fn__first_open" to 100, "fn__tutorial_started" to 90, "fn__tutorial_done" to 85, "fn__terms_accepted" to 40,
+            "fn__match_started" to 39, "fn__match_finished" to 38, "fn__third_match" to 37))
         assertEquals("terms_accepted", Funnel.biggestDrop(big)!!.step.key)
         // 5 players reached the step before: too few to call a loss the biggest
         val tiny = Funnel.rows(counts("fn__first_open" to 5, "fn__tutorial_started" to 1))
