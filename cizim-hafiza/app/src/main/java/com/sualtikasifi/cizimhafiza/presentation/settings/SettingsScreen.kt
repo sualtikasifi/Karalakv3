@@ -401,7 +401,7 @@ fun SettingsScreen(
             visible = !pillShown,
             enter = androidx.compose.animation.fadeIn(tween(260)),
             exit = androidx.compose.animation.fadeOut(tween(120)),
-            modifier = box(352f, 1042f, 754f, 1090f)
+            modifier = box(352f, 1038f, 754f, 1080f)
         ) {
             // no icon, one line: the words get the whole width and the biggest size that fits
             FitText(
@@ -414,22 +414,24 @@ fun SettingsScreen(
         }
         @Composable
         fun SocialButton(x0: Float, x1: Float, icon: Int, label: String, colors: List<Color>, url: String) {
-            Row(
-                box(x0, 1098f, x1, 1146f)
-                    .shadow((3 * us).dp, RoundedCornerShape(50))
-                    .background(Brush.linearGradient(colors), RoundedCornerShape(50))
+            // the logo above its name: the name gets the whole width, so it can be read at a good size
+            val shape = RoundedCornerShape((20f * us).dp)
+            Column(
+                box(x0, 1088f, x1, 1152f)
+                    .shadow((3 * us).dp, shape)
+                    .background(Brush.linearGradient(colors), shape)
                     .pressable(pressedScale = 0.95f) {
                         runCatching { context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(url)).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) }
                     }
                     .a11yButton(label)
-                    .padding(horizontal = (8f * us).dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy((5f * us).dp, Alignment.CenterHorizontally)
+                    .padding(horizontal = (6f * us).dp, vertical = (4f * us).dp),
+                verticalArrangement = Arrangement.spacedBy((2f * us).dp, Alignment.CenterVertically),
+                horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                Icon(androidx.compose.ui.res.painterResource(icon), contentDescription = null, tint = Color.White, modifier = Modifier.size((26f * us).dp))
+                Icon(androidx.compose.ui.res.painterResource(icon), contentDescription = null, tint = Color.White, modifier = Modifier.size((28f * us).dp))
                 FitText(
                     text = label,
-                    style = PaintedStyle(color = Color.White, fontSize = fs(20f), textAlign = TextAlign.Center),
+                    style = PaintedStyle(color = Color.White, fontSize = fs(23f), textAlign = TextAlign.Center),
                     maxLines = 1,
                     minScale = 0.7f
                 )

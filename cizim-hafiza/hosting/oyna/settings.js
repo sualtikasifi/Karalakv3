@@ -51,7 +51,7 @@ export function layoutSettings(c) {
   [467, 562, 656, 751].forEach((cy, i) => place($("se-r" + i), 88, cy - 42, 664, 84));
   place($("se-code"), 353, 888, 399, 62); place($("se-use"), 352, 964, 196, 64); place($("se-badge"), 558, 964, 196, 64); place($("se-msg"), 353, 1042, 399, 50);
   // under the buttons: how many codes are waiting (where the result is not), and the two accounts the codes come out on
-  place($("se-live"), 353, 1042, 399, 48); place($("se-ig"), 352, 1098, 128, 48); place($("se-yt"), 489, 1098, 128, 48); place($("se-tt"), 626, 1098, 128, 48);
+  place($("se-live"), 353, 1038, 399, 42); place($("se-ig"), 352, 1088, 128, 64); place($("se-yt"), 489, 1088, 128, 64); place($("se-tt"), 626, 1088, 128, 64);
   [["se-lang", 1237], ["se-tut", 1347], ["se-bug", 1457], ["se-acc", 1567], ["se-rate", 1677]].forEach(([id, cy]) => place($(id), 52, cy - 47, 738, 94));
   place($("se-priv"), 190, 1735, 460, 50);
 }
