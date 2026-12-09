@@ -7,6 +7,7 @@ import com.sualtikasifi.cizimhafiza.domain.model.ChestTier
 import com.sualtikasifi.cizimhafiza.domain.model.Coupon
 import com.sualtikasifi.cizimhafiza.domain.model.CouponCodes
 import com.sualtikasifi.cizimhafiza.domain.model.CouponExistsException
+import com.sualtikasifi.cizimhafiza.domain.model.CouponLive
 import com.sualtikasifi.cizimhafiza.util.AdminAudit
 import com.sualtikasifi.cizimhafiza.domain.model.RedeemResult
 import com.sualtikasifi.cizimhafiza.domain.repository.CouponRepository
@@ -21,10 +22,23 @@ import javax.inject.Inject
  */
 class CouponRepositoryImpl @Inject constructor(
     private val firestore: FirebaseFirestore,
-    private val auth: FirebaseAuth
+    private val auth: FirebaseAuth,
+    @dagger.hilt.android.qualifiers.ApplicationContext private val context: android.content.Context
 ) : CouponRepository {
 
     private val coupons get() = firestore.collection("coupons")
+    private val liveDoc get() = firestore.collection("config").document("coupons")
+    private val prefs by lazy { context.getSharedPreferences("coupons_used", android.content.Context.MODE_PRIVATE) }
+
+    /** The ids (see CouponLive) of the codes used on this phone, so the count of open codes leaves them out. */
+    private fun usedIds(): Set<Long> = prefs.getStringSet(USED_KEY, emptySet()).orEmpty().mapNotNull { it.toLongOrNull() }.toSet()
+
+    private fun rememberUsed(id: Long) {
+        if (id <= 0L) return
+        // the newest few hundred are plenty: the summary only ever holds the codes still open
+        val all = (usedIds() + id).sortedDescending().take(300).map { it.toString() }.toSet()
+        prefs.edit().putStringSet(USED_KEY, all).apply()
+    }
 
     private suspend fun requireUid(): String {
         auth.currentUser?.uid?.let { return it }
@@ -44,11 +58,14 @@ class CouponRepositoryImpl @Inject constructor(
                 val now = System.currentTimeMillis()
                 if (coupon.expiresAtMillis > 0 && now >= coupon.expiresAtMillis) return@runTransaction RedeemResult.Expired
                 if (coupon.usedCount >= coupon.maxUses) return@runTransaction RedeemResult.Exhausted
-                if (tx.get(redemptionRef).exists()) return@runTransaction RedeemResult.AlreadyUsed
+                if (tx.get(redemptionRef).exists()) {
+                    rememberUsed(coupon.createdAtMillis)
+                    return@runTransaction RedeemResult.AlreadyUsed
+                }
                 tx.set(redemptionRef, mapOf("redeemedAt" to now))
                 tx.update(couponRef, "usedCount", (coupon.usedCount + 1).toLong())
                 RedeemResult.Success(coupon.copy(usedCount = coupon.usedCount + 1))
-            }.await()
+            }.await().also { if (it is RedeemResult.Success) rememberUsed(it.coupon.createdAtMillis) }
         } catch (e: Exception) {
             RedeemResult.NetworkError
         }
@@ -83,6 +100,27 @@ class CouponRepositoryImpl @Inject constructor(
             )
             AdminAudit.add(firestore, tx, by, "coupon-create", coupon.code, couponSummary(coupon))
         }.await()
+        // the players' count of open codes goes up at once, not at the next hourly job
+        publishLive()
+        Unit
+    }
+
+    override suspend fun liveCount(): Int? = runCatching {
+        requireUid()
+        val snap = liveDoc.get().await()
+        val entries = (snap.get("live") as? List<*>).orEmpty().mapNotNull { e ->
+            val m = e as? Map<*, *> ?: return@mapNotNull null
+            val id = (m["id"] as? Number)?.toLong() ?: return@mapNotNull null
+            CouponLive.Entry(id, (m["e"] as? Number)?.toLong() ?: 0L)
+        }
+        CouponLive.count(entries, usedIds(), System.currentTimeMillis())
+    }.getOrNull()
+
+    override suspend fun publishLive(): Result<Unit> = runCatching {
+        requireUid()
+        val all = coupons.limit(1000).get().await().documents.map { it.toCoupon() }
+        val live = CouponLive.entries(all, System.currentTimeMillis()).map { mapOf("id" to it.id, "e" to it.expiresAt) }
+        liveDoc.set(mapOf("live" to live, "updatedAt" to System.currentTimeMillis())).await()
         Unit
     }
 
@@ -110,6 +148,8 @@ class CouponRepositoryImpl @Inject constructor(
         createdAtMillis = getLong("createdAt") ?: 0L
     )
 }
+
+private const val USED_KEY = "ids"
 
 /** One line for the audit log: what a code gives, how many may use it and until when. */
 internal fun couponSummary(c: Coupon): String {

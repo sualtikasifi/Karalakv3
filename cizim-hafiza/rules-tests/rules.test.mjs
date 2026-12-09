@@ -333,6 +333,9 @@ await check("only the developer reads the markers", assertSucceeds(getDocs(colle
 await check("a player cannot read the markers", assertFails(getDoc(doc(db("np1"), "newPlayers", "np1"))));
 await check("the developer pins a note to a day", assertSucceeds(setDoc(doc(reviewer(), "adminVideoNotes", "n1"), { day: "2026-12-09", text: "Reels yayınlandı", at: 1 })));
 await check("a player cannot write a note", assertFails(setDoc(doc(db("np1"), "adminVideoNotes", "n2"), { day: "2026-12-09", text: "x", at: 1 })));
+await check("the reviewer publishes the open codes' count", assertSucceeds(setDoc(doc(reviewer(), "config", "coupons"), { live: [{ id: 1, e: 0 }], updatedAt: 1 })));
+await check("a player reads how many codes are open", assertSucceeds(getDoc(doc(db("nm2"), "config", "coupons"))));
+await check("a player cannot change how many codes are open", assertFails(setDoc(doc(db("nm2"), "config", "coupons"), { live: [] })));
 await check("the reviewer plans an XP event", assertSucceeds(setDoc(doc(reviewer(), "xpEventPlans", "p1"), { startAtMillis: 1, durationHours: 24, multiplier: 2 })));
 await check("a player cannot plan an XP event", assertFails(setDoc(doc(db("nm2"), "xpEventPlans", "p2"), { startAtMillis: 1, durationHours: 24, multiplier: 10 })));
 

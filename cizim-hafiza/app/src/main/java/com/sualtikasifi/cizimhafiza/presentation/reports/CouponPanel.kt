@@ -132,6 +132,7 @@ class CouponAdminViewModel @Inject constructor(
                 admin.audited("coupon-close", code, "süre şimdi bitirildi") { b -> b.update(firestore.collection("coupons").document(code), "expiresAt", 1L) }
             }.onSuccess {
                 _state.update { it.copy(message = "$code kapatıldı.") }
+                couponRepository.publishLive()
                 refresh()
             }.onFailure { _state.update { it.copy(message = "Kapatılamadı (internet ya da yetki).") } }
         }
@@ -169,6 +170,7 @@ class CouponAdminViewModel @Inject constructor(
                 else firestore.collection("coupons").limit(1000).get().await().documents.map { it.id }
                 for (code in codes) { wipe(code); done++ }
             }
+            couponRepository.publishLive()
             _state.update {
                 it.copy(
                     deleting = false,

@@ -23,7 +23,7 @@ import {
   runGrantReferralRewards,
 } from "./index";
 import * as admin from "firebase-admin";
-import { runProcessAdminCommands, runRollupStats, runSetMaintenance } from "./adminTasks";
+import { runProcessAdminCommands, runRefreshCoupons, runRollupStats, runSetMaintenance } from "./adminTasks";
 import { runNotifyDuels } from "./duelPush";
 import { runMigrateWebEmails, runProcessDeletions } from "./maintenance";
 
@@ -45,6 +45,8 @@ const tasks: Record<string, () => Promise<void>> = {
   // By hand only (maintenance.yml): the app-free way to switch maintenance mode, should the app itself be unreachable.
   "maintenance-on": () => runSetMaintenance(true),
   "maintenance-off": () => runSetMaintenance(false),
+  // Hourly: the apps' count of open coupon codes (config/coupons), without the used-up ones.
+  "refresh-coupons": runRefreshCoupons,
 };
 
 /** Leaves the task's last run where the developer panel's "Arka plan işleri" tab can read it. */

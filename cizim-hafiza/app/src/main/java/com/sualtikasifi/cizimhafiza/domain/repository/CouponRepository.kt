@@ -22,4 +22,10 @@ interface CouponRepository {
 
     /** Developer panel only: the newest codes with how often each has been used. */
     suspend fun recent(limit: Int): Result<List<Coupon>>
+
+    /** How many codes this player can still use (see [com.sualtikasifi.cizimhafiza.domain.model.CouponLive]); null when it could not be read. */
+    suspend fun liveCount(): Int?
+
+    /** Developer panel only: writes the public summary of the codes still open, after a code is made, ended or deleted. */
+    suspend fun publishLive(): Result<Unit>
 }

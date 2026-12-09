@@ -117,6 +117,22 @@ export async function recordRound({ language, nickname, wordIds, perWord, items,
 }
 
 // Same transaction as Android's CouponRepositoryImpl.redeem.
+// The codes used in this browser, by their creation time (the id config/coupons lists them by, see CouponLive.kt).
+const USED_COUPONS = "karalak_coupons_used";
+function usedCoupons() { try { return new Set(JSON.parse(localStorage.getItem(USED_COUPONS) || "[]")); } catch { return new Set(); } }
+function rememberUsedCoupon(id) {
+  if (!(id > 0)) return;
+  try { localStorage.setItem(USED_COUPONS, JSON.stringify([...usedCoupons(), id].sort((a, b) => b - a).slice(0, 300))); } catch {}
+}
+/** How many open codes this player has not used yet (config/coupons, written by the panel and the hourly job); null if unread. */
+export async function liveCouponCount() {
+  try {
+    const { fs, db } = await init(), s = await fs.getDoc(fs.doc(db, "config", "coupons"));
+    const live = (s.exists() && Array.isArray(s.data().live)) ? s.data().live : [], used = usedCoupons(), now = Date.now();
+    return live.filter((x) => x && (!(x.e > 0) || x.e > now) && !used.has(x.id)).length;
+  } catch { return null; }
+}
+
 export async function redeemCoupon(rawCode) {
   const code = rawCode.trim().toUpperCase().replace(/ /g, "");
   if (code.length < 4 || code.length > 24 || !/^[A-Z0-9-]+$/.test(code)) return { status: "notfound" };
@@ -130,9 +146,10 @@ export async function redeemCoupon(rawCode) {
       const c = snap.data(), now = Date.now();
       if ((c.expiresAt || 0) > 0 && now >= c.expiresAt) return { status: "expired" };
       if ((c.usedCount || 0) >= (c.maxUses || 1)) return { status: "exhausted" };
-      if ((await tx.get(rref)).exists()) return { status: "used" };
+      if ((await tx.get(rref)).exists()) { rememberUsedCoupon(c.createdAt); return { status: "used" }; }
       tx.set(rref, { redeemedAt: now });
       tx.update(cref, { usedCount: (c.usedCount || 0) + 1 });
+      rememberUsedCoupon(c.createdAt);
       return { status: "ok", gold: Math.min(c.gold || 0, 10000000), xp: Math.min(c.xp || 0, 100000), chests: [["SILVER", c.chestSilver], ["GOLD", c.chestGold], ["RARE", c.chestRare]].flatMap(([t, n]) => Array(Math.max(0, Math.min(20, n | 0))).fill(t)) };
     });
   } catch (e) { return { status: "network" }; }

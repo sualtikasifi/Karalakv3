@@ -48,6 +48,7 @@ on:
           - process-admin-commands
           - rollup-stats
           - notify-duels
+          - refresh-coupons
 
 jobs:
   run-task:
@@ -90,12 +91,19 @@ jobs:
             "10 21 * * *") echo "task=finalize-league-period" >> "$GITHUB_OUTPUT" ;;
             "13 0 * * *") echo "task=grant-referral-rewards" >> "$GITHUB_OUTPUT" ;;
             "37 2 * * *") echo "task=process-deletions" >> "$GITHUB_OUTPUT" ;;
-            "47 * * * *") echo "task=process-admin-commands" >> "$GITHUB_OUTPUT" ;;
+            # with it, the apps' count of open coupon codes (config/coupons) loses the codes used up in the hour
+            "47 * * * *") echo "task=process-admin-commands refresh-coupons" >> "$GITHUB_OUTPUT" ;;
             "53 0 * * *") echo "task=rollup-stats" >> "$GITHUB_OUTPUT" ;;
             *) echo "Unrecognized schedule: ${{ github.event.schedule }}"; exit 1 ;;
           esac
 
+      # One task, or a few separated by spaces; each runs even if one before it failed, and the step fails if any did.
       - name: Run task
-        run: node lib/cli.js "${{ steps.pick.outputs.task }}"
+        run: |
+          failed=0
+          for t in ${{ steps.pick.outputs.task }}; do
+            node lib/cli.js "$t" || failed=1
+          done
+          exit $failed
         env:
           GOOGLE_APPLICATION_CREDENTIALS: ${{ github.workspace }}/service-account.json
