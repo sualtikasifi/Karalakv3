@@ -53,15 +53,50 @@ class AdminStats @Inject constructor(
     /** Flushes when the app goes to the background; call once from Application.onCreate. */
     fun install(app: Application) {
         app.registerActivityLifecycleCallbacks(object : Application.ActivityLifecycleCallbacks {
-            override fun onActivityStopped(activity: Activity) = flush()
+            override fun onActivityStopped(activity: Activity) {
+                // A visit ends when NO activity is on screen: an ad or the Google sign-in sheet is an activity of its own,
+                // and the game going behind it for a moment is not the player leaving.
+                startedActivities = (startedActivities - 1).coerceAtLeast(0)
+                if (startedActivities == 0) recordSessionEnd()
+                flush()
+            }
             override fun onActivityCreated(activity: Activity, savedInstanceState: Bundle?) = Unit
-            override fun onActivityStarted(activity: Activity) = Unit
+            override fun onActivityStarted(activity: Activity) {
+                if (startedActivities++ == 0) sessionStartedAt = System.currentTimeMillis()
+            }
             override fun onActivityResumed(activity: Activity) = Unit
             override fun onActivityPaused(activity: Activity) = Unit
             override fun onActivitySaveInstanceState(activity: Activity, outState: Bundle) = Unit
             override fun onActivityDestroyed(activity: Activity) = Unit
         })
     }
+
+    @Volatile private var sessionStartedAt = 0L
+    private var startedActivities = 0
+
+    /** How long the app was on screen and where it was left: `fn__sess__<bucket>` and `fn__exit__<screen>` (see [Funnel]). */
+    private fun recordSessionEnd() {
+        val started = sessionStartedAt.takeIf { it > 0L } ?: return
+        sessionStartedAt = 0L
+        record(Funnel.KEY_SESSION + Funnel.sessionBucket(System.currentTimeMillis() - started))
+        record(Funnel.KEY_EXIT + Funnel.cleanScreen(ScreenTracker.route))
+    }
+
+    /**
+     * Counts a funnel step ONCE per device, ever (`fn__<step>`, and `fn__<step>__<dim>` for each of [dims]): the day a
+     * player first reaches it. Nothing is marked as done while counting is off (a possible child), so the step is
+     * still counted if counting comes on later. Best-effort like everything here.
+     */
+    fun reachOnce(step: String, vararg dims: String) {
+        if (!counting) return
+        val done = synchronized(doneLock) { prefs.getStringSet(KEY_DONE_STEPS, emptySet()).orEmpty() }
+        if (step in done) return
+        synchronized(doneLock) { prefs.edit().putStringSet(KEY_DONE_STEPS, done + step).apply() }
+        record(Funnel.KEY_STEP + step)
+        dims.forEach { record(Funnel.KEY_STEP + step + "__" + Funnel.cleanScreen(it)) }
+    }
+
+    private val doneLock = Any()
 
     fun record(key: String, amount: Long = 1L) {
         if (amount == 0L || !counting) return
@@ -125,6 +160,7 @@ class AdminStats @Inject constructor(
 
         private const val PREFS_NAME = "admin_stats"
         private const val KEY_LAST_ACTIVE_DAY = "last_active_day"
+        private const val KEY_DONE_STEPS = "funnel_done_steps"
         private const val FLUSH_AT_EVENTS = 25
         private const val FLUSH_INTERVAL_MILLIS = 10 * 60 * 1000L
 

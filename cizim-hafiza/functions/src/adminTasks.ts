@@ -227,6 +227,7 @@ export interface DaySummary {
   counts: Record<string, number>;
   newPlayers: number;
   d1Return: number | null;
+  d3Return: number | null;
   d7Return: number | null;
   final: boolean;
 }
@@ -252,6 +253,7 @@ export async function rollupDay(db: admin.firestore.Firestore, day: string): Pro
     return new Set<string>((snap.get("uids") as string[] | undefined) ?? []);
   };
   const yesterday = await uidsOf(shiftDay(day, -1));
+  const threeDaysAgo = await uidsOf(shiftDay(day, -3));
   const weekAgo = await uidsOf(shiftDay(day, -7));
   // "New" = not seen in any of the 30 days before: a first visit, or someone who has been away a month.
   const seenBefore = new Set<string>();
@@ -269,6 +271,7 @@ export async function rollupDay(db: admin.firestore.Firestore, day: string): Pro
     counts,
     newPlayers,
     d1Return: returnRate(yesterday, today),
+    d3Return: returnRate(threeDaysAgo, today),
     d7Return: returnRate(weekAgo, today),
     final: true,
   };

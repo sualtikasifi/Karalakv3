@@ -71,7 +71,7 @@ data class RefusedRound(
 /** What a swipe on the review card means (see SwipeQueue). */
 enum class SwipeAction { Approve, Dismiss, Reject }
 
-enum class ReportsTab { Dashboard, Assistant, Tools, Studio, Queue, Pool, Feedback, Reports, Detector, League, XpEvent, DailyChallenge, Stats, Coupons, Locks, Runes, TitleNudge, Update, PlayerReports, Players, Economy, Announce, Push, Jobs, Audit, ApiKeys }
+enum class ReportsTab { Dashboard, Assistant, Tools, Studio, Queue, Pool, Feedback, Reports, Detector, League, XpEvent, DailyChallenge, Stats, Funnel, Coupons, Locks, Runes, TitleNudge, Update, PlayerReports, Players, Economy, Announce, Push, Jobs, Audit, ApiKeys }
 
 /**
  * One scrolling list of runs — the queue or the pool — and where it is up to.
@@ -282,7 +282,7 @@ class DrawingReportsViewModel @Inject constructor(
             ReportsTab.Feedback -> if (!_uiState.value.feedbackLoaded) loadFeedback()
             ReportsTab.League -> if (!_uiState.value.leagueLoaded) loadLeagueConfig()
             ReportsTab.XpEvent -> loadXpEvent()
-            ReportsTab.Stats, ReportsTab.Coupons, ReportsTab.Locks, ReportsTab.Runes, ReportsTab.TitleNudge, ReportsTab.Update,
+            ReportsTab.Stats, ReportsTab.Funnel, ReportsTab.Coupons, ReportsTab.Locks, ReportsTab.Runes, ReportsTab.TitleNudge, ReportsTab.Update,
             ReportsTab.PlayerReports, ReportsTab.Players, ReportsTab.Economy, ReportsTab.Announce, ReportsTab.Push, ReportsTab.Jobs, ReportsTab.Audit, ReportsTab.ApiKeys,
             ReportsTab.Dashboard, ReportsTab.Assistant, ReportsTab.Tools, ReportsTab.Studio -> Unit // these panels load themselves
             ReportsTab.DailyChallenge -> if (!_uiState.value.dailyChallengeLoaded) loadDailyChallengeQueue()

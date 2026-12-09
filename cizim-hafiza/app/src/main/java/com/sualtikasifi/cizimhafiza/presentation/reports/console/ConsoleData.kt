@@ -30,7 +30,9 @@ data class DaySeries(
     /** Of the players active the day before, the share active today (0..1); null when unknown. */
     val d1Return: List<Double?> = emptyList(),
     /** Of the players active seven days before, the share active today (0..1); null when unknown. */
-    val d7Return: List<Double?> = emptyList()
+    val d7Return: List<Double?> = emptyList(),
+    /** Of the players active three days before, the share active today (0..1); null when unknown. */
+    val d3Return: List<Double?> = emptyList()
 ) {
     val size: Int get() = days.size
 
@@ -58,7 +60,8 @@ data class DaySeries(
     /** The newest [n] days, every list cut the same way (lists a day has no value for stay as short as they were). */
     fun last(n: Int): DaySeries = if (n >= size) this else DaySeries(
         days = days.takeLast(n), players = players.takeLast(n), counts = counts.takeLast(n),
-        newPlayers = newPlayers.takeLast(n), d1Return = d1Return.takeLast(n), d7Return = d7Return.takeLast(n)
+        newPlayers = newPlayers.takeLast(n), d1Return = d1Return.takeLast(n), d7Return = d7Return.takeLast(n),
+        d3Return = d3Return.takeLast(n)
     )
 
     companion object {
@@ -124,7 +127,8 @@ suspend fun loadDaySeries(firestore: FirebaseFirestore, days: Int): DaySeries = 
         counts = counts,
         newPlayers = ids.map { summaries[it]?.getLong("newPlayers") },
         d1Return = ids.map { summaries[it]?.getDouble("d1Return") },
-        d7Return = ids.map { summaries[it]?.getDouble("d7Return") }
+        d7Return = ids.map { summaries[it]?.getDouble("d7Return") },
+        d3Return = ids.map { summaries[it]?.getDouble("d3Return") }
     )
 }
 

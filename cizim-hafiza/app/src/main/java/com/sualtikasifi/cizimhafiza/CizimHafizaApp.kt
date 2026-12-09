@@ -236,6 +236,12 @@ class CizimHafizaApp : Application(), Configuration.Provider {
             guarded("admin stats") {
                 adminStats.get().install(this@CizimHafizaApp)
                 adminStats.get().record("app__open__count")
+                // Funnel (util/Funnel): the first launch on this device, split by language and app version.
+                adminStats.get().reachOnce(
+                    "first_open",
+                    "lang_" + java.util.Locale.getDefault().language.take(2),
+                    "v" + com.sualtikasifi.cizimhafiza.BuildConfig.VERSION_CODE
+                )
                 delay(3_000L)
                 adminStats.get().markActiveToday()
             }

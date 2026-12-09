@@ -23,8 +23,14 @@ class StoreViewModel @Inject constructor(
     private val settingsRepository: SettingsRepository,
     private val authRepository: com.sualtikasifi.cizimhafiza.domain.repository.AuthRepository,
     private val adManager: com.sualtikasifi.cizimhafiza.ads.AdManager,
-    private val penTrial: com.sualtikasifi.cizimhafiza.util.PenTrialStore
+    private val penTrial: com.sualtikasifi.cizimhafiza.util.PenTrialStore,
+    private val adminStats: com.sualtikasifi.cizimhafiza.util.AdminStats
 ) : ViewModel() {
+
+    init {
+        // The funnel (util/Funnel): this device has opened the store.
+        runCatching { adminStats.reachOnce("first_store") }
+    }
 
     val gold: StateFlow<Int> = settingsRepository.goldBalance
 

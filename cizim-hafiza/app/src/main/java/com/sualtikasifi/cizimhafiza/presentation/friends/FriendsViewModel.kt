@@ -67,7 +67,8 @@ class FriendsViewModel @Inject constructor(
     private val friendRepository: FriendRepository,
     private val onlineGameRepository: OnlineGameRepository,
     private val duelRepository: DuelRepository,
-    private val settingsRepository: SettingsRepository
+    private val settingsRepository: SettingsRepository,
+    private val adminStats: com.sualtikasifi.cizimhafiza.util.AdminStats
 ) : ViewModel() {
 
     /**
@@ -198,6 +199,7 @@ class FriendsViewModel @Inject constructor(
         viewModelScope.launch {
             friendRepository.acceptFriendRequest(request, nickname)
                 .onSuccess {
+                    runCatching { adminStats.reachOnce("first_friend") }  // the funnel (util/Funnel)
                     _uiState.update {
                         it.copy(
                             answeringRequestUid = null,

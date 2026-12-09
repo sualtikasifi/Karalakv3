@@ -142,6 +142,7 @@ class GameViewModel @Inject constructor(
     private val xpEventRepository: XpEventRepository,
     private val avatarPhotoResolver: com.sualtikasifi.cizimhafiza.util.AvatarPhotoResolver,
     private val legalConsentStore: com.sualtikasifi.cizimhafiza.util.LegalConsentStore,
+    private val adminStats: com.sualtikasifi.cizimhafiza.util.AdminStats,
     @ApplicationContext private val context: Context
 ) : ViewModel() {
 
@@ -633,6 +634,8 @@ class GameViewModel @Inject constructor(
     private fun startSession() {
         carryOverMs = 0L
         deadlineWallMillis = 0L
+        // The funnel (util/Funnel): this device's first match begins.
+        runCatching { adminStats.reachOnce("match_started") }
         viewModelScope.launch {
             words = runCatching { loadWords() }.getOrDefault(emptyList())
             if (words.isEmpty()) {
@@ -1298,6 +1301,13 @@ class GameViewModel @Inject constructor(
         val chestAward = if (quickMatchWon) settingsRepository.awardChestForWinOrPay() else null
         val chestWon = chestAward?.chest
 
+        // The funnel (util/Funnel): first finished match, first quick-match win, and the third match.
+        runCatching {
+            adminStats.reachOnce("match_finished")
+            if (quickMatchWon) adminStats.reachOnce("first_win")
+            if (settingsRepository.lifetimeGamesPlayed >= 3) adminStats.reachOnce("third_match")
+            com.sualtikasifi.cizimhafiza.util.ScreenTracker.route = "game_result"
+        }
         val resultPhase = GamePhase.Result(
             totalScore = totalScore,
             correctCount = correctCount,
@@ -1524,6 +1534,15 @@ class GameViewModel @Inject constructor(
 
     override fun onCleared() {
         timerJob?.cancel()
+        // The funnel (util/Funnel): a match left before its result, and at which word and phase.
+        runCatching {
+            when (val p = _phase.value) {
+                is GamePhase.Drawing -> adminStats.record("fn__quit__draw__w${p.wordNumber}")
+                is GamePhase.Guessing -> adminStats.record("fn__quit__guess__w${p.guessNumber}")
+                is GamePhase.Break -> adminStats.record("fn__quit__break")
+                else -> Unit
+            }
+        }
         super.onCleared()
     }
 }

@@ -124,6 +124,7 @@ class AccountViewModel @Inject constructor(
     private val accountDeletionRepository: AccountDeletionRepository,
     private val friendRepository: FriendRepository,
     private val settingsRepository: SettingsRepository,
+    private val adminStats: com.sualtikasifi.cizimhafiza.util.AdminStats,
     private val usernameRepository: com.sualtikasifi.cizimhafiza.util.UsernameRepository,
     private val dailyChallengeRepository: com.sualtikasifi.cizimhafiza.util.DailyChallengeRepository,
     private val legalConsentStore: com.sualtikasifi.cizimhafiza.util.LegalConsentStore
@@ -269,6 +270,7 @@ class AccountViewModel @Inject constructor(
             try {
                 authRepository.signInWithGoogle()
                     .onSuccess { outcome ->
+                        runCatching { adminStats.reachOnce("signed_in") }  // the funnel (util/Funnel)
                         when (outcome) {
                             SignInOutcome.LinkedToDevice -> {
                                 // The only moment the "keep or change your name" offer is made.
