@@ -96,6 +96,7 @@ import com.sualtikasifi.cizimhafiza.util.AppReviewLauncher
 /** The accounts the coupon codes are given out on (the same in hosting/oyna/settings.js). */
 private const val SOCIAL_INSTAGRAM = "https://www.instagram.com/karalakapp"
 private const val SOCIAL_TIKTOK = "https://www.tiktok.com/@karalakapp"
+private const val SOCIAL_YOUTUBE = "https://www.youtube.com/@karalakapp"
 
 private const val ArtW = 841f
 private const val ArtH = 1870f
@@ -421,21 +422,22 @@ fun SettingsScreen(
                         runCatching { context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(url)).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) }
                     }
                     .a11yButton(label)
-                    .padding(horizontal = (12f * us).dp),
+                    .padding(horizontal = (8f * us).dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy((8f * us).dp, Alignment.CenterHorizontally)
+                horizontalArrangement = Arrangement.spacedBy((5f * us).dp, Alignment.CenterHorizontally)
             ) {
-                Icon(androidx.compose.ui.res.painterResource(icon), contentDescription = null, tint = Color.White, modifier = Modifier.size((28f * us).dp))
+                Icon(androidx.compose.ui.res.painterResource(icon), contentDescription = null, tint = Color.White, modifier = Modifier.size((26f * us).dp))
                 FitText(
                     text = label,
-                    style = PaintedStyle(color = Color.White, fontSize = fs(24f), textAlign = TextAlign.Center),
+                    style = PaintedStyle(color = Color.White, fontSize = fs(20f), textAlign = TextAlign.Center),
                     maxLines = 1,
-                    minScale = 0.6f
+                    minScale = 0.7f
                 )
             }
         }
-        SocialButton(352f, 548f, R.drawable.ic_social_instagram, "Instagram", listOf(Color(0xFFF58529), Color(0xFFDD2A7B), Color(0xFF8134AF)), SOCIAL_INSTAGRAM)
-        SocialButton(558f, 754f, R.drawable.ic_social_tiktok, "TikTok", listOf(Color(0xFF111111), Color(0xFF2B2B2B)), SOCIAL_TIKTOK)
+        SocialButton(352f, 480f, R.drawable.ic_social_instagram, "Instagram", listOf(Color(0xFFF58529), Color(0xFFDD2A7B), Color(0xFF8134AF)), SOCIAL_INSTAGRAM)
+        SocialButton(489f, 617f, R.drawable.ic_social_tiktok, "TikTok", listOf(Color(0xFF111111), Color(0xFF2B2B2B)), SOCIAL_TIKTOK)
+        SocialButton(626f, 754f, R.drawable.ic_social_youtube, "YouTube", listOf(Color(0xFFFF2B2B), Color(0xFFC4001B)), SOCIAL_YOUTUBE)
 
         Box(box(352f, 1042f, 754f, 1092f), contentAlignment = Alignment.CenterStart) {
             androidx.compose.animation.AnimatedVisibility(
