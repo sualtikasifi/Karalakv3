@@ -436,8 +436,8 @@ fun SettingsScreen(
             }
         }
         SocialButton(352f, 480f, R.drawable.ic_social_instagram, "Instagram", listOf(Color(0xFFF58529), Color(0xFFDD2A7B), Color(0xFF8134AF)), SOCIAL_INSTAGRAM)
-        SocialButton(489f, 617f, R.drawable.ic_social_tiktok, "TikTok", listOf(Color(0xFF111111), Color(0xFF2B2B2B)), SOCIAL_TIKTOK)
-        SocialButton(626f, 754f, R.drawable.ic_social_youtube, "YouTube", listOf(Color(0xFFFF2B2B), Color(0xFFC4001B)), SOCIAL_YOUTUBE)
+        SocialButton(626f, 754f, R.drawable.ic_social_tiktok, "TikTok", listOf(Color(0xFF111111), Color(0xFF2B2B2B)), SOCIAL_TIKTOK)
+        SocialButton(489f, 617f, R.drawable.ic_social_youtube, "YouTube", listOf(Color(0xFFFF2B2B), Color(0xFFC4001B)), SOCIAL_YOUTUBE)
 
         Box(box(352f, 1042f, 754f, 1092f), contentAlignment = Alignment.CenterStart) {
             androidx.compose.animation.AnimatedVisibility(
