@@ -30,6 +30,7 @@ import com.sualtikasifi.cizimhafiza.presentation.reports.console.Segmented
 import com.sualtikasifi.cizimhafiza.presentation.reports.studio.real.CurtisCopy
 import com.sualtikasifi.cizimhafiza.presentation.reports.studio.real.CurtisGroup
 import com.sualtikasifi.cizimhafiza.presentation.reports.studio.real.CurtisLayout
+import com.sualtikasifi.cizimhafiza.presentation.reports.studio.real.RealDrawing
 import com.sualtikasifi.cizimhafiza.presentation.reports.studio.real.RealProject
 import com.sualtikasifi.cizimhafiza.presentation.reports.studio.real.RealReveal
 
@@ -37,7 +38,7 @@ import com.sualtikasifi.cizimhafiza.presentation.reports.studio.real.RealReveal
 
 /**
  * "Tom Curtis" screen by screen (the numbers are the ones [setCurtisStep] speaks of): 1 drawing · 2 recipe · 3 ChatGPT ·
- * 4 picture · 5 scene · 6 Gemini · 7 clip · 8 profile · 9 layout · 10 music · 11 preview · 12 make and share. It works on
+ * 4 player (picture, frame, time) · 5 picture · 6 scene · 7 Gemini · 8 clip · 9 layout · 10 music · 11 preview · 12 make and share. It works on
  * the "Gerçek Olsaydı" project, so a drawing prepared on one tab is there on the other; its prompts are its own.
  */
 internal fun curtisFlow(st: StudioState, vm: StudioViewModel, context: Context): List<FlowStep> {
@@ -70,24 +71,24 @@ internal fun curtisFlow(st: StudioState, vm: StudioViewModel, context: Context):
         },
         FlowStep("Tarif", "Asistan çizimi tarif etsin", f?.describe?.isNotBlank() == true, content = forDrawing { rv, _ -> stepPrompt(st, vm, rv, context) }),
         FlowStep("ChatGPT", "Gerçekçi görsel için ChatGPT'ye gönder", f?.image != null, content = forDrawing { rv, _ -> curtisChatGpt(vm, rv, context) }),
-        FlowStep("Görsel", "ChatGPT görselini yükle", f?.image != null, content = forDrawing { rv, _ -> stepUpload(st, vm, rv) }),
-        FlowStep("Sahne", "Video senaryosunu seç", f?.motion?.isNotBlank() == true, content = forDrawing { rv, _ -> stepScene(st, vm, rv) }),
-        FlowStep("Gemini", "Gemini'ye gönder", f?.clip != null, content = forDrawing { rv, _ -> curtisGemini(vm, rv, context) }),
-        FlowStep("Klip", "Gemini videosunu yükle", f?.clip != null, content = forDrawing { rv, _ -> stepClip(st, vm, rv) }),
-        FlowStep("Profil", "Kartta görünen oyuncu", p != null && f != null && p.drawing(f.sampleId)?.nickname?.isNotBlank() == true, content = forDrawing { rv, pr ->
+        FlowStep("Oyuncu", "Profil fotoğrafı, çerçeve ve süre", p != null && f != null && p.drawing(f.sampleId)?.nickname?.isNotBlank() == true, content = forDrawing { rv, pr ->
             item {
                 ConsoleCard(Modifier.fillMaxWidth()) {
                     Text("Kartta görünen oyuncu", style = Console.Subtitle)
                     Text(
-                        "Kullanıcı adı, profil fotoğrafı ve çizim süresi. Kartta oyun çerçevesi yok: fotoğraf beyaz bir halkanın içinde durur; " +
-                            "fotoğraf seçmezsen adın baş harfi görünür. Süre, videodaki büyük “… saniyede” yazısıdır.",
+                        "Kullanıcı adı, profil fotoğrafı, oyundaki çerçevesi ve çizim süresi. Fotoğraf seçmezsen oyunun varsayılan resmi görünür; " +
+                            "çerçevede “Yok”u seçersen fotoğraf beyaz bir halkada durur. Süre, videodaki büyük “… saniyede” yazısıdır. ChatGPT görseli üretirken bunu ayarlayabilirsin.",
                         style = Console.Small
                     )
-                    PlayerEditor(pr.drawing(rv.sampleId), vm, r.busy != null, frames = false)
+                    PlayerEditor(pr.drawing(rv.sampleId), vm, r.busy != null, curtis = true)
                 }
             }
         }),
-        FlowStep("Yerleşim", "Kartı, mesajı ve bandı yerleştir", f?.clip != null, pinned = { PreviewCard(st, vm, compact = true) }, content = forDrawing { _, _ -> stepCurtisLayout(st, vm) }),
+        FlowStep("Görsel", "ChatGPT görselini yükle", f?.image != null, content = forDrawing { rv, _ -> stepUpload(st, vm, rv) }),
+        FlowStep("Sahne", "Video senaryosunu seç", f?.motion?.isNotBlank() == true, content = forDrawing { rv, _ -> stepScene(st, vm, rv) }),
+        FlowStep("Gemini", "Gemini'ye gönder", f?.clip != null, content = forDrawing { rv, _ -> curtisGemini(vm, rv, context) }),
+        FlowStep("Klip", "Gemini videosunu yükle", f?.clip != null, content = forDrawing { rv, _ -> stepClip(st, vm, rv) }),
+        FlowStep("Yerleşim", "Kartı, mesajı ve bandı yerleştir", f?.clip != null, pinned = { PreviewCard(st, vm, compact = true) }, content = forDrawing { rv, pr -> stepCurtisLayout(st, vm, pr.drawing(rv.sampleId)) }),
         FlowStep("Müzik", "Arka plan müziği", f?.music != null, content = forDrawing { rv, pr -> voiceStepItems(st, vm, rv, pr, 4) }),
         FlowStep("Önizleme", "Önizle", false) { item { PreviewCard(st, vm) } },
         FlowStep("Üret", "Videoyu oluştur ve paylaş", st.video != null) {
@@ -106,7 +107,7 @@ private fun LazyListScope.curtisChatGpt(vm: StudioViewModel, f: RealReveal, cont
         ConsoleCard(Modifier.fillMaxWidth()) {
             Text(
                 "“ChatGPT'ye gönder”: çizim paylaşılır, istem panoya kopyalanır; ChatGPT'de yapıştırıp gönder. İstem gerçek bir fotoğraf ister: " +
-                    "çizimin tuhaf şekli ve yüz ifadesi aynen kalır, ama her parça gerçek bir malzemeye döner. Nesne görselin alt yarısında durur, üst yarı yazılara kalır.",
+                    "çizimin tuhaf şekli ve yüz ifadesi aynen kalır, ama her parça gerçek bir malzemeye döner. Nesne görselin alt yarısında durur, üst yarı yazılara kalır. ChatGPT görseli üretirken sonraki adımda oyuncuyu ve süreyi ayarla.",
                 style = Console.Small
             )
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 8.dp)) {
@@ -142,7 +143,7 @@ private fun LazyListScope.curtisGemini(vm: StudioViewModel, f: RealReveal, conte
 }
 
 /** Screen 9: the three groups placed on the clip, one at a time, with a live preview; and the challenge the message ends on. */
-private fun LazyListScope.stepCurtisLayout(st: StudioState, vm: StudioViewModel) {
+private fun LazyListScope.stepCurtisLayout(st: StudioState, vm: StudioViewModel, d: RealDrawing?) {
     val r = st.real
     val c = r.curtis
     // the preview itself is pinned beside this list by the step (FlowStep.pinned), so it stays in view while the sliders move
@@ -168,6 +169,18 @@ private fun LazyListScope.stepCurtisLayout(st: StudioState, vm: StudioViewModel)
                     "alttaki beşte birlik kısmı ve sağ kenarı TikTok ile Instagram'ın kendi yazıları ve düğmeleri kaplar.",
                 style = Console.Small, modifier = Modifier.padding(top = 4.dp)
             )
+        }
+    }
+    if (d != null) item {
+        ConsoleCard(Modifier.fillMaxWidth()) {
+            Text("Çizim süresi: ${d.seconds.coerceAtLeast(1)} sn", style = Console.Label)
+            Segmented(
+                options = (3..8).map { "$it" to "$it sn" },
+                selected = d.seconds.toString(),
+                onSelect = { vm.setDrawingSeconds(d.id, it.toInt()) },
+                modifier = Modifier.fillMaxWidth()
+            )
+            Text("Başka bir süre için 4. adımdaki (Oyuncu) alana yaz.", style = Console.Small, modifier = Modifier.padding(top = 4.dp))
         }
     }
     item {

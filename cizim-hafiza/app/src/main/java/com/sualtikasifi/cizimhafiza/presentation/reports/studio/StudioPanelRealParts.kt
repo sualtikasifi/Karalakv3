@@ -52,6 +52,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.ui.res.painterResource
 import com.sualtikasifi.cizimhafiza.domain.model.AvatarFrame
 import com.sualtikasifi.cizimhafiza.presentation.reports.studio.real.PostStats
+import com.sualtikasifi.cizimhafiza.presentation.reports.studio.real.CURTIS_NO_FRAME
 import com.sualtikasifi.cizimhafiza.presentation.reports.studio.real.RealDrawing
 import com.sualtikasifi.cizimhafiza.presentation.reports.studio.real.RealEnding
 import com.sualtikasifi.cizimhafiza.presentation.reports.studio.real.RealOpening
@@ -553,13 +554,23 @@ internal fun LibraryViewer(item: LibraryItem, vm: StudioViewModel) {
  * What the card says about the player, changeable by hand: the name (empty: "Anonim oyuncu"), the frame (any frame) and the picture in the round slot (from the gallery, or the default).
  */
 @Composable
-internal fun PlayerEditor(d: RealDrawing?, vm: StudioViewModel, anyBusy: Boolean, frames: Boolean = true) {
+internal fun PlayerEditor(d: RealDrawing?, vm: StudioViewModel, anyBusy: Boolean, frames: Boolean = true, curtis: Boolean = false) {
     if (d == null) return
     val photoPicker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri -> uri?.let { vm.importPlayerPhoto(d.id, it) } }
-    Field("Kullanıcı adı (boş: Anonim oyuncu)", d.nickname, { vm.setPlayerName(d.id, it) })
+    Field(if (curtis) "Kullanıcı adı (boş: Karalak oyuncusu)" else "Kullanıcı adı (boş: Anonim oyuncu)", d.nickname, { vm.setPlayerName(d.id, it) })
+    // "Tom Curtis": the time is the video's headline, so the usual few seconds are one tap away
+    if (curtis) {
+        Text("Çizim süresi (videoda büyük yazılır): ${d.seconds.coerceAtLeast(1)} sn", style = Console.Small, modifier = Modifier.padding(top = 6.dp))
+        Segmented(
+            options = (3..8).map { "$it" to "$it sn" },
+            selected = d.seconds.toString(),
+            onSelect = { vm.setDrawingSeconds(d.id, it.toInt()) },
+            modifier = Modifier.fillMaxWidth().padding(top = 4.dp)
+        )
+    }
     // how long the drawing is said to have taken: by hand, since a quick drawing is more exciting than the game's own time
-    var secondsText by remember(d.id) { mutableStateOf(d.seconds.takeIf { it > 0 }?.toString().orEmpty()) }
-    Field("Çizim süresi, saniye (videoda geri sayım ve cümleler bunu kullanır)", secondsText, { raw ->
+    var secondsText by remember(d.id, d.seconds) { mutableStateOf(d.seconds.takeIf { it > 0 }?.toString().orEmpty()) }
+    Field(if (curtis) "Başka bir süre, saniye" else "Çizim süresi, saniye (videoda geri sayım ve cümleler bunu kullanır)", secondsText, { raw ->
         val digits = raw.filter { it.isDigit() }.take(2)
         secondsText = digits
         digits.toIntOrNull()?.takeIf { it >= 1 }?.let { vm.setDrawingSeconds(d.id, it) }
@@ -567,6 +578,9 @@ internal fun PlayerEditor(d: RealDrawing?, vm: StudioViewModel, anyBusy: Boolean
     // "Tom Curtis" shows no game frame on its card: only the picture in a white ring
     if (frames) Text("Çerçeve", style = Console.Small, modifier = Modifier.padding(top = 4.dp))
     if (frames) LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 4.dp)) {
+        if (curtis) item(key = "none") {
+            FrameChoice(selected = d.frameId == CURTIS_NO_FRAME, onClick = { vm.setPlayerFrame(d.id, CURTIS_NO_FRAME) }) { Text("Yok", style = Console.Small) }
+        }
         item(key = "auto") {
             FrameChoice(selected = d.frameId.isBlank(), onClick = { vm.setPlayerFrame(d.id, null) }) { Text("Oto", style = Console.Small) }
         }

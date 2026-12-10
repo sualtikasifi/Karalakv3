@@ -309,7 +309,7 @@ const val REAL_STEPS = 16
 /** The screens of "Gerçek Olsaydı" with the lines to voice (hook, narrator, closing, music, end line), and its preview. */
 const val REAL_FIRST_VOICE_STEP = 10
 const val REAL_PREVIEW_STEP = 15
-/** "Tom Curtis": 1 drawing · 2 recipe · 3 ChatGPT · 4 picture · 5 scene · 6 Gemini · 7 clip · 8 profile · 9 layout · 10 music · 11 preview · 12 make. */
+/** "Tom Curtis": 1 drawing · 2 recipe · 3 ChatGPT · 4 player · 5 picture · 6 scene · 7 Gemini · 8 clip · 9 layout · 10 music · 11 preview · 12 make. */
 const val CURTIS_STEPS = 12
 const val CURTIS_LAYOUT_STEP = 9
 const val CURTIS_PREVIEW_STEP = 11

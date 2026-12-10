@@ -492,7 +492,9 @@ fun StudioViewModel.setDrawingSeconds(id: String, seconds: Int) {
     if (p.drawing(id)?.seconds == secs) return
     updateDrawing(id) { it.copy(seconds = secs) }
     val written = p.reveals.firstOrNull { it.sampleId == id }?.let { it.hook.text.isNotBlank() || it.narration.text.isNotBlank() || it.outro.text.isNotBlank() } == true
-    if (written) _state.update { it.copy(message = "Süre $secs sn oldu: kanca ve kapanışı yeniden yazdırıp seslendir.") }
+    // "Tom Curtis" has no spoken lines: its time is only written on the video, which follows at once
+    if (written && !_state.value.format.isCurtis) _state.update { it.copy(message = "Süre $secs sn oldu: kanca ve kapanışı yeniden yazdırıp seslendir.") }
+    if (_state.value.format.isCurtis) { _state.update { it.copy(video = null) }; refreshPreview() }
 }
 
 fun StudioViewModel.setPlayerFrame(id: String, frameName: String?) = updateDrawing(id) { it.copy(frameId = frameName.orEmpty()) }
