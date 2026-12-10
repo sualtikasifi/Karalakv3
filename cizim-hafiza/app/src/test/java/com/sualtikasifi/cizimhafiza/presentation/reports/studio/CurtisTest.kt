@@ -34,6 +34,23 @@ class CurtisTest {
     }
 
     @Test
+    fun theDrawingIsNotCorrected() {
+        val drawn = cow.copy(parts = "yuvarlak gövde → benekli gerçek deri\nçubuk bacaklar → ince, tüylü bacaklar")
+        val prompt = RealCopy.imagePrompt("inek", 6, drawn, curtis = true)
+        assertTrue(prompt, prompt.contains(RealCopy.CURTIS_FIDELITY))
+        // the rule comes before everything that could pull the picture towards the real species
+        assertTrue(prompt, prompt.indexOf("ÇİZİMİ DÜZELTME") < prompt.indexOf("Çizimden gerçeğe eşleme"))
+        assertTrue(prompt, prompt.indexOf("ÇİZİMİ DÜZELTME") < prompt.indexOf("Gerçekçilik:"))
+        assertTrue(prompt, prompt.contains("yalnızca her parçanın hangi gerçek malzemeden"))
+        // nothing asks for bulk: every part keeps its drawn thickness
+        assertFalse(prompt, prompt.contains("hacimli"))
+        assertTrue(prompt, prompt.contains("kalınlığı ve genişliği çizimdeki gibi"))
+        val other = RealCopy.imagePrompt("inek", 6, drawn)
+        assertFalse(other, other.contains("ÇİZİMİ DÜZELTME"))
+        assertTrue(other, other.contains("hacimli"))
+    }
+
+    @Test
     fun theOtherTabsKeepTheirOwnPicturePrompt() {
         val prompt = RealCopy.imagePrompt("inek", 6, cow)
         assertTrue(prompt, prompt.contains("Tarz: sıradan bir telefon fotoğrafı"))
@@ -44,13 +61,14 @@ class CurtisTest {
     @Test
     fun theVideoStartsOnThePictureWithAStillCameraAndNoVoiceOrMusic() {
         listOf(RealCopy.videoPrompt("kupa", mug, curtis = true), RealCopy.videoPrompt("inek", cow, curtis = true)).forEach { prompt ->
-            assertTrue(prompt, prompt.startsWith(RealCopy.CURTIS_VIDEO_OPEN))
+            assertTrue(prompt, prompt.startsWith(RealCopy.CURTIS_VIDEO_OPEN + RealCopy.CURTIS_VIDEO_FIDELITY))
             assertTrue(prompt, prompt.contains("BİREBİR"))
             assertTrue(prompt, prompt.contains("tripodda SABİT"))
             assertTrue(prompt, prompt.contains("Müzik yok"))
             assertTrue(prompt, prompt.contains("konuşma yok"))
         }
         assertFalse(RealCopy.videoPrompt("kupa", mug).contains("BİREBİR"))
+        assertFalse(RealCopy.videoPrompt("inek", cow).contains("ŞEKLİ DÜZELTME"))
         assertFalse(RealCopy.videoPrompt("inek", cow).contains("tripodda"))
     }
 
@@ -71,7 +89,11 @@ class CurtisTest {
             assertEquals(asks.size, asks.toSet().size)
             asks.forEach { assertTrue(it.isNotBlank()) }
             assertTrue(CurtisCopy.kicker(lang).isNotBlank())
-            assertTrue(CurtisCopy.tagline(lang).isNotBlank())
+            // one short line under the name: what you do in the app, no web address
+            val intro = CurtisCopy.intro(lang)
+            assertTrue(intro.isNotBlank())
+            assertTrue(intro, intro.length <= 30)
+            assertFalse(intro.contains("karalak.com"))
             assertTrue(CurtisCopy.anonymous(lang).isNotBlank())
             assertTrue(CurtisCopy.hashtags(lang).startsWith("#karalak"))
         }

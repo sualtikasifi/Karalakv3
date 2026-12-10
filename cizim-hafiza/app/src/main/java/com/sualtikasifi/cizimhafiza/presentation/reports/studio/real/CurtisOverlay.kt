@@ -16,11 +16,15 @@ import android.text.StaticLayout
 import android.text.TextPaint
 import android.text.TextUtils
 import com.sualtikasifi.cizimhafiza.R
+import com.sualtikasifi.cizimhafiza.domain.model.AvatarFrame
 import com.sualtikasifi.cizimhafiza.presentation.reports.studio.StrokeReplay
 import com.sualtikasifi.cizimhafiza.presentation.reports.studio.StudioAssets
 import com.sualtikasifi.cizimhafiza.presentation.reports.studio.StudioLang
 import kotlinx.serialization.Serializable
 import kotlin.math.max
+
+/** A drawing's frame id for "no frame" on the "Tom Curtis" card: the picture in a plain white ring instead of the game's frame. */
+const val CURTIS_NO_FRAME = "none"
 
 /** The three groups laid over a "Tom Curtis" video, each moved and sized on its own in the panel. */
 enum class CurtisGroup(val title: String) { Card("Çizim kartı"), Message("Mesaj"), Band("Uygulama bandı") }
@@ -110,15 +114,13 @@ object CurtisCopy {
         StudioLang.Pt, StudioLang.Es -> if (seconds == 1) "segundo" else "segundos"
     }
 
-    fun tagline(lang: StudioLang): String = when (lang) {
-        StudioLang.Tr -> "Çizim ve tahmin oyunu"
-        StudioLang.En -> "The drawing and guessing game"
-        StudioLang.Pt -> "Jogo de desenhar e adivinhar"
-        StudioLang.Es -> "Juego de dibujar y adivinar"
+    /** The app in one short line under its name on the band. */
+    fun intro(lang: StudioLang): String = when (lang) {
+        StudioLang.Tr -> "Çiz, tahmin et, yarış!"
+        StudioLang.En -> "Draw, guess, compete!"
+        StudioLang.Pt -> "Desenhe, adivinhe, dispute!"
+        StudioLang.Es -> "¡Dibuja, adivina, compite!"
     }
-
-    /** iPhone has no app: the game is played in the browser. */
-    const val WEB = "iPhone: karalak.com"
 
     /** On the card when the drawing has no name. */
     fun anonymous(lang: StudioLang): String = when (lang) {
@@ -155,8 +157,9 @@ object CurtisCopy {
 /**
  * The still layer of a "Tom Curtis" video, drawn over every frame the same (so its cover shows the challenge and the
  * loop never flickers): a soft shade at the top for the words to read on, the drawing on a paper card with the
- * player's picture and name, the time it took with the challenge in the style of the platforms' own captions, and
- * the app's band: its icon, name, what it is, where iPhone plays it and the Google Play badge in the video's language.
+ * player's picture in their game frame and their name, the time it took with the challenge in the style of the
+ * platforms' own captions, and the app's band: its icon, name, one short line on what it is, and the Google Play badge
+ * in the video's language.
  * Sizes are the design's on a 1080-wide frame, times each group's scale.
  */
 class CurtisOverlay(
@@ -170,6 +173,8 @@ class CurtisOverlay(
     private val paper: Bitmap? = assets.picture(R.drawable.curtis_paper)
     private val icon: Bitmap? = assets.picture(R.drawable.curtis_app_icon)
     private val badge: Bitmap? = assets.picture(R.drawable.share_play_badge, lang.locale)
+    /** The game's own default picture, for a player without one picked by hand (as the game shows them). */
+    private val dino: Bitmap? = assets.picture(R.drawable.avatar_dino)
 
     private val fill = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
     private val shape = Paint(Paint.ANTI_ALIAS_FLAG)
@@ -279,32 +284,53 @@ class CurtisOverlay(
         shape.style = Paint.Style.FILL
         val m = 10f * s
         replay?.draw(canvas, RectF(inner.left + m, inner.top + m, inner.right - m, inner.bottom - m), 1f, ink, 0.022f)
-        // the player: picture in a white ring, and the name
-        val r = 29f * s
-        val cx = inner.left + r
-        val cy = inner.bottom + (box.bottom - inner.bottom) / 2f
-        shape.color = 0x1F000000
-        canvas.drawCircle(cx, cy, r + 5f * s, shape)
-        shape.color = 0xFFFFFFFF.toInt()
-        canvas.drawCircle(cx, cy, r + 3f * s, shape)
+        // the player: their picture in their game frame (or in a white ring, with no frame), and the name
         val name = if (d.named) "@${d.nickname}" else CurtisCopy.anonymous(lang)
-        if (photo != null) {
-            roundBitmap(canvas, photo, RectF(cx - r, cy - r, cx + r, cy + r), r, cover = true)
+        val cy = inner.bottom + (box.bottom - inner.bottom) / 2f
+        val faceD = FACE * s
+        val frame = frameOf(d)
+        val frameBmp = frame?.let { assets.picture(it.drawableRes) }
+        val nx: Float
+        if (frame != null && frameBmp != null) {
+            // the frame always as big as the row allows; the face fills its hole, as on the game's profile (see AvatarFrame's fractions)
+            val size = FRAME * s
+            val holeD = size * frame.faceDiameterFraction * 1.06f
+            val fcx = inner.left + AVATAR_IN * s + size / 2f
+            val faceCx = fcx + size * frame.faceOffsetXFraction
+            val faceCy = cy + size * frame.faceOffsetYFraction
+            (photo ?: dino)?.let { roundBitmap(canvas, it, RectF(faceCx - holeD / 2f, faceCy - holeD / 2f, faceCx + holeD / 2f, faceCy + holeD / 2f), holeD / 2f, cover = true) }
+            canvas.drawBitmap(frameBmp, null, RectF(fcx - size / 2f, cy - size / 2f, fcx + size / 2f, cy + size / 2f), fill)
+            nx = fcx + size / 2f + 12f * s
         } else {
-            shape.color = 0xFF2B2B33.toInt()
-            canvas.drawCircle(cx, cy, r, shape)
-            val initial = name.trimStart('@').firstOrNull()?.uppercase(lang.locale) ?: "K"
-            val p = text(assets.modernBold, 27f * s, 0xFFFFFFFF.toInt())
-            p.textAlign = Paint.Align.CENTER
-            canvas.drawText(initial, cx, cy - (p.ascent() + p.descent()) / 2f, p)
+            val r = faceD / 2f
+            val cx = inner.left + AVATAR_IN * s + r
+            shape.color = 0x1F000000
+            canvas.drawCircle(cx, cy, r + 5f * s, shape)
+            shape.color = 0xFFFFFFFF.toInt()
+            canvas.drawCircle(cx, cy, r + 3f * s, shape)
+            if (photo != null) {
+                roundBitmap(canvas, photo, RectF(cx - r, cy - r, cx + r, cy + r), r, cover = true)
+            } else {
+                shape.color = 0xFF2B2B33.toInt()
+                canvas.drawCircle(cx, cy, r, shape)
+                val initial = name.trimStart('@').firstOrNull()?.uppercase(lang.locale) ?: "K"
+                val p = text(assets.modernBold, 27f * s, 0xFFFFFFFF.toInt())
+                p.textAlign = Paint.Align.CENTER
+                canvas.drawText(initial, cx, cy - (p.ascent() + p.descent()) / 2f, p)
+            }
+            nx = cx + r + 14f * s
         }
         val np = text(assets.modernBold, 25f * s, NAME_INK, -0.008f)
-        val nx = cx + r + 14f * s
         val room = box.right - inset - nx
         val shown = TextUtils.ellipsize(name, np, room, TextUtils.TruncateAt.END).toString()
         canvas.drawText(shown, nx, cy - (np.ascent() + np.descent()) / 2f, np)
         canvas.restore()
     }
+
+    /** The frame picked by hand (any frame, whatever the level), none picked: the one the player's level gives; null for [CURTIS_NO_FRAME]. */
+    private fun frameOf(d: RealDrawing): AvatarFrame? =
+        if (d.frameId == CURTIS_NO_FRAME) null
+        else AvatarFrame.entries.find { it.name == d.frameId } ?: AvatarFrame.resolve(d.frameId, d.level.coerceAtLeast(1))
 
     /** The time it took, large, and the challenge in white strips, one per line, like the platforms' own captions. */
     private fun drawMessage(canvas: Canvas, box: RectF, d: RealDrawing) {
@@ -340,7 +366,7 @@ class CurtisOverlay(
         canvas.restore()
     }
 
-    /** The app's band: a dark glass strip with the icon, the name, what it is, where iPhone plays it, and the Play badge. */
+    /** The app's band: a dark glass strip with the icon, the name, one short line on what it is, and the Play badge. */
     private fun drawBand(canvas: Canvas, box: RectF) {
         val s = lay.bandScale
         shape.style = Paint.Style.FILL
@@ -359,28 +385,27 @@ class CurtisOverlay(
         icon?.let { roundBitmap(canvas, it, iconBox, 24f * s, cover = true) }
         var right = box.right - pad
         badge?.let { b ->
-            val bh = 86f * s
+            val bh = 80f * s
             val bw = bh * b.width / b.height
             val bb = RectF(right - bw, box.centerY() - bh / 2f, right, box.centerY() + bh / 2f)
             canvas.drawBitmap(b, null, bb, fill)
             right = bb.left
         }
-        val x = iconBox.right + 20f * s
-        val room = right - 20f * s - x
+        val x = iconBox.right + 18f * s
+        val room = right - 18f * s - x
         if (room <= 0f) return
         val title = text(assets.modernHeavy, 36f * s, 0xFFFFFFFF.toInt(), -0.014f)
-        val small = text(assets.modernText, 23f * s, 0xBFFFFFFF.toInt())
-        val titleH = 36f * s * 1.15f
-        val smallH = 23f * s * 1.3f
-        var y = box.centerY() - (titleH + smallH * 2) / 2f
+        val small = text(assets.modernBold, 26f * s, 0xCCFFFFFF.toInt(), 0.005f)
+        val titleH = 36f * s * 1.2f
+        val smallH = 26f * s * 1.3f
+        var y = box.centerY() - (titleH + smallH) / 2f
         fun line(words: String, p: TextPaint, lineH: Float) {
             val shown = TextUtils.ellipsize(words, p, room, TextUtils.TruncateAt.END).toString()
             canvas.drawText(shown, x, y + (lineH - (p.ascent() + p.descent())) / 2f, p)
             y += lineH
         }
         line("Karalak", title, titleH)
-        line(CurtisCopy.tagline(lang), small, smallH)
-        line(CurtisCopy.WEB, small, smallH)
+        line(CurtisCopy.intro(lang), small, smallH)
     }
 
     /** [bmp] in [box] with round corners: cropped to fill it ([cover]) or stretched over it (a texture). */
@@ -404,10 +429,15 @@ class CurtisOverlay(
     }
 
     companion object {
-        /** The card: 400 wide, the drawing's square (364) on it, and a row of 96 for the player. */
+        /** The card: 400 wide, the drawing's square (364) on it, and a row of 112 for the player (their picture, [FACE] across in a ring or in a [FRAME] game frame, and name). */
         const val CARD_W = 400f
         const val INNER = 364f
-        const val CARD_H = 18f + INNER + 96f
+        const val CARD_H = 18f + INNER + 112f
+        const val FACE = 58f
+        /** The game frame around the picture, when there is one: its whole badge, ornaments and all. */
+        const val FRAME = 96f
+        /** The picture (and the name after it) sits this far in from the drawing square's left edge, so a frame's ornaments stay clear of the card's edge. */
+        const val AVATAR_IN = 16f
         const val CARD_TILT = -2.5f
         const val MSG_W = 520f
         const val BAND_W = 820f
