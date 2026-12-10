@@ -136,8 +136,13 @@ class RealRenderer(
                     }
                     // looping, the clip's sound fades out with its picture, so the replay does not start on a cut-off sound
                     val clipMs = e.clipMs
-                    val tail: (Long) -> Float = if (curtis != null) { ms -> ((clipMs - ms).toFloat() / CURTIS_LOOP_MS).coerceIn(0f, 1f) } else { _ -> 1f }
-                    if (clipGain > 0f) clipFiles[f.sampleId]?.let { add(ClipSound(it, at, e.clipMs, clipGain, fromMs = f.clipStartMs, shape = { ms -> RealMix.clipGainAt(at + ms, at, voices) * tail(ms) })) }
+                    val looping = curtis != null
+                    if (clipGain > 0f) clipFiles[f.sampleId]?.let {
+                        add(ClipSound(it, at, e.clipMs, clipGain, fromMs = f.clipStartMs, shape = { ms ->
+                            val tail = if (looping) ((clipMs - ms).toFloat() / CURTIS_LOOP_MS).coerceIn(0f, 1f) else 1f
+                            RealMix.clipGainAt(at + ms, at, voices) * tail
+                        }))
+                    }
                 }
                 RealPhase.Outro -> if (outroVoiceFile != null && f.outro.voice != null) {
                     add(ClipSound(outroVoiceFile, e.startMs + RealTimeline.VOICE_AT, f.outro.voiceMs, 1f, voice = true))

@@ -50,7 +50,7 @@ data class CurtisLayout(
     fun y(g: CurtisGroup) = when (g) { CurtisGroup.Card -> cardY; CurtisGroup.Message -> msgY; CurtisGroup.Band -> bandY }
     fun scale(g: CurtisGroup) = when (g) { CurtisGroup.Card -> cardScale; CurtisGroup.Message -> msgScale; CurtisGroup.Band -> bandScale }
 
-    fun with(g: CurtisGroup, x: Float = x(g), y: Float = y(g), scale: Float = scale(g)) = when (g) {
+    fun with(g: CurtisGroup, x: Float = this.x(g), y: Float = this.y(g), scale: Float = this.scale(g)) = when (g) {
         CurtisGroup.Card -> copy(cardX = x, cardY = y, cardScale = scale)
         CurtisGroup.Message -> copy(msgX = x, msgY = y, msgScale = scale)
         CurtisGroup.Band -> copy(bandX = x, bandY = y, bandScale = scale)

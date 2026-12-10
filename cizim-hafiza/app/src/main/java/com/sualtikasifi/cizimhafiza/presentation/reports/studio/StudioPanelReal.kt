@@ -82,7 +82,7 @@ internal fun voiceDone(n: Int, f: RealReveal?): Boolean = when (n) {
 }
 
 /** A step that needs the drawing, until one is chosen. */
-private fun LazyListScope.needDrawing() {
+internal fun LazyListScope.needDrawing() {
     item { ConsoleCard(Modifier.fillMaxWidth()) { Text("Önce 1. adımda bir çizim seç.", style = Console.Small) } }
 }
 

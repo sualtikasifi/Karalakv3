@@ -1,0 +1,208 @@
+package com.sualtikasifi.cizimhafiza.presentation.reports.studio
+
+import android.content.Context
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ContentCopy
+import androidx.compose.material.icons.filled.Share
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.RadioButtonDefaults
+import androidx.compose.material3.Text
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
+import com.sualtikasifi.cizimhafiza.presentation.reports.console.Console
+import com.sualtikasifi.cizimhafiza.presentation.reports.console.ConsoleCard
+import com.sualtikasifi.cizimhafiza.presentation.reports.console.Segmented
+import com.sualtikasifi.cizimhafiza.presentation.reports.studio.real.CurtisCopy
+import com.sualtikasifi.cizimhafiza.presentation.reports.studio.real.CurtisGroup
+import com.sualtikasifi.cizimhafiza.presentation.reports.studio.real.CurtisLayout
+import com.sualtikasifi.cizimhafiza.presentation.reports.studio.real.RealProject
+import com.sualtikasifi.cizimhafiza.presentation.reports.studio.real.RealReveal
+
+// "Tom Curtis" screens of the studio panel: the drawing turned real, with no voice, a still layer over the clip, and a loop.
+
+/**
+ * "Tom Curtis" screen by screen (the numbers are the ones [setCurtisStep] speaks of): 1 drawing · 2 recipe · 3 ChatGPT ·
+ * 4 picture · 5 scene · 6 Gemini · 7 clip · 8 profile · 9 layout · 10 music · 11 preview · 12 make and share. It works on
+ * the "Gerçek Olsaydı" project, so a drawing prepared on one tab is there on the other; its prompts are its own.
+ */
+internal fun curtisFlow(st: StudioState, vm: StudioViewModel, context: Context): List<FlowStep> {
+    val r = st.real
+    val p = r.project
+    val hasDrawing = p != null && p.reveals.isNotEmpty()
+    val f = p?.opening
+    /** A screen of the drawing the video is made of; with several drawings kept, the one the video is made of is picked on top. */
+    fun forDrawing(block: LazyListScope.(RealReveal, RealProject) -> Unit): LazyListScope.() -> Unit = {
+        if (f == null || p == null) needDrawing()
+        else {
+            if (p.reveals.size > 1) item(key = "tc-switch") {
+                Column {
+                    Text("Bu videonun çizimi", style = Console.Label)
+                    Segmented(
+                        options = p.reveals.map { rv -> rv.sampleId to (p.drawing(rv.sampleId)?.word?.ifBlank { null } ?: "çizim") },
+                        selected = f.sampleId,
+                        onSelect = { vm.moveRevealFirst(it) },
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+            }
+            this.block(f, p)
+        }
+    }
+    val steps = listOf(
+        FlowStep("Çizim", "Çizimi seç", hasDrawing, if (hasDrawing) null else "Devam etmek için bir çizim seç.", blocksNext = !hasDrawing) {
+            languageItems(st, vm)
+            stepChoose(st, vm)
+        },
+        FlowStep("Tarif", "Asistan çizimi tarif etsin", f?.describe?.isNotBlank() == true, content = forDrawing { rv, _ -> stepPrompt(st, vm, rv, context) }),
+        FlowStep("ChatGPT", "Gerçekçi görsel için ChatGPT'ye gönder", f?.image != null, content = forDrawing { rv, _ -> curtisChatGpt(vm, rv, context) }),
+        FlowStep("Görsel", "ChatGPT görselini yükle", f?.image != null, content = forDrawing { rv, _ -> stepUpload(st, vm, rv) }),
+        FlowStep("Sahne", "Video senaryosunu seç", f?.motion?.isNotBlank() == true, content = forDrawing { rv, _ -> stepScene(st, vm, rv) }),
+        FlowStep("Gemini", "Gemini'ye gönder", f?.clip != null, content = forDrawing { rv, _ -> curtisGemini(vm, rv, context) }),
+        FlowStep("Klip", "Gemini videosunu yükle", f?.clip != null, content = forDrawing { rv, _ -> stepClip(st, vm, rv) }),
+        FlowStep("Profil", "Kartta görünen oyuncu", p != null && f != null && p.drawing(f.sampleId)?.nickname?.isNotBlank() == true, content = forDrawing { rv, pr ->
+            item {
+                ConsoleCard(Modifier.fillMaxWidth()) {
+                    Text("Kartta görünen oyuncu", style = Console.Subtitle)
+                    Text(
+                        "Kullanıcı adı, profil fotoğrafı ve çizim süresi. Kartta oyun çerçevesi yok: fotoğraf beyaz bir halkanın içinde durur; " +
+                            "fotoğraf seçmezsen adın baş harfi görünür. Süre, videodaki büyük “… saniyede” yazısıdır.",
+                        style = Console.Small
+                    )
+                    PlayerEditor(pr.drawing(rv.sampleId), vm, r.busy != null, frames = false)
+                }
+            }
+        }),
+        FlowStep("Yerleşim", "Kartı, mesajı ve bandı yerleştir", f?.clip != null, pinned = { PreviewCard(st, vm, compact = true) }, content = forDrawing { _, _ -> stepCurtisLayout(st, vm) }),
+        FlowStep("Müzik", "Arka plan müziği", f?.music != null, content = forDrawing { rv, pr -> voiceStepItems(st, vm, rv, pr, 4) }),
+        FlowStep("Önizleme", "Önizle", false) { item { PreviewCard(st, vm) } },
+        FlowStep("Üret", "Videoyu oluştur ve paylaş", st.video != null) {
+            renderItems(st, vm)
+            curtisPostItems(st, vm)
+            resultItems(st, vm, context)
+        }
+    )
+    check(steps.size == CURTIS_STEPS) { "Tom Curtis has $CURTIS_STEPS screens" }
+    return steps
+}
+
+/** Screen 3: the doodle goes to ChatGPT with the prompt for a realistic picture. */
+private fun LazyListScope.curtisChatGpt(vm: StudioViewModel, f: RealReveal, context: Context) {
+    item {
+        ConsoleCard(Modifier.fillMaxWidth()) {
+            Text(
+                "“ChatGPT'ye gönder”: çizim paylaşılır, istem panoya kopyalanır; ChatGPT'de yapıştırıp gönder. İstem gerçek bir fotoğraf ister: " +
+                    "çizimin tuhaf şekli ve yüz ifadesi aynen kalır, ama her parça gerçek bir malzemeye döner. Nesne görselin alt yarısında durur, üst yarı yazılara kalır.",
+                style = Console.Small
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 8.dp)) {
+                ActionButton(Icons.Filled.Share, "ChatGPT'ye gönder", Console.Accent, Color.White, Modifier.weight(1.4f)) { vm.shareDoodle(f.sampleId) }
+                ActionButton(Icons.Filled.ContentCopy, "İstem", Console.Surface, Console.Ink, Modifier.weight(1f)) { vm.imagePrompt(f.sampleId)?.let { copy(context, it) } }
+            }
+            if (f.describe.isBlank()) Text("İstem boş görünüyorsa önce 2. adımda asistana hazırlat.", style = Console.Small.copy(color = Console.Critical), modifier = Modifier.padding(top = 6.dp))
+            Text(
+                "Görsel çizgi filme kaçarsa ChatGPT'ye “daha gerçek bir fotoğraf olsun, çizgi film olmasın” yaz.",
+                style = Console.Small, modifier = Modifier.padding(top = 6.dp)
+            )
+        }
+    }
+}
+
+/** Screen 6: the picture and the video prompt go to Gemini together; the clip starts on the very picture. */
+private fun LazyListScope.curtisGemini(vm: StudioViewModel, f: RealReveal, context: Context) {
+    item {
+        ConsoleCard(Modifier.fillMaxWidth()) {
+            Text("Gemini'ye gönder", style = Console.Label)
+            Text(
+                "Görsel ve video istemi birlikte gider; Gemini'de Video'yu seçip gönder. Video görselin aynısıyla başlar, kamera sabit durur; " +
+                    "yalnızca gerçek sesler olur, müzik ve konuşma olmaz. Seslendirme yok: müziği 10. adımda sen eklersin.",
+                style = Console.Small
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 8.dp)) {
+                ActionButton(Icons.Filled.Share, "Gemini'ye gönder", Console.Accent, Color.White, Modifier.weight(1.4f)) { vm.shareToGemini(f.sampleId) }
+                ActionButton(Icons.Filled.ContentCopy, "İstem", Console.Surface, Console.Ink, Modifier.weight(1f)) { vm.videoPrompt(f.sampleId)?.let { copy(context, it) } }
+            }
+            if (f.image == null) Text("Göndermek için önce görseli yükle.", style = Console.Small, modifier = Modifier.padding(top = 4.dp))
+        }
+    }
+}
+
+/** Screen 9: the three groups placed on the clip, one at a time, with a live preview; and the challenge the message ends on. */
+private fun LazyListScope.stepCurtisLayout(st: StudioState, vm: StudioViewModel) {
+    val r = st.real
+    val c = r.curtis
+    // the preview itself is pinned beside this list by the step (FlowStep.pinned), so it stays in view while the sliders move
+    item {
+        var group by remember { mutableStateOf(CurtisGroup.Card) }
+        ConsoleCard(Modifier.fillMaxWidth()) {
+            Text("Neyi yerleştiriyorsun?", style = Console.Label)
+            Segmented(
+                options = CurtisGroup.entries.map { it.name to it.title },
+                selected = group.name,
+                onSelect = { group = CurtisGroup.valueOf(it) },
+                modifier = Modifier.fillMaxWidth()
+            )
+            PreciseSlider("Boyut", c.scale(group), CurtisLayout.MIN_SCALE..CurtisLayout.MAX_SCALE) { vm.setCurtisLayout(c.with(group, scale = it)) }
+            PreciseSlider("Sağa–sola", c.x(group), 0f..1f) { vm.setCurtisLayout(c.with(group, x = it)) }
+            PreciseSlider("Yukarı–aşağı", c.y(group), 0f..1f) { vm.setCurtisLayout(c.with(group, y = it)) }
+            Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                SmallLink("Aynala") { vm.mirrorCurtisLayout() }
+                SmallLink("Varsayılana dön") { vm.resetCurtisLayout() }
+            }
+            Text(
+                "Aynala: kart ile mesaj yer değiştirir (nesne görselin öbür yanındaysa). Hepsini ekranın üst yarısında tut: " +
+                    "alttaki beşte birlik kısmı ve sağ kenarı TikTok ile Instagram'ın kendi yazıları ve düğmeleri kaplar.",
+                style = Console.Small, modifier = Modifier.padding(top = 4.dp)
+            )
+        }
+    }
+    item {
+        ConsoleCard(Modifier.fillMaxWidth()) {
+            Text("Mesajın sorusu", style = Console.Label)
+            CurtisCopy.ASKS.forEachIndexed { i, ask ->
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).clickable { vm.setCurtisAsk(i) }
+                ) {
+                    RadioButton(selected = r.curtisAsk == i, onClick = { vm.setCurtisAsk(i) }, colors = RadioButtonDefaults.colors(selectedColor = Console.Accent))
+                    Text(ask, style = Console.Small)
+                }
+            }
+            Text("Videoda seçtiğin dilde yazılır.", style = Console.Small, modifier = Modifier.padding(top = 4.dp))
+        }
+    }
+}
+
+/** On the last screen: a ready post text (the time, what it would be for real, and the challenge) and the hashtags, in the video's language. */
+private fun LazyListScope.curtisPostItems(st: StudioState, vm: StudioViewModel) {
+    val p = st.real.project ?: return
+    val f = p.featured ?: return
+    val d = p.drawing(f.sampleId) ?: return
+    item {
+        ConsoleCard(Modifier.fillMaxWidth()) {
+            Text("Paylaşım metni", style = Console.Label)
+            Text(
+                "Açıklama ve etiketler videonun dilinde, hazır yazılır; video bitince aşağıda düzenleyebilirsin. Videoda ve metinde “Tom Curtis” adı geçmez.",
+                style = Console.Small
+            )
+            SmallLink("Hazır açıklamayı ve etiketleri yaz") {
+                vm.setCaption(CurtisCopy.caption(d.word, d.seconds, st.real.curtisAsk, st.lang))
+                vm.setHashtags(CurtisCopy.hashtags(st.lang))
+            }
+        }
+    }
+}
