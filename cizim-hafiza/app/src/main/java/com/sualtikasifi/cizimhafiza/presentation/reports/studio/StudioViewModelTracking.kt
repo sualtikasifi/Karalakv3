@@ -10,6 +10,8 @@ import kotlinx.coroutines.launch
 // What the studio keeps track of: the log of made videos, and what making them costs. Extensions of [StudioViewModel].
 
 private const val PUBLISH_LOG = "studio_publish_log"
+/** The log's name for a "Tom Curtis" video, and what a tap on its line opens. */
+internal const val TOM_CURTIS_LOG = "Tom Curtis"
 
 /** Reads the log from this phone. */
 internal fun StudioViewModel.loadPublishLog() {
@@ -32,9 +34,14 @@ internal fun StudioViewModel.recordMadeVideo(s: StudioState) {
                 detail = "${sc.style.title} · ${sc.mode.title}", code = sc.code, reward = sc.reward, madeAt = now
             )
         }
-        StudioFormat.RealLife, StudioFormat.RealOrganic -> s.real.project?.let { p ->
+        StudioFormat.RealLife, StudioFormat.RealOrganic, StudioFormat.TomCurtis -> s.real.project?.let { p ->
             val words = p.shown.mapNotNull { r -> p.drawing(r.sampleId)?.word }.take(3).joinToString(", ")
-            PublishEntry(id = now, format = if (s.format == StudioFormat.RealOrganic) "Gerçek Olsaydı-Organik" else "Gerçek Olsaydı-Ad", label = words.ifBlank { "çizimler" }, madeAt = now)
+            val format = when (s.format) {
+                StudioFormat.RealOrganic -> "Gerçek Olsaydı-Organik"
+                StudioFormat.TomCurtis -> TOM_CURTIS_LOG
+                else -> "Gerçek Olsaydı-Ad"
+            }
+            PublishEntry(id = now, format = format, label = words.ifBlank { "çizimler" }, madeAt = now)
         }
         StudioFormat.Riddle -> null
     } ?: return

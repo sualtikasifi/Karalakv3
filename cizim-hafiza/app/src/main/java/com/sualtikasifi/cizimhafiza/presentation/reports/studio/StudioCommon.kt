@@ -46,14 +46,35 @@ class StudioAssets(context: Context) {
     /** The round brand badge; its corners are transparent, so it sits on the cream without a box. */
     val logo: Bitmap? = runCatching { BitmapFactory.decodeResource(context.resources, R.drawable.brand_logo) }.getOrNull()
 
+    /** "Tom Curtis": a plain, grown-up type (Inter) in place of the game's rounded one, for the words over the video. */
+    val modernHeavy: Typeface = runCatching { ResourcesCompat.getFont(context, R.font.inter_display_extrabold) }.getOrNull() ?: Typeface.DEFAULT_BOLD
+    val modernBold: Typeface = runCatching { ResourcesCompat.getFont(context, R.font.inter_display_semibold) }.getOrNull() ?: Typeface.DEFAULT_BOLD
+    val modernText: Typeface = runCatching { ResourcesCompat.getFont(context, R.font.inter_medium) }.getOrNull() ?: Typeface.DEFAULT
+
+    private val appContext = context.applicationContext
     private val resources = context.resources
     private val pictures = HashMap<Int, Bitmap?>()
+    private val localizedPictures = HashMap<String, Bitmap?>()
 
     /** One of the game's own painted pictures (a scene, a frame, a sign), at its own size and read once. */
     fun picture(@androidx.annotation.DrawableRes id: Int): Bitmap? = synchronized(pictures) {
         pictures.getOrPut(id) {
             runCatching {
                 BitmapFactory.decodeResource(resources, id, BitmapFactory.Options().apply { inScaled = false })
+            }.getOrNull()
+        }
+    }
+
+    /**
+     * A picture in the video's language rather than the phone's (the Google Play badge has one per language): read
+     * through resources set to [locale], once per language.
+     */
+    fun picture(@androidx.annotation.DrawableRes id: Int, locale: java.util.Locale): Bitmap? = synchronized(localizedPictures) {
+        localizedPictures.getOrPut("$id-${locale.language}") {
+            runCatching {
+                val config = android.content.res.Configuration(appContext.resources.configuration).apply { setLocale(locale) }
+                val res = appContext.createConfigurationContext(config).resources
+                BitmapFactory.decodeResource(res, id, BitmapFactory.Options().apply { inScaled = false })
             }.getOrNull()
         }
     }
