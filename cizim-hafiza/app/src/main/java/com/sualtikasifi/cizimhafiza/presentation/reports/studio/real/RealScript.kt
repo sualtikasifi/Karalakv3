@@ -503,11 +503,17 @@ object RealCopy {
             }
         ).append("\n")
         if (kind == Kind.Creature) append("Vücudunu gerçek hayvana benzetip düzeltme: gövde, baş, bacak sayısı ve bunların yerleri çizimdeki gibi kalsın (örneğin tüp gibi bir gövde, ince bacaklar, yanlış yere oturmuş bir baş); yalnızca yüzeyi gerçek tüy, deri ya da pul olsun.\n")
-        append("Çizimin kalın çizgileri yüzeye basılmış çizgi olarak kalmasın: her çizgi gerçek bir kenar, kıvrım, dikiş, boğum ya da gölge olsun. Şekil üç boyutlu, hacimli ve gerçek dokulu olsun; düz bir disk, çıkartma ya da boyama gibi görünmesin.\n\n")
+        if (curtis) {
+            append('\n').append(CURTIS_FIDELITY).append('\n')
+            append("Çizgiler yüzeye basılmış çizgi olarak kalmasın: her çizgi gerçek bir kenar, kıvrım ya da gölge olsun. Şekil üç boyutlu ve gerçek dokulu olsun ama her parçanın kalınlığı ve genişliği çizimdeki gibi kalsın; düz bir disk, çıkartma ya da boyama gibi görünmesin.\n\n")
+        } else {
+            append("Çizimin kalın çizgileri yüzeye basılmış çizgi olarak kalmasın: her çizgi gerçek bir kenar, kıvrım, dikiş, boğum ya da gölge olsun. Şekil üç boyutlu, hacimli ve gerçek dokulu olsun; düz bir disk, çıkartma ya da boyama gibi görünmesin.\n\n")
+        }
         val parts = reveal?.parts?.lines()?.map { it.trim().trimStart('-', '•', ' ') }?.filter { it.isNotEmpty() }.orEmpty()
         if (parts.isNotEmpty()) {
             append("Çizimden gerçeğe eşleme:\n")
             parts.forEach { append("- ").append(it).append('\n') }
+            if (curtis) append("Bu eşleme yalnızca her parçanın hangi gerçek malzemeden ya da dokudan olduğunu söyler; parçanın şekli, kalınlığı, büyüklüğü ve yeri çizimdeki gibi kalır, gerçek türün o parçadaki diken, yüzgeç, plaka gibi eklentileri gelmez.\n")
             append('\n')
         }
         val describe = reveal?.describe.orEmpty().trim().trimEnd('.')
@@ -551,10 +557,25 @@ object RealCopy {
      * sculpture or product shot is the least it may be; never a cartoon.
      */
     const val CURTIS_REALISM =
-        "Gerçekçilik: hedef GERÇEK BİR FOTOĞRAF. Çizimdeki her parça gerçek bir malzemeye (canlıysa gerçek bir vücut parçasına) dönüşür ve çizimdeki yerinde kalır: çizimdeki benekler, desenler, düğmeler ve parçalar gerçek benek, desen, düğme ve parça olur; canlıysa kâğıttaki yuvarlak bir göz gerçek, ıslak ve parlak bir göz, çizgi bir bacak gerçek tüylü ya da derili ince bir bacak olur. " +
+        "Gerçekçilik: hedef GERÇEK BİR FOTOĞRAF, ama gerçeklik yukarıdaki sadakat kuralını hiçbir zaman bozmaz. Çizimdeki her parça gerçek bir malzemeye (canlıysa gerçek bir vücut parçasına) dönüşür ve çizimdeki yerinde, şeklinde ve büyüklüğünde kalır: çizimdeki benekler, desenler, düğmeler ve parçalar gerçek benek, desen, düğme ve parça olur; canlıysa kâğıttaki bir göz, çizildiği şekil ve büyüklükte gerçek, ıslak ve parlak bir göz, çizgi bir bacak aynı incelikte gerçek tüylü ya da derili bir bacak olur. " +
             "Canlıysa çizimdeki yüz ifadesi (gülümseme, nokta gözler, yan bakış) gerçek deri ya da tüyün üstünde aynen kalır. " +
             "Mikro dokular görünsün: gözenek, tüy telleri, kırışık, toz, çizik, ıslaklık. Doğal ışık, gerçek gölge ve yansıma; hafif alan derinliği (arka plan ve ön plan hafif bulanık), telefonla ya da teleobjektifle çekilmiş gibi; soluk, doğal renkler.\n" +
             "En az bu kadar gerçek: gerçek malzemeden yapılıp gerçek ışıkla fotoğraflanmış bir heykel ya da ürün çekimi. Asla: çizgi film, Pixar ya da 3B animasyon karakteri, anime, illüstrasyon, kontur çizgisi, düz renk alanları, cel shading, parlak doygun renkler, oyuncak ya da peluş görünümü.\n"
+
+    /**
+     * "Tom Curtis": the drawing is not to be corrected. A seahorse drawn as a thin tube with a small loop of a head came
+     * back as the real species (a thick armoured body, a spiked crown, a belly), so the rule comes first and plainly: the
+     * outline is a stencil, every part keeps its drawn thickness, the drawn mistakes are features, nothing of the real
+     * species that is not drawn is added (realism comes from the surface, never from the shape), and a self-check.
+     */
+    const val CURTIS_FIDELITY =
+        "EN ÖNEMLİ KURAL: ÇİZİMİ DÜZELTME. Çizim bir şablondur: gerçek hâlin dış hattı, çizimin dış hattıyla üst üste konunca birebir örtüşmeli.\n" +
+            "- Kalınlık: her parça çizimdeki kalınlıkta kalır. İnce bir boru gibi çizilen gövde baştan sona aynı incelikte gerçek bir gövde olur; kalınlaşmaz, şişmez, karın, boyun ya da kas çıkmaz. Küçük çizilen baş küçük kalır.\n" +
+            "- Hatalar özelliktir: çizgideki eğrilikler, titremeler, asimetri, yamuk yerleşimler, açık kalan uçlar ve tuhaf oranlar düzeltilmez; gerçek hâlinde de aynen vardır (titrek bir çizgi gerçek bir girinti ya da tümsek olur).\n" +
+            "- Ekleme yok: gerçek türün ya da nesnenin çizimde olmayan hiçbir parçası gelmez (diken, yüzgeç, ibik, taç, boynuz, kulak, bıyık, halka, plaka, fazladan bacak, kuyruk ya da göz). Gerçeklik yalnızca YÜZEY DOKUSUNDAN gelir (deri, tüy, pul, malzeme), şekilden değil.\n" +
+            "- Yüz: göz, ağız ve yüz çizgileri çizimdeki şekil, büyüklük ve yerde kalır. Yay gibi çizilmiş bir göz yay biçiminde (kısık ya da yarı kapalı) bir göz olur, nokta göz küçük bir göz olur; çizimde ağız yoksa ağız da yoktur.\n" +
+            "- Sayı ve yön: çizimdeki her parçanın sayısı, yeri ve yönü aynen kalır.\n" +
+            "Görseli bitirmeden önce çizimi zihninde görselin üstüne koy: dış hat, kalınlıklar ve parçalar örtüşmüyorsa düzelt. Tanınabilir bir türe ya da sıradan bir nesneye benzetmek için çizimden uzaklaşma; gören herkes \"bu tam o çizim\" demeli.\n"
 
     /**
      * What goes to Gemini together with the picture made from the doodle, in Turkish so it can be corrected by hand.
