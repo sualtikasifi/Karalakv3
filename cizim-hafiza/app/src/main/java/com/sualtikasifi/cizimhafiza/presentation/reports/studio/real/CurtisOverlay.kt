@@ -230,13 +230,13 @@ class CurtisOverlay(
      * stacked beside it, and the challenge broken into lines.
      */
     private inner class Message(val s: Float, seconds: Int) {
-        val width = MSG_W * s
-        val kickerText = CurtisCopy.kicker(lang)
-        val kicker = text(assets.modernBold, 30f * s, 0xD9FFFFFF.toInt(), 0.01f).apply {
-            setShadowLayer(10f * s, 0f, 2f * s, 0x73000000)
+        val width: Float = MSG_W * s
+        val kickerText: String = CurtisCopy.kicker(lang)
+        val kicker: TextPaint = text(assets.modernBold, 30f * s, 0xD9FFFFFF.toInt(), 0.01f).also { p ->
+            p.setShadowLayer(10f * s, 0f, 2f * s, 0x73000000)
             // a long language's line shrinks to the message's width instead of running off it
-            val wide = measureText(kickerText)
-            if (wide > width) textSize *= width / wide
+            val wide = p.measureText(kickerText)
+            if (wide > width) p.textSize = p.textSize * width / wide
         }
         val number = text(assets.modernHeavy, 118f * s, 0xFFFFFFFF.toInt(), -0.025f).apply { setShadowLayer(24f * s, 0f, 4f * s, 0x73000000) }
         val unit = text(assets.modernBold, STACK * s, 0xFFFFFFFF.toInt(), -0.018f).apply { setShadowLayer(24f * s, 0f, 4f * s, 0x73000000) }
