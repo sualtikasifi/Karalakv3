@@ -114,12 +114,12 @@ object CurtisCopy {
         StudioLang.Pt, StudioLang.Es -> if (seconds == 1) "segundo" else "segundos"
     }
 
-    /** The app in two short lines under its name on the band: what it is, then what you do in it. */
-    fun intro(lang: StudioLang): List<String> = when (lang) {
-        StudioLang.Tr -> listOf("Ücretsiz çizim ve tahmin oyunu", "Hızlı çiz, tahmin et, yarış.")
-        StudioLang.En -> listOf("Free drawing and guessing game", "Draw fast, guess, compete.")
-        StudioLang.Pt -> listOf("Jogo grátis de desenho e palpites", "Desenhe rápido, adivinhe, dispute.")
-        StudioLang.Es -> listOf("Juego gratis de dibujar y adivinar", "Dibuja rápido, adivina, compite.")
+    /** The app in one short line under its name on the band. */
+    fun intro(lang: StudioLang): String = when (lang) {
+        StudioLang.Tr -> "Çiz. Tahmin et. Kazan."
+        StudioLang.En -> "Draw. Guess. Win."
+        StudioLang.Pt -> "Desenhe. Adivinhe. Vença."
+        StudioLang.Es -> "Dibuja. Adivina. Gana."
     }
 
     /** On the card when the drawing has no name. */
@@ -158,7 +158,7 @@ object CurtisCopy {
  * The still layer of a "Tom Curtis" video, drawn over every frame the same (so its cover shows the challenge and the
  * loop never flickers): a soft shade at the top for the words to read on, the drawing on a paper card with the
  * player's picture in their game frame and their name, the time it took with the challenge in the style of the
- * platforms' own captions, and the app's band: its icon, name, two short lines on what it is, and the Google Play badge
+ * platforms' own captions, and the app's band: its icon, name, one short line on what it is, and the Google Play badge
  * in the video's language.
  * Sizes are the design's on a 1080-wide frame, times each group's scale.
  */
@@ -366,7 +366,7 @@ class CurtisOverlay(
         canvas.restore()
     }
 
-    /** The app's band: a dark glass strip with the icon, the name, two short lines on what it is, and the Play badge. */
+    /** The app's band: a dark glass strip with the icon, the name, one short line on what it is, and the Play badge. */
     private fun drawBand(canvas: Canvas, box: RectF) {
         val s = lay.bandScale
         shape.style = Paint.Style.FILL
@@ -395,17 +395,17 @@ class CurtisOverlay(
         val room = right - 18f * s - x
         if (room <= 0f) return
         val title = text(assets.modernHeavy, 36f * s, 0xFFFFFFFF.toInt(), -0.014f)
-        val small = text(assets.modernText, 22f * s, 0xBFFFFFFF.toInt())
-        val titleH = 36f * s * 1.15f
-        val smallH = 22f * s * 1.32f
-        var y = box.centerY() - (titleH + smallH * 2) / 2f
+        val small = text(assets.modernBold, 26f * s, 0xCCFFFFFF.toInt(), 0.005f)
+        val titleH = 36f * s * 1.2f
+        val smallH = 26f * s * 1.3f
+        var y = box.centerY() - (titleH + smallH) / 2f
         fun line(words: String, p: TextPaint, lineH: Float) {
             val shown = TextUtils.ellipsize(words, p, room, TextUtils.TruncateAt.END).toString()
             canvas.drawText(shown, x, y + (lineH - (p.ascent() + p.descent())) / 2f, p)
             y += lineH
         }
         line("Karalak", title, titleH)
-        CurtisCopy.intro(lang).forEach { line(it, small, smallH) }
+        line(CurtisCopy.intro(lang), small, smallH)
     }
 
     /** [bmp] in [box] with round corners: cropped to fill it ([cover]) or stretched over it (a texture). */

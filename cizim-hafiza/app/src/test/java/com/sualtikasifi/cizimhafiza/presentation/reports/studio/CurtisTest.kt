@@ -71,11 +71,11 @@ class CurtisTest {
             assertEquals(asks.size, asks.toSet().size)
             asks.forEach { assertTrue(it.isNotBlank()) }
             assertTrue(CurtisCopy.kicker(lang).isNotBlank())
+            // one short line under the name: what you do in the app, no web address
             val intro = CurtisCopy.intro(lang)
-            assertEquals(2, intro.size)
-            intro.forEach { assertTrue(it.isNotBlank()) }
-            // the band has no room for a web address: it says what the app is
-            assertFalse(intro.any { it.contains("karalak.com") })
+            assertTrue(intro.isNotBlank())
+            assertTrue(intro, intro.length <= 30)
+            assertFalse(intro.contains("karalak.com"))
             assertTrue(CurtisCopy.anonymous(lang).isNotBlank())
             assertTrue(CurtisCopy.hashtags(lang).startsWith("#karalak"))
         }
