@@ -137,6 +137,12 @@ class CurtisTest {
         assertEquals("segundo", CurtisCopy.unit(1, StudioLang.Pt))
         assertEquals("segundos", CurtisCopy.unit(6, StudioLang.Es))
         assertEquals("saniyede", CurtisCopy.unit(6, StudioLang.Tr))
+        // the small line, the number and the two stacked words read as one sentence
+        fun sentence(n: Int, lang: StudioLang) = "${CurtisCopy.kicker(lang)} $n ${CurtisCopy.unit(n, lang)} ${CurtisCopy.tail(n, lang)}"
+        assertEquals("KARALAK'TA 5 saniyede çizildi!", sentence(5, StudioLang.Tr))
+        assertEquals("DRAWN ON KARALAK IN 1 second flat!", sentence(1, StudioLang.En))
+        assertEquals("DESENHADO NO KARALAK EM 6 segundos cravados!", sentence(6, StudioLang.Pt))
+        assertEquals("¡DIBUJADO EN KARALAK EN 1 segundo justo!", sentence(1, StudioLang.Es))
     }
 
     @Test
