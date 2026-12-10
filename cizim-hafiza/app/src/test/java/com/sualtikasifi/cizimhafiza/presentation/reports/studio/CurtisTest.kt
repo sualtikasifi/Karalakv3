@@ -1,0 +1,147 @@
+package com.sualtikasifi.cizimhafiza.presentation.reports.studio
+
+import com.sualtikasifi.cizimhafiza.presentation.reports.studio.real.CurtisCopy
+import com.sualtikasifi.cizimhafiza.presentation.reports.studio.real.CurtisGroup
+import com.sualtikasifi.cizimhafiza.presentation.reports.studio.real.CurtisLayout
+import com.sualtikasifi.cizimhafiza.presentation.reports.studio.real.RealCopy
+import com.sualtikasifi.cizimhafiza.presentation.reports.studio.real.RealPhase
+import com.sualtikasifi.cizimhafiza.presentation.reports.studio.real.RealRenderer
+import com.sualtikasifi.cizimhafiza.presentation.reports.studio.real.RealReveal
+import com.sualtikasifi.cizimhafiza.presentation.reports.studio.real.RealTimeline
+import kotlinx.serialization.json.Json
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/** "Tom Curtis": its own prompts (a real photograph, the video starting on it), its words in four languages, its layout and its loop. */
+class CurtisTest {
+
+    private val cow = RealReveal("c", kind = "canlı", describe = "yuvarlak gövde, dört çubuk bacak, benekler", scene = "bir çiftlik çitinin önü")
+    private val mug = RealReveal("m", kind = "nesne", describe = "eğri bir kulp, dar gövde")
+
+    @Test
+    fun thePictureIsARealPhotographWithTheSubjectInTheLowerHalf() {
+        val prompt = RealCopy.imagePrompt("inek", 6, cow, curtis = true)
+        assertTrue(prompt, prompt.contains(RealCopy.CURTIS_REALISM))
+        assertTrue(prompt, prompt.contains("ALT yarısında"))
+        assertTrue(prompt, prompt.contains("bulutlu havanın"))
+        // not the cartoon tone of the other tabs, and no square of paper to fit the drawing into
+        assertFalse(prompt, prompt.contains("komik ve sevimli bir tuhaflık"))
+        assertFalse(prompt, prompt.contains("kâğıdın ortasına"))
+        assertFalse(prompt, prompt.contains("Tarz: sıradan bir telefon fotoğrafı"))
+    }
+
+    @Test
+    fun theOtherTabsKeepTheirOwnPicturePrompt() {
+        val prompt = RealCopy.imagePrompt("inek", 6, cow)
+        assertTrue(prompt, prompt.contains("Tarz: sıradan bir telefon fotoğrafı"))
+        assertTrue(prompt, prompt.contains("kâğıdın ortasına"))
+        assertFalse(prompt, prompt.contains("Gerçekçilik:"))
+    }
+
+    @Test
+    fun theVideoStartsOnThePictureWithAStillCameraAndNoVoiceOrMusic() {
+        listOf(RealCopy.videoPrompt("kupa", mug, curtis = true), RealCopy.videoPrompt("inek", cow, curtis = true)).forEach { prompt ->
+            assertTrue(prompt, prompt.startsWith(RealCopy.CURTIS_VIDEO_OPEN))
+            assertTrue(prompt, prompt.contains("BİREBİR"))
+            assertTrue(prompt, prompt.contains("tripodda SABİT"))
+            assertTrue(prompt, prompt.contains("Müzik yok"))
+            assertTrue(prompt, prompt.contains("konuşma yok"))
+        }
+        assertFalse(RealCopy.videoPrompt("kupa", mug).contains("BİREBİR"))
+        assertFalse(RealCopy.videoPrompt("inek", cow).contains("tripodda"))
+    }
+
+    @Test
+    fun theScenesAreSmallSeriousAndKeepTheTopHalfCalm() {
+        val creature = RealCopy.pitchPrompt("inek", cow, curtis = true)
+        assertTrue(creature, creature.contains("8. Kamera tripodda sabit"))
+        assertTrue(creature, creature.contains("doğa belgeseli"))
+        val thing = RealCopy.pitchPrompt("kupa", mug, curtis = true)
+        assertTrue(thing, thing.contains("9. Espri, tuhaf nesneye"))
+        assertFalse(RealCopy.pitchPrompt("kupa", mug).contains("8. Kamera"))
+    }
+
+    @Test
+    fun everyWordIsWrittenInEachLanguage() {
+        StudioLang.entries.forEach { lang ->
+            val asks = CurtisCopy.ASKS.indices.map { CurtisCopy.ask(it, lang) }
+            assertEquals(asks.size, asks.toSet().size)
+            asks.forEach { assertTrue(it.isNotBlank()) }
+            assertTrue(CurtisCopy.kicker(lang).isNotBlank())
+            assertTrue(CurtisCopy.tagline(lang).isNotBlank())
+            assertTrue(CurtisCopy.anonymous(lang).isNotBlank())
+            assertTrue(CurtisCopy.hashtags(lang).startsWith("#karalak"))
+        }
+        assertEquals(CurtisCopy.ASKS, CurtisCopy.ASKS.indices.map { CurtisCopy.ask(it, StudioLang.Tr) })
+        assertNotEquals(CurtisCopy.ask(0, StudioLang.Tr), CurtisCopy.ask(0, StudioLang.En))
+    }
+
+    @Test
+    fun anAskOutOfRangeWrapsAround() {
+        val n = CurtisCopy.ASKS.size
+        assertEquals(CurtisCopy.ask(0, StudioLang.En), CurtisCopy.ask(n, StudioLang.En))
+        assertEquals(CurtisCopy.ask(n - 1, StudioLang.Es), CurtisCopy.ask(-1, StudioLang.Es))
+    }
+
+    @Test
+    fun theUnitAgreesWithTheNumber() {
+        assertEquals("second", CurtisCopy.unit(1, StudioLang.En))
+        assertEquals("seconds", CurtisCopy.unit(6, StudioLang.En))
+        assertEquals("segundo", CurtisCopy.unit(1, StudioLang.Pt))
+        assertEquals("segundos", CurtisCopy.unit(6, StudioLang.Es))
+        assertEquals("saniyede", CurtisCopy.unit(6, StudioLang.Tr))
+    }
+
+    @Test
+    fun thePostTextHasTheTimeAndTheChallengeAndNamesTheWordOnlyInTurkish() {
+        val tr = CurtisCopy.caption("inek", 6, 1, StudioLang.Tr)
+        assertTrue(tr, tr.contains("6 saniyede “inek” çizdim"))
+        assertTrue(tr, tr.contains(CurtisCopy.ask(1, StudioLang.Tr)))
+        val en = CurtisCopy.caption("inek", 6, 0, StudioLang.En)
+        assertTrue(en, en.contains("6 seconds"))
+        assertTrue(en, en.contains(CurtisCopy.ask(0, StudioLang.En)))
+        assertFalse(en, en.contains("inek"))
+        // no time kept: at least a second, never "0"
+        assertTrue(CurtisCopy.caption("", 0, 0, StudioLang.Tr).contains("1 saniyede"))
+        assertFalse(listOf(tr, en).any { it.contains("Curtis", ignoreCase = true) })
+    }
+
+    @Test
+    fun theLayoutStaysInsideTheFrameAndMirrorsTheCardAndTheMessage() {
+        val wild = CurtisLayout(cardX = -1f, cardY = 3f, cardScale = 9f, msgScale = 0f).clamped()
+        assertEquals(0f, wild.cardX)
+        assertEquals(1f, wild.cardY)
+        assertEquals(CurtisLayout.MAX_SCALE, wild.cardScale)
+        assertEquals(CurtisLayout.MIN_SCALE, wild.msgScale)
+        val d = CurtisLayout()
+        val m = d.mirrored()
+        assertEquals(1f - d.cardX, m.cardX, 1e-6f)
+        assertEquals(1f - d.msgX, m.msgX, 1e-6f)
+        assertEquals(d.bandX, m.bandX)
+        assertEquals(d.cardX, m.mirrored().cardX, 1e-6f)
+        assertEquals(1.4f, d.with(CurtisGroup.Band, scale = 5f).bandScale)
+        assertEquals(0.3f, d.with(CurtisGroup.Message, y = 0.3f).msgY)
+    }
+
+    @Test
+    fun theLayoutIsKeptAsJson() {
+        val json = Json { ignoreUnknownKeys = true }
+        val l = CurtisLayout(cardX = 0.2f, msgY = 0.4f, bandScale = 1.2f)
+        assertEquals(l, json.decodeFromString(CurtisLayout.serializer(), json.encodeToString(CurtisLayout.serializer(), l)))
+        // what an older version kept (fewer fields) still reads, the rest at their defaults
+        assertEquals(CurtisLayout(cardX = 0.5f), json.decodeFromString(CurtisLayout.serializer(), """{"cardX":0.5}"""))
+    }
+
+    @Test
+    fun theVideoHoldsTheFirstFrameThenPlaysTheClipWithNothingAfter() {
+        val r = RealReveal("a", clip = "a.mp4", clipMs = 8_000)
+        val events = RealTimeline.build(listOf(r), RealRenderer.CURTIS_STILL_MS)
+        assertEquals(listOf(RealPhase.Hook, RealPhase.Clip), events.map { it.phase })
+        assertEquals(RealRenderer.CURTIS_STILL_MS, events[1].clipAtMs)
+        assertEquals(RealRenderer.CURTIS_STILL_MS + 8_000L, RealTimeline.totalMs(events))
+        assertTrue(RealRenderer.CURTIS_LOOP_MS < 8_000L)
+    }
+}

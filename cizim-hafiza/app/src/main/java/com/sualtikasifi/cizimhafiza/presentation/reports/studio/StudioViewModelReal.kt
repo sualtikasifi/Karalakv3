@@ -48,6 +48,8 @@ import com.sualtikasifi.cizimhafiza.domain.model.CouponExistsException
 import com.sualtikasifi.cizimhafiza.domain.repository.CouponRepository
 import com.sualtikasifi.cizimhafiza.presentation.reports.studio.real.ClipAudio
 import com.sualtikasifi.cizimhafiza.presentation.reports.studio.real.CardLayout
+import com.sualtikasifi.cizimhafiza.presentation.reports.studio.real.CurtisCopy
+import com.sualtikasifi.cizimhafiza.presentation.reports.studio.real.CurtisLayout
 import com.sualtikasifi.cizimhafiza.presentation.reports.studio.real.ClipFrames
 import com.sualtikasifi.cizimhafiza.presentation.reports.studio.real.LibraryItem
 import com.sualtikasifi.cizimhafiza.presentation.reports.studio.real.RealCopy
@@ -105,6 +107,9 @@ import com.sualtikasifi.cizimhafiza.presentation.reports.studio.StudioViewModel.
 import com.sualtikasifi.cizimhafiza.presentation.reports.studio.StudioViewModel.Companion.TAB
 import com.sualtikasifi.cizimhafiza.presentation.reports.studio.StudioViewModel.Companion.STEP
 import com.sualtikasifi.cizimhafiza.presentation.reports.studio.StudioViewModel.Companion.FLOW_STEP
+import com.sualtikasifi.cizimhafiza.presentation.reports.studio.StudioViewModel.Companion.CURTIS_ASK
+import com.sualtikasifi.cizimhafiza.presentation.reports.studio.StudioViewModel.Companion.CURTIS_LAYOUT
+import com.sualtikasifi.cizimhafiza.presentation.reports.studio.StudioViewModel.Companion.CURTIS_STEP
 import com.sualtikasifi.cizimhafiza.presentation.reports.studio.StudioViewModel.Companion.VOICE_STEP
 import com.sualtikasifi.cizimhafiza.presentation.reports.studio.StudioViewModel.Companion.LOOP_ON
 import com.sualtikasifi.cizimhafiza.presentation.reports.studio.StudioViewModel.Companion.MUSIC_ON
@@ -170,6 +175,8 @@ internal fun StudioViewModel.loadReal() {
         val ending = runCatching { RealEnding.valueOf(prefs.getString(ENDING, null).orEmpty()) }.getOrDefault(RealEnding.Card)
         val platform = SocialPlatform.of(prefs.getString(PLATFORM, null))
         val tab = runCatching { RealTab.valueOf(prefs.getString(TAB, null).orEmpty()) }.getOrDefault(RealTab.Prepare)
+        val curtis = prefs.getString(CURTIS_LAYOUT, null)?.let { j -> runCatching { json.decodeFromString(CurtisLayout.serializer(), j).clamped() }.getOrNull() } ?: CurtisLayout()
+        updateReal { it.copy(curtisStep = prefs.getInt(CURTIS_STEP, 1).coerceIn(1, CURTIS_STEPS), curtis = curtis, curtisAsk = prefs.getInt(CURTIS_ASK, 0).mod(CurtisCopy.ASKS.size)) }
         updateReal { it.copy(tab = tab, step = prefs.getInt(FLOW_STEP, 1).coerceIn(1, REAL_STEPS), voiceStep = prefs.getInt(VOICE_STEP, 1).coerceIn(1, 5), project = p, recent = recent, card = saved, captionY = CaptionPlace.clamp(prefs.getFloat(CAPTION_Y, CaptionPlace.DEFAULT)), library = library, libraryBytes = realStore.sizeOf(library.flatMap { i -> i.media }), ending = ending, musicOn = prefs.getBoolean(MUSIC_ON, true), watermark = prefs.getBoolean(WATERMARK_ON, true), loop = prefs.getBoolean(LOOP_ON, true), platform = platform, customMusic = RealMusic.custom(context)) }
         restoreForgotMusic(RealMusic.custom(context))
         p?.let { loadRealMedia(it) }
@@ -223,6 +230,44 @@ fun StudioViewModel.setRealStep(step: Int) {
         REAL_PREVIEW_STEP -> setPreviewTime(0L)
         else -> Unit
     }
+}
+
+/**
+ * Goes to one of the [CURTIS_STEPS] screens of "Tom Curtis", kept on this phone. The preview follows the screen: a
+ * moment into the clip while the layer is placed, the start for the last look.
+ */
+fun StudioViewModel.setCurtisStep(step: Int) {
+    val n = step.coerceIn(1, CURTIS_STEPS)
+    prefs().edit().putInt(CURTIS_STEP, n).apply()
+    updateReal { it.copy(curtisStep = n) }
+    when (n) {
+        CURTIS_LAYOUT_STEP -> setPreviewTime(CURTIS_LAYOUT_PREVIEW_MS)
+        CURTIS_PREVIEW_STEP -> setPreviewTime(0L)
+        else -> Unit
+    }
+}
+
+/** Moves or resizes one of the "Tom Curtis" groups; the preview follows at once and the choice is kept on this phone. */
+fun StudioViewModel.setCurtisLayout(layout: CurtisLayout) {
+    val c = layout.clamped()
+    updateReal { it.copy(curtis = c) }
+    _state.update { it.copy(video = null) }
+    prefs().edit().putString(CURTIS_LAYOUT, json.encodeToString(CurtisLayout.serializer(), c)).apply()
+    refreshPreview()
+}
+
+fun StudioViewModel.resetCurtisLayout() = setCurtisLayout(CurtisLayout())
+
+/** The card and the message swap sides, for a real thing that stands on the other side of the picture. */
+fun StudioViewModel.mirrorCurtisLayout() = setCurtisLayout(_state.value.real.curtis.mirrored())
+
+/** Which challenge the message ends on ([CurtisCopy.ASKS]). Kept on this phone. */
+fun StudioViewModel.setCurtisAsk(index: Int) {
+    val n = index.mod(CurtisCopy.ASKS.size)
+    prefs().edit().putInt(CURTIS_ASK, n).apply()
+    updateReal { it.copy(curtisAsk = n) }
+    _state.update { it.copy(video = null) }
+    refreshPreview()
 }
 
 /** Goes to one of the five voice steps (hook, narrator, closing, music, the line over the end card). */
@@ -396,8 +441,8 @@ fun StudioViewModel.resetCaptionY() = setCaptionY(CaptionPlace.DEFAULT)
 fun StudioViewModel.resetReal(confirmed: Boolean = false) {
     val current = _state.value.real.project ?: return
     if (!confirmed && current.media.isNotEmpty()) { updateReal { it.copy(confirmReset = true) }; return }
-    updateReal { it.copy(project = null, confirmReset = false, writeError = null, step = 1, voiceStep = 1) }
-    prefs().edit().putInt(STEP, 1).putInt(VOICE_STEP, 1).apply()
+    updateReal { it.copy(project = null, confirmReset = false, writeError = null, step = 1, voiceStep = 1, curtisStep = 1) }
+    prefs().edit().putInt(STEP, 1).putInt(FLOW_STEP, 1).putInt(VOICE_STEP, 1).putInt(CURTIS_STEP, 1).apply()
     _state.update { it.copy(video = null, previewMs = 0L) }
     val kept = _state.value.real.library.flatMap { it.media }.toSet()
     viewModelScope.launch {
@@ -512,7 +557,7 @@ fun StudioViewModel.writePitches(sampleId: String) {
             }
         }
         if (png == null) { setPitching(null, "Görsel açılamadı"); return@launch }
-        RealDirector(OpenRouterClient(key), analysisModel(), _state.value.lang).pitches(word, reveal, png).onSuccess { w ->
+        RealDirector(OpenRouterClient(key), analysisModel(), _state.value.lang).pitches(word, reveal, png, curtis = s.format.isCurtis).onSuccess { w ->
             updateReveal(sampleId) { it.copy(pitches = w.pitches) }
             updateReal { it.copy(pitching = null, pitchError = null) }
             _state.update { it.copy(aiCost = w.costUsd, aiModel = w.model) }
@@ -795,7 +840,7 @@ fun StudioViewModel.shareDoodle(sampleId: String) {
                 File(dir, "karalak_cizim_${System.currentTimeMillis()}.png").apply { writeBytes(StrokeReplay.png(d.strokes, 1f, 1024)) }
             }.getOrNull()
         } ?: run { _state.update { it.copy(message = "Çizim hazırlanamadı") }; return@launch }
-        val prompt = RealCopy.imagePrompt(d.word, d.seconds.coerceAtLeast(1), reveal)
+        val prompt = RealCopy.imagePrompt(d.word, d.seconds.coerceAtLeast(1), reveal, curtis = _state.value.format.isCurtis)
         updateReal { it.copy(share = RealShare(file, prompt)) }
     }
 }
@@ -814,7 +859,7 @@ fun StudioViewModel.shareToGemini(sampleId: String) {
         val file = withContext(Dispatchers.IO) {
             runCatching { copyToShare(realStore.file(image), "karalak_gercek_${System.currentTimeMillis()}", clear = true) }.getOrNull()
         } ?: run { _state.update { it.copy(message = "Görsel hazırlanamadı") }; return@launch }
-        updateReal { it.copy(share = RealShare(file, RealCopy.videoPrompt(p.drawing(sampleId)?.word.orEmpty(), reveal), ShareTarget.Gemini)) }
+        updateReal { it.copy(share = RealShare(file, RealCopy.videoPrompt(p.drawing(sampleId)?.word.orEmpty(), reveal, curtis = _state.value.format.isCurtis), ShareTarget.Gemini)) }
     }
 }
 
@@ -853,13 +898,13 @@ fun StudioViewModel.imagePrompt(sampleId: String): String? {
     val p = _state.value.real.project ?: return null
     val d = p.drawing(sampleId) ?: return null
     val reveal = p.reveals.find { it.sampleId == sampleId }
-    return RealCopy.imagePrompt(d.word, d.seconds.coerceAtLeast(1), reveal)
+    return RealCopy.imagePrompt(d.word, d.seconds.coerceAtLeast(1), reveal, curtis = _state.value.format.isCurtis)
 }
 
 fun StudioViewModel.videoPrompt(sampleId: String): String? {
     val p = _state.value.real.project ?: return null
     val reveal = p.reveals.find { it.sampleId == sampleId } ?: return null
-    return RealCopy.videoPrompt(p.drawing(sampleId)?.word.orEmpty(), reveal)
+    return RealCopy.videoPrompt(p.drawing(sampleId)?.word.orEmpty(), reveal, curtis = _state.value.format.isCurtis)
 }
 
 fun StudioViewModel.mediaFile(name: String): File = realStore.file(name)

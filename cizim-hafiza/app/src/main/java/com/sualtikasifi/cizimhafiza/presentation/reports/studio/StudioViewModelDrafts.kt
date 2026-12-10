@@ -128,9 +128,16 @@ internal fun StudioViewModel.restoreLastDraft() {
 fun StudioViewModel.openLogEntry(e: PublishEntry) {
     when {
         e.draftId != 0L -> openForgotDraft(e.draftId)
-        e.format == "Gerçek Olsaydı-Organik" || e.format == "Gerçek Olsaydı-Ad" || e.format == "Gerçek Olsaydı" -> {
-            setFormat(if (e.format == "Gerçek Olsaydı-Organik") StudioFormat.RealOrganic else StudioFormat.RealLife)
-            _state.update { it.copy(page = StudioPage.Make, openedDraft = it.openedDraft + 1, message = "Gerçek Olsaydı projesi kayıtlı; kaldığın yerden devam edebilirsin.") }
+        e.format == "Gerçek Olsaydı-Organik" || e.format == "Gerçek Olsaydı-Ad" || e.format == "Gerçek Olsaydı" || e.format == TOM_CURTIS_LOG -> {
+            setFormat(
+                when (e.format) {
+                    "Gerçek Olsaydı-Organik" -> StudioFormat.RealOrganic
+                    TOM_CURTIS_LOG -> StudioFormat.TomCurtis
+                    else -> StudioFormat.RealLife
+                }
+            )
+            val what = if (e.format == TOM_CURTIS_LOG) "Tom Curtis" else "Gerçek Olsaydı"
+            _state.update { it.copy(page = StudioPage.Make, openedDraft = it.openedDraft + 1, message = "$what projesi kayıtlı; kaldığın yerden devam edebilirsin.") }
         }
         else -> _state.update { it.copy(message = "Bu eski kaydın taslağı tutulmamış.") }
     }

@@ -105,7 +105,13 @@ enum class StudioFormat(val title: String, val blurb: String) {
     /** The same project cut for watching, not selling: it opens on the clip and ends on Karalak's closing, with no app promo. */
     RealOrganic("Gerçek Olsaydı", "İzlenip kaydırılan video: reklamsız, döngü"),
     /** A picture for an Instagram story with a drawing in it; the poll is made in Instagram from the question and four answers written here. */
-    Riddle("Bil Bakalım Story", "Çizim, soru ve 4 şık: story için")
+    Riddle("Bil Bakalım Story", "Çizim, soru ve 4 şık: story için"),
+    /**
+     * The drawing made real in the spirit of Tom Curtis's photographs: the same project and pictures as "Gerçek Olsaydı",
+     * a more photographic prompt, no voice at all, the clip's own sound (and music if chosen) under a still layer of
+     * the drawing on a paper card, the time it took with a challenge, and the app's band with its Google Play badge. It loops.
+     */
+    TomCurtis("Tom Curtis", "Çizim gerçeğe dönüşür: seslendirme yok, müzikli, başa sarar")
 }
 
 /** "Bil Bakalım Story": the drawing, the question and the four answers (one of them right), and the picture made from them. */
@@ -279,7 +285,11 @@ data class RealUi(
     /** Which part of "Gerçek Olsaydı" is open, which of its seven steps, and which of the voices' five; kept on this phone. */
     val tab: RealTab = RealTab.Prepare,
     val step: Int = 1,
-    val voiceStep: Int = 1
+    val voiceStep: Int = 1,
+    /** "Tom Curtis": which of its [CURTIS_STEPS] screens is open, where its three groups sit on the video, and which challenge it asks; kept on this phone. */
+    val curtisStep: Int = 1,
+    val curtis: com.sualtikasifi.cizimhafiza.presentation.reports.studio.real.CurtisLayout = com.sualtikasifi.cizimhafiza.presentation.reports.studio.real.CurtisLayout(),
+    val curtisAsk: Int = 0
 )
 
 enum class RealTab { Prepare, Library, Settings }
@@ -289,7 +299,9 @@ enum class StudioPage { Make, Library, Saved, Log, Settings }
 
 /** Both "Gerçek Olsaydı" tabs (the ad and the organic cut) work on the same project and steps. */
 val StudioFormat.isForgot: Boolean get() = this == StudioFormat.Forgot || this == StudioFormat.ForgotOrganic
-val StudioFormat.isReal: Boolean get() = this == StudioFormat.RealLife || this == StudioFormat.RealOrganic
+val StudioFormat.isReal: Boolean get() = this == StudioFormat.RealLife || this == StudioFormat.RealOrganic || this == StudioFormat.TomCurtis
+/** "Tom Curtis" works on the "Gerçek Olsaydı" project too, with its own prompts, steps and video. */
+val StudioFormat.isCurtis: Boolean get() = this == StudioFormat.TomCurtis
 
 /** The number of screens of the Düello and of "Gerçek Olsaydı" (see StudioPanel). */
 const val FORGOT_STEPS = 9
@@ -297,13 +309,19 @@ const val REAL_STEPS = 16
 /** The screens of "Gerçek Olsaydı" with the lines to voice (hook, narrator, closing, music, end line), and its preview. */
 const val REAL_FIRST_VOICE_STEP = 10
 const val REAL_PREVIEW_STEP = 15
+/** "Tom Curtis": 1 drawing · 2 recipe · 3 ChatGPT · 4 picture · 5 scene · 6 Gemini · 7 clip · 8 profile · 9 layout · 10 music · 11 preview · 12 make. */
+const val CURTIS_STEPS = 12
+const val CURTIS_LAYOUT_STEP = 9
+const val CURTIS_PREVIEW_STEP = 11
+/** While the layer is placed, the preview shows the clip this far in (past the still opening). */
+const val CURTIS_LAYOUT_PREVIEW_MS = 1_500L
 
 enum class ShareTarget { ChatGpt, Gemini }
 
 class RealShare(val file: File, val prompt: String, val target: ShareTarget = ShareTarget.ChatGpt)
 
 data class StudioState(
-    val format: StudioFormat = StudioFormat.RealLife,
+    val format: StudioFormat = StudioFormat.TomCurtis,
     /** Which page is open: the steps of the video, the library, the log of made videos, or the settings. */
     val page: StudioPage = StudioPage.Make,
     val loading: Boolean = true,
@@ -356,7 +374,7 @@ data class StudioState(
 
     val ready: Boolean get() = !rendering && when (format) {
         StudioFormat.Forgot, StudioFormat.ForgotOrganic -> forgot.script != null
-        StudioFormat.RealLife, StudioFormat.RealOrganic -> real.project?.shown?.isNotEmpty() == true
+        StudioFormat.RealLife, StudioFormat.RealOrganic, StudioFormat.TomCurtis -> real.project?.shown?.isNotEmpty() == true
         StudioFormat.Riddle -> false
     }
 

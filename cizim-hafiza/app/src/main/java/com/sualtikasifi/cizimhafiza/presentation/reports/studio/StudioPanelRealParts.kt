@@ -553,7 +553,7 @@ internal fun LibraryViewer(item: LibraryItem, vm: StudioViewModel) {
  * What the card says about the player, changeable by hand: the name (empty: "Anonim oyuncu"), the frame (any frame) and the picture in the round slot (from the gallery, or the default).
  */
 @Composable
-internal fun PlayerEditor(d: RealDrawing?, vm: StudioViewModel, anyBusy: Boolean) {
+internal fun PlayerEditor(d: RealDrawing?, vm: StudioViewModel, anyBusy: Boolean, frames: Boolean = true) {
     if (d == null) return
     val photoPicker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri -> uri?.let { vm.importPlayerPhoto(d.id, it) } }
     Field("Kullanıcı adı (boş: Anonim oyuncu)", d.nickname, { vm.setPlayerName(d.id, it) })
@@ -564,8 +564,9 @@ internal fun PlayerEditor(d: RealDrawing?, vm: StudioViewModel, anyBusy: Boolean
         secondsText = digits
         digits.toIntOrNull()?.takeIf { it >= 1 }?.let { vm.setDrawingSeconds(d.id, it) }
     })
-    Text("Çerçeve", style = Console.Small, modifier = Modifier.padding(top = 4.dp))
-    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 4.dp)) {
+    // "Tom Curtis" shows no game frame on its card: only the picture in a white ring
+    if (frames) Text("Çerçeve", style = Console.Small, modifier = Modifier.padding(top = 4.dp))
+    if (frames) LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 4.dp)) {
         item(key = "auto") {
             FrameChoice(selected = d.frameId.isBlank(), onClick = { vm.setPlayerFrame(d.id, null) }) { Text("Oto", style = Console.Small) }
         }

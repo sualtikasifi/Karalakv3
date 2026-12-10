@@ -50,6 +50,7 @@ import com.sualtikasifi.cizimhafiza.domain.model.CouponExistsException
 import com.sualtikasifi.cizimhafiza.domain.repository.CouponRepository
 import com.sualtikasifi.cizimhafiza.presentation.reports.studio.real.ClipAudio
 import com.sualtikasifi.cizimhafiza.presentation.reports.studio.real.CardLayout
+import com.sualtikasifi.cizimhafiza.presentation.reports.studio.real.CurtisOverlay
 import com.sualtikasifi.cizimhafiza.presentation.reports.studio.real.ClipFrames
 import com.sualtikasifi.cizimhafiza.presentation.reports.studio.real.LibraryItem
 import com.sualtikasifi.cizimhafiza.presentation.reports.studio.real.RealCopy
@@ -342,6 +343,18 @@ class StudioViewModel @Inject constructor(
             // the video is one drawing's: only its clip is opened
             val f = p.featured ?: return null
             val clip = f.clip ?: return null
+            if (s.format.isCurtis) {
+                // no voice, no subtitles, no promo or end card: the clip with its own sound, the music, the still layer, and a loop
+                return RealRenderer(
+                    assetsOrLoad(), p,
+                    clips = listOfNotNull(clipSource(clip)?.let { f.sampleId to it }).toMap(),
+                    clipFiles = mapOf(f.sampleId to realStore.file(clip)),
+                    clipGain = CLIP_GAIN,
+                    photoFiles = p.drawings.mapNotNull { d -> d.photo?.let { d.id to realStore.file(it) } }.toMap(),
+                    musicFile = f.music?.takeIf { s.real.musicOn }?.let { RealMusic.target(context, it) },
+                    curtis = CurtisOverlay(assetsOrLoad(), s.lang, s.real.curtis, s.real.curtisAsk)
+                )
+            }
             val promo = s.real.promo?.takeIf { !organic && s.real.ending == RealEnding.Promo && s.real.promoMs > 0 }
             val howto = s.real.howto?.takeIf { !organic && s.real.ending == RealEnding.Card && s.real.howtoOn && s.real.howtoMs > 0 }
             return RealRenderer(
@@ -380,7 +393,7 @@ class StudioViewModel @Inject constructor(
                     musicFile = s.forgot.music?.let { RealMusic.target(context, it) }, musicVolume = s.forgot.musicVolume, promo = promo, loop = !promo
                 )
             }
-            StudioFormat.RealLife, StudioFormat.RealOrganic, StudioFormat.Riddle -> null
+            StudioFormat.RealLife, StudioFormat.RealOrganic, StudioFormat.TomCurtis, StudioFormat.Riddle -> null
         }
     }
 
@@ -388,7 +401,7 @@ class StudioViewModel @Inject constructor(
     internal fun linesFor(s: StudioState): List<SpokenLine>? = when (s.format) {
         StudioFormat.Forgot, StudioFormat.ForgotOrganic -> s.forgot.script?.lines(promo = s.format == StudioFormat.Forgot)
         // the video has no voice, no subtitles: nothing to say
-        StudioFormat.RealLife, StudioFormat.RealOrganic, StudioFormat.Riddle -> emptyList()
+        StudioFormat.RealLife, StudioFormat.RealOrganic, StudioFormat.TomCurtis, StudioFormat.Riddle -> emptyList()
     }
 
     fun render() {
@@ -585,6 +598,10 @@ class StudioViewModel @Inject constructor(
         const val FORGOT_MUSIC_VOLUME = "studio_forgot_music_volume"
         const val HOWTO_ON = "studio_real_howto_on"
         const val PLATFORM = "studio_real_platform"
+        /** "Tom Curtis": its own screen, where its groups sit (as JSON) and which challenge it asks. */
+        const val CURTIS_STEP = "studio_curtis_step"
+        const val CURTIS_LAYOUT = "studio_curtis_layout"
+        const val CURTIS_ASK = "studio_curtis_ask"
         /** No line of Karalak's runs this long; a longer decode means something went wrong. */
         const val VOICE_MAX_MS = 60_000L
         /** The voice track's sample rate: what every AAC encoder takes. */

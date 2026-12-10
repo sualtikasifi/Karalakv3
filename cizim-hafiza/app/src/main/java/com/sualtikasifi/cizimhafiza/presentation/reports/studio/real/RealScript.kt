@@ -487,7 +487,7 @@ object RealCopy {
      * first (an object has no eyes, fur or limbs; only a creature has fur and skin), then which drawn part is which real
      * part, then the materials, one real place and the style (a phone photograph, not an illustration).
      */
-    fun imagePrompt(word: String, seconds: Int, reveal: RealReveal?): String = buildString {
+    fun imagePrompt(word: String, seconds: Int, reveal: RealReveal?, curtis: Boolean = false): String = buildString {
         val thing = word.ifBlank { "nesne" }
         val kind = Kind.of(reveal?.kind)
         append("Ekteki çizim, bir çizim oyununda \"").append(thing).append("\" kelimesi için ").append(seconds).append(" saniyede yapılmış hızlı bir karalama. ")
@@ -524,15 +524,37 @@ object RealCopy {
             reveal?.scaleHint.orEmpty().trim().trimEnd('.').takeIf { it.isNotEmpty() }?.let { append("; boyutu anlaşılsın diye ").append(it) }
             append(".\n")
         }
-        append("Tarz: sıradan bir telefon fotoğrafı, gerçek dokular; arka plan da gerçek bir yer. İllüstrasyon, çizgi film, anime, boyama ve 3B görsel olmasın.\n")
+        if (curtis) {
+            append(CURTIS_REALISM)
+        } else {
+            append("Tarz: sıradan bir telefon fotoğrafı, gerçek dokular; arka plan da gerçek bir yer. İllüstrasyon, çizgi film, anime, boyama ve 3B görsel olmasın.\n")
+        }
         val scene = reveal?.scene.orEmpty().trim().trimEnd('.')
         append("Sahne: ")
         append(if (scene.isNotEmpty()) scene else "tek, gerçek ve sıradan bir yer (\"$thing\" nerede olurdu ya da bulunurdu)")
-        append("; yumuşak gün ışığı, göz hizasında çekim.\n")
-        append("Ton: komik ve sevimli bir tuhaflık; ürkütücü ya da korkutucu olmasın. Çizimi herkes bir bakışta içinde tanımalı.\n")
-        append("Yerleşim: çizim kare bir kâğıdın ortasına sığacak şekilde çizilmiş. O kâğıdı kadrajın genişliği kadar, dikeyde ortada bir kare say ve nesneyi bu karenin içinde, çizimin kâğıttaki yeri ve oranlarıyla aynen yerleştir; karenin dışı sahnenin devamı olsun. Video bu görselden başlayacak ve çizim ona kayarak dönüşecek.\n")
-        append("Çıktı: tek görsel, dikey 9:16. Kâğıt, kalem çizgisi, yazı, çerçeve ve fazladan karakter olmasın.")
+        append(if (curtis) "; bulutlu havanın yumuşak, yaygın gün ışığı, soluk ve doğal renkler; göz hizasından ya da yere yakın alçak bir açıdan çekim.\n" else "; yumuşak gün ışığı, göz hizasında çekim.\n")
+        if (curtis) {
+            append("Ton: ciddiyetle çekilmiş bir doğa ya da belgesel fotoğrafı gibi; tuhaflık hiç saklanmadan, sanki olağan bir şeymiş gibi durur. Komik ve hafif tekinsiz; sevimli bir oyuncak, peluş, maskot ya da çizgi film karakteri gibi görünmesin, korkunç da olmasın. Çizimi herkes bir bakışta içinde tanımalı.\n")
+            append("Yerleşim: konu kadrajın ALT yarısında (yukarıdan aşağı yaklaşık %50 ile %85 arası) durur, tamamı görünür, ortada ya da hafifçe bir yana yaslı. Kadrajın ÜST yarısı sade ve sakin bir arka plan olsun (çit, sarmaşık, duvar, ağaçlar, gökyüzü ya da sis): oraya sonradan yazı ve çizim konacak, orada önemli bir şey olmasın. Video bu görselden başlayacak.\n")
+            append("Çıktı: tek görsel, dikey 9:16. Görselde kâğıt, kalem çizgisi, yazı, logo, çerçeve ve fazladan karakter olmasın.")
+        } else {
+            append("Ton: komik ve sevimli bir tuhaflık; ürkütücü ya da korkutucu olmasın. Çizimi herkes bir bakışta içinde tanımalı.\n")
+            append("Yerleşim: çizim kare bir kâğıdın ortasına sığacak şekilde çizilmiş. O kâğıdı kadrajın genişliği kadar, dikeyde ortada bir kare say ve nesneyi bu karenin içinde, çizimin kâğıttaki yeri ve oranlarıyla aynen yerleştir; karenin dışı sahnenin devamı olsun. Video bu görselden başlayacak ve çizim ona kayarak dönüşecek.\n")
+            append("Çıktı: tek görsel, dikey 9:16. Kâğıt, kalem çizgisi, yazı, çerçeve ve fazladan karakter olmasın.")
+        }
     }
+
+    /**
+     * "Tom Curtis": the realism the picture is held to. The first pictures came out looking like cartoons ("sevimli",
+     * flat colours kept from the drawing, no camera said); his photographs are the aim: every drawn part a real material
+     * or a real body part in its drawn place, the drawn face kept on real skin, overcast light, real textures. A real
+     * sculpture or product shot is the least it may be; never a cartoon.
+     */
+    const val CURTIS_REALISM =
+        "Gerçekçilik: hedef GERÇEK BİR FOTOĞRAF. Çizimdeki her parça gerçek bir malzemeye (canlıysa gerçek bir vücut parçasına) dönüşür ve çizimdeki yerinde kalır: çizimdeki benekler, desenler, düğmeler ve parçalar gerçek benek, desen, düğme ve parça olur; canlıysa kâğıttaki yuvarlak bir göz gerçek, ıslak ve parlak bir göz, çizgi bir bacak gerçek tüylü ya da derili ince bir bacak olur. " +
+            "Canlıysa çizimdeki yüz ifadesi (gülümseme, nokta gözler, yan bakış) gerçek deri ya da tüyün üstünde aynen kalır. " +
+            "Mikro dokular görünsün: gözenek, tüy telleri, kırışık, toz, çizik, ıslaklık. Doğal ışık, gerçek gölge ve yansıma; hafif alan derinliği (arka plan ve ön plan hafif bulanık), telefonla ya da teleobjektifle çekilmiş gibi; soluk, doğal renkler.\n" +
+            "En az bu kadar gerçek: gerçek malzemeden yapılıp gerçek ışıkla fotoğraflanmış bir heykel ya da ürün çekimi. Asla: çizgi film, Pixar ya da 3B animasyon karakteri, anime, illüstrasyon, kontur çizgisi, düz renk alanları, cel shading, parlak doygun renkler, oyuncak ya da peluş görünümü.\n"
 
     /**
      * What goes to Gemini together with the picture made from the doodle, in Turkish so it can be corrected by hand.
@@ -542,7 +564,7 @@ object RealCopy {
      * door), the object grew to a metre (its real size is said, and that it is held in a hand), and a rigid needle turned
      * into a spring (the thing never changes shape; only a person moves it).
      */
-    fun videoPrompt(word: String, reveal: RealReveal?): String {
+    fun videoPrompt(word: String, reveal: RealReveal?, curtis: Boolean = false): String {
         val thing = word.ifBlank { "nesne" }
         val creature = Kind.of(reveal?.kind) == Kind.Creature
         val story = reveal?.motion.orEmpty().trim().trimEnd('.').ifBlank {
@@ -552,8 +574,9 @@ object RealCopy {
         val fixed = reveal?.fixed.orEmpty().trim().trimEnd('.')
         val size = reveal?.size.orEmpty().trim().trimEnd('.')
         val place = reveal?.scene.orEmpty().trim().trimEnd('.')
-        if (creature) return creatureVideoPrompt(thing, story, size, place)
+        if (creature) return creatureVideoPrompt(thing, story, size, place, curtis)
         return buildString {
+            if (curtis) append(CURTIS_VIDEO_OPEN)
             append("Ekteki fotoğrafı ilk kare olarak kullan. 8 saniyelik, dikey 9:16, sesli, sabit tutulan bir telefonla çekilmiş gerçek bir video; TEK ÇEKİM.\n\n")
             append("Fotoğraftaki \"").append(thing).append("\" tuhaf hâliyle baştan sona görünür kalır; yerine sıradan, normal bir \"").append(thing).append("\" KOYMA.\n")
             reveal?.describe.orEmpty().trim().trimEnd('.').takeIf { it.isNotEmpty() }?.let { append("Tuhaf şekli: ").append(it).append(". Bu şekil videonun her karesinde aynıdır, hiçbir zaman düzgün, normal bir şekle dönmez.\n") }
@@ -568,17 +591,32 @@ object RealCopy {
             append("Hareket kuralı: nesne yerinde SABİT durur ve hiç hareket etmez; parçaları birbirine göre kıpırdamaz, yeri ve duruşu değişmez. Eller ona dokunmaz ya da yalnızca kenarına bir an hafifçe değer; nesnenin üstünü örtmez (en fazla %10'unu kapatır), çünkü örtülen yeri model baştan, normal hâliyle çizer. Elin işi göstermek, yaklaşmak, havada işaret etmek, nesnenin yanında tezgâha vurmak gibi hareketlerdir. Nesne kendiliğinden hareket etmez, bükülmez, yaylanmaz, şekil değiştirmez. Nesne yenmez, ısırılmaz, açılmaz, kesilmez, giyilmez, kırılmaz; hiçbir parçası çıkmaz ya da eksilmez; normal, sıradan bir kullanım gerektiren eylem yok.\n")
             append("Kadraj: ilk karedeki gibi KALIR; yakınlaşma, kayma ve kişiye dönme yok. Nesne baştan sona kadrajın içinde ve aynı yerde görünür.\n\n")
             append("Olay: ").append(story).append(".\n\n")
-            append("Kamera: sabit ya da çok yavaş yaklaşan; kesme yok.\n")
-            append("Ses: olanlara uyan gerçekçi sesler (adım, nesnenin kendi sesi, eller), gerçek bir kayıt gibi. Müzik yok, ekranda yazı yok; sahnede açıkça yazılmadıkça kimse konuşmasın.")
+            if (curtis) {
+                append(CURTIS_VIDEO_LOOK)
+                append("Ses: yalnızca olanlara uyan gerçek sesler (adım, nesnenin kendi sesi, eller, ortam), gerçek bir kayıt gibi. Müzik yok, konuşma yok, anlatıcı yok, ekranda yazı yok.")
+            } else {
+                append("Kamera: sabit ya da çok yavaş yaklaşan; kesme yok.\n")
+                append("Ses: olanlara uyan gerçekçi sesler (adım, nesnenin kendi sesi, eller), gerçek bir kayıt gibi. Müzik yok, ekranda yazı yok; sahnede açıkça yazılmadıkça kimse konuşmasın.")
+            }
         }
     }
+
+    /** "Tom Curtis": the video starts on the very picture, held still for a beat (the app holds that first frame too and loops back to it). */
+    const val CURTIS_VIDEO_OPEN =
+        "ÖNEMLİ: Video, ekteki görselin BİREBİR aynısıyla başlar: ilk kare bu görseldir (aynı kadraj, ışık, renk ve konu). İlk 1 saniye neredeyse hareketsizdir; hareket ondan sonra yavaşça başlar.\n\n"
+
+    /** "Tom Curtis": the photograph's look kept to the end, a still camera, and the top half left calm for the words laid over it. */
+    const val CURTIS_VIDEO_LOOK =
+        "Görünüm: görseldeki gerçek fotoğraf dokusu, ışık ve renkler baştan sona aynı kalır; video çizgi filme, animasyona ya da 3B görüntüye dönmez, tuhaf vücut ya da şekil düzelmez. Hareket küçük ve tek bir doğal davranıştır.\n" +
+            "Kamera: tripodda SABİT; kesme, yakınlaşma ya da kayma yok. Konu kadrajın alt yarısında kalır; üst yarı sakin kalır (oraya sonradan yazı konacak).\n"
 
     /**
      * The video prompt for a living thing, in the spirit of children's drawings turned into real animals: the creature
      * itself is the star, alive and at home in its place, its drawn body kept as it is (never swapped for an ordinary
      * animal) and made to work; no person is needed.
      */
-    private fun creatureVideoPrompt(thing: String, story: String, size: String, place: String): String = buildString {
+    private fun creatureVideoPrompt(thing: String, story: String, size: String, place: String, curtis: Boolean = false): String = buildString {
+        if (curtis) append(CURTIS_VIDEO_OPEN)
         append("Ekteki fotoğrafı ilk kare olarak kullan. 8 saniyelik, dikey 9:16, sesli, sabit tutulan bir telefonla çekilmiş gerçek bir video; TEK ÇEKİM.\n\n")
         append("Canlı: fotoğraftaki \"").append(thing).append("\" baştan sona AYNI kalır: aynı tuhaf vücut, oranlar, bacak sayısı ve yerleri, renk ve tüy ya da deri. Onu normal bir hayvana çevirme, düzeltme, yerine sıradan bir hayvan koyma. ")
         if (size.isNotEmpty()) append("Gerçek boyutu ").append(size).append(". ")
@@ -588,7 +626,12 @@ object RealCopy {
         if (place.isNotEmpty()) append(" (").append(place).append(")")
         append(". Kesme, sahne değişimi yok. Kadrajda insan yok.\n\n")
         append("Olay: ").append(story).append(".\n\n")
-        append("Kamera: sabit ya da çok yavaş yaklaşan; kesme yok. Gerçek bir doğa ya da telefon kaydı gibi.\n")
+        if (curtis) {
+            append(CURTIS_VIDEO_LOOK)
+            append("Gerçek bir doğa belgeseli kaydı gibi.\n")
+        } else {
+            append("Kamera: sabit ya da çok yavaş yaklaşan; kesme yok. Gerçek bir doğa ya da telefon kaydı gibi.\n")
+        }
         append("Ses: ortama ve hayvana uyan gerçekçi sesler (adım, nefes, rüzgâr, hayvanın kendi sesi). Müzik yok, ekranda yazı yok, konuşma yok.")
     }
 
@@ -596,7 +639,7 @@ object RealCopy {
      * What the assistant is asked, with the real picture in front of it, to come up with the video scene: several jokes
      * thought through, the best three given, each a beat sheet that obeys the same continuity rules as [videoPrompt].
      */
-    fun pitchPrompt(word: String, reveal: RealReveal): String = buildString {
+    fun pitchPrompt(word: String, reveal: RealReveal, curtis: Boolean = false): String = buildString {
         val thing = word.ifBlank { "nesne" }
         append("Ekteki fotoğraf, bir çocuk çiziminin gerçek hâli: \"").append(thing).append("\". Bu fotoğrafı ilk kare alıp 8 saniyelik, TEK ÇEKİMLİK komik bir video yapacağız.\n\n")
         append("Bilinenler:\n")
@@ -621,7 +664,13 @@ object RealCopy {
         append("4. Boyut gerçek kalır: kişinin elinde ya da yanında nesnenin gerçek ölçüsünde görünür.\n")
         append("5. 8 saniyeye sığar: 0–2 sn kurulum, 2–5 sn gelişme, 5–8 sn sürpriz; her aralıkta tek eylem.\n")
         append("6. Sonda duyulacak bir ses fikri ver (adım, nesnenin sesi, bir tık); konuşma yok.\n")
-        append("7. Çizimdeki tuhaf özellik videonun her anında net görünür kalır ve espri onunla ilgilidir; yerine sıradan bir benzeri geçmez.\n\n")
+        append("7. Çizimdeki tuhaf özellik videonun her anında net görünür kalır ve espri onunla ilgilidir; yerine sıradan bir benzeri geçmez.\n")
+        if (curtis) {
+            append("8. Kamera tripodda sabit, konu kadrajın alt yarısında kalır; üst yarı sakin kalır (oraya yazı konacak). Hareket küçük ve tektir; çok hareket eden şey normal hâline döner.\n")
+            if (creature) append("9. Espri, çizildiği gibi tuhaf bir vücudun hiçbir şey yokmuş gibi sıradan davranmasından doğar (otlamak, başını çevirmek, bir adım atmak, gagalamak, koklamak, göz kırpmak); ciddi bir doğa belgeseli tonu. Fikirlerden biri, yanında o hayvanın gerçek, sıradan bir örneğinin durduğu ya da ona merakla baktığı sahne olabilir (yan yana duruşları komik olur).\n")
+            else append("9. Espri, tuhaf nesneye sanki tamamen normalmiş gibi ciddiyetle davranılmasından doğar. Fikirlerden biri, yanında aynı şeyin gerçek, sıradan bir örneğinin durduğu sahne olabilir (yan yana duruşları komik olur).\n")
+        }
+        append("\n")
         append("Her fikir için: \"joke\" esprinin ne olduğunu anlatan TEK cümle; \"scene\" üç zaman aralığıyla yazılmış sahne (mekân, kişi, ne yaptığı, ses). Hepsini TÜRKÇE yaz.\n")
         append("Yalnızca şu JSON'u yaz: {\"candidates\":[\"…\",\"…\",\"…\",\"…\",\"…\",\"…\"],\"ideas\":[{\"joke\":\"…\",\"scene\":\"…\"},{\"joke\":\"…\",\"scene\":\"…\"},{\"joke\":\"…\",\"scene\":\"…\"}]}")
     }

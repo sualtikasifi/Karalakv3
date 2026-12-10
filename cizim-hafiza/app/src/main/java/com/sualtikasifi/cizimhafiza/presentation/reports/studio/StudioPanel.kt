@@ -109,9 +109,9 @@ fun StudioPanel(viewModel: StudioViewModel = hiltViewModel()) {
         // the format and the page on top; what each is made of is below, one screen at a time
         // two rows: the four titles are too long for one (the thumb shows only on the row that holds the chosen format)
         listOf(
+            listOf(StudioFormat.TomCurtis, StudioFormat.Riddle),
             listOf(StudioFormat.RealLife, StudioFormat.RealOrganic),
-            listOf(StudioFormat.Forgot, StudioFormat.ForgotOrganic),
-            listOf(StudioFormat.Riddle)
+            listOf(StudioFormat.Forgot, StudioFormat.ForgotOrganic)
         ).forEachIndexed { row, formats ->
             if (row > 0) Spacer(Modifier.height(6.dp))
             Segmented(
@@ -142,6 +142,7 @@ fun StudioPanel(viewModel: StudioViewModel = hiltViewModel()) {
             StudioPage.Make -> when (st.format) {
                 StudioFormat.Forgot, StudioFormat.ForgotOrganic -> StepFlow(forgotFlow(st, viewModel, context), st.forgot.step - 1, { viewModel.setForgotStep(it + 1) }, onNew = viewModel::newForgot)
                 StudioFormat.RealLife, StudioFormat.RealOrganic -> StepFlow(realFlow(st, viewModel, context), st.real.step - 1, { viewModel.setRealStep(it + 1) }, onNew = { viewModel.resetReal() })
+                StudioFormat.TomCurtis -> StepFlow(curtisFlow(st, viewModel, context), st.real.curtisStep - 1, { viewModel.setCurtisStep(it + 1) }, onNew = { viewModel.resetReal() })
                 StudioFormat.Riddle -> PageList { riddleTab(st, viewModel, context) }
             }
             StudioPage.Library -> PageList { libraryTab(st, viewModel) }
@@ -282,7 +283,7 @@ internal fun PreviewCard(st: StudioState, vm: StudioViewModel, compact: Boolean 
         if (st.preview == null && st.totalMs == 0L) {
             Text(
                 when (st.format) {
-                    StudioFormat.RealLife, StudioFormat.RealOrganic -> "Önizleme için çizim seç ve Gemini videosunu yükle."
+                    StudioFormat.RealLife, StudioFormat.RealOrganic, StudioFormat.TomCurtis -> "Önizleme için çizim seç ve Gemini videosunu yükle."
                     StudioFormat.Forgot, StudioFormat.ForgotOrganic -> "Önizleme için kendi çizimini tanıyamadığın bir çizim seç."
                     StudioFormat.Riddle -> "Bu formatın görseli kendi sayfasında."
                     else -> "Önizleme için bir kelime seç."
@@ -320,6 +321,7 @@ internal fun PreviewCard(st: StudioState, vm: StudioViewModel, compact: Boolean 
                 val tooLong = st.format.isForgot && seconds > FORGOT_TARGET_SECONDS
                 if (!compact) Text(
                     when {
+                        st.format == StudioFormat.TomCurtis -> "≈ $seconds sn · klibin ilk karesi 0,5 sn durur, sonra kendi sesiyle oynar; çizim kartı, süre ve uygulama bandı baştan sona üstündedir. Seslendirme yok, sonu başa bağlanır."
                         st.format == StudioFormat.RealOrganic -> "≈ $seconds sn · 1,4 sn hızlı çizim, yumuşak geçişle klip (kanca altyazı, Karalak kartı) ve kapanış; tanıtım yok, sonu başa bağlanır."
                         st.format == StudioFormat.RealLife -> "≈ $seconds sn · kanca, video (üstünde Karalak kartı), kapanış, tanıtım ve bitiş görseli."
                         st.format.isForgot && tooLong -> "≈ $seconds sn · $FORGOT_TARGET_SECONDS saniyeyi geçti, izlenme oranı düşebilir. Tahmin sayısını ya da cümleleri kısalt. Sesli videoda süre sesin uzunluğuna göre ayarlanır."
