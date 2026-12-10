@@ -61,13 +61,14 @@ class CurtisTest {
     @Test
     fun theVideoStartsOnThePictureWithAStillCameraAndNoVoiceOrMusic() {
         listOf(RealCopy.videoPrompt("kupa", mug, curtis = true), RealCopy.videoPrompt("inek", cow, curtis = true)).forEach { prompt ->
-            assertTrue(prompt, prompt.startsWith(RealCopy.CURTIS_VIDEO_OPEN))
+            assertTrue(prompt, prompt.startsWith(RealCopy.CURTIS_VIDEO_OPEN + RealCopy.CURTIS_VIDEO_FIDELITY))
             assertTrue(prompt, prompt.contains("BİREBİR"))
             assertTrue(prompt, prompt.contains("tripodda SABİT"))
             assertTrue(prompt, prompt.contains("Müzik yok"))
             assertTrue(prompt, prompt.contains("konuşma yok"))
         }
         assertFalse(RealCopy.videoPrompt("kupa", mug).contains("BİREBİR"))
+        assertFalse(RealCopy.videoPrompt("inek", cow).contains("ŞEKLİ DÜZELTME"))
         assertFalse(RealCopy.videoPrompt("inek", cow).contains("tripodda"))
     }
 

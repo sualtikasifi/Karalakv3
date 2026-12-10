@@ -597,7 +597,7 @@ object RealCopy {
         val place = reveal?.scene.orEmpty().trim().trimEnd('.')
         if (creature) return creatureVideoPrompt(thing, story, size, place, curtis)
         return buildString {
-            if (curtis) append(CURTIS_VIDEO_OPEN)
+            if (curtis) append(CURTIS_VIDEO_OPEN).append(CURTIS_VIDEO_FIDELITY)
             append("Ekteki fotoğrafı ilk kare olarak kullan. 8 saniyelik, dikey 9:16, sesli, sabit tutulan bir telefonla çekilmiş gerçek bir video; TEK ÇEKİM.\n\n")
             append("Fotoğraftaki \"").append(thing).append("\" tuhaf hâliyle baştan sona görünür kalır; yerine sıradan, normal bir \"").append(thing).append("\" KOYMA.\n")
             reveal?.describe.orEmpty().trim().trimEnd('.').takeIf { it.isNotEmpty() }?.let { append("Tuhaf şekli: ").append(it).append(". Bu şekil videonun her karesinde aynıdır, hiçbir zaman düzgün, normal bir şekle dönmez.\n") }
@@ -626,6 +626,16 @@ object RealCopy {
     const val CURTIS_VIDEO_OPEN =
         "ÖNEMLİ: Video, ekteki görselin BİREBİR aynısıyla başlar: ilk kare bu görseldir (aynı kadraj, ışık, renk ve konu). İlk 1 saniye neredeyse hareketsizdir; hareket ondan sonra yavaşça başlar.\n\n"
 
+    /**
+     * "Tom Curtis": the drawn shape is not corrected in the video either. A video model drifts towards the real species
+     * or an ordinary object as soon as the thing moves (the body thickens, a crown or fins grow, the odd proportions even
+     * out), so the picture's shape is held for every frame, the movement kept to what that odd body can do.
+     */
+    const val CURTIS_VIDEO_FIDELITY =
+        "EN ÖNEMLİ KURAL: ŞEKLİ DÜZELTME. Görseldeki tuhaf şekil videonun HER karesinde birebir aynı kalır: dış hat, her parçanın kalınlığı, oranlar, renkler, göz ve yüz çizgileri. " +
+            "Hareket ederken bile gerçek türe ya da sıradan bir nesneye dönüşmez: gövde kalınlaşmaz, şişmez, uzayıp kısalmaz; diken, yüzgeç, taç, plaka, kulak, bacak, kuyruk ya da göz eklenmez; eksik görünen parçalar tamamlanmaz; asimetri ve tuhaf oranlar düzeltilmez. " +
+            "Hareket bu tuhaf vücudun yapabildiği kadardır: küçük ve yavaş; vücut esneyip başka bir şekle girmez. Son karedeki şekil ilk karedekiyle aynıdır.\n\n"
+
     /** "Tom Curtis": the photograph's look kept to the end, a still camera, and the top half left calm for the words laid over it. */
     const val CURTIS_VIDEO_LOOK =
         "Görünüm: görseldeki gerçek fotoğraf dokusu, ışık ve renkler baştan sona aynı kalır; video çizgi filme, animasyona ya da 3B görüntüye dönmez, tuhaf vücut ya da şekil düzelmez. Hareket küçük ve tek bir doğal davranıştır.\n" +
@@ -637,7 +647,7 @@ object RealCopy {
      * animal) and made to work; no person is needed.
      */
     private fun creatureVideoPrompt(thing: String, story: String, size: String, place: String, curtis: Boolean = false): String = buildString {
-        if (curtis) append(CURTIS_VIDEO_OPEN)
+        if (curtis) append(CURTIS_VIDEO_OPEN).append(CURTIS_VIDEO_FIDELITY)
         append("Ekteki fotoğrafı ilk kare olarak kullan. 8 saniyelik, dikey 9:16, sesli, sabit tutulan bir telefonla çekilmiş gerçek bir video; TEK ÇEKİM.\n\n")
         append("Canlı: fotoğraftaki \"").append(thing).append("\" baştan sona AYNI kalır: aynı tuhaf vücut, oranlar, bacak sayısı ve yerleri, renk ve tüy ya da deri. Onu normal bir hayvana çevirme, düzeltme, yerine sıradan bir hayvan koyma. ")
         if (size.isNotEmpty()) append("Gerçek boyutu ").append(size).append(". ")
