@@ -116,10 +116,10 @@ object CurtisCopy {
 
     /** The app in one short line under its name on the band. */
     fun intro(lang: StudioLang): String = when (lang) {
-        StudioLang.Tr -> "Çiz. Tahmin et. Kazan."
-        StudioLang.En -> "Draw. Guess. Win."
-        StudioLang.Pt -> "Desenhe. Adivinhe. Vença."
-        StudioLang.Es -> "Dibuja. Adivina. Gana."
+        StudioLang.Tr -> "Çiz, tahmin et, yarış!"
+        StudioLang.En -> "Draw, guess, compete!"
+        StudioLang.Pt -> "Desenhe, adivinhe, dispute!"
+        StudioLang.Es -> "¡Dibuja, adivina, compite!"
     }
 
     /** On the card when the drawing has no name. */
