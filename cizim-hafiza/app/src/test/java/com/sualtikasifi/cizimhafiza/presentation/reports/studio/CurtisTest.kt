@@ -73,6 +73,28 @@ class CurtisTest {
     }
 
     @Test
+    fun aCreatureIsTheStarAndKeepsMovingWhileAnObjectStaysPut() {
+        // a seahorse told to move "small and slow" stood frozen while fish swam past it
+        val creature = RealCopy.videoPrompt("inek", cow, curtis = true)
+        assertTrue(creature, creature.contains(RealCopy.CURTIS_CREATURE_MOTION))
+        assertTrue(creature, creature.contains("ŞEKLİ DÜZELTME"))
+        assertFalse(creature, creature.contains("küçük ve yavaş"))
+        assertFalse(creature, creature.contains("neredeyse hareketsiz"))
+        assertFalse(creature, creature.contains("Hareket küçük ve tek"))
+        val thing = RealCopy.videoPrompt("kupa", mug, curtis = true)
+        assertFalse(thing, thing.contains("YILDIZIDIR"))
+        assertTrue(thing, thing.contains("nesne yerinde SABİT durur"))
+        assertTrue(thing, thing.contains("Hareket küçük ve tek"))
+        assertFalse(RealCopy.videoPrompt("inek", cow).contains("YILDIZIDIR"))
+
+        val pitch = RealCopy.pitchPrompt("inek", cow, curtis = true)
+        assertTrue(pitch, pitch.contains("üç aralığın HER birinde"))
+        assertTrue(pitch, pitch.contains("hareketsiz beklediği sahne YOK"))
+        assertFalse(pitch, pitch.contains("Hareket küçük ve tektir"))
+        assertTrue(RealCopy.pitchPrompt("kupa", mug, curtis = true).contains("Hareket küçük ve tektir"))
+    }
+
+    @Test
     fun theScenesAreSmallSeriousAndKeepTheTopHalfCalm() {
         val creature = RealCopy.pitchPrompt("inek", cow, curtis = true)
         assertTrue(creature, creature.contains("8. Kamera tripodda sabit"))

@@ -614,6 +614,7 @@ object RealCopy {
             append("Olay: ").append(story).append(".\n\n")
             if (curtis) {
                 append(CURTIS_VIDEO_LOOK)
+                append("Hareket küçük ve tek bir doğal davranıştır.\n")
                 append("Ses: yalnızca olanlara uyan gerçek sesler (adım, nesnenin kendi sesi, eller, ortam), gerçek bir kayıt gibi. Müzik yok, konuşma yok, anlatıcı yok, ekranda yazı yok.")
             } else {
                 append("Kamera: sabit ya da çok yavaş yaklaşan; kesme yok.\n")
@@ -622,9 +623,9 @@ object RealCopy {
         }
     }
 
-    /** "Tom Curtis": the video starts on the very picture, held still for a beat (the app holds that first frame too and loops back to it). */
+    /** "Tom Curtis": the video starts on the very picture and moves at once (the app itself holds that first frame for a beat and loops back to it). */
     const val CURTIS_VIDEO_OPEN =
-        "ÖNEMLİ: Video, ekteki görselin BİREBİR aynısıyla başlar: ilk kare bu görseldir (aynı kadraj, ışık, renk ve konu). İlk 1 saniye neredeyse hareketsizdir; hareket ondan sonra yavaşça başlar.\n\n"
+        "ÖNEMLİ: Video, ekteki görselin BİREBİR aynısıyla başlar: ilk kare bu görseldir (aynı kadraj, ışık, renk ve konu). Hareket hemen, ilk saniyenin içinde başlar.\n\n"
 
     /**
      * "Tom Curtis": the drawn shape is not corrected in the video either. A video model drifts towards the real species
@@ -634,11 +635,23 @@ object RealCopy {
     const val CURTIS_VIDEO_FIDELITY =
         "EN ÖNEMLİ KURAL: ŞEKLİ DÜZELTME. Görseldeki tuhaf şekil videonun HER karesinde birebir aynı kalır: dış hat, her parçanın kalınlığı, oranlar, renkler, göz ve yüz çizgileri. " +
             "Hareket ederken bile gerçek türe ya da sıradan bir nesneye dönüşmez: gövde kalınlaşmaz, şişmez, uzayıp kısalmaz; diken, yüzgeç, taç, plaka, kulak, bacak, kuyruk ya da göz eklenmez; eksik görünen parçalar tamamlanmaz; asimetri ve tuhaf oranlar düzeltilmez. " +
-            "Hareket bu tuhaf vücudun yapabildiği kadardır: küçük ve yavaş; vücut esneyip başka bir şekle girmez. Son karedeki şekil ilk karedekiyle aynıdır.\n\n"
+            "Şekil sabittir, yer ve duruş değil: hareket ederken vücut bir bütün olarak hareket eder; esneyip, uzayıp başka bir şekle girmez. Son karedeki şekil ilk karedekiyle aynıdır.\n\n"
+
+    /**
+     * "Tom Curtis": a creature is the star of its clip and moves all through it. Told only to keep its shape and to move
+     * "small and slow", a seahorse stood frozen while fish swam past it; so the whole body moves as one piece (swims,
+     * walks, turns its head) and its small parts are alive, while the outline stays the drawn one, and it never turns its
+     * back (the unseen side would be drawn as the real species).
+     */
+    const val CURTIS_CREATURE_MOTION =
+        "Hareket: canlı videonun YILDIZIDIR ve baştan sona canlı hareket eder; hiçbir an donmuş bir fotoğraf ya da heykel gibi durmaz. " +
+            "Bütün vücut bir bütün olarak yer değiştirir ya da döner (yürür, yüzer, süzülür, zıplar, başını çevirir) ve küçük parçaları canlı kıpırdar (göz kırpar, kuyruğu kıvrılır, yüzgeci ya da kanadı çırpar, burnu koklar). " +
+            "Hareket net görünür ve doğal hızdadır; olayı yapan hep bu canlıdır: yanında başka bir hayvan ya da şey olsa bile o yalnızca arka plandadır ve canlı onu beklerken donup kalmaz. " +
+            "Şekil aynı kalır, yer ve duruş değişir: vücut esneyip uzamaz, başka bir şekle girmez. Kadrajdan çıkmaz ve arkasını tamamen kameraya dönmez (görünmeyen tarafı gerçek türe benzer).\n"
 
     /** "Tom Curtis": the photograph's look kept to the end, a still camera, and the top half left calm for the words laid over it. */
     const val CURTIS_VIDEO_LOOK =
-        "Görünüm: görseldeki gerçek fotoğraf dokusu, ışık ve renkler baştan sona aynı kalır; video çizgi filme, animasyona ya da 3B görüntüye dönmez, tuhaf vücut ya da şekil düzelmez. Hareket küçük ve tek bir doğal davranıştır.\n" +
+        "Görünüm: görseldeki gerçek fotoğraf dokusu, ışık ve renkler baştan sona aynı kalır; video çizgi filme, animasyona ya da 3B görüntüye dönmez, tuhaf vücut ya da şekil düzelmez.\n" +
             "Kamera: tripodda SABİT; kesme, yakınlaşma ya da kayma yok. Konu kadrajın alt yarısında kalır; üst yarı sakin kalır (oraya sonradan yazı konacak).\n"
 
     /**
@@ -652,7 +665,8 @@ object RealCopy {
         append("Canlı: fotoğraftaki \"").append(thing).append("\" baştan sona AYNI kalır: aynı tuhaf vücut, oranlar, bacak sayısı ve yerleri, renk ve tüy ya da deri. Onu normal bir hayvana çevirme, düzeltme, yerine sıradan bir hayvan koyma. ")
         if (size.isNotEmpty()) append("Gerçek boyutu ").append(size).append(". ")
         append("Ekleme ya da çıkarma yok.\n")
-        append("Hareket: hayvan canlı ve doğal davranır; tuhaf vücudu bu hareketi gerçekten yapıyormuş gibi çalışır (yavaş, ağır, inandırıcı). Vücudu şekil değiştirmez.\n")
+        if (curtis) append(CURTIS_CREATURE_MOTION)
+        else append("Hareket: hayvan canlı ve doğal davranır; tuhaf vücudu bu hareketi gerçekten yapıyormuş gibi çalışır (yavaş, ağır, inandırıcı). Vücudu şekil değiştirmez.\n")
         append("Mekân: fotoğraftaki yer baştan sona AYNI kalır")
         if (place.isNotEmpty()) append(" (").append(place).append(")")
         append(". Kesme, sahne değişimi yok. Kadrajda insan yok.\n\n")
@@ -697,8 +711,9 @@ object RealCopy {
         append("6. Sonda duyulacak bir ses fikri ver (adım, nesnenin sesi, bir tık); konuşma yok.\n")
         append("7. Çizimdeki tuhaf özellik videonun her anında net görünür kalır ve espri onunla ilgilidir; yerine sıradan bir benzeri geçmez.\n")
         if (curtis) {
-            append("8. Kamera tripodda sabit, konu kadrajın alt yarısında kalır; üst yarı sakin kalır (oraya yazı konacak). Hareket küçük ve tektir; çok hareket eden şey normal hâline döner.\n")
-            if (creature) append("9. Espri, çizildiği gibi tuhaf bir vücudun hiçbir şey yokmuş gibi sıradan davranmasından doğar (otlamak, başını çevirmek, bir adım atmak, gagalamak, koklamak, göz kırpmak); ciddi bir doğa belgeseli tonu. Fikirlerden biri, yanında o hayvanın gerçek, sıradan bir örneğinin durduğu ya da ona merakla baktığı sahne olabilir (yan yana duruşları komik olur).\n")
+            if (creature) append("8. Kamera tripodda sabit, konu kadrajın alt yarısında kalır; üst yarı sakin kalır (oraya yazı konacak). Yıldız çizimdeki canlıdır: üç aralığın HER birinde kendisi net bir hareket yapar (ilerler, yüzer, döner, başını çevirir, göz kırpar, kuyruğunu kıvırır); hiçbir an donup kalmaz, yalnızca seyirci olmaz. Vücudu bir bütün olarak hareket eder, esneyip başka bir şekle girmez; kadrajdan çıkmaz, arkasını kameraya dönmez.\n")
+            else append("8. Kamera tripodda sabit, konu kadrajın alt yarısında kalır; üst yarı sakin kalır (oraya yazı konacak). Hareket küçük ve tektir; çok hareket eden şey normal hâline döner.\n")
+            if (creature) append("9. Espri, çizildiği gibi tuhaf bir vücudun hiçbir şey yokmuş gibi sıradan davranmasından doğar (otlamak, başını çevirmek, bir adım atmak, gagalamak, koklamak, göz kırpmak); ciddi bir doğa belgeseli tonu. Olayı yapan hep tuhaf canlıdır: sahnede o türün gerçek, sıradan bir örneği ya da başka bir hayvan olabilir, ama tuhaf canlı ona doğru gider, ona tepki verir ya da onunla birlikte hareket eder; başka hayvan gelip giderken tuhaf canlının hareketsiz beklediği sahne YOK.\n")
             else append("9. Espri, tuhaf nesneye sanki tamamen normalmiş gibi ciddiyetle davranılmasından doğar. Fikirlerden biri, yanında aynı şeyin gerçek, sıradan bir örneğinin durduğu sahne olabilir (yan yana duruşları komik olur).\n")
         }
         append("\n")
