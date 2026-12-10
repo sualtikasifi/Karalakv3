@@ -295,7 +295,7 @@ class CurtisOverlay(
             // the frame always as big as the row allows; the face fills its hole, as on the game's profile (see AvatarFrame's fractions)
             val size = FRAME * s
             val holeD = size * frame.faceDiameterFraction * 1.06f
-            val fcx = inner.left + size / 2f
+            val fcx = inner.left + AVATAR_IN * s + size / 2f
             val faceCx = fcx + size * frame.faceOffsetXFraction
             val faceCy = cy + size * frame.faceOffsetYFraction
             (photo ?: dino)?.let { roundBitmap(canvas, it, RectF(faceCx - holeD / 2f, faceCy - holeD / 2f, faceCx + holeD / 2f, faceCy + holeD / 2f), holeD / 2f, cover = true) }
@@ -303,7 +303,7 @@ class CurtisOverlay(
             nx = fcx + size / 2f + 12f * s
         } else {
             val r = faceD / 2f
-            val cx = inner.left + r
+            val cx = inner.left + AVATAR_IN * s + r
             shape.color = 0x1F000000
             canvas.drawCircle(cx, cy, r + 5f * s, shape)
             shape.color = 0xFFFFFFFF.toInt()
@@ -436,6 +436,8 @@ class CurtisOverlay(
         const val FACE = 58f
         /** The game frame around the picture, when there is one: its whole badge, ornaments and all. */
         const val FRAME = 96f
+        /** The picture (and the name after it) sits this far in from the drawing square's left edge, so a frame's ornaments stay clear of the card's edge. */
+        const val AVATAR_IN = 16f
         const val CARD_TILT = -2.5f
         const val MSG_W = 520f
         const val BAND_W = 820f
