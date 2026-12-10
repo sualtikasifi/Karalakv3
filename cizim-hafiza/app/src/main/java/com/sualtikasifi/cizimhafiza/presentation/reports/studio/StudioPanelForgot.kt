@@ -63,11 +63,6 @@ import java.util.Locale
 /** Viewers drop off past this length (seconds): the panel warns when a "Çizen Bile Bilemedi" video runs over it. */
 internal const val FORGOT_TARGET_SECONDS = 20
 
-/** Shown on a step that needs the drawing, until one is chosen. */
-private fun LazyListScope.needDrawing() {
-    item { ConsoleCard(Modifier.fillMaxWidth()) { Text("Önce 1. adımda bir çizim seç.", style = Console.Small) } }
-}
-
 /** Step 1: the drawing: this phone's own, or the pool's; the ones its drawer got wrong first. */
 internal fun LazyListScope.forgotStepDrawing(st: StudioState, vm: StudioViewModel) {
     val f = st.forgot
