@@ -134,13 +134,9 @@ class RealRenderer(
                     if (narrationVoiceFile != null && f.narration.voice != null) {
                         add(ClipSound(narrationVoiceFile, at + narrationAt, f.narration.voiceMs, 1f, voice = true))
                     }
-                    // looping, the clip's sound fades out with its picture, so the replay does not start on a cut-off sound
-                    val clipMs = e.clipMs
-                    val looping = curtis != null
                     if (clipGain > 0f) clipFiles[f.sampleId]?.let {
                         add(ClipSound(it, at, e.clipMs, clipGain, fromMs = f.clipStartMs, shape = { ms ->
-                            val tail = if (looping) ((clipMs - ms).toFloat() / CURTIS_LOOP_MS).coerceIn(0f, 1f) else 1f
-                            RealMix.clipGainAt(at + ms, at, voices) * tail
+                            RealMix.clipGainAt(at + ms, at, voices)
                         }))
                     }
                 }
@@ -272,7 +268,7 @@ class RealRenderer(
         clips[f.sampleId]?.frameAt(f.clipStartMs)?.takeIf { !it.isRecycled }?.let { runCatching { it.copy(it.config ?: Bitmap.Config.ARGB_8888, false) }.getOrNull() }
     }
 
-    /** A "Tom Curtis" frame: the still first frame, then the clip fading back into it at the end, and the overlay over it all. */
+    /** A "Tom Curtis" frame: the still first frame, then the clip (it just ends, no fade back to the start), and the overlay over it all. */
     private fun drawCurtis(canvas: Canvas, t: Long, overlay: CurtisOverlay) {
         canvas.drawColor(C.INK)
         val f = featured ?: return
@@ -281,8 +277,6 @@ class RealRenderer(
         if (e.phase == RealPhase.Clip) {
             val at = (t - e.clipAtMs).coerceIn(0L, e.clipMs)
             clips[f.sampleId]?.frameAt(f.clipStartMs + at)?.let { clipFrame(canvas, it) } ?: first?.let { clipFrame(canvas, it) }
-            val toEnd = e.endMs - t
-            if (first != null && toEnd < CURTIS_LOOP_MS) clipFrame(canvas, first, Ease.inOut(1f - toEnd.toFloat() / CURTIS_LOOP_MS))
         } else {
             first?.let { clipFrame(canvas, it) }
         }
@@ -1025,9 +1019,8 @@ class RealRenderer(
         private const val CAPTION_SPACING = 0.86f
         /** The organic cut opens on the drawing being drawn (sped up) for this long, then fades into the clip over [ORGANIC_FADE_MS]; looping, it fades back in over the end. */
         const val ORGANIC_STILL_MS = 1_400L
-        /** A "Tom Curtis" video holds the clip's first frame this long before it moves, and fades back into it over its last [CURTIS_LOOP_MS]. */
+        /** A "Tom Curtis" video holds the clip's first frame this long before it moves, then plays the clip to its end (no fade back to the start). */
         const val CURTIS_STILL_MS = 500L
-        const val CURTIS_LOOP_MS = 400L
         /** In the organic opening the drawing is drawn, sped up, in this long, and held done for the rest of it. */
         private const val ORGANIC_DRAW_MS = 1_190L
         private const val ORGANIC_FADE_MS = 500L

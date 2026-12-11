@@ -222,6 +222,5 @@ class CurtisTest {
         assertEquals(listOf(RealPhase.Hook, RealPhase.Clip), events.map { it.phase })
         assertEquals(RealRenderer.CURTIS_STILL_MS, events[1].clipAtMs)
         assertEquals(RealRenderer.CURTIS_STILL_MS + 8_000L, RealTimeline.totalMs(events))
-        assertTrue(RealRenderer.CURTIS_LOOP_MS < 8_000L)
     }
 }
