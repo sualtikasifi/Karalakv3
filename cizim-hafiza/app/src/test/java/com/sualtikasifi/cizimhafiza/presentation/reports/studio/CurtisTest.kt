@@ -93,6 +93,9 @@ class CurtisTest {
             // the shape rule comes first and wins a clash, but never by leaving the thing still
             assertTrue(prompt, prompt.indexOf("ŞEKİL KURALI") < prompt.indexOf("DAVRANIŞ KURALI"))
             assertTrue(prompt, prompt.contains("hareketsiz kalmaz"))
+            // absurdity is guarded first and last, so the video never turns the odd drawing into a tidy one
+            assertTrue(prompt, prompt.contains("EN ÖNEMLİ ŞEY ABSÜRTLÜKTÜR"))
+            assertTrue(prompt, prompt.endsWith(RealCopy.CURTIS_VIDEO_LAST))
             assertTrue(prompt, prompt.contains(reveal.describe))
             // nothing left over from the rules that froze it
             listOf("küçük ve yavaş", "neredeyse hareketsiz", "Hareket küçük", "yerinde SABİT", "hiç hareket etmez").forEach {

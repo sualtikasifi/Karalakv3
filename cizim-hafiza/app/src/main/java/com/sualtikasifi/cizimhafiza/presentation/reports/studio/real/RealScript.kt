@@ -686,12 +686,19 @@ object RealCopy {
         append("Yıldız bu şeydir: kendi başına davranan bir şeyse kadraja insan girmez (içinde birinin olması gerekiyorsa o kişi belirsiz ve ikinci planda kalır); kullanılması gerekiyorsa yalnızca bir kişinin elleri görünür, yüzü ve gövdesi görünmez.\n\n")
         if (story.isNotEmpty()) append("Olay: ").append(story).append(". Olay bu doğal davranışın içinde geçer; bir ayrıntısı şekli bozacaksa ya da şeyi hareketsiz bırakacaksa o ayrıntı yerine yukarıdaki kurallara uy.\n\n")
         append(CURTIS_VIDEO_LOOK)
-        append("Ses: yalnızca olanların gerçek sesleri (şeyin kendi sesi, hareketinin ve çevreyle temasının sesi, ortam), gerçek bir kayıt gibi. Müzik yok, konuşma yok, anlatıcı yok, ekranda yazı yok.")
+        append("Ses: yalnızca olanların gerçek sesleri (şeyin kendi sesi, hareketinin ve çevreyle temasının sesi, ortam), gerçek bir kayıt gibi. Müzik yok, konuşma yok, anlatıcı yok, ekranda yazı yok.\n\n")
+        append(CURTIS_VIDEO_LAST)
     }
+
+    /** "Tom Curtis": the last thing the video model reads: keep the absurdity, move naturally only inside the drawn shape. */
+    const val CURTIS_VIDEO_LAST =
+        "SON KONTROL: Ekteki görseldeki şeyin tuhaflığı (fazla ya da eksik parçalar, yanlış yerdeki gözler, çarpık oranlar, garip renkler ve çizgiler) videonun son karesinde de ilk karesindeki kadar AYNEN duruyor mu? " +
+            "Şey daha düzgün, daha simetrik, daha \"gerçekçi\" ya da daha güzel bir hâle geldiyse videoyu baştan düşün ve görseldeki tuhaf şekle geri dön. Doğallık yalnızca hareketin doğallığıdır, şeklin değil: tuhaf şekil, gerçekmiş gibi, bütün tuhaflığıyla hareket eder."
 
     /** "Tom Curtis": the video starts on the very picture and moves at once (the app itself holds that first frame for a beat and loops back to it). */
     const val CURTIS_VIDEO_OPEN =
-        "ÖNEMLİ: Video, ekteki görselin BİREBİR aynısıyla başlar: ilk kare bu görseldir (aynı kadraj, ışık, renk ve konu). Hareket hemen, ilk saniyenin içinde başlar.\n\n"
+        "ÖNEMLİ: Video, ekteki görselin BİREBİR aynısıyla başlar: ilk kare bu görseldir (aynı kadraj, ışık, renk ve konu). Hareket hemen, ilk saniyenin içinde başlar.\n\n" +
+            "EN ÖNEMLİ ŞEY ABSÜRTLÜKTÜR: Bu görselin komikliği, çizimin tuhaf, çarpık, orantısız şeklinin gerçek bir fotoğrafa dönüşmüş olmasıdır. Videoda bu tuhaflığı DÜZELTME, GÜZELLEŞTİRME, \"DOĞALLAŞTIRMA\"; kusursuz, düzgün ya da sıradan bir versiyon üretme. Şeyin gerçeğine benzeyen düzgün bir modeline dönüşmesi videonun başarısızlığıdır.\n\n"
 
     /**
      * "Tom Curtis": the drawn shape is not corrected in the video either. A video model drifts towards the real species
@@ -712,7 +719,7 @@ object RealCopy {
      * the real part it stands for.
      */
     fun curtisBehaviour(thing: String): String =
-        "DAVRANIŞ KURALI: Önce \"$thing\" kelimesinin gerçek dünyada ne olduğunu ve orada nasıl var olduğunu düşün. Videoda bu şey, gerçek karşılığının bu mekândaki en doğal, en tanınır hâlini yaşar; hareketine bakan biri onu gerçeğinden ayırt edemez. " +
+        "DAVRANIŞ KURALI: Önce \"$thing\" kelimesinin gerçek dünyada ne olduğunu ve orada nasıl var olduğunu düşün. Videoda bu şey, gerçek karşılığının bu mekândaki en doğal, en tanınır hâlini yaşar; hareketi (yalnızca hareketi, şeklini değil) gerçek bir kayıttaki gibi inandırıcıdır. " +
             "Hızı, ritmi, ağırlığı, dengesi, hızlanıp yavaşlaması ve çevreyle teması (zemine, suya, havaya, ışığa etkisi; gölgesi, yansıması, bıraktığı iz) gerçek bir kayıttaki gibidir. " +
             "Davranış ilk saniyede başlar ve video bitene kadar kesintisiz sürer; şey hiçbir an donmuş, poz vermiş ya da fotoğraf gibi durmaz.\n" +
             "- Kendi kendine yaşayan bir canlıysa: türünün gerçek bir bireyi bu ortamda ne yapıyorsa onu yapar; nefes alır, çevresini fark eder, türüne özgü biçimde yer değiştirir ve tepki verir.\n" +
