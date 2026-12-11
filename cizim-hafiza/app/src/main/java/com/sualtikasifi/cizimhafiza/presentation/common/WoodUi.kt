@@ -132,7 +132,12 @@ fun LetteredText(
     /** What the title is tuned under (see TitleNudge) when its words carry a name that changes: the same for every name. */
     tuneKey: String? = null,
     /** The distance between two lines, in ems (1.2 is the lettering's usual). */
-    lineSpacing: Float = 1.2f
+    lineSpacing: Float = 1.2f,
+    /**
+     * A set curve for this lettering (hundredths of its size, positive arches it up), instead of the one tuned under
+     * its key in the title tuning (TitleNudge): for a title drawn to sit on a painted arch of its own.
+     */
+    fixedBend: Int? = null
 ) {
     val density = LocalDensity.current
     // The outline is drawn outside the glyphs, so the space it takes is kept out of what the letters may fill.
@@ -168,7 +173,7 @@ fun LetteredText(
             if (TitleNudge.enabled) DisposableEffect(text) { val k = tuneKey ?: TitleNudge.keyOf(text); TitleNudge.show(k); onDispose { TitleNudge.hide(k) } }
         }
         val (nudgeX, nudgeY) = if (title) TitleNudge.offsetOf(tuneKey ?: TitleNudge.keyOf(text)) else (0 to 0)
-        val bend = if (title) TitleNudge.bendOf(tuneKey ?: TitleNudge.keyOf(text)) else 0
+        val bend = fixedBend ?: if (title) TitleNudge.bendOf(tuneKey ?: TitleNudge.keyOf(text)) else 0
         val nx = (size.value * scale * nudgeX / 100f).dp
         val ny = (size.value * scale * nudgeY / 100f).dp
         // Page titles (and any title-sized lettering) also get a wide, soft shadow underneath, so a title laid on a

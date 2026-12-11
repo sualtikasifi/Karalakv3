@@ -129,7 +129,7 @@ private fun LazyListScope.curtisGemini(vm: StudioViewModel, f: RealReveal, conte
         ConsoleCard(Modifier.fillMaxWidth()) {
             Text("Gemini'ye gönder", style = Console.Label)
             Text(
-                "Görsel ve video istemi birlikte gider; Gemini'de Video'yu seçip gönder. Video görselin aynısıyla başlar, kamera sabit durur; " +
+                "Görsel ve video istemi birlikte gider; Gemini'de Video'yu seçip gönder. Video görselin aynısıyla başlar; çizilen şey gerçeği gibi doğal davranır ama şekli hiç değişmez; " +
                     "yalnızca gerçek sesler olur, müzik ve konuşma olmaz. Seslendirme yok: müziği 10. adımda sen eklersin.",
                 style = Console.Small
             )

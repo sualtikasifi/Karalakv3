@@ -99,12 +99,15 @@ object CurtisCopy {
         }
     }
 
-    /** The small line over the time: where it was drawn. */
+    /**
+     * The small line over the time. With the big number, [unit] and [tail] it reads as one sentence:
+     * "KARALAK'TA · 5 · saniyede / çizildi!" (Karalak'ta 5 saniyede çizildi!).
+     */
     fun kicker(lang: StudioLang): String = when (lang) {
-        StudioLang.Tr -> "KARALAK'TA ÇİZİLDİ"
-        StudioLang.En -> "DRAWN IN KARALAK"
-        StudioLang.Pt -> "DESENHADO NO KARALAK"
-        StudioLang.Es -> "DIBUJADO EN KARALAK"
+        StudioLang.Tr -> "KARALAK'TA"
+        StudioLang.En -> "DRAWN ON KARALAK IN"
+        StudioLang.Pt -> "DESENHADO NO KARALAK EM"
+        StudioLang.Es -> "¡DIBUJADO EN KARALAK EN"
     }
 
     /** The word after the big number of seconds. */
@@ -112,6 +115,14 @@ object CurtisCopy {
         StudioLang.Tr -> "saniyede"
         StudioLang.En -> if (seconds == 1) "second" else "seconds"
         StudioLang.Pt, StudioLang.Es -> if (seconds == 1) "segundo" else "segundos"
+    }
+
+    /** The sentence's last word, under [unit] beside the big number. */
+    fun tail(seconds: Int, lang: StudioLang): String = when (lang) {
+        StudioLang.Tr -> "çizildi!"
+        StudioLang.En -> "flat!"
+        StudioLang.Pt -> if (seconds == 1) "cravado!" else "cravados!"
+        StudioLang.Es -> if (seconds == 1) "justo!" else "justos!"
     }
 
     /** The app in one short line under its name on the band. */
@@ -214,13 +225,22 @@ class CurtisOverlay(
         return RectF(left, top, left + bw, top + bh)
     }
 
-    /** The message's parts, measured once per size: the small line, the big time, and the challenge broken into lines. */
+    /**
+     * The message's parts, measured once per size: the small line, the big time with the sentence's two last words
+     * stacked beside it, and the challenge broken into lines.
+     */
     private inner class Message(val s: Float, seconds: Int) {
-        val kicker = text(assets.modernBold, 30f * s, 0xD9FFFFFF.toInt(), 0.01f).apply { setShadowLayer(10f * s, 0f, 2f * s, 0x73000000) }
+        val width: Float = MSG_W * s
+        val kickerText: String = CurtisCopy.kicker(lang)
+        val kicker: TextPaint = text(assets.modernBold, 30f * s, 0xD9FFFFFF.toInt(), 0.01f).also { p ->
+            p.setShadowLayer(10f * s, 0f, 2f * s, 0x73000000)
+            // a long language's line shrinks to the message's width instead of running off it
+            val wide = p.measureText(kickerText)
+            if (wide > width) p.textSize = p.textSize * width / wide
+        }
         val number = text(assets.modernHeavy, 118f * s, 0xFFFFFFFF.toInt(), -0.025f).apply { setShadowLayer(24f * s, 0f, 4f * s, 0x73000000) }
-        val unit = text(assets.modernBold, 56f * s, 0xFFFFFFFF.toInt(), -0.018f).apply { setShadowLayer(24f * s, 0f, 4f * s, 0x73000000) }
+        val unit = text(assets.modernBold, STACK * s, 0xFFFFFFFF.toInt(), -0.018f).apply { setShadowLayer(24f * s, 0f, 4f * s, 0x73000000) }
         val ask = text(assets.modernHeavy, 50f * s, ASK_INK, -0.016f)
-        val width = MSG_W * s
         val padX = 14f * s
         val padY = 4f * s
         val askLayout: StaticLayout = StaticLayout.Builder.obtain(askText, 0, askText.length, ask, (width - 2 * padX).toInt().coerceAtLeast(1))
@@ -230,6 +250,9 @@ class CurtisOverlay(
             .build()
         val numberText = seconds.coerceAtLeast(1).toString()
         val unitText = CurtisCopy.unit(seconds.coerceAtLeast(1), lang)
+        val tailText = CurtisCopy.tail(seconds.coerceAtLeast(1), lang)
+        /** The two stacked words: the lower one on the number's baseline, the upper one a line above, its top about level with the number's. */
+        val stackLine = STACK * s
         val kickerH = 30f * s * 1.2f
         val bigH = 118f * s * 0.95f
         val gapSmall = 6f * s
@@ -332,17 +355,19 @@ class CurtisOverlay(
         if (d.frameId == CURTIS_NO_FRAME) null
         else AvatarFrame.entries.find { it.name == d.frameId } ?: AvatarFrame.resolve(d.frameId, d.level.coerceAtLeast(1))
 
-    /** The time it took, large, and the challenge in white strips, one per line, like the platforms' own captions. */
+    /** Where and how fast it was drawn, the number large, and the challenge in white strips, one per line, like the platforms' own captions. */
     private fun drawMessage(canvas: Canvas, box: RectF, d: RealDrawing) {
         val m = messageOf(d)
         var y = box.top
         // the small line
-        canvas.drawText(CurtisCopy.kicker(lang), box.left, y + (m.kickerH - (m.kicker.ascent() + m.kicker.descent())) / 2f, m.kicker)
+        canvas.drawText(m.kickerText, box.left, y + (m.kickerH - (m.kicker.ascent() + m.kicker.descent())) / 2f, m.kicker)
         y += m.kickerH + m.gapSmall
-        // the number and its word, on one baseline
+        // the number, and the sentence's two last words stacked beside it ("saniyede" over "çizildi!")
         val baseline = y + (m.bigH - (m.number.descent() - m.number.ascent())) / 2f - m.number.ascent()
         canvas.drawText(m.numberText, box.left, baseline, m.number)
-        canvas.drawText(m.unitText, box.left + m.number.measureText(m.numberText) + 16f * m.s, baseline, m.unit)
+        val stackX = box.left + m.number.measureText(m.numberText) + 18f * m.s
+        canvas.drawText(m.unitText, stackX, baseline - m.stackLine, m.unit)
+        canvas.drawText(m.tailText, stackX, baseline, m.unit)
         y += m.bigH + m.gapBig
         // the challenge: a white strip behind each line, then the words
         val layout = m.askLayout
@@ -440,6 +465,8 @@ class CurtisOverlay(
         const val AVATAR_IN = 16f
         const val CARD_TILT = -2.5f
         const val MSG_W = 520f
+        /** The size of the two words stacked beside the big number, and their line height. */
+        const val STACK = 48f
         const val BAND_W = 820f
         const val BAND_H = 150f
         const val PAPER = 0xFFFBFAF7.toInt()
