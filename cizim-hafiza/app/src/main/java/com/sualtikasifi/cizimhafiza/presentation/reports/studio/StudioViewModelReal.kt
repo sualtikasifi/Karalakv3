@@ -587,7 +587,7 @@ fun StudioViewModel.describeReal() {
     if (candidates.isEmpty()) { updateReal { it.copy(writeError = "Önce en az bir çizim seç") }; return }
     updateReal { it.copy(writing = true, writeError = null) }
     viewModelScope.launch {
-        RealDirector(OpenRouterClient(key), model, _state.value.lang).describe(candidates).onSuccess { w ->
+        RealDirector(OpenRouterClient(key), model, _state.value.lang).describe(candidates, curtis = s.format.isCurtis).onSuccess { w ->
             updateReal { it.copy(writing = false) }
             val byId = w.reveals.associateBy { it.sampleId }
             updateProject { proj ->

@@ -20,6 +20,7 @@ class CurtisTest {
 
     private val cow = RealReveal("c", kind = "canlı", describe = "yuvarlak gövde, dört çubuk bacak, benekler", scene = "bir çiftlik çitinin önü")
     private val mug = RealReveal("m", kind = "nesne", describe = "eğri bir kulp, dar gövde")
+    private val car = RealReveal("a", kind = "nesne", describe = "üç tekerlekli uzun bir kutu, üstte tek yuvarlak pencere", scene = "bir mahalle yolu", size = "yaklaşık 4 metre")
 
     @Test
     fun thePictureIsARealPhotographWithTheSubjectInTheLowerHalf() {
@@ -59,11 +60,12 @@ class CurtisTest {
     }
 
     @Test
-    fun theVideoStartsOnThePictureWithAStillCameraAndNoVoiceOrMusic() {
-        listOf(RealCopy.videoPrompt("kupa", mug, curtis = true), RealCopy.videoPrompt("inek", cow, curtis = true)).forEach { prompt ->
-            assertTrue(prompt, prompt.startsWith(RealCopy.CURTIS_VIDEO_OPEN + RealCopy.CURTIS_VIDEO_FIDELITY))
+    fun theVideoStartsOnThePictureAndHasNoVoiceOrMusic() {
+        listOf(RealCopy.videoPrompt("kupa", mug, curtis = true), RealCopy.videoPrompt("inek", cow, curtis = true), RealCopy.videoPrompt("araba", car, curtis = true)).forEach { prompt ->
+            assertTrue(prompt, prompt.startsWith(RealCopy.CURTIS_VIDEO_OPEN))
             assertTrue(prompt, prompt.contains("BİREBİR"))
             assertTrue(prompt, prompt.contains("tripodda SABİT"))
+            assertTrue(prompt, prompt.contains("üst yarı sakin"))
             assertTrue(prompt, prompt.contains("Müzik yok"))
             assertTrue(prompt, prompt.contains("konuşma yok"))
         }
@@ -73,35 +75,53 @@ class CurtisTest {
     }
 
     @Test
-    fun aCreatureIsTheStarAndKeepsMovingWhileAnObjectStaysPut() {
-        // a seahorse told to move "small and slow" stood frozen while fish swam past it
-        val creature = RealCopy.videoPrompt("inek", cow, curtis = true)
-        assertTrue(creature, creature.contains(RealCopy.CURTIS_CREATURE_MOTION))
-        assertTrue(creature, creature.contains("ŞEKLİ DÜZELTME"))
-        assertFalse(creature, creature.contains("küçük ve yavaş"))
-        assertFalse(creature, creature.contains("neredeyse hareketsiz"))
-        assertFalse(creature, creature.contains("Hareket küçük ve tek"))
-        val thing = RealCopy.videoPrompt("kupa", mug, curtis = true)
-        assertFalse(thing, thing.contains("YILDIZIDIR"))
-        assertTrue(thing, thing.contains("nesne yerinde SABİT durur"))
-        assertTrue(thing, thing.contains("Hareket küçük ve tek"))
-        assertFalse(RealCopy.videoPrompt("inek", cow).contains("YILDIZIDIR"))
-
-        val pitch = RealCopy.pitchPrompt("inek", cow, curtis = true)
-        assertTrue(pitch, pitch.contains("üç aralığın HER birinde"))
-        assertTrue(pitch, pitch.contains("hareketsiz beklediği sahne YOK"))
-        assertFalse(pitch, pitch.contains("Hareket küçük ve tektir"))
-        assertTrue(RealCopy.pitchPrompt("kupa", mug, curtis = true).contains("Hareket küçük ve tektir"))
+    fun whateverWasDrawnBehavesLikeItsRealSelfAndKeepsItsDrawnShape() {
+        // a seahorse told to move "small and slow" stood frozen while fish swam past it; an object told to stay put
+        // never drove or worked. Now one prompt for every kind: the shape holds, the behaviour is the real thing's.
+        listOf("inek" to cow, "kupa" to mug, "araba" to car).forEach { (word, reveal) ->
+            val prompt = RealCopy.videoPrompt(word, reveal, curtis = true)
+            assertEquals(prompt, RealCopy.curtisVideoPrompt(word, reveal))
+            assertTrue(prompt, prompt.contains(RealCopy.CURTIS_VIDEO_FIDELITY))
+            assertTrue(prompt, prompt.contains(RealCopy.curtisBehaviour(word)))
+            // the shape rule comes first and wins a clash, but never by leaving the thing still
+            assertTrue(prompt, prompt.indexOf("ŞEKİL KURALI") < prompt.indexOf("DAVRANIŞ KURALI"))
+            assertTrue(prompt, prompt.contains("hareketsiz kalmaz"))
+            assertTrue(prompt, prompt.contains(reveal.describe))
+            // nothing left over from the rules that froze it
+            listOf("küçük ve yavaş", "neredeyse hareketsiz", "Hareket küçük", "yerinde SABİT", "hiç hareket etmez").forEach {
+                assertFalse("$word: $it", prompt.contains(it))
+            }
+        }
+        val behaviour = RealCopy.curtisBehaviour("araba")
+        assertTrue(behaviour, behaviour.contains("\"araba\" kelimesinin gerçek dünyada ne olduğunu"))
+        assertTrue(behaviour, behaviour.contains("Kendi kendine yaşayan bir canlıysa"))
+        assertTrue(behaviour, behaviour.contains("Kendi kendine çalışan ya da yol alan bir şeyse"))
+        assertTrue(behaviour, behaviour.contains("biri kullandığında iş gören bir şeyse"))
+        assertTrue(behaviour, behaviour.contains("çizimdeki parçalarla"))
+        // a thing that travels is followed, still in the lower half
+        assertTrue(RealCopy.CURTIS_VIDEO_LOOK.contains("takip çekimiyle"))
+        // the other tabs keep their own rules
+        assertTrue(RealCopy.videoPrompt("kupa", mug).contains("nesne yerinde SABİT durur"))
+        assertFalse(RealCopy.videoPrompt("inek", cow).contains("DAVRANIŞ KURALI"))
     }
 
     @Test
-    fun theScenesAreSmallSeriousAndKeepTheTopHalfCalm() {
-        val creature = RealCopy.pitchPrompt("inek", cow, curtis = true)
-        assertTrue(creature, creature.contains("8. Kamera tripodda sabit"))
-        assertTrue(creature, creature.contains("doğa belgeseli"))
-        val thing = RealCopy.pitchPrompt("kupa", mug, curtis = true)
-        assertTrue(thing, thing.contains("9. Espri, tuhaf nesneye"))
-        assertFalse(RealCopy.pitchPrompt("kupa", mug).contains("8. Kamera"))
+    fun theScenesAreTheThingsOwnNaturalBehaviour() {
+        listOf("inek" to cow, "kupa" to mug, "araba" to car).forEach { (word, reveal) ->
+            val pitch = RealCopy.pitchPrompt(word, reveal, curtis = true)
+            assertEquals(pitch, RealCopy.curtisPitchPrompt(word, reveal))
+            assertTrue(pitch, pitch.contains("gerçek karşılığı ne yapıyorsa"))
+            assertTrue(pitch, pitch.contains("1. Yıldız bu şeydir"))
+            assertTrue(pitch, pitch.contains("3. Şekil hiç değişmez"))
+            assertTrue(pitch, pitch.contains("8. Kamera tripodda sabit"))
+            assertTrue(pitch, pitch.contains("\"candidates\""))
+            assertFalse(pitch, pitch.contains("yerinde SABİT"))
+            assertFalse(pitch, pitch.contains("Hareket küçük"))
+        }
+        // the other tabs keep their own scene rules
+        val other = RealCopy.pitchPrompt("kupa", mug)
+        assertTrue(other, other.contains("Nesne yerinde SABİT kalır"))
+        assertFalse(other, other.contains("8. Kamera"))
     }
 
     @Test

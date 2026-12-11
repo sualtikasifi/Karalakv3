@@ -17,11 +17,13 @@ class RealDirector(private val client: OpenRouterClient, private val model: Stri
 
     class Written(val reveals: List<RealReveal>, val caption: String, val hashtags: String, val costUsd: Double?, val model: String? = null)
 
-    suspend fun describe(candidates: List<RealDrawing>): Result<Written> = runCatching {
+    suspend fun describe(candidates: List<RealDrawing>, curtis: Boolean = false): Result<Written> = runCatching {
         val shown = candidates.take(MAX_CANDIDATES)
         require(shown.isNotEmpty()) { "Önce çizim seç" }
         val images = withContext(Dispatchers.Default) { shown.map { StrokeReplay.png(it.strokes, 1f, 768) } }
         val list = shown.mapIndexed { i, d -> "${i + 1}) ${d.word.ifBlank { "?" }}" + if (d.seconds > 0) " (${d.seconds} sn)" else "" }.joinToString("\n")
+        val sceneRule = if (curtis) CURTIS_SCENE else SCENE
+        val motionRule = if (curtis) CURTIS_MOTION else MOTION
         val prompt = """
             Sana oyuncuların farklı kelimeler için birkaç saniyede yaptığı ${shown.size} çizimi gösteriyorum, sırayla 1'den ${shown.size}'e kadar numaralı. Çizimlerin kelimeleri:
             $list
@@ -32,9 +34,9 @@ class RealDirector(private val client: OpenRouterClient, private val model: Stri
             - "material": o şeyin gerçekte yapıldığı malzemeler, tek kısa cümle (ör. "şeffaf plastik silindir, siyah kauçuk piston, ince metal uç"; canlıysa tüy, deri, pul ya da kabuk türü);
             - "size": o şeyin GERÇEK boyutu, kısa ve somut (ör. "yaklaşık 15 cm, avuca sığar"; mikrodalga için "tezgâha sığan, yaklaşık 45 cm genişlikte"). "scale_hint": fotoğrafta yanında durup boyutunu belli edecek küçük, tanıdık bir şey (ör. "yanında bir tükenmez kalem");
             - "fixed": bu şeyin ASLA değişmeyen özellikleri, tek cümle (ör. "sert plastik ve metal: bükülmez, esnemez, kendiliğinden hareket etmez"). Canlıysa gerçek bedeni çizimdeki beden olsun;
-            - "scene": fotoğrafın çekildiği TEK, gerçek, sıradan mekân ve yüzey, tek kısa cümle (ör. "bir muayene masasının paslanmaz çelik yüzeyinin üstü"; hayvansa doğal yaşam alanı). Çizime ya da kelimeye uygun, abartısız olsun;
+            $sceneRule
             - "describe": çizimin şeklini bir plan gibi, gördüğün çizgilerle birebir anlatan kısa cümleler: gövdenin şekli, kaç bacak ve neye benzedikleri, baş, kuyruk, özel işaretler (ör. "uzun düz dikdörtgen bir gövde, üç parmaklı ayakları olan dört düz çubuk bacak, iki üçgen kulaklı küçük yuvarlak bir baş, üç halkalı bir spiral olarak çizilmiş kuyruk"). Ne olması gerektiğini değil, ne çizildiğini yaz — gerçeğe dönüştürülürken bu şekil korunacak;
-            - "motion": videonun İLK TASLAK sahnesi (asıl sahne, gerçek fotoğraf çıkınca ayrıca yazdırılacak): 8 saniyelik, TEK ÇEKİM, TEK mekân, en fazla BİR kişi, 3-4 kısa cümle. Nesne şekil ya da malzeme değiştirmez, kendiliğinden hareket etmez; hareketi yalnızca kişi yapar. Canlıysa kişi yok: olayı canlının kendisi yapar ve baştan sona net hareket eder (yürür, yüzer, döner, başını çevirir), vücudu şekil değiştirmez. Kapı açılması, yeni oda, ikinci kişi yok. Komik an, kişinin nesneye ciddi ve sakin tepkisinden, nesnenin gerçek kullanımından ya da tuhaf canlının sıradan davranışından gelsin. Duyulacak bir ses ekle.
+            $motionRule
             Ayrıca üç videoyu birlikte anlatan TikTok/Reels açıklaması (1–2 cümle, soruyla bitsin) ve 5–6 Türkçe ağırlıklı etiket yaz.
 
             Yalnızca şu JSON'u yaz:
@@ -231,6 +233,19 @@ class RealDirector(private val client: OpenRouterClient, private val model: Stri
         const val HOOK_COUNT = RealCopy.HOOK_COUNT
         const val OUTRO_COUNT = RealCopy.OUTRO_COUNT
         const val MAX_CANDIDATES = 6
+
+        /** Where the photo is taken: one real, ordinary place that suits the drawing. */
+        const val SCENE = "- \"scene\": fotoğrafın çekildiği TEK, gerçek, sıradan mekân ve yüzey, tek kısa cümle (ör. \"bir muayene masasının paslanmaz çelik yüzeyinin üstü\"; hayvansa doğal yaşam alanı). Çizime ya da kelimeye uygun, abartısız olsun;"
+
+        /** The first draft of the video scene: one shot, one place, the object still and a person's hands doing the moving. */
+        const val MOTION = "- \"motion\": videonun İLK TASLAK sahnesi (asıl sahne, gerçek fotoğraf çıkınca ayrıca yazdırılacak): 8 saniyelik, TEK ÇEKİM, TEK mekân, en fazla BİR kişi, 3-4 kısa cümle. Nesne şekil ya da malzeme değiştirmez, kendiliğinden hareket etmez; hareketi yalnızca kişi yapar. Canlıysa kişi yok: olayı canlının kendisi yapar ve baştan sona net hareket eder, vücudu şekil değiştirmez. Kapı açılması, yeni oda, ikinci kişi yok. Komik an, kişinin nesneye ciddi ve sakin tepkisinden, nesnenin gerçek kullanımından ya da tuhaf canlının sıradan davranışından gelsin. Duyulacak bir ses ekle."
+
+        /** "Tom Curtis": the place where the real thing naturally lives or works, since the video shows it doing just that there. */
+        const val CURTIS_SCENE = "- \"scene\": fotoğrafın çekildiği TEK, gerçek mekân: bu şeyin gerçek karşılığının doğal olarak bulunduğu ve yaşadığı ya da iş gördüğü yer ve yüzey, tek kısa cümle. Videoda bu şey orada, gerçeği gibi doğal davranışını yapacak; bu yüzden mekân o davranışa yer verecek kadar açık olsun, abartısız ve sıradan;"
+
+        /** "Tom Curtis": the first draft of the scene under the tab's two rules (the thing behaves as its real counterpart does; its shape never changes). */
+        const val CURTIS_MOTION = "- \"motion\": videonun İLK TASLAK sahnesi (asıl sahne, gerçek fotoğraf çıkınca ayrıca yazdırılacak): 8 saniyelik, TEK ÇEKİM, TEK mekân, 3-4 kısa cümle. Yıldız bu şeydir: gerçek karşılığı bu mekânda ne yapıyorsa onu tamamen doğal bir şekilde yapar ve videonun her anında kendisi hareket eder ya da iş görür. Canlıysa türünün bir bireyi gibi yaşar; kendi kendine çalışan ya da yol alan bir şeyse gerçeğindeki gibi çalışır ve ilerler; biri kullandığında iş gören bir şeyse yalnızca bir kişinin elleri onu gerçeğindeki gibi kullanır. Çizimdeki tuhaf şekil hiç değişmez. Komik an, bu tuhaf şeyin kendini tamamen normal sanıp gerçeği gibi davranmasından gelsin. Duyulacak bir ses ekle."
+
         val SYSTEM = """
             Sen Karalak çizim oyununun sosyal medya editörüsün. Çocuk çizimlerinin "gerçek olsaydı" hâlini gösteren kısa videolar için hazırlık yapıyorsun.
             Çizimleri olduğu gibi, süslemeden ve düzeltmeden anlatırsın. Çizen kişiyi asla küçümsemezsin.

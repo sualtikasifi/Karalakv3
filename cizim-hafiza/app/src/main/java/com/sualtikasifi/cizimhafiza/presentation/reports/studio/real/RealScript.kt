@@ -586,6 +586,7 @@ object RealCopy {
      * into a spring (the thing never changes shape; only a person moves it).
      */
     fun videoPrompt(word: String, reveal: RealReveal?, curtis: Boolean = false): String {
+        if (curtis) return curtisVideoPrompt(word, reveal)
         val thing = word.ifBlank { "nesne" }
         val creature = Kind.of(reveal?.kind) == Kind.Creature
         val story = reveal?.motion.orEmpty().trim().trimEnd('.').ifBlank {
@@ -595,9 +596,8 @@ object RealCopy {
         val fixed = reveal?.fixed.orEmpty().trim().trimEnd('.')
         val size = reveal?.size.orEmpty().trim().trimEnd('.')
         val place = reveal?.scene.orEmpty().trim().trimEnd('.')
-        if (creature) return creatureVideoPrompt(thing, story, size, place, curtis)
+        if (creature) return creatureVideoPrompt(thing, story, size, place)
         return buildString {
-            if (curtis) append(CURTIS_VIDEO_OPEN).append(CURTIS_VIDEO_FIDELITY)
             append("Ekteki fotoğrafı ilk kare olarak kullan. 8 saniyelik, dikey 9:16, sesli, sabit tutulan bir telefonla çekilmiş gerçek bir video; TEK ÇEKİM.\n\n")
             append("Fotoğraftaki \"").append(thing).append("\" tuhaf hâliyle baştan sona görünür kalır; yerine sıradan, normal bir \"").append(thing).append("\" KOYMA.\n")
             reveal?.describe.orEmpty().trim().trimEnd('.').takeIf { it.isNotEmpty() }?.let { append("Tuhaf şekli: ").append(it).append(". Bu şekil videonun her karesinde aynıdır, hiçbir zaman düzgün, normal bir şekle dönmez.\n") }
@@ -612,15 +612,62 @@ object RealCopy {
             append("Hareket kuralı: nesne yerinde SABİT durur ve hiç hareket etmez; parçaları birbirine göre kıpırdamaz, yeri ve duruşu değişmez. Eller ona dokunmaz ya da yalnızca kenarına bir an hafifçe değer; nesnenin üstünü örtmez (en fazla %10'unu kapatır), çünkü örtülen yeri model baştan, normal hâliyle çizer. Elin işi göstermek, yaklaşmak, havada işaret etmek, nesnenin yanında tezgâha vurmak gibi hareketlerdir. Nesne kendiliğinden hareket etmez, bükülmez, yaylanmaz, şekil değiştirmez. Nesne yenmez, ısırılmaz, açılmaz, kesilmez, giyilmez, kırılmaz; hiçbir parçası çıkmaz ya da eksilmez; normal, sıradan bir kullanım gerektiren eylem yok.\n")
             append("Kadraj: ilk karedeki gibi KALIR; yakınlaşma, kayma ve kişiye dönme yok. Nesne baştan sona kadrajın içinde ve aynı yerde görünür.\n\n")
             append("Olay: ").append(story).append(".\n\n")
-            if (curtis) {
-                append(CURTIS_VIDEO_LOOK)
-                append("Hareket küçük ve tek bir doğal davranıştır.\n")
-                append("Ses: yalnızca olanlara uyan gerçek sesler (adım, nesnenin kendi sesi, eller, ortam), gerçek bir kayıt gibi. Müzik yok, konuşma yok, anlatıcı yok, ekranda yazı yok.")
-            } else {
-                append("Kamera: sabit ya da çok yavaş yaklaşan; kesme yok.\n")
-                append("Ses: olanlara uyan gerçekçi sesler (adım, nesnenin kendi sesi, eller), gerçek bir kayıt gibi. Müzik yok, ekranda yazı yok; sahnede açıkça yazılmadıkça kimse konuşmasın.")
-            }
+            append("Kamera: sabit ya da çok yavaş yaklaşan; kesme yok.\n")
+            append("Ses: olanlara uyan gerçekçi sesler (adım, nesnenin kendi sesi, eller), gerçek bir kayıt gibi. Müzik yok, ekranda yazı yok; sahnede açıkça yazılmadıkça kimse konuşmasın.")
         }
+    }
+
+    /**
+     * The video prompt for a living thing, in the spirit of children's drawings turned into real animals: the creature
+     * itself is the star, alive and at home in its place, its drawn body kept as it is (never swapped for an ordinary
+     * animal) and made to work; no person is needed.
+     */
+    private fun creatureVideoPrompt(thing: String, story: String, size: String, place: String): String = buildString {
+        append("Ekteki fotoğrafı ilk kare olarak kullan. 8 saniyelik, dikey 9:16, sesli, sabit tutulan bir telefonla çekilmiş gerçek bir video; TEK ÇEKİM.\n\n")
+        append("Canlı: fotoğraftaki \"").append(thing).append("\" baştan sona AYNI kalır: aynı tuhaf vücut, oranlar, bacak sayısı ve yerleri, renk ve tüy ya da deri. Onu normal bir hayvana çevirme, düzeltme, yerine sıradan bir hayvan koyma. ")
+        if (size.isNotEmpty()) append("Gerçek boyutu ").append(size).append(". ")
+        append("Ekleme ya da çıkarma yok.\n")
+        append("Hareket: hayvan canlı ve doğal davranır; tuhaf vücudu bu hareketi gerçekten yapıyormuş gibi çalışır (yavaş, ağır, inandırıcı). Vücudu şekil değiştirmez.\n")
+        append("Mekân: fotoğraftaki yer baştan sona AYNI kalır")
+        if (place.isNotEmpty()) append(" (").append(place).append(")")
+        append(". Kesme, sahne değişimi yok. Kadrajda insan yok.\n\n")
+        append("Olay: ").append(story).append(".\n\n")
+        append("Kamera: sabit ya da çok yavaş yaklaşan; kesme yok. Gerçek bir doğa ya da telefon kaydı gibi.\n")
+        append("Ses: ortama ve hayvana uyan gerçekçi sesler (adım, nefes, rüzgâr, hayvanın kendi sesi). Müzik yok, ekranda yazı yok, konuşma yok.")
+    }
+
+    /**
+     * "Tom Curtis": what goes to Gemini with the picture. The clip is the drawing alive in the real world, two things
+     * true in every frame: the odd drawn shape holds ([CURTIS_VIDEO_FIDELITY]) and the thing behaves exactly as its real
+     * counterpart does there ([curtisBehaviour]). The behaviour is set out in general terms, not by examples, so the
+     * model works out each thing's own natural motion (whatever lives, lives; whatever runs, runs and travels; whatever
+     * is used, gets used) instead of copying a listed one. Told to move "small and slow", a seahorse stood frozen while
+     * fish swam past it; told to stay put, a car would only be pointed at.
+     */
+    fun curtisVideoPrompt(word: String, reveal: RealReveal?): String = buildString {
+        val thing = word.ifBlank { "nesne" }
+        val describe = reveal?.describe.orEmpty().trim().trimEnd('.')
+        val material = reveal?.material.orEmpty().trim().trimEnd('.')
+        val size = reveal?.size.orEmpty().trim().trimEnd('.')
+        val place = reveal?.scene.orEmpty().trim().trimEnd('.')
+        val story = reveal?.motion.orEmpty().trim().trimEnd('.')
+        append(CURTIS_VIDEO_OPEN)
+        append("Ekteki görsel, bir çocuğun \"").append(thing).append("\" çiziminin gerçek dünyada var olsaydı nasıl görüneceğini gösteren bir fotoğraf. ")
+        append("Bu fotoğrafla başlayan 8 saniyelik, dikey 9:16, sesli, TEK ÇEKİMLİK gerçek bir video yap. Videonun her karesinde iki şey aynı anda doğrudur: ")
+        append("ŞEKİL bozulmaz (çizimin tuhaflığı olduğu gibi kalır) ve DAVRANIŞ gerçektir (bu şey, gerçek dünyadaki karşılığı ne yapıyorsa onu tamamen doğal bir şekilde yapar). ")
+        append("İkisi çatışırsa şekil kazanır, ama şey yine de hareketsiz kalmaz: davranışını şekli bozmayan bir yolla yapar.\n\n")
+        append(CURTIS_VIDEO_FIDELITY)
+        if (describe.isNotEmpty()) append("Görseldeki şekil: ").append(describe).append(". Bu tarif videonun ilk karesinde de son karesinde de aynen geçerlidir.\n\n")
+        append(curtisBehaviour(thing))
+        if (material.isNotEmpty()) append("Malzemesi: ").append(material).append("; hareket ederken bu malzemenin gerçek ağırlığı, sertliği ya da yumuşaklığıyla davranır.\n")
+        if (size.isNotEmpty()) append("Gerçek boyutu: ").append(size).append("; çevresindeki şeylere göre baştan sona bu ölçüde görünür, hızı ve ağırlığı da bu boyuta uyar.\n")
+        append("Mekân: fotoğraftaki yer")
+        if (place.isNotEmpty()) append(" (").append(place).append(")")
+        append(" baştan sona aynı yerdir; kesme, sahne değişimi ya da başka bir yere geçiş yok. Şey yol alıyorsa aynı yerin devamında ilerler.\n")
+        append("Yıldız bu şeydir: kendi başına davranan bir şeyse kadraja insan girmez (içinde birinin olması gerekiyorsa o kişi belirsiz ve ikinci planda kalır); kullanılması gerekiyorsa yalnızca bir kişinin elleri görünür, yüzü ve gövdesi görünmez.\n\n")
+        if (story.isNotEmpty()) append("Olay: ").append(story).append(". Olay bu doğal davranışın içinde geçer; bir ayrıntısı şekli bozacaksa ya da şeyi hareketsiz bırakacaksa o ayrıntı yerine yukarıdaki kurallara uy.\n\n")
+        append(CURTIS_VIDEO_LOOK)
+        append("Ses: yalnızca olanların gerçek sesleri (şeyin kendi sesi, hareketinin ve çevreyle temasının sesi, ortam), gerçek bir kayıt gibi. Müzik yok, konuşma yok, anlatıcı yok, ekranda yazı yok.")
     }
 
     /** "Tom Curtis": the video starts on the very picture and moves at once (the app itself holds that first frame for a beat and loops back to it). */
@@ -629,62 +676,43 @@ object RealCopy {
 
     /**
      * "Tom Curtis": the drawn shape is not corrected in the video either. A video model drifts towards the real species
-     * or an ordinary object as soon as the thing moves (the body thickens, a crown or fins grow, the odd proportions even
-     * out), so the picture's shape is held for every frame, the movement kept to what that odd body can do.
+     * or an ordinary model of the thing as soon as it moves (the body thickens, missing parts grow, the odd proportions
+     * even out), so the picture's shape holds in every frame: the thing moves as a whole, its moving parts only turn at
+     * where they are joined, and it never shows the side the picture does not.
      */
     const val CURTIS_VIDEO_FIDELITY =
-        "EN ÖNEMLİ KURAL: ŞEKLİ DÜZELTME. Görseldeki tuhaf şekil videonun HER karesinde birebir aynı kalır: dış hat, her parçanın kalınlığı, oranlar, renkler, göz ve yüz çizgileri. " +
-            "Hareket ederken bile gerçek türe ya da sıradan bir nesneye dönüşmez: gövde kalınlaşmaz, şişmez, uzayıp kısalmaz; diken, yüzgeç, taç, plaka, kulak, bacak, kuyruk ya da göz eklenmez; eksik görünen parçalar tamamlanmaz; asimetri ve tuhaf oranlar düzeltilmez. " +
-            "Şekil sabittir, yer ve duruş değil: hareket ederken vücut bir bütün olarak hareket eder; esneyip, uzayıp başka bir şekle girmez. Son karedeki şekil ilk karedekiyle aynıdır.\n\n"
+        "ŞEKİL KURALI (EN ÖNEMLİ KURAL): ŞEKLİ DÜZELTME. Görseldeki tuhaf şekil videonun HER karesinde birebir aynı kalır: dış hat, her parçanın sayısı, yeri, boyu ve kalınlığı, oranlar, renkler, doku, göz ve yüz çizgileri. " +
+            "Şey hareket ettikçe gerçek türüne ya da sıradan bir modeline kaymaz: gövde kalınlaşmaz, incelmez, uzayıp kısalmaz; eksik görünen parçalar tamamlanmaz; fazladan parça, uzantı ya da ayrıntı eklenmez; asimetri ve tuhaf oranlar düzeltilmez. " +
+            "Hareket şekli bozmadan yapılır: şey bir bütün olarak yer değiştirir, döner ve eğilir; hareketli parçaları yalnızca bağlı oldukları yerden döner, sallanır ya da kıpırdar ve kendi şekilleri değişmez; yumuşak, bükülen bir parçaysa çizimdeki kalınlığını ve boyunu koruyarak bükülür. " +
+            "Görselde görünmeyen tarafını gösterecek kadar dönmez, çünkü görünmeyen taraf gerçeğine benzetilir. Son karedeki şekil ilk karedekiyle aynıdır; tuhaflık videonun sonunda da başındaki kadar belirgindir.\n\n"
 
     /**
-     * "Tom Curtis": a creature is the star of its clip and moves all through it. Told only to keep its shape and to move
-     * "small and slow", a seahorse stood frozen while fish swam past it; so the whole body moves as one piece (swims,
-     * walks, turns its head) and its small parts are alive, while the outline stays the drawn one, and it never turns its
-     * back (the unseen side would be drawn as the real species).
+     * "Tom Curtis": how the thing behaves, in general terms. First what the thing is in the real world and how it exists
+     * there, then its most natural, most recognisable way of being in that place, real in pace, weight and contact with
+     * its surroundings, from the first second to the last; and all of it done with the drawn parts, each doing the work of
+     * the real part it stands for.
      */
-    const val CURTIS_CREATURE_MOTION =
-        "Hareket: canlı videonun YILDIZIDIR ve baştan sona canlı hareket eder; hiçbir an donmuş bir fotoğraf ya da heykel gibi durmaz. " +
-            "Bütün vücut bir bütün olarak yer değiştirir ya da döner (yürür, yüzer, süzülür, zıplar, başını çevirir) ve küçük parçaları canlı kıpırdar (göz kırpar, kuyruğu kıvrılır, yüzgeci ya da kanadı çırpar, burnu koklar). " +
-            "Hareket net görünür ve doğal hızdadır; olayı yapan hep bu canlıdır: yanında başka bir hayvan ya da şey olsa bile o yalnızca arka plandadır ve canlı onu beklerken donup kalmaz. " +
-            "Şekil aynı kalır, yer ve duruş değişir: vücut esneyip uzamaz, başka bir şekle girmez. Kadrajdan çıkmaz ve arkasını tamamen kameraya dönmez (görünmeyen tarafı gerçek türe benzer).\n"
+    fun curtisBehaviour(thing: String): String =
+        "DAVRANIŞ KURALI: Önce \"$thing\" kelimesinin gerçek dünyada ne olduğunu ve orada nasıl var olduğunu düşün. Videoda bu şey, gerçek karşılığının bu mekândaki en doğal, en tanınır hâlini yaşar; hareketine bakan biri onu gerçeğinden ayırt edemez. " +
+            "Hızı, ritmi, ağırlığı, dengesi, hızlanıp yavaşlaması ve çevreyle teması (zemine, suya, havaya, ışığa etkisi; gölgesi, yansıması, bıraktığı iz) gerçek bir kayıttaki gibidir. " +
+            "Davranış ilk saniyede başlar ve video bitene kadar kesintisiz sürer; şey hiçbir an donmuş, poz vermiş ya da fotoğraf gibi durmaz.\n" +
+            "- Kendi kendine yaşayan bir canlıysa: türünün gerçek bir bireyi bu ortamda ne yapıyorsa onu yapar; nefes alır, çevresini fark eder, türüne özgü biçimde yer değiştirir ve tepki verir.\n" +
+            "- Kendi kendine çalışan ya da yol alan bir şeyse: çalışır. Gerçeğinde hareket eden her parçası aynı biçimde, doğru yönde ve doğru hızda hareket eder; yol alıyorsa gerçek hızıyla, gerçek yüzeyinde ilerler; çalışmasının sesi, titreşimi ve ortamda bıraktığı etki gerçektir.\n" +
+            "- Ancak biri kullandığında iş gören bir şeyse: gerçek hayattaki doğal kullanım anı gösterilir; bir kişinin elleri onu gerçeğinde kullanıldığı gibi kullanır ve şey bu kullanıma gerçeğindeki gibi karşılık verir. Kullanım, şekli bozmayan bir an olarak seçilir: eller şeyin büyük kısmını örtmez; şey kırılmaz, kesilmez, yenmez, açılıp içi gösterilmez.\n" +
+            "- Yiyecek, içecek ya da bitkiyse: durduğu yerdeki doğal hâli canlıdır; ondan ve çevresinden gerçekte ne hareket ediyorsa öyle hareket eder; kullanılıyorsa bir önceki madde geçerlidir.\n" +
+            "Davranışı çizimdeki parçalarla yapar: çizimdeki her parça, gerçeğinde karşılık geldiği parçanın işini görür, ne kadar tuhaf görünse de. Çizimde olmayan bir parça varmış gibi davranılmaz, işi kolaylaştırmak için yeni parça çıkmaz. " +
+            "Tuhaf vücut bu davranışı gerçekten yapabiliyormuş gibi inandırıcı çalışır. Komiklik buradan doğar: bu tuhaf şey kendini tamamen normal sanır ve gerçeği gibi davranır.\n\n"
 
-    /** "Tom Curtis": the photograph's look kept to the end, a still camera, and the top half left calm for the words laid over it. */
+    /** "Tom Curtis": the photograph's look kept to the end, a still (or gently following) camera, and the top half left calm for the words laid over it. */
     const val CURTIS_VIDEO_LOOK =
-        "Görünüm: görseldeki gerçek fotoğraf dokusu, ışık ve renkler baştan sona aynı kalır; video çizgi filme, animasyona ya da 3B görüntüye dönmez, tuhaf vücut ya da şekil düzelmez.\n" +
-            "Kamera: tripodda SABİT; kesme, yakınlaşma ya da kayma yok. Konu kadrajın alt yarısında kalır; üst yarı sakin kalır (oraya sonradan yazı konacak).\n"
-
-    /**
-     * The video prompt for a living thing, in the spirit of children's drawings turned into real animals: the creature
-     * itself is the star, alive and at home in its place, its drawn body kept as it is (never swapped for an ordinary
-     * animal) and made to work; no person is needed.
-     */
-    private fun creatureVideoPrompt(thing: String, story: String, size: String, place: String, curtis: Boolean = false): String = buildString {
-        if (curtis) append(CURTIS_VIDEO_OPEN).append(CURTIS_VIDEO_FIDELITY)
-        append("Ekteki fotoğrafı ilk kare olarak kullan. 8 saniyelik, dikey 9:16, sesli, sabit tutulan bir telefonla çekilmiş gerçek bir video; TEK ÇEKİM.\n\n")
-        append("Canlı: fotoğraftaki \"").append(thing).append("\" baştan sona AYNI kalır: aynı tuhaf vücut, oranlar, bacak sayısı ve yerleri, renk ve tüy ya da deri. Onu normal bir hayvana çevirme, düzeltme, yerine sıradan bir hayvan koyma. ")
-        if (size.isNotEmpty()) append("Gerçek boyutu ").append(size).append(". ")
-        append("Ekleme ya da çıkarma yok.\n")
-        if (curtis) append(CURTIS_CREATURE_MOTION)
-        else append("Hareket: hayvan canlı ve doğal davranır; tuhaf vücudu bu hareketi gerçekten yapıyormuş gibi çalışır (yavaş, ağır, inandırıcı). Vücudu şekil değiştirmez.\n")
-        append("Mekân: fotoğraftaki yer baştan sona AYNI kalır")
-        if (place.isNotEmpty()) append(" (").append(place).append(")")
-        append(". Kesme, sahne değişimi yok. Kadrajda insan yok.\n\n")
-        append("Olay: ").append(story).append(".\n\n")
-        if (curtis) {
-            append(CURTIS_VIDEO_LOOK)
-            append("Gerçek bir doğa belgeseli kaydı gibi.\n")
-        } else {
-            append("Kamera: sabit ya da çok yavaş yaklaşan; kesme yok. Gerçek bir doğa ya da telefon kaydı gibi.\n")
-        }
-        append("Ses: ortama ve hayvana uyan gerçekçi sesler (adım, nefes, rüzgâr, hayvanın kendi sesi). Müzik yok, ekranda yazı yok, konuşma yok.")
-    }
+        "Görünüm: görseldeki gerçek fotoğraf dokusu, ışık ve renkler baştan sona aynı kalır; video çizgi filme, animasyona ya da 3B görüntüye dönmez.\n" +
+            "Kamera: tripodda SABİT; şey yol alıyorsa kamera onu yumuşak bir takip çekimiyle izler. Kesme ve yakınlaşma yok. Şey baştan sona kadrajın alt yarısında, aynı büyüklükte ve tamamen görünür kalır; üst yarı sakin kalır (oraya sonradan yazı konacak).\n"
 
     /**
      * What the assistant is asked, with the real picture in front of it, to come up with the video scene: several jokes
      * thought through, the best three given, each a beat sheet that obeys the same continuity rules as [videoPrompt].
      */
-    fun pitchPrompt(word: String, reveal: RealReveal, curtis: Boolean = false): String = buildString {
+    fun pitchPrompt(word: String, reveal: RealReveal, curtis: Boolean = false): String = if (curtis) curtisPitchPrompt(word, reveal) else buildString {
         val thing = word.ifBlank { "nesne" }
         append("Ekteki fotoğraf, bir çocuk çiziminin gerçek hâli: \"").append(thing).append("\". Bu fotoğrafı ilk kare alıp 8 saniyelik, TEK ÇEKİMLİK komik bir video yapacağız.\n\n")
         append("Bilinenler:\n")
@@ -710,14 +738,40 @@ object RealCopy {
         append("5. 8 saniyeye sığar: 0–2 sn kurulum, 2–5 sn gelişme, 5–8 sn sürpriz; her aralıkta tek eylem.\n")
         append("6. Sonda duyulacak bir ses fikri ver (adım, nesnenin sesi, bir tık); konuşma yok.\n")
         append("7. Çizimdeki tuhaf özellik videonun her anında net görünür kalır ve espri onunla ilgilidir; yerine sıradan bir benzeri geçmez.\n")
-        if (curtis) {
-            if (creature) append("8. Kamera tripodda sabit, konu kadrajın alt yarısında kalır; üst yarı sakin kalır (oraya yazı konacak). Yıldız çizimdeki canlıdır: üç aralığın HER birinde kendisi net bir hareket yapar (ilerler, yüzer, döner, başını çevirir, göz kırpar, kuyruğunu kıvırır); hiçbir an donup kalmaz, yalnızca seyirci olmaz. Vücudu bir bütün olarak hareket eder, esneyip başka bir şekle girmez; kadrajdan çıkmaz, arkasını kameraya dönmez.\n")
-            else append("8. Kamera tripodda sabit, konu kadrajın alt yarısında kalır; üst yarı sakin kalır (oraya yazı konacak). Hareket küçük ve tektir; çok hareket eden şey normal hâline döner.\n")
-            if (creature) append("9. Espri, çizildiği gibi tuhaf bir vücudun hiçbir şey yokmuş gibi sıradan davranmasından doğar (otlamak, başını çevirmek, bir adım atmak, gagalamak, koklamak, göz kırpmak); ciddi bir doğa belgeseli tonu. Olayı yapan hep tuhaf canlıdır: sahnede o türün gerçek, sıradan bir örneği ya da başka bir hayvan olabilir, ama tuhaf canlı ona doğru gider, ona tepki verir ya da onunla birlikte hareket eder; başka hayvan gelip giderken tuhaf canlının hareketsiz beklediği sahne YOK.\n")
-            else append("9. Espri, tuhaf nesneye sanki tamamen normalmiş gibi ciddiyetle davranılmasından doğar. Fikirlerden biri, yanında aynı şeyin gerçek, sıradan bir örneğinin durduğu sahne olabilir (yan yana duruşları komik olur).\n")
-        }
         append("\n")
         append("Her fikir için: \"joke\" esprinin ne olduğunu anlatan TEK cümle; \"scene\" üç zaman aralığıyla yazılmış sahne (mekân, kişi, ne yaptığı, ses). Hepsini TÜRKÇE yaz.\n")
+        append("Yalnızca şu JSON'u yaz: {\"candidates\":[\"…\",\"…\",\"…\",\"…\",\"…\",\"…\"],\"ideas\":[{\"joke\":\"…\",\"scene\":\"…\"},{\"joke\":\"…\",\"scene\":\"…\"},{\"joke\":\"…\",\"scene\":\"…\"}]}")
+    }
+
+    /**
+     * "Tom Curtis": the scene ideas, under the same two rules as [curtisVideoPrompt]: the thing is the star and behaves
+     * as its real counterpart naturally does in that place, in every beat, and its drawn shape never changes. What the
+     * thing is decides how it behaves (it lives, it runs, it is used); no list of actions is given to copy.
+     */
+    fun curtisPitchPrompt(word: String, reveal: RealReveal): String = buildString {
+        val thing = word.ifBlank { "nesne" }
+        append("Ekteki fotoğraf, bir çocuğun \"").append(thing).append("\" çiziminin gerçek dünyada var olsaydı nasıl görüneceği. ")
+        append("Bu fotoğrafla başlayan 8 saniyelik, TEK ÇEKİMLİK gerçek bir video çekeceğiz: bu tuhaf şey, gerçek karşılığı ne yapıyorsa onu tamamen doğal bir şekilde yapacak ve tuhaf şekli hiç bozulmayacak.\n\n")
+        append("Bilinenler:\n")
+        if (reveal.kind.isNotBlank()) append("- Türü: ").append(reveal.kind).append('\n')
+        if (reveal.size.isNotBlank()) append("- Gerçek boyutu: ").append(reveal.size).append('\n')
+        if (reveal.material.isNotBlank()) append("- Malzemesi: ").append(reveal.material).append('\n')
+        if (reveal.scene.isNotBlank()) append("- Mekân: ").append(reveal.scene).append('\n')
+        if (reveal.describe.isNotBlank()) append("- Çizimin tuhaf şekli: ").append(reveal.describe).append('\n')
+        append("\nÖnce \"").append(thing).append("\" kelimesinin gerçek dünyada nasıl var olduğunu düşün: kendi kendine yaşayan bir canlı mı, kendi kendine çalışan ya da yol alan bir şey mi, biri kullandığında iş gören bir şey mi, yoksa yiyecek, içecek ya da bitki mi? ")
+        append("Sonra \"candidates\" listesine, bu şeyin gerçek karşılığının fotoğraftaki yerde doğal olarak yapacağı 6 farklı davranış ya da an yaz, her biri TEK kısa cümle. ")
+        append("Ardından bunlardan en doğal, en tanınır ve tuhaf şekille birleşince en komik olan 3'ünü seç ve \"ideas\" içinde sahnesiyle yaz.\n\n")
+        append("KESİN KURALLAR (her fikir bunlara uymalı, yazmadan önce tek tek kontrol et):\n")
+        append("1. Yıldız bu şeydir ve videonun her anında kendisi hareket eder ya da iş görür; donup kalmaz, olayı başka bir canlıya, şeye ya da kişiye bırakıp seyirci olmaz.\n")
+        append("2. Davranış gerçeğinden ayırt edilemeyecek kadar doğaldır: gerçek hızı, ritmi, ağırlığı ve çevreyle teması. Canlıysa türünün bir bireyi gibi yaşar; kendi kendine çalışan ya da yol alan bir şeyse gerçeğinde hareket eden parçaları aynı biçimde işler ve gerçek hızında ilerler; biri kullandığında iş gören bir şeyse yalnızca bir kişinin elleri onu gerçeğindeki gibi kullanır.\n")
+        append("3. Şekil hiç değişmez: davranışını çizimdeki parçalarla yapar, her parça gerçeğindeki karşılığının işini görür; parçalar yalnızca bağlı oldukları yerden döner ya da kıpırdar; gövde esnemez, uzamaz; parça eklenmez, eksik parça tamamlanmaz; görselde görünmeyen tarafını gösterecek kadar dönmez. Şeklini bozan eylem (kırmak, kesmek, yemek, açıp içini göstermek, elle büyük kısmını örtmek) YOK.\n")
+        append("4. Tek çekim, tek mekân: fotoğraftaki yer; kesme, sahne değişimi yok. Yol alıyorsa aynı yerin devamında ilerler.\n")
+        append("5. Boyut gerçek kalır: çevresindeki şeylere göre gerçek ölçüsünde görünür.\n")
+        append("6. 8 saniyeye sığar: 0–2 sn, 2–5 sn, 5–8 sn; her aralıkta şeyin kendisinin yaptığı net, görünür bir hareket vardır ve son aralık doğal, küçük bir sürprizle biter.\n")
+        append("7. Komiklik, tuhaf şeyin kendini tamamen normal sanıp gerçeği gibi davranmasından doğar; ton ciddi, sıradan bir kayıt gibidir. Tuhaf özelliği her an net görünür.\n")
+        append("8. Kamera tripodda sabit; şey yol alıyorsa kamera onu yumuşakça takip eder. Şey kadrajın alt yarısında ve tamamen görünür kalır; üst yarı sakin kalır (oraya yazı konacak).\n")
+        append("9. Ses gerçektir: şeyin kendi sesi ve çevreyle temasının sesi; konuşma ve müzik yok.\n\n")
+        append("Her fikir için: \"joke\" bu anın neden komik olduğunu anlatan TEK cümle; \"scene\" üç zaman aralığıyla yazılmış sahne (şeyin her aralıkta ne yaptığı, varsa ellerin ne yaptığı, ses). Hepsini TÜRKÇE yaz.\n")
         append("Yalnızca şu JSON'u yaz: {\"candidates\":[\"…\",\"…\",\"…\",\"…\",\"…\",\"…\"],\"ideas\":[{\"joke\":\"…\",\"scene\":\"…\"},{\"joke\":\"…\",\"scene\":\"…\"},{\"joke\":\"…\",\"scene\":\"…\"}]}")
     }
 
