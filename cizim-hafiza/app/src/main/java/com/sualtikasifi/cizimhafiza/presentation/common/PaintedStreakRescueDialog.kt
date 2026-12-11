@@ -58,16 +58,16 @@ import androidx.compose.ui.window.DialogProperties
 import com.sualtikasifi.cizimhafiza.R
 import androidx.compose.ui.Alignment.Companion.CenterVertically
 
-// streak_rescue_card is 1032 x 1454 (the board with its rounded title plaque; both buttons are drawn here in code);
+// streak_rescue_card is 1032 x 1454 (the board with its title banner; both buttons are drawn here in code);
 // the rectangles are x0, y0, x1, y1 in the picture's own pixels.
 private const val ArtW = 1032f
 private const val ArtH = 1454f
-private val TitleRect = floatArrayOf(205f, 288f, 825f, 438f)
+private val TitleRect = floatArrayOf(225f, 292f, 805f, 432f)
 private val MessageRect = floatArrayOf(190f, 712f, 842f, 892f)
 private val AdButtonRect = floatArrayOf(115f, 948f, 917f, 1112f)
 private val DismissButtonRect = floatArrayOf(175f, 1150f, 857f, 1266f)
 
-/** How far the title arches (hundredths of its size), following the plaque's oval top. */
+/** How far the title arches (hundredths of its size). */
 private const val TitleBend = 48
 
 /** How far a button's face sits above its lip, in the picture's pixels: the distance it caves in under the finger. */
@@ -97,7 +97,7 @@ private val DismissPaint = RescueButtonPaint(
 
 /**
  * The "your streak is about to break" window: the crowned dog peeking over a wooden board with a pencil and a paint
- * pot, a rounded glossy title plaque, the broken flame, and two buttons. The picture carries the board and the plaque;
+ * pot, the title banner, the broken flame, and two buttons. The picture carries the board and the banner;
  * the title, the line under the flame and both buttons are drawn here (so they follow the language). Each button has
  * depth: its face caves in onto its lip under the finger and springs back. [onRescue] opens a rewarded ad — wrap it
  * with adOnly().
@@ -150,7 +150,7 @@ fun PaintedStreakRescueDialog(
                     maxLines = 2,
                     minScale = 0.5f,
                     // a title like the others, placed by the title tuning (the day count changes, the tuning does not), but
-                    // arched more than a tuned curve would, along the plaque's own oval top
+                    // arched more than a tuned curve would
                     title = true,
                     tuneKey = stringResource(R.string.streak_rescue_title, 0).replaceFirst("0", "…"),
                     fixedBend = TitleBend,
