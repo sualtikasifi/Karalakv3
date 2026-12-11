@@ -297,6 +297,12 @@ class CurtisOverlay(
         canvas.drawRoundRect(box, 28f * s, 28f * s, shape)
         shape.clearShadowLayer()
         paper?.let { roundBitmap(canvas, it, box, 28f * s, cover = false) }
+        // the card's frame, in the game's orange, just inside its edge
+        shape.style = Paint.Style.STROKE
+        shape.strokeWidth = FRAME_EDGE * s
+        shape.color = FRAME_ORANGE
+        val half = FRAME_EDGE * s / 2f
+        canvas.drawRoundRect(RectF(box.left + half, box.top + half, box.right - half, box.bottom - half), 28f * s - half, 28f * s - half, shape)
         // the square the drawing is on, drawn in with a hairline
         val inset = 18f * s
         val inner = RectF(box.left + inset, box.top + inset, box.right - inset, box.top + inset + INNER * s)
@@ -470,6 +476,9 @@ class CurtisOverlay(
         const val BAND_W = 820f
         const val BAND_H = 150f
         const val PAPER = 0xFFFBFAF7.toInt()
+        /** The card's frame: how thick (design pixels) and which orange. */
+        const val FRAME_EDGE = 9f
+        const val FRAME_ORANGE = 0xFFFF8A1F.toInt()
         const val INK = 0xFF1B1B22.toInt()
         const val NAME_INK = 0xFF16161A.toInt()
         const val ASK_INK = 0xFF111111.toInt()
