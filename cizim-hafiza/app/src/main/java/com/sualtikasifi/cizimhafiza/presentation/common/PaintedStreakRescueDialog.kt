@@ -68,7 +68,7 @@ private val AdButtonRect = floatArrayOf(115f, 948f, 917f, 1112f)
 private val DismissButtonRect = floatArrayOf(175f, 1150f, 857f, 1266f)
 
 /** How far the title arches (hundredths of its size). */
-private const val TitleBend = 48
+private const val TitleBend = 56
 
 /** How far a button's face sits above its lip, in the picture's pixels: the distance it caves in under the finger. */
 private const val LipDepth = 14f
@@ -145,7 +145,7 @@ fun PaintedStreakRescueDialog(
                 )
                 LetteredText(
                     text = title,
-                    size = fs(80f),
+                    size = fs(90f),
                     outline = RescueTitleOutline,
                     maxLines = 2,
                     minScale = 0.5f,
@@ -169,7 +169,8 @@ fun PaintedStreakRescueDialog(
                         .offset(u * MessageRect[0], u * MessageRect[1])
                         .size(u * (MessageRect[2] - MessageRect[0]), u * (MessageRect[3] - MessageRect[1]))
                 )
-                val labelShadow = with(LocalDensity.current) { Shadow(Color(0x8C9A3C00), Offset(0f, (u * 2.5f).toPx()), (u * 3.5f).toPx()) }
+                val labelShadow = with(LocalDensity.current) { Shadow(Color(0xA69A3C00), Offset(0f, (u * 3f).toPx()), (u * 4f).toPx()) }
+                val darkLabelShadow = with(LocalDensity.current) { Shadow(Color(0x4D6B4122), Offset(0f, (u * 2.5f).toPx()), (u * 3.5f).toPx()) }
                 RescueButton(AdButtonRect, u, AdPaint, onRescue) { faceH ->
                     Row(
                         Modifier.fillMaxSize().padding(start = u * 30f, end = u * 40f),
@@ -192,7 +193,7 @@ fun PaintedStreakRescueDialog(
                 RescueButton(DismissButtonRect, u, DismissPaint, onDismiss) {
                     FitText(
                         text = dismissText,
-                        style = PaintedStyle(color = RescueInk, fontSize = fs(54f), fontWeight = FontWeight.Bold, textAlign = TextAlign.Center),
+                        style = PaintedStyle(color = RescueInk, fontSize = fs(54f), fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, shadow = darkLabelShadow),
                         maxLines = 1, minScale = 0.55f,
                         modifier = Modifier.fillMaxWidth().padding(horizontal = u * 44f)
                     )
