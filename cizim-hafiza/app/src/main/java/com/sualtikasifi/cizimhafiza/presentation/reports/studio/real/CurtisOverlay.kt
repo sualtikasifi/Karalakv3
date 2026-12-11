@@ -460,7 +460,7 @@ class CurtisOverlay(
         /** The game frame around the picture, when there is one: its whole badge, ornaments and all. */
         const val FRAME = 96f
         /** The picture (and the name after it) sits this far in from the drawing square's left edge, so a frame's ornaments stay clear of the card's edge. */
-        const val AVATAR_IN = 16f
+        const val AVATAR_IN = 4f
         const val CARD_TILT = -2.5f
         const val MSG_W = 520f
         /** The size of the two words stacked beside the big number, and their line height. */
