@@ -290,27 +290,19 @@ class CurtisOverlay(
         val s = lay.cardScale
         canvas.save()
         canvas.rotate(CARD_TILT, box.centerX(), box.centerY())
-        // the print and its shadow
+        // the card is the game's orange, with its shadow; the drawing sits on a white sheet of paper laid on it, and the player's row below is on the orange
         shape.style = Paint.Style.FILL
-        shape.color = PAPER
+        shape.color = FRAME_ORANGE
         shape.setShadowLayer(48f * s, 0f, 24f * s, 0x61000000)
         canvas.drawRoundRect(box, 28f * s, 28f * s, shape)
         shape.clearShadowLayer()
-        paper?.let { roundBitmap(canvas, it, box, 28f * s, cover = false) }
-        // the card's frame, in the game's orange, just inside its edge
-        shape.style = Paint.Style.STROKE
-        shape.strokeWidth = FRAME_EDGE * s
-        shape.color = FRAME_ORANGE
-        val half = FRAME_EDGE * s / 2f
-        canvas.drawRoundRect(RectF(box.left + half, box.top + half, box.right - half, box.bottom - half), 28f * s - half, 28f * s - half, shape)
-        // the square the drawing is on, drawn in with a hairline
         val inset = 18f * s
         val inner = RectF(box.left + inset, box.top + inset, box.right - inset, box.top + inset + INNER * s)
-        shape.style = Paint.Style.STROKE
-        shape.strokeWidth = 1.5f * s
-        shape.color = 0x14000000
-        canvas.drawRoundRect(inner, 16f * s, 16f * s, shape)
-        shape.style = Paint.Style.FILL
+        val edge = FRAME_EDGE * s
+        val sheet = RectF(box.left + edge, box.top + edge, box.right - edge, inner.bottom)
+        shape.color = PAPER
+        canvas.drawRoundRect(sheet, 22f * s, 22f * s, shape)
+        paper?.let { roundBitmap(canvas, it, sheet, 22f * s, cover = true) }
         val m = 10f * s
         replay?.draw(canvas, RectF(inner.left + m, inner.top + m, inner.right - m, inner.bottom - m), 1f, ink, 0.022f)
         // the player: their picture in their game frame (or in a white ring, with no frame), and the name
@@ -349,7 +341,7 @@ class CurtisOverlay(
             }
             nx = cx + r + 14f * s
         }
-        val np = text(assets.modernBold, 25f * s, NAME_INK, -0.008f)
+        val np = text(assets.modernBold, 25f * s, NAME_INK, -0.008f).apply { setShadowLayer(4f * s, 0f, 1f * s, 0x40000000) }
         val room = box.right - inset - nx
         val shown = TextUtils.ellipsize(name, np, room, TextUtils.TruncateAt.END).toString()
         canvas.drawText(shown, nx, cy - (np.ascent() + np.descent()) / 2f, np)
@@ -476,11 +468,11 @@ class CurtisOverlay(
         const val BAND_W = 820f
         const val BAND_H = 150f
         const val PAPER = 0xFFFBFAF7.toInt()
-        /** The card's frame: how thick (design pixels) and which orange. */
-        const val FRAME_EDGE = 9f
+        /** The card's orange: how wide its border around the drawing's white sheet is (design pixels), and which orange. */
+        const val FRAME_EDGE = 12f
         const val FRAME_ORANGE = 0xFFFF8A1F.toInt()
         const val INK = 0xFF1B1B22.toInt()
-        const val NAME_INK = 0xFF16161A.toInt()
+        const val NAME_INK = 0xFFFFFFFF.toInt()
         const val ASK_INK = 0xFF111111.toInt()
         const val BAND = 0xA6121216.toInt()
     }
