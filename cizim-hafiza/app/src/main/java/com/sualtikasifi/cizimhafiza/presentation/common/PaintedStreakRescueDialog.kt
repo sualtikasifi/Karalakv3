@@ -62,7 +62,7 @@ import androidx.compose.ui.Alignment.Companion.CenterVertically
 // the rectangles are x0, y0, x1, y1 in the picture's own pixels.
 private const val ArtW = 1032f
 private const val ArtH = 1454f
-private val TitleRect = floatArrayOf(215f, 296f, 815f, 440f)
+private val TitleRect = floatArrayOf(215f, 312f, 815f, 456f)
 private val MessageRect = floatArrayOf(190f, 712f, 842f, 892f)
 private val AdButtonRect = floatArrayOf(115f, 948f, 917f, 1112f)
 private val DismissButtonRect = floatArrayOf(175f, 1150f, 857f, 1266f)
