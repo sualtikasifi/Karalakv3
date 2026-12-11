@@ -62,7 +62,7 @@ import androidx.compose.ui.Alignment.Companion.CenterVertically
 // the rectangles are x0, y0, x1, y1 in the picture's own pixels.
 private const val ArtW = 1032f
 private const val ArtH = 1454f
-private val TitleRect = floatArrayOf(225f, 292f, 805f, 432f)
+private val TitleRect = floatArrayOf(215f, 296f, 815f, 440f)
 private val MessageRect = floatArrayOf(190f, 712f, 842f, 892f)
 private val AdButtonRect = floatArrayOf(115f, 948f, 917f, 1112f)
 private val DismissButtonRect = floatArrayOf(175f, 1150f, 857f, 1266f)
@@ -145,7 +145,7 @@ fun PaintedStreakRescueDialog(
                 )
                 LetteredText(
                     text = title,
-                    size = fs(90f),
+                    size = fs(98f),
                     outline = RescueTitleOutline,
                     maxLines = 2,
                     minScale = 0.5f,
