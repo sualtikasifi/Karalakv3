@@ -32,7 +32,9 @@ data class RealDrawing(
     val level: Int = 0,
     val frameId: String = "",
     /** A picture picked by hand for the round slot (a file name in the project's media folder); null: the default picture. */
-    val photo: String? = null
+    val photo: String? = null,
+    /** One of the game's own profile pictures ([com.sualtikasifi.cizimhafiza.domain.model.AvatarGallery] id) for the round slot; empty: the mascot. */
+    val avatar: String = ""
 ) {
     val named: Boolean get() = nickname.isNotBlank()
 }
