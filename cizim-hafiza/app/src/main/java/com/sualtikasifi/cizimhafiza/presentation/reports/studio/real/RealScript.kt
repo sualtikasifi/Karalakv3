@@ -490,6 +490,7 @@ object RealCopy {
     fun imagePrompt(word: String, seconds: Int, reveal: RealReveal?, curtis: Boolean = false): String = buildString {
         val thing = word.ifBlank { "nesne" }
         val kind = Kind.of(reveal?.kind)
+        if (curtis) append(CURTIS_PHOTO_FIRST)
         append("Ekteki çizim, bir çizim oyununda \"").append(thing).append("\" kelimesi için ").append(seconds).append(" saniyede yapılmış hızlı bir karalama. ")
         append("Bu çizimi, çizildiği gibi gerçekten var olan bir \"").append(thing).append("\" hâline getir ve onu gerçek bir telefon fotoğrafı olarak göster: bir çocuk çiziminin gerçek hâli. ")
         append("Şekli çizimdeki gibi, yüzeyi ve ortamı tamamen gerçek olsun.\n\n")
@@ -542,13 +543,29 @@ object RealCopy {
         if (curtis) {
             append("Ton: ciddiyetle çekilmiş bir doğa ya da belgesel fotoğrafı gibi; tuhaflık hiç saklanmadan, sanki olağan bir şeymiş gibi durur. Komik ve hafif tekinsiz; sevimli bir oyuncak, peluş, maskot ya da çizgi film karakteri gibi görünmesin, korkunç da olmasın. Çizimi herkes bir bakışta içinde tanımalı.\n")
             append("Yerleşim: konu kadrajın ALT yarısında (yukarıdan aşağı yaklaşık %50 ile %85 arası) durur, tamamı görünür, ortada ya da hafifçe bir yana yaslı. Kadrajın ÜST yarısı sade ve sakin bir arka plan olsun (çit, sarmaşık, duvar, ağaçlar, gökyüzü ya da sis): oraya sonradan yazı ve çizim konacak, orada önemli bir şey olmasın. Video bu görselden başlayacak.\n")
-            append("Çıktı: tek görsel, dikey 9:16. Görselde kâğıt, kalem çizgisi, yazı, logo, çerçeve ve fazladan karakter olmasın.")
+            append("Çıktı: tek görsel, dikey 9:16. Görselde kâğıt, kalem çizgisi, yazı, logo, çerçeve ve fazladan karakter olmasın.\n")
+            append(CURTIS_PHOTO_LAST)
         } else {
             append("Ton: komik ve sevimli bir tuhaflık; ürkütücü ya da korkutucu olmasın. Çizimi herkes bir bakışta içinde tanımalı.\n")
             append("Yerleşim: çizim kare bir kâğıdın ortasına sığacak şekilde çizilmiş. O kâğıdı kadrajın genişliği kadar, dikeyde ortada bir kare say ve nesneyi bu karenin içinde, çizimin kâğıttaki yeri ve oranlarıyla aynen yerleştir; karenin dışı sahnenin devamı olsun. Video bu görselden başlayacak ve çizim ona kayarak dönüşecek.\n")
             append("Çıktı: tek görsel, dikey 9:16. Kâğıt, kalem çizgisi, yazı, çerçeve ve fazladan karakter olmasın.")
         }
     }
+
+    /**
+     * "Tom Curtis": the first words of the picture prompt. Given the whole prompt at once, ChatGPT drew a clean cartoon
+     * (flat colours, an outline, a sunny storybook sky) with the right shape; asked afterwards for "a more realistic picture
+     * without spoiling the drawing" it made the photograph that is wanted. So the medium is said before anything else.
+     */
+    const val CURTIS_PHOTO_FIRST =
+        "ÇIKTI BİR FOTOĞRAF: gerçek bir kamerayla çekilmiş, fotogerçekçi bir görsel. Çizgi film, illüstrasyon, dijital resim, boyama ya da 3B animasyon DEĞİL.\n\n"
+
+    /**
+     * "Tom Curtis": the last words of the picture prompt, the follow-up that worked, said again in full: the drawing stays
+     * exactly as it is and only the look becomes photographic (real fur and mud and light instead of painted colour and outline).
+     */
+    const val CURTIS_PHOTO_LAST =
+        "SON KONTROL: Çizimi bozmadan daha gerçekçi bir görsel istiyorum. Şekil çizimdeki gibi kalsın; yalnızca görünüm gerçek bir fotoğraf olsun: çizgi film gibi temiz, düz ve parlak renkler değil, gerçek tüy telleri, deri, çamur, toz, ıslak zemin ve doğal, yumuşak, hafif donuk ışık. Konunun etrafında koyu kontur çizgisi olmasın; kenarlar gerçek bir nesnenin kenarı gibi, gölgeyle ve dokuyla belli olsun."
 
     /**
      * "Tom Curtis": the realism the picture is held to. The first pictures came out looking like cartoons ("sevimli",
