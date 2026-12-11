@@ -93,6 +93,9 @@ class CurtisTest {
             // the shape rule comes first and wins a clash, but never by leaving the thing still
             assertTrue(prompt, prompt.indexOf("ŞEKİL KURALI") < prompt.indexOf("DAVRANIŞ KURALI"))
             assertTrue(prompt, prompt.contains("hareketsiz kalmaz"))
+            // absurdity is guarded first and last, so the video never turns the odd drawing into a tidy one
+            assertTrue(prompt, prompt.contains("EN ÖNEMLİ ŞEY ABSÜRTLÜKTÜR"))
+            assertTrue(prompt, prompt.endsWith(RealCopy.CURTIS_VIDEO_LAST))
             assertTrue(prompt, prompt.contains(reveal.describe))
             // nothing left over from the rules that froze it
             listOf("küçük ve yavaş", "neredeyse hareketsiz", "Hareket küçük", "yerinde SABİT", "hiç hareket etmez").forEach {
@@ -219,6 +222,18 @@ class CurtisTest {
         assertEquals(listOf(RealPhase.Hook, RealPhase.Clip), events.map { it.phase })
         assertEquals(RealRenderer.CURTIS_STILL_MS, events[1].clipAtMs)
         assertEquals(RealRenderer.CURTIS_STILL_MS + 8_000L, RealTimeline.totalMs(events))
-        assertTrue(RealRenderer.CURTIS_LOOP_MS < 8_000L)
+    }
+
+    @Test
+    fun joinedVideosPlayBackToBackAndEachFadesIntoTheNext() {
+        val a = RealReveal("a", clip = "a.mp4", clipMs = 8_000)
+        val b = RealReveal("b", clip = "b.mp4", clipMs = 6_000)
+        val events = RealTimeline.build(listOf(a, b), RealRenderer.CURTIS_STILL_MS)
+        assertEquals(listOf(RealPhase.Hook, RealPhase.Clip, RealPhase.Clip), events.map { it.phase })
+        assertEquals(listOf(0, 0, 1), events.map { it.index })
+        // the second clip starts where the first ends, so the fade sits inside the first one's last moment
+        assertEquals(events[1].endMs, events[2].startMs)
+        assertEquals(RealRenderer.CURTIS_STILL_MS + 14_000L, RealTimeline.totalMs(events))
+        assertTrue(RealRenderer.CURTIS_FADE_MS in 1 until 1_000L)
     }
 }

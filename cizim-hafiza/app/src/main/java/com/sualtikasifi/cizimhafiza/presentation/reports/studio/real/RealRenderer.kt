@@ -87,13 +87,18 @@ class RealRenderer(
      * and its last moment fades back into that first frame so the video replays seamlessly. This layer (the drawing
      * on its card, the time it took with the challenge, and the app's band) lies still over all of it.
      */
-    private val curtis: CurtisOverlay? = null
+    private val curtis: CurtisOverlay? = null,
+    /** "Çoklu video": the drawings whose clips the "Tom Curtis" cut joins, in order, each fading into the next; empty: the featured one alone. */
+    curtisIds: List<String> = emptyList()
 ) : VoicedVideo {
     /** The video is one drawing's: the project's featured one. */
     private val featured = project.featured
     private val shown = listOfNotNull(featured)
+    /** The clips of a "Tom Curtis" video, one or several; each carries its own drawing, player and time on the still layer. */
+    private val curtisShown: List<RealReveal> =
+        if (curtis == null) emptyList() else curtisIds.mapNotNull { id -> project.shown.find { it.sampleId == id } }.ifEmpty { listOfNotNull(featured) }
     val events: List<RealEvent> = when {
-        curtis != null && featured != null -> RealTimeline.build(listOf(featured), CURTIS_STILL_MS)
+        curtis != null && curtisShown.isNotEmpty() -> RealTimeline.build(curtisShown, CURTIS_STILL_MS)
         organic && featured != null -> RealTimeline.build(listOf(featured), ORGANIC_STILL_MS, featured.outroMs)
         else -> RealTimeline.build(featured, promoMs, endCardMs, howtoMs)
     }
@@ -129,17 +134,18 @@ class RealRenderer(
                     add(ClipSound(hookVoiceFile, e.startMs + RealTimeline.VOICE_AT, f.hook.voiceMs, 1f, voice = true))
                 }
                 RealPhase.Clip -> {
-                    clipRange = e.clipAtMs until e.clipAtMs + e.clipMs
+                    clipRange = (clipRange?.first ?: e.clipAtMs) until e.clipAtMs + e.clipMs
                     val at = e.clipAtMs
                     if (narrationVoiceFile != null && f.narration.voice != null) {
                         add(ClipSound(narrationVoiceFile, at + narrationAt, f.narration.voiceMs, 1f, voice = true))
                     }
-                    // looping, the clip's sound fades out with its picture, so the replay does not start on a cut-off sound
+                    // a joined video's clip, when another follows, fades out with its picture as that one fades in
+                    val own = if (curtis != null) curtisShown.getOrNull(e.index) ?: f else f
+                    val fadesOut = curtis != null && e.index < curtisShown.lastIndex
                     val clipMs = e.clipMs
-                    val looping = curtis != null
-                    if (clipGain > 0f) clipFiles[f.sampleId]?.let {
-                        add(ClipSound(it, at, e.clipMs, clipGain, fromMs = f.clipStartMs, shape = { ms ->
-                            val tail = if (looping) ((clipMs - ms).toFloat() / CURTIS_LOOP_MS).coerceIn(0f, 1f) else 1f
+                    if (clipGain > 0f) clipFiles[own.sampleId]?.let {
+                        add(ClipSound(it, at, e.clipMs, clipGain, fromMs = own.clipStartMs, shape = { ms ->
+                            val tail = if (fadesOut) ((clipMs - ms).toFloat() / CURTIS_FADE_MS).coerceIn(0f, 1f) else 1f
                             RealMix.clipGainAt(at + ms, at, voices) * tail
                         }))
                     }
@@ -264,29 +270,42 @@ class RealRenderer(
     }
 
     /**
-     * The clip's first frame, copied (a render's frames are recycled as it moves on): held at the start of a "Tom Curtis"
-     * video and faded back into at its end.
+     * A clip's first frame, copied (a render's frames are recycled as it moves on): held at the start of a "Tom Curtis"
+     * video, and what the next clip of a joined video shows while the one before it fades into it.
      */
-    private val curtisFirst: Bitmap? by lazy {
-        val f = featured ?: return@lazy null
-        clips[f.sampleId]?.frameAt(f.clipStartMs)?.takeIf { !it.isRecycled }?.let { runCatching { it.copy(it.config ?: Bitmap.Config.ARGB_8888, false) }.getOrNull() }
+    private val curtisFirsts = HashMap<String, Bitmap?>()
+
+    private fun curtisFirst(r: RealReveal): Bitmap? = curtisFirsts.getOrPut(r.sampleId) {
+        clips[r.sampleId]?.frameAt(r.clipStartMs)?.takeIf { !it.isRecycled }?.let { runCatching { it.copy(it.config ?: Bitmap.Config.ARGB_8888, false) }.getOrNull() }
     }
 
-    /** A "Tom Curtis" frame: the still first frame, then the clip fading back into it at the end, and the overlay over it all. */
+    /**
+     * A "Tom Curtis" frame: the still first frame, then the clip, and the still layer of that drawing over it. A joined
+     * video's clip ends by fading into the next one's first frame (with the next one's own layer) over [CURTIS_FADE_MS].
+     */
     private fun drawCurtis(canvas: Canvas, t: Long, overlay: CurtisOverlay) {
         canvas.drawColor(C.INK)
-        val f = featured ?: return
+        if (curtisShown.isEmpty()) return
         val e = RealTimeline.at(events, t)
-        val first = curtisFirst
-        if (e.phase == RealPhase.Clip) {
-            val at = (t - e.clipAtMs).coerceIn(0L, e.clipMs)
-            clips[f.sampleId]?.frameAt(f.clipStartMs + at)?.let { clipFrame(canvas, it) } ?: first?.let { clipFrame(canvas, it) }
+        val i = e.index.coerceIn(0, curtisShown.lastIndex)
+        curtisScene(canvas, overlay, i, if (e.phase == RealPhase.Clip) (t - e.clipAtMs).coerceIn(0L, e.clipMs) else -1L)
+        if (e.phase == RealPhase.Clip && i < curtisShown.lastIndex) {
             val toEnd = e.endMs - t
-            if (first != null && toEnd < CURTIS_LOOP_MS) clipFrame(canvas, first, Ease.inOut(1f - toEnd.toFloat() / CURTIS_LOOP_MS))
-        } else {
-            first?.let { clipFrame(canvas, it) }
+            if (toEnd < CURTIS_FADE_MS) {
+                val a = Ease.inOut(1f - toEnd.toFloat() / CURTIS_FADE_MS).coerceIn(0f, 1f)
+                canvas.saveLayerAlpha(null, (255 * a).toInt())
+                curtisScene(canvas, overlay, i + 1, -1L)
+                canvas.restore()
+            }
         }
-        val d = project.drawing(f.sampleId) ?: return
+    }
+
+    /** One clip's picture ([at] ms into it; below 0 its still first frame) with its drawing's layer over it. */
+    private fun curtisScene(canvas: Canvas, overlay: CurtisOverlay, index: Int, at: Long) {
+        val r = curtisShown.getOrNull(index) ?: return
+        val frame = if (at >= 0L) clips[r.sampleId]?.frameAt(r.clipStartMs + at) else null
+        (frame ?: curtisFirst(r))?.let { clipFrame(canvas, it) }
+        val d = project.drawing(r.sampleId) ?: return
         overlay.draw(canvas, d, replay(d.id), d.photo?.let { photoFiles[d.id] }?.let { file -> handPhotos.getOrPut(d.id) { RealImages.load(file, maxSide = 512) } } ?: galleryOf(d), W, H)
     }
 
@@ -1025,9 +1044,10 @@ class RealRenderer(
         private const val CAPTION_SPACING = 0.86f
         /** The organic cut opens on the drawing being drawn (sped up) for this long, then fades into the clip over [ORGANIC_FADE_MS]; looping, it fades back in over the end. */
         const val ORGANIC_STILL_MS = 1_400L
-        /** A "Tom Curtis" video holds the clip's first frame this long before it moves, and fades back into it over its last [CURTIS_LOOP_MS]. */
+        /** A "Tom Curtis" video holds the clip's first frame this long before it moves, then plays the clip to its end (no fade back to the start). */
         const val CURTIS_STILL_MS = 500L
-        const val CURTIS_LOOP_MS = 400L
+        /** In a joined "Tom Curtis" video a clip fades into the next one over its last moment (picture and sound). */
+        const val CURTIS_FADE_MS = 350L
         /** In the organic opening the drawing is drawn, sped up, in this long, and held done for the rest of it. */
         private const val ORGANIC_DRAW_MS = 1_190L
         private const val ORGANIC_FADE_MS = 500L

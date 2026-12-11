@@ -289,7 +289,11 @@ data class RealUi(
     /** "Tom Curtis": which of its [CURTIS_STEPS] screens is open, where its three groups sit on the video, and which challenge it asks; kept on this phone. */
     val curtisStep: Int = 1,
     val curtis: com.sualtikasifi.cizimhafiza.presentation.reports.studio.real.CurtisLayout = com.sualtikasifi.cizimhafiza.presentation.reports.studio.real.CurtisLayout(),
-    val curtisAsk: Int = 0
+    val curtisAsk: Int = 0,
+    /** "Çoklu video": the clips of several drawings joined into one video with quick fades ([MULTI_STEPS] screens, open on [multiStep]); [multiOff] are the drawings left out. */
+    val curtisMulti: Boolean = false,
+    val multiStep: Int = 1,
+    val multiOff: Set<String> = emptySet()
 )
 
 enum class RealTab { Prepare, Library, Settings }
@@ -315,6 +319,10 @@ const val CURTIS_LAYOUT_STEP = 9
 const val CURTIS_PREVIEW_STEP = 11
 /** While the layer is placed, the preview shows the clip this far in (past the still opening). */
 const val CURTIS_LAYOUT_PREVIEW_MS = 1_500L
+/** "Çoklu video" screens: 1 videos · 2 layout · 3 music · 4 preview · 5 make and share. */
+const val MULTI_STEPS = 5
+const val MULTI_LAYOUT_STEP = 2
+const val MULTI_PREVIEW_STEP = 4
 
 enum class ShareTarget { ChatGpt, Gemini }
 

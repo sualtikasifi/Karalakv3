@@ -142,7 +142,9 @@ fun StudioPanel(viewModel: StudioViewModel = hiltViewModel()) {
             StudioPage.Make -> when (st.format) {
                 StudioFormat.Forgot, StudioFormat.ForgotOrganic -> StepFlow(forgotFlow(st, viewModel, context), st.forgot.step - 1, { viewModel.setForgotStep(it + 1) }, onNew = viewModel::newForgot)
                 StudioFormat.RealLife, StudioFormat.RealOrganic -> StepFlow(realFlow(st, viewModel, context), st.real.step - 1, { viewModel.setRealStep(it + 1) }, onNew = { viewModel.resetReal() })
-                StudioFormat.TomCurtis -> StepFlow(curtisFlow(st, viewModel, context), st.real.curtisStep - 1, { viewModel.setCurtisStep(it + 1) }, onNew = { viewModel.resetReal() })
+                StudioFormat.TomCurtis ->
+                    if (st.real.curtisMulti) StepFlow(multiFlow(st, viewModel, context), st.real.multiStep - 1, { viewModel.setMultiStep(it + 1) }, onNew = { viewModel.resetReal() }, extra = "Tek video" to { viewModel.setCurtisMulti(false) })
+                    else StepFlow(curtisFlow(st, viewModel, context), st.real.curtisStep - 1, { viewModel.setCurtisStep(it + 1) }, onNew = { viewModel.resetReal() }, extra = "Çoklu video" to { viewModel.setCurtisMulti(true) })
                 StudioFormat.Riddle -> PageList { riddleTab(st, viewModel, context) }
             }
             StudioPage.Library -> PageList { libraryTab(st, viewModel) }
@@ -321,7 +323,8 @@ internal fun PreviewCard(st: StudioState, vm: StudioViewModel, compact: Boolean 
                 val tooLong = st.format.isForgot && seconds > FORGOT_TARGET_SECONDS
                 if (!compact) Text(
                     when {
-                        st.format == StudioFormat.TomCurtis -> "≈ $seconds sn · klibin ilk karesi 0,5 sn durur, sonra kendi sesiyle oynar; çizim kartı, süre ve uygulama bandı baştan sona üstündedir. Seslendirme yok, sonu başa bağlanır."
+                        st.format == StudioFormat.TomCurtis && st.real.curtisMulti -> "≈ $seconds sn · videolar sırayla, aralarında hızlı geçişle oynar; her videonun kendi çizim kartı, süresi ve oyuncusu vardır. Tek müzik baştan sona çalar."
+                        st.format == StudioFormat.TomCurtis -> "≈ $seconds sn · klibin ilk karesi 0,5 sn durur, sonra kendi sesiyle oynar; çizim kartı, süre ve uygulama bandı baştan sona üstündedir. Seslendirme yok."
                         st.format == StudioFormat.RealOrganic -> "≈ $seconds sn · 1,4 sn hızlı çizim, yumuşak geçişle klip (kanca altyazı, Karalak kartı) ve kapanış; tanıtım yok, sonu başa bağlanır."
                         st.format == StudioFormat.RealLife -> "≈ $seconds sn · kanca, video (üstünde Karalak kartı), kapanış, tanıtım ve bitiş görseli."
                         st.format.isForgot && tooLong -> "≈ $seconds sn · $FORGOT_TARGET_SECONDS saniyeyi geçti, izlenme oranı düşebilir. Tahmin sayısını ya da cümleleri kısalt. Sesli videoda süre sesin uzunluğuna göre ayarlanır."

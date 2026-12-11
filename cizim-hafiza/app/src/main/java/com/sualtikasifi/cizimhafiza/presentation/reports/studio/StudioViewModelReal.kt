@@ -247,6 +247,48 @@ fun StudioViewModel.setCurtisStep(step: Int) {
     }
 }
 
+/** "Çoklu video" on or off: the same drawings and clips, joined into one video or made one by one. */
+fun StudioViewModel.setCurtisMulti(on: Boolean) {
+    updateReal { it.copy(curtisMulti = on, multiStep = 1) }
+    _state.update { it.copy(video = null, previewMs = 0L) }
+    refreshPreview()
+}
+
+/** Goes to one of the [MULTI_STEPS] screens of "Çoklu video". */
+fun StudioViewModel.setMultiStep(step: Int) {
+    val n = step.coerceIn(1, MULTI_STEPS)
+    updateReal { it.copy(multiStep = n) }
+    when (n) {
+        MULTI_LAYOUT_STEP -> setPreviewTime(CURTIS_LAYOUT_PREVIEW_MS)
+        MULTI_PREVIEW_STEP -> setPreviewTime(0L)
+        else -> Unit
+    }
+}
+
+/** Takes a drawing's clip in or out of the joined video. */
+fun StudioViewModel.toggleMultiVideo(sampleId: String) {
+    updateReal { it.copy(multiOff = if (sampleId in it.multiOff) it.multiOff - sampleId else it.multiOff + sampleId) }
+    _state.update { it.copy(video = null, previewMs = 0L) }
+    refreshPreview()
+}
+
+/** Moves a drawing's clip one place earlier ([delta] -1) or later (1) in the joined video. */
+fun StudioViewModel.moveMultiVideo(sampleId: String, delta: Int) {
+    _state.update { it.copy(previewMs = 0L) }
+    updateProject { p ->
+        val order = p.shown.map { it.sampleId }
+        val i = order.indexOf(sampleId)
+        val j = i + delta
+        if (i < 0 || j !in order.indices) return@updateProject p
+        val a = p.reveals.indexOfFirst { it.sampleId == order[i] }
+        val b = p.reveals.indexOfFirst { it.sampleId == order[j] }
+        val list = p.reveals.toMutableList()
+        list[a] = p.reveals[b]
+        list[b] = p.reveals[a]
+        p.copy(reveals = list)
+    }
+}
+
 /** Moves or resizes one of the "Tom Curtis" groups; the preview follows at once and the choice is kept on this phone. */
 fun StudioViewModel.setCurtisLayout(layout: CurtisLayout) {
     val c = layout.clamped()
@@ -441,7 +483,7 @@ fun StudioViewModel.resetCaptionY() = setCaptionY(CaptionPlace.DEFAULT)
 fun StudioViewModel.resetReal(confirmed: Boolean = false) {
     val current = _state.value.real.project ?: return
     if (!confirmed && current.media.isNotEmpty()) { updateReal { it.copy(confirmReset = true) }; return }
-    updateReal { it.copy(project = null, confirmReset = false, writeError = null, step = 1, voiceStep = 1, curtisStep = 1) }
+    updateReal { it.copy(project = null, confirmReset = false, writeError = null, step = 1, voiceStep = 1, curtisStep = 1, multiStep = 1, multiOff = emptySet()) }
     prefs().edit().putInt(STEP, 1).putInt(FLOW_STEP, 1).putInt(VOICE_STEP, 1).putInt(CURTIS_STEP, 1).apply()
     _state.update { it.copy(video = null, previewMs = 0L) }
     val kept = _state.value.real.library.flatMap { it.media }.toSet()
