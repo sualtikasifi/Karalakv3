@@ -470,7 +470,7 @@ class CurtisOverlay(
         const val PAPER = 0xFFFBFAF7.toInt()
         /** The card's orange: how wide its border around the drawing's white sheet is (design pixels), and which orange. */
         const val FRAME_EDGE = 12f
-        const val FRAME_ORANGE = 0xFFFF8A1F.toInt()
+        const val FRAME_ORANGE = 0xFFE8700C.toInt()
         const val INK = 0xFF1B1B22.toInt()
         const val NAME_INK = 0xFFFFFFFF.toInt()
         const val ASK_INK = 0xFF111111.toInt()
