@@ -50,7 +50,9 @@ import androidx.compose.material3.TextButton
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.ui.res.painterResource
+import com.sualtikasifi.cizimhafiza.R
 import com.sualtikasifi.cizimhafiza.domain.model.AvatarFrame
+import com.sualtikasifi.cizimhafiza.domain.model.AvatarGallery
 import com.sualtikasifi.cizimhafiza.presentation.reports.studio.real.PostStats
 import com.sualtikasifi.cizimhafiza.presentation.reports.studio.real.CURTIS_NO_FRAME
 import com.sualtikasifi.cizimhafiza.presentation.reports.studio.real.RealDrawing
@@ -551,12 +553,11 @@ internal fun LibraryViewer(item: LibraryItem, vm: StudioViewModel) {
 }
 
 /**
- * What the card says about the player, changeable by hand: the name (empty: "Anonim oyuncu"), the frame (any frame) and the picture in the round slot (from the gallery, or the default).
+ * What the card says about the player, changeable by hand: the name (empty: "Anonim oyuncu"), the frame (any frame) and the picture in the round slot (one of the game's own profile pictures, or the mascot).
  */
 @Composable
 internal fun PlayerEditor(d: RealDrawing?, vm: StudioViewModel, anyBusy: Boolean, frames: Boolean = true, curtis: Boolean = false) {
     if (d == null) return
-    val photoPicker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri -> uri?.let { vm.importPlayerPhoto(d.id, it) } }
     Field(if (curtis) "Kullanıcı adı (boş: Karalak oyuncusu)" else "Kullanıcı adı (boş: Anonim oyuncu)", d.nickname, { vm.setPlayerName(d.id, it) })
     // "Tom Curtis": the time is the video's headline, so the usual few seconds are one tap away
     if (curtis) {
@@ -590,11 +591,19 @@ internal fun PlayerEditor(d: RealDrawing?, vm: StudioViewModel, anyBusy: Boolean
             }
         }
     }
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 8.dp)) {
-        ActionButton(Icons.Filled.Download, if (d.photo == null) "Profil fotoğrafı seç" else "Fotoğrafı değiştir", Console.Surface, Console.Ink, Modifier.weight(1.4f)) {
-            if (!anyBusy) photoPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+    // the game has no photo upload: the picture is one of the game's own profile pictures
+    Text("Profil resmi", style = Console.Small, modifier = Modifier.padding(top = 8.dp))
+    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 4.dp)) {
+        item(key = "mascot") {
+            FrameChoice(selected = d.avatar.isBlank() && d.photo == null, onClick = { if (!anyBusy) vm.setPlayerAvatar(d.id, null) }) {
+                Image(painterResource(R.drawable.avatar_dino), contentDescription = "Karalak", modifier = Modifier.fillMaxSize().padding(4.dp))
+            }
         }
-        if (d.photo != null) ActionButton(Icons.Filled.Refresh, "Varsayılan", Console.Surface, Console.Critical, Modifier.weight(1f)) { vm.clearPlayerPhoto(d.id) }
+        items(AvatarGallery.entries, key = { it.id }) { e ->
+            FrameChoice(selected = d.avatar == e.id, onClick = { if (!anyBusy) vm.setPlayerAvatar(d.id, e.id) }) {
+                Image(painterResource(e.res), contentDescription = e.id, modifier = Modifier.fillMaxSize().padding(4.dp))
+            }
+        }
     }
 }
 

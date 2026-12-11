@@ -28,6 +28,13 @@ class CurtisTest {
         assertTrue(prompt, prompt.contains(RealCopy.CURTIS_REALISM))
         assertTrue(prompt, prompt.contains("ALT yarısında"))
         assertTrue(prompt, prompt.contains("bulutlu havanın"))
+        // said first and last, so a long prompt never ends in a cartoon: the medium, and the follow-up that worked
+        assertTrue(prompt, prompt.startsWith(RealCopy.CURTIS_PHOTO_FIRST))
+        assertTrue(prompt, prompt.endsWith(RealCopy.CURTIS_PHOTO_LAST))
+        assertTrue(prompt, prompt.contains("Çizimi bozmadan daha gerçekçi"))
+        val other = RealCopy.imagePrompt("inek", 6, cow)
+        assertFalse(other, other.contains("ÇIKTI BİR FOTOĞRAF"))
+        assertFalse(other, other.contains("SON KONTROL"))
         // not the cartoon tone of the other tabs, and no square of paper to fit the drawing into
         assertFalse(prompt, prompt.contains("komik ve sevimli bir tuhaflık"))
         assertFalse(prompt, prompt.contains("kâğıdın ortasına"))

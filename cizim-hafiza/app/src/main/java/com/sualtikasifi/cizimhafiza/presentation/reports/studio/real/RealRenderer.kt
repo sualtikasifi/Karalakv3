@@ -224,7 +224,10 @@ class RealRenderer(
     private val handPhotos = HashMap<String, Bitmap?>()
 
     /** The picture picked by hand, read once; otherwise the default one. */
-    private fun photoOf(d: RealDrawing): Bitmap? = (d.photo?.let { photoFiles[d.id] }?.let { f -> handPhotos.getOrPut(d.id) { RealImages.load(f, maxSide = 512) } }) ?: dino
+    private fun photoOf(d: RealDrawing): Bitmap? = (d.photo?.let { photoFiles[d.id] }?.let { f -> handPhotos.getOrPut(d.id) { RealImages.load(f, maxSide = 512) } }) ?: galleryOf(d) ?: dino
+
+    /** The game's own profile picture picked for this drawing, or null (the mascot). */
+    private fun galleryOf(d: RealDrawing): Bitmap? = com.sualtikasifi.cizimhafiza.domain.model.AvatarGallery.find(d.avatar.ifBlank { null })?.let { assets.picture(it.res) }
 
     private fun replay(id: String): StrokeReplay? = project.drawing(id)?.let { d -> replays.getOrPut(id) { StrokeReplay(d.strokes) } }
 
@@ -284,7 +287,7 @@ class RealRenderer(
             first?.let { clipFrame(canvas, it) }
         }
         val d = project.drawing(f.sampleId) ?: return
-        overlay.draw(canvas, d, replay(d.id), d.photo?.let { photoFiles[d.id] }?.let { file -> handPhotos.getOrPut(d.id) { RealImages.load(file, maxSide = 512) } }, W, H)
+        overlay.draw(canvas, d, replay(d.id), d.photo?.let { photoFiles[d.id] }?.let { file -> handPhotos.getOrPut(d.id) { RealImages.load(file, maxSide = 512) } } ?: galleryOf(d), W, H)
     }
 
     /** A small, soft "Karalak" in the top right corner, under where a platform's own status and name sit. */

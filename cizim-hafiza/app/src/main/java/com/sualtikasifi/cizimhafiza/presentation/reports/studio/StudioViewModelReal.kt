@@ -499,6 +499,12 @@ fun StudioViewModel.setDrawingSeconds(id: String, seconds: Int) {
 
 fun StudioViewModel.setPlayerFrame(id: String, frameName: String?) = updateDrawing(id) { it.copy(frameId = frameName.orEmpty()) }
 
+/** Picks one of the game's own profile pictures for the card's round slot ([avatarId] null or blank: the mascot). */
+fun StudioViewModel.setPlayerAvatar(id: String, avatarId: String?) {
+    updateDrawing(id) { it.copy(avatar = avatarId.orEmpty(), photo = null) }
+    pruneRealMedia()
+}
+
 /** Brings a picture from the gallery for the card's round slot. */
 fun StudioViewModel.importPlayerPhoto(id: String, uri: Uri) {
     if (_state.value.real.busy != null) return
