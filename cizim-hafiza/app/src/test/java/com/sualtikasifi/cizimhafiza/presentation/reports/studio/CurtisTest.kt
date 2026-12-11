@@ -223,4 +223,17 @@ class CurtisTest {
         assertEquals(RealRenderer.CURTIS_STILL_MS, events[1].clipAtMs)
         assertEquals(RealRenderer.CURTIS_STILL_MS + 8_000L, RealTimeline.totalMs(events))
     }
+
+    @Test
+    fun joinedVideosPlayBackToBackAndEachFadesIntoTheNext() {
+        val a = RealReveal("a", clip = "a.mp4", clipMs = 8_000)
+        val b = RealReveal("b", clip = "b.mp4", clipMs = 6_000)
+        val events = RealTimeline.build(listOf(a, b), RealRenderer.CURTIS_STILL_MS)
+        assertEquals(listOf(RealPhase.Hook, RealPhase.Clip, RealPhase.Clip), events.map { it.phase })
+        assertEquals(listOf(0, 0, 1), events.map { it.index })
+        // the second clip starts where the first ends, so the fade sits inside the first one's last moment
+        assertEquals(events[1].endMs, events[2].startMs)
+        assertEquals(RealRenderer.CURTIS_STILL_MS + 14_000L, RealTimeline.totalMs(events))
+        assertTrue(RealRenderer.CURTIS_FADE_MS in 1 until 1_000L)
+    }
 }

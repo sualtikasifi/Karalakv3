@@ -143,7 +143,7 @@ private fun LazyListScope.curtisGemini(vm: StudioViewModel, f: RealReveal, conte
 }
 
 /** Screen 9: the three groups placed on the clip, one at a time, with a live preview; and the challenge the message ends on. */
-private fun LazyListScope.stepCurtisLayout(st: StudioState, vm: StudioViewModel, d: RealDrawing?) {
+internal fun LazyListScope.stepCurtisLayout(st: StudioState, vm: StudioViewModel, d: RealDrawing?) {
     val r = st.real
     val c = r.curtis
     // the preview itself is pinned beside this list by the step (FlowStep.pinned), so it stays in view while the sliders move

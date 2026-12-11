@@ -345,14 +345,18 @@ class StudioViewModel @Inject constructor(
             val clip = f.clip ?: return null
             if (s.format.isCurtis) {
                 // no voice, no subtitles, no promo or end card: the clip with its own sound, the music, the still layer, and a loop
+                // "Çoklu video": every clip not left out, in the project's order, joined with quick fades; one drawing otherwise
+                val joined = if (s.real.curtisMulti) p.shown.filter { it.sampleId !in s.real.multiOff } else listOf(f)
+                if (joined.isEmpty()) return null
                 return RealRenderer(
                     assetsOrLoad(), p,
-                    clips = listOfNotNull(clipSource(clip)?.let { f.sampleId to it }).toMap(),
-                    clipFiles = mapOf(f.sampleId to realStore.file(clip)),
+                    clips = joined.mapNotNull { r -> r.clip?.let { c -> clipSource(c)?.let { r.sampleId to it } } }.toMap(),
+                    clipFiles = joined.mapNotNull { r -> r.clip?.let { c -> r.sampleId to realStore.file(c) } }.toMap(),
                     clipGain = CLIP_GAIN,
                     photoFiles = p.drawings.mapNotNull { d -> d.photo?.let { d.id to realStore.file(it) } }.toMap(),
                     musicFile = f.music?.takeIf { s.real.musicOn }?.let { RealMusic.target(context, it) },
-                    curtis = CurtisOverlay(assetsOrLoad(), s.lang, s.real.curtis, s.real.curtisAsk)
+                    curtis = CurtisOverlay(assetsOrLoad(), s.lang, s.real.curtis, s.real.curtisAsk),
+                    curtisIds = joined.map { it.sampleId }
                 )
             }
             val promo = s.real.promo?.takeIf { !organic && s.real.ending == RealEnding.Promo && s.real.promoMs > 0 }
