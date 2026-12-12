@@ -1,4 +1,5 @@
 import { appOnlyDialog, appWindow } from "./ui.js";
+import { rewardedOn, showRewarded } from "./ads.js";
 import { S as S0, fmtNum } from "./i18n.js";
 // Store page: jokers, pens, frames. Prices and catalogue come straight from the Android enums.
 const J = [["FIRST_LETTER", 200, "joker_first_letter", "joker_first_letter_desc", "joker_first_letter"], ["LETTER_COUNT", 150, "joker_letter_count", "joker_letter_count_desc", "joker_letter_count"], ["EXTRA_TIME", 250, "joker_extra_time", "joker_extra_time_desc", "joker_extra_time"]];
@@ -70,8 +71,18 @@ export function renderStore(ctx) {
     if (P.dailyJokerDay !== today) {
       const [type, , nameK, descK, img] = J[today % 3];
       const c = el("div", "djoker", `<img class="bg" src="img/st_daily_full.webp" alt=""><span class="dj-tag">${tt(ctx, "store_daily_joker_tag")}</span><div class="dj-art"><img src="img/${img}.webp" alt=""></div><div class="dj-txt"><b class="fitw">${tt(ctx, nameK)}</b><small>${tt(ctx, descK)}</small></div>`);
-      const b = el("button", "dj-btn", `<svg viewBox="0 0 24 24"><path fill="#fff" d="M12 2a10 10 0 100 20 10 10 0 000-20zm-2 14.5v-9l7 4.5z"/></svg><span>${({ tr: "Uygulamada ücretsiz al", en: "Get it free in the app", pt: "Grátis no app", es: "Gratis en la app" })[ctx.lang()] || "Get it free in the app"}</span>`);
-      b.onclick = () => appOnlyDialog(ctx.$("stage"));
+      // with web ads on, a rewarded ad as in the app (StoreViewModel.claimDailyJoker); otherwise the app has it
+      const adOn = rewardedOn("store_daily_joker");
+      const b = el("button", "dj-btn", `<svg viewBox="0 0 24 24"><path fill="#fff" d="M12 2a10 10 0 100 20 10 10 0 000-20zm-2 14.5v-9l7 4.5z"/></svg><span>${adOn ? S0("store_daily_joker_action") : ({ tr: "Uygulamada ücretsiz al", en: "Get it free in the app", pt: "Grátis no app", es: "Gratis en la app" })[ctx.lang()] || "Get it free in the app"}</span>`);
+      b.onclick = () => !adOn ? appOnlyDialog(ctx.$("stage")) : showRewarded("store_daily_joker", {
+        onEarned: () => {
+          // SettingsRepository.claimDailyJoker: today's joker plus the Sabah Jokeri runes' extra, once a day
+          if (P.dailyJokerDay === today) return;
+          P.dailyJokerDay = today; P.jokers[type] = (P.jokers[type] || 0) + 1 + Math.max(0, Math.min(10, ctx.runeFx("DJ")));
+          ctx.saveP(); renderStore(ctx); ctx.refreshHome(); toast(ctx, S0("store_daily_joker_claimed"));
+        },
+        onUnavailable: () => toast(ctx, S0("store_daily_joker_unavailable"), true),
+      });
       c.append(b); shelf.append(c);
     }
     J.forEach(([type, price, nameK, descK, img]) => {

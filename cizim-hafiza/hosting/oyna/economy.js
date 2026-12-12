@@ -9,8 +9,9 @@
 export const CFG = {
   goldPerCorrectWord: 10, onlineWinGold: 100, levelGoldPerNewStar: 50,
   dailyGoldBase: 300, dailyGoldPerStreakDay: 30, chainBonusGold: 10, leagueMonthlyGold: 10000,
+  adGoldAmount: 500, adGoldCooldownHours: 3, adChestCooldownHours: 4,
 };
-const RANGES = { goldPerCorrectWord: [1, 1000], onlineWinGold: [0, 10000], levelGoldPerNewStar: [0, 10000], dailyGoldBase: [0, 100000], dailyGoldPerStreakDay: [0, 10000], chainBonusGold: [0, 1000], leagueMonthlyGold: [0, 1000000] };
+const RANGES = { goldPerCorrectWord: [1, 1000], onlineWinGold: [0, 10000], levelGoldPerNewStar: [0, 10000], dailyGoldBase: [0, 100000], dailyGoldPerStreakDay: [0, 10000], chainBonusGold: [0, 1000], leagueMonthlyGold: [0, 1000000], adGoldAmount: [0, 100000], adGoldCooldownHours: [1, 48], adChestCooldownHours: [1, 48] };
 const DEFAULTS = { ...CFG };
 
 /** Takes a config/economy document; a missing, wrong-typed or out-of-range field keeps its default (EconomyConfig.apply). */

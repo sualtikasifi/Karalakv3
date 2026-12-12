@@ -8,7 +8,7 @@ import { loadChat, chatText } from "./chat.js";
 import { loadRunes, layoutRunes, renderRunes, effect as runeFx, has as runeHas, applyRuneConfig, anyAffordable } from "./runes.js";
 import * as eco from "./economy.js";
 import { layoutReport, renderReport } from "./report.js";
-import { layoutChests, renderChests, award as awardChest, wonDialog } from "./chests.js";
+import { layoutChests, renderChests, award as awardChest, wonDialog, openNow as openChestNow } from "./chests.js";
 import { todayEpoch, msToMidnight, dailyWords, state as dailyState, record as dailyRecord } from "./daily.js";
 import { drawFxStroke } from "./penfx.js";
 import { openPenPicker, openFramePicker, openNickEdit } from "./picker.js";
@@ -24,6 +24,7 @@ import { syncNow, scheduleBackup } from "./sync.js";
 import { openRankLadder } from "./ranks.js";
 import { startSearch, stopSearch } from "./search.js";
 import { exitDialog, appOnlyDialog, sparkFlight, PLAY_URL } from "./ui.js";
+import { initAds, rewardedOn, showRewarded, gameFinished, notice } from "./ads.js";
 import { makeGhostRun, loadGhostNames, parseGhostId, ghostPenFor } from "./ghost.js";
 import { needsPrompt as legalNeeded, childMode, adultOnly, openAgeGate } from "./agegate.js";
 import { checkPenalties, lockGate } from "./penalty.js";
@@ -1019,6 +1020,7 @@ async function finish() {
   show("res2"); sfx.over(); if (wonChest !== undefined) setTimeout(() => wonDialog(ctx, wonChest), 700);
   const lvl = levelFor(P.xp), into = P.xp - xpFor(lvl), need = xpFor(lvl + 1) - xpFor(lvl), l0 = levelFor(xp0);
   const ring = (fid) => () => { const fr = frameRing(frameById(fid)); fr.style.cssText += ";width:100%;height:100%"; return fr; };
+  const leave = gameFinished(lvl); // an end-of-game ad, when one is due, plays on the way out (ads.js), never during the game
   renderResult(ctx, {
     n, total: round.length, score, xp: P.xp - xp0, gold, eventMult: xpEventOnly, stars: kind === "level" ? stars : null, pen: P.pen, nick: P.nick,
     daily: dailyRes, flags: round.map((w) => w.correct),
@@ -1026,8 +1028,8 @@ async function finish() {
     opp, myRing: ring(P.frame), oppRing: ring(opp ? highestFrameFor(opp.level || 1) : "SCRIBBLER"), oppItems: items,
     items: round.map((w) => ({ word: w.text, isCorrect: w.correct, strokes: w.strokes, penSkin: P.pen })),
     note: duelNote, rematch: duelRematch, rematchLabel: S("duel_rematch_action"),
-    onHome: () => { show("home"); if (gainOnce) { const g = gainOnce; gainOnce = null; homeGain(g.gold, g.xp); } },
-    next: kind === "level" && levelRun && levelRun.l < 10 ? { label: t().nextLevel, fn: () => startLevel(levelRun.w, levelRun.l + 1) } : null,
+    onHome: () => leave(() => { show("home"); if (gainOnce) { const g = gainOnce; gainOnce = null; homeGain(g.gold, g.xp); } }),
+    next: kind === "level" && levelRun && levelRun.l < 10 ? { label: t().nextLevel, fn: () => leave(() => startLevel(levelRun.w, levelRun.l + 1)) } : null,
   });
 }
 
@@ -1101,7 +1103,7 @@ function refreshHome() {
   for (const k of Object.keys(x.tiles)) $("tx-" + k).textContent = x.tiles[k];
 // "Çevrimdışı / Oyna" on two lines like "Arkadaşınla / Yarış" (a one-word name stays on one line)
 $("tx-offline").style.whiteSpace = "pre-line"; $("tx-offline").textContent = x.tiles.offline.replace(" ", "\n");
-  for (const k of ["gold", "chest"]) $("h-soon-" + k).textContent = x.appOnly;
+  paintHomeAds();
   refreshDaily(); renderChests(ctx);
   // A rune can be bought now: the mascot shows a pulsing badge (MainMenuViewModel.runeReady).
   $("h-rbadge").style.display = anyAffordable(P, P.gold, lv) ? "block" : "none";
@@ -1120,8 +1122,36 @@ $("tl-online").onclick = needNet(adultOnly(msg, async () => { if (!(await lockGa
 $("on-back").onclick = () => show("home"); $("oj-back").onclick = () => show("onl"); $("oc-back").onclick = () => show("onl");
 $("on-create").onclick = () => show("onc"); $("on-join").onclick = () => show("onj");
 $("ow-back").onclick = () => { ctx.confirm(t().leaveQ || "?", t().yes, () => leaveLobby(ctx)); };
-// the ad-reward tiles live only in the phone app: a tap goes straight to the store page
-$("h-veil-gold").onclick = $("h-veil-chest").onclick = () => window.open(PLAY_URL, "_blank", "noopener"); $("h-rank").onclick = () => openRankLadder(ctx); $("h-avatar").onclick = () => openFramePicker(ctx); $("h-pen").onclick = () => openPenPicker(ctx);  $("h-rank").onclick = () => openRankLadder(ctx);
+// The two ad-reward tiles (MainMenuViewModel.watchAdForGold / watchAdForChest): with web ads on, a watched ad pays +500 gold or opens
+// a free Gold chest, then the tile waits its cooldown (config/economy hours, shortened by the ad-cooldown runes) — kept in this browser.
+// Without web ads they live only in the phone app and a tap goes straight to the store page.
+const HOME_AD = { gold: { key: "adGoldNext", placement: "home_gold", hours: () => eco.CFG.adGoldCooldownHours }, chest: { key: "adChestNext", placement: "home_free_chest", hours: () => eco.CFG.adChestCooldownHours } };
+let homeAdTick = null;
+function paintHomeAds() {
+  const x = t(), now = Date.now(); let waiting = false;
+  for (const k of ["gold", "chest"]) {
+    const on = rewardedOn(HOME_AD[k].placement), left = (P[HOME_AD[k].key] || 0) - now, z = (n) => String(Math.floor(n)).padStart(2, "0");
+    $("h-veil-" + k).classList.toggle("ad-on", on && left <= 0);
+    $("h-soon-" + k).textContent = !on ? x.appOnly : left > 0 ? `${z(left / 3600e3)}:${z(left % 3600e3 / 60e3)}:${z(left % 60e3 / 1e3)}` : S("home_ad_watch");
+    if (on && left > 0) waiting = true;
+  }
+  clearInterval(homeAdTick); if (waiting) homeAdTick = setInterval(() => { if (current === "home") paintHomeAds(); }, 1000);
+}
+function homeAd(k) {
+  const H = HOME_AD[k];
+  if (!rewardedOn(H.placement)) { window.open(PLAY_URL, "_blank", "noopener"); return; }
+  if ((P[H.key] || 0) > Date.now()) return;
+  showRewarded(H.placement, {
+    onEarned: () => {
+      if ((P[H.key] || 0) > Date.now()) return;
+      P[H.key] = Date.now() + Math.floor(H.hours() * 3600e3 * (100 - Math.max(0, runeFx(P, "ADCD"))) / 100);
+      if (k === "gold") { const g = eco.CFG.adGoldAmount; P.gold += g; saveP(); refreshHome(); homeGain(g, 0); notice(S("home_ad_gold_earned")); }
+      else { saveP(); refreshHome(); openChestNow(ctx, "GOLD"); }
+    },
+    onUnavailable: () => notice(S("home_ad_unavailable"), true),
+  });
+}
+$("h-veil-gold").onclick = () => homeAd("gold"); $("h-veil-chest").onclick = () => homeAd("chest"); $("h-rank").onclick = () => openRankLadder(ctx); $("h-avatar").onclick = () => openFramePicker(ctx); $("h-pen").onclick = () => openPenPicker(ctx);  $("h-rank").onclick = () => openRankLadder(ctx);
 $("h-dplay").onclick = startDaily; $("h-dcard").onclick = () => { if (!dailyState(P).done) startDaily(); };
 $("h-runes").onclick = async () => { await loadStoreData(); await loadRunes(); P.runes = P.runes || {}; net.runeConfig().then((d) => { applyRuneConfig(d); if (current === "runes") renderRunes(ctx, true); }).catch(() => {}); show("runes"); }; $("ru-back").onclick = () => show("home");
 $("tl-quick").onclick = needNet(() => start("quick")); // open to a player who may be under 13: approved recordings and the AI only $("tl-offline").onclick = async () => { await ensureWords(); show("offs"); };
@@ -1163,7 +1193,9 @@ setTimeout(() => net.listen("invites", (list) => {
   $("dlg-no").onclick = () => { net.consumeInvite(inv.id).catch(() => {}); $("dialog").classList.add("hidden"); };
 }).catch(() => {}), 4000);
 applyLang();
-setTimeout(() => net.economyConfig().then((d) => eco.applyConfig(d)).catch(() => {}), 1800);
+setTimeout(() => net.economyConfig().then((d) => { eco.applyConfig(d); }).catch(() => {}), 1800);
+// web ads (ads.js): the config/ads switches, then Google's tag when ads are allowed; nothing at all while AD_CLIENT is empty
+setTimeout(() => initAds(net.adsConfig).then(() => { if (current === "home") paintHomeAds(); }), 2500);
 initPhoneBack(ctx);
 window.__karalak = ctx; // handle for the visual checks in docs/web-parity.md (opens dialogs and scenes without playing a round)
 loadStrings().then(() => { applyLang(); }).catch(() => {});
