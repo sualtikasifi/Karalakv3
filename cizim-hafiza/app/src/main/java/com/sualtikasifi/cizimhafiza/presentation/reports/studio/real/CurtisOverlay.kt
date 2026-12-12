@@ -341,8 +341,11 @@ class CurtisOverlay(
             }
             nx = cx + r + 14f * s
         }
-        val np = text(assets.modernBold, 25f * s, NAME_INK, -0.008f).apply { setShadowLayer(4f * s, 0f, 1f * s, 0x40000000) }
+        val np = text(assets.modernBold, 36f * s, NAME_INK, -0.008f).apply { setShadowLayer(5f * s, 0f, 1f * s, 0x40000000) }
         val room = box.right - inset - nx
+        // a long name shrinks (down to two thirds) before it is cut with dots
+        val wide = np.measureText(name)
+        if (wide > room) np.textSize = np.textSize * max(room / wide, 0.66f)
         val shown = TextUtils.ellipsize(name, np, room, TextUtils.TruncateAt.END).toString()
         canvas.drawText(shown, nx, cy - (np.ascent() + np.descent()) / 2f, np)
         canvas.restore()
@@ -452,13 +455,13 @@ class CurtisOverlay(
     }
 
     companion object {
-        /** The card: 400 wide, the drawing's square (364) on it, and a row of 112 for the player (their picture, [FACE] across in a ring or in a [FRAME] game frame, and name). */
+        /** The card: 400 wide, the drawing's square (364) on it, and a row of 140 for the player (their picture, [FACE] across in a ring or in a [FRAME] game frame, and name). */
         const val CARD_W = 400f
         const val INNER = 364f
-        const val CARD_H = 18f + INNER + 112f
-        const val FACE = 58f
+        const val CARD_H = 18f + INNER + 140f
+        const val FACE = 74f
         /** The game frame around the picture, when there is one: its whole badge, ornaments and all. */
-        const val FRAME = 96f
+        const val FRAME = 124f
         /** The picture (and the name after it) sits this far in from the drawing square's left edge, so a frame's ornaments stay clear of the card's edge. */
         const val AVATAR_IN = 4f
         const val CARD_TILT = -2.5f
