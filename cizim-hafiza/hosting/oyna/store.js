@@ -18,51 +18,53 @@ const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls)
 const coin = '<img src="img/icon_gold_coin.webp" alt="">';
 const fmt = (n) => fmtNum(n);
 
+// StoreScreen.kt, in the app's dp (DP stage units each, the stage being as wide as a 410 dp phone): the header is one 62 dp row
+// 8 dp under the status bar (back arrow, the 214 dp sign in the middle, the gold pill 12 dp from the right edge), the three tabs
+// start 84 dp down with 16 dp at both sides, and only the shelf of cards under them scrolls.
+const DP = 841 / 410;
 export function layoutStore(ctx) {
-  const { place, $ } = ctx;
-  const sx = (e, x, y, w, h) => place(e, x, y, w, h);
-  sx($("st-t1"), 228, 297, 400, 80); sx($("st-t2"), 228, 353, 400, 80);
-  sx($("st-back"), 22, 40, 100, 96);
-  sx($("st-gold"), 547, 131, 252, 98);
-  sx($("st-tabs"), 14, 485, 813, 108);
-  const sh = $("st-shelf"), u = ctx.u();
-  sh.style.left = 34 * u + "px"; sh.style.top = 617 * u + "px"; sh.style.width = 771 * u + "px"; sh.style.height = ctx.fillH() - 617 * u + "px";
-  sh.style.setProperty("--g", 28 * u + "px");
+  const { place, $ } = ctx, u = ctx.u();
+  const rowTop = 8 * DP, rowH = 62 * DP, signW = 214 * DP, signH = signW * 311 / 1000;
+  place($("st-sign"), (841 - signW) / 2, rowTop + (rowH - signH) / 2, signW, signH);
+  place($("st-back"), 14 * DP, rowTop + (rowH - 48 * DP) / 2, 48 * DP, 48 * DP);
+  const g = $("st-gold"); g.style.left = "auto"; g.style.right = 12 * DP * u + "px"; g.style.top = (rowTop + rowH / 2 - 14 * DP) * u + "px"; g.style.height = 28 * DP * u + "px";
+  const tabW = (841 - 32 * DP) / 3, tabH = tabW * 236 / 600, tabsTop = 84 * DP;
+  place($("st-tabs"), 16 * DP, tabsTop, 841 - 32 * DP, tabH);
+  const top = tabsTop + tabH, sh = $("st-shelf");
+  sh.style.left = 16 * DP * u + "px"; sh.style.top = top * u + "px"; sh.style.width = (841 - 32 * DP) * u + "px"; sh.style.height = ctx.fillH() - top * u + "px";
 }
 
 export function renderStore(ctx) {
   const { $, P, lang } = ctx;
-  $("st-t1").textContent = "Karalak"; $("st-t2").textContent = tt(ctx, "store_title");
+  $("st-title").textContent = "Karalak " + tt(ctx, "store_title");
   $("st-goldn").textContent = fmt(P.gold);
   const tabs = $("st-tabs"); tabs.replaceChildren();
   [[0, "jokers", "store_tab_jokers"], [1, "pens", "store_tab_pens"], [2, "frames", "store_tab_frames"]].forEach(([i, art, k]) => {
     const b = el("button", "tab " + (tab === i ? "on" : "off"), `<span>${tt(ctx, k)}</span>`);
     b.style.backgroundImage = `url(img/st_tab_${art}.webp)`;
-    b.onclick = () => { tab = i; renderStore(ctx); $("st-shelf").scrollTop = 0; }; tabs.append(b);
+    b.onclick = () => { if (tab === i) return; tab = i; renderStore(ctx); $("st-shelf").scrollTop = 0; }; tabs.append(b);
   });
-  // the label shrinks to the empty middle of its pill (a long word in another language must not be cut)
-  requestAnimationFrame(() => tabs.querySelectorAll(".tab").forEach((b) => {
-    const sp = b.firstElementChild; let size = parseFloat(getComputedStyle(b).fontSize);
-    const room = b.clientWidth * (1 - 0.37 - 0.12);
-    for (let n = 0; n < 12 && sp.scrollWidth > room + 1 && size > 8; n++) { size *= 0.92; b.style.fontSize = size + "px"; }
-  }));
   const shelf = $("st-shelf"); shelf.replaceChildren();
+  // a painted pill button (st_pill_*): the price with its coin, or "Kuşan" / "Kullanımda" once bought
+  const pill = (owned, eq, price) => el("button", "stp" + (owned && eq ? " green" : ""), owned ? `<span class="fitw">${tt(ctx, eq ? "store_equipped" : "store_equip")}</span>` : `${coin}<span>${fmt(price)}</span>`);
   if (tab === 1) {
     pens.filter((p) => p.price > 0 && !p.rune && !p.retired && p.card).sort((a, b) => a.price - b.price).forEach((p) => {
       const id = "pen:" + p.id, owned = P.owned.includes(id), eq = P.pen === p.id;
       const c = el("div", "pcard"); c.style.backgroundImage = `url(img/pen_${p.id.toLowerCase()}.webp)`;
-      const nm = el("div", "nm", `<span>${p[lang()]}</span>`);
-      const b = el("button", "btn" + (owned ? " green" : P.gold < p.price ? " dis" : ""), owned ? (eq ? "✓ " + tt(ctx, "store_equipped") : tt(ctx, "store_equip")) : `${coin}<span>${fmt(p.price)}</span>`);
-      b.onclick = () => owned ? (P.pen = p.id, ctx.saveP(), renderStore(ctx)) : buy(ctx, { art: "buy_frame", name: p[lang()], price: p.price, preview: Object.assign(new Image(), { src: `img/pen_${p.id.toLowerCase()}.webp` }), grant: () => finish(ctx, p.price, () => { P.owned.push(id); P.pen = p.id; }) });
+      // PenCard's tagline gets what is left of a 19 % high column after the 20 dp name: on a phone that is nothing, so only the name shows
+      const nm = el("div", "nm", `<span class="fitw">${p[lang()]}</span>`);
+      const b = pill(owned, eq, p.price);
+      b.onclick = () => owned ? (eq || (P.pen = p.id, ctx.saveP(), renderStore(ctx))) : buy(ctx, { art: "buy_frame", name: p[lang()], price: p.price, preview: Object.assign(new Image(), { src: `img/pen_${p.id.toLowerCase()}.webp` }), grant: () => finish(ctx, p.price, () => { P.owned.push(id); P.pen = p.id; }) });
       c.append(nm, b); shelf.append(c);
     });
   } else if (tab === 2) {
     frames.filter((f) => f.price > 0 && !f.rune && !f.retired).sort((a, b) => a.price - b.price).forEach((f) => {
       const id = "frame:" + f.id, owned = P.owned.includes(id), eq = P.frame === f.id;
-      const c = el("div", "fcard"); c.append(frameRing(f, "frm"));
+      // the bare ring picture, no face in it (FrameCard draws frame.drawableRes alone)
+      const c = el("div", "fcard", `<img class="frm" src="img/fr_${f.img}.webp" alt="">`);
       c.append(el("div", "nm", f[lang()]));
-      const b = el("button", "btn" + (owned ? " green" : P.gold < f.price ? " dis" : ""), owned ? (eq ? "✓ " + tt(ctx, "store_equipped") : tt(ctx, "store_equip")) : `${coin}<span>${fmt(f.price)}</span>`);
-      b.onclick = () => owned ? (P.frame = f.id, ctx.saveP(), renderStore(ctx)) : buy(ctx, { art: "buy_frame", name: f[lang()], price: f.price, preview: frameRing(f, "bd-frm"), grant: () => finish(ctx, f.price, () => { P.owned.push(id); P.frame = f.id; }) });
+      const b = pill(owned, eq, f.price);
+      b.onclick = () => owned ? (eq || (P.frame = f.id, ctx.saveP(), renderStore(ctx))) : P.gold < f.price ? toast(ctx, tt(ctx, "store_not_enough"), true) : buy(ctx, { art: "buy_frame", name: f[lang()], price: f.price, preview: frameRing(f, "bd-frm"), grant: () => finish(ctx, f.price, () => { P.owned.push(id); P.frame = f.id; }) });
       c.append(b); shelf.append(c);
     });
   } else {
@@ -80,13 +82,14 @@ export function renderStore(ctx) {
       const jb = el("div", "jb");
       [1, 5].forEach((q) => {
         const base = q >= 5 ? Math.floor(price * q * 85 / 100) : price * q, cost = Math.floor(base * (100 - ctx.runeFx("DISC")) / 100);
-        const b = el("button", "pill" + (q === 1 ? "o" : "b") + (P.gold < cost ? " dis" : ""), q === 1 ? `<span class="pr">${coin}${fmt(cost)}</span>` : `<span class="bk">${tt(ctx, "joker_buy_bulk", q, 15)}</span><span class="pr s">${coin}${fmt(cost)}</span>`);
+        const b = el("button", "pill" + (q === 1 ? "o" : "b"), q === 1 ? `<span class="pr">${coin}${fmt(cost)}</span>` : `<span class="bk">${tt(ctx, "joker_buy_bulk", q, 15)}</span><span class="pr s">${coin}${fmt(cost)}</span>`);
         b.onclick = () => P.gold < cost ? toast(ctx, tt(ctx, "store_not_enough"), true) : buy(ctx, { joker: true, name: tt(ctx, nameK), img, art: "joker_buy_" + ({ FIRST_LETTER: "first", LETTER_COUNT: "count", EXTRA_TIME: "time" })[type], qty: q, price: cost, grant: () => { finish(ctx, cost, () => { P.jokers[type] = (P.jokers[type] || 0) + q; }, true); bought(ctx, type, nameK, q); } });
         jb.append(b);
       });
       c.append(jb); shelf.append(c);
     });
   }
+  if (ctx.fit) requestAnimationFrame(() => ctx.fit());
 }
 
 // The ring picture with the player's face inside it, the way Android's LevelAvatar centres it.

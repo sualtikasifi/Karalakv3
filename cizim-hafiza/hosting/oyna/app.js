@@ -39,7 +39,7 @@ const DRAW_SECONDS = { EASY: 5, MEDIUM: 7, HARD: 10 };
 const GUESS_BASE = { EASY: 8, MEDIUM: 10, HARD: 12 };
 const guessSeconds = (w) => Math.min(13, (GUESS_BASE[w.difficulty] ?? 10) + Math.max(0, [...w.text].filter((c) => /\p{L}/u.test(c)).length - 10));
 const HOME_SAFE_TOP = 36, HOME_SAFE_H = 1664; // art rows of the home scene that must stay on screen
-const ART_W = 841, ART_H = 1870, GUESS_BOTTOM = 1595;
+const ART_W = 841, ART_H = 1870;
 
 const T = {
   tr: { tag: "Çiz, ezberle,\ntahmin et!", start: "OYNA", note: "Android ve tarayıcı oyuncularıyla eşleş", next: "Bitir", ok: "Gönder",
@@ -245,7 +245,8 @@ function layoutScene() {
   } else if (current === "account") {
     layoutAccount(ctx); renderAccount(ctx);
   } else if (current === "welcome") {
-    place($("w-title"), 126, 830, 590, 68); place($("w-body"), 104, 934, 634, 200); place($("w-go"), 125, 1170, 575, 136); place($("w-skip"), 200, 1334, 442, 90);
+    // WelcomeScene.kt: the orange button WITH its leaves is a picture of its own (tutorial_welcome_button) over the cleaned spot of the scene
+    place($("w-title"), 126, 830, 590, 68); place($("w-body"), 104, 934, 634, 196); place($("w-go"), 82.5, 1151.2, 678.3, 176.7); place($("w-skip"), 200, 1334, 442, 90);
   } else if (current === "runes") {
     layoutRunes(ctx); renderRunes(ctx, !freshScreen);
   } else if (current === "report") {
@@ -267,13 +268,20 @@ function layoutScene() {
     place($("d-word"), 125, 232, 445, 112);
     place($("d-line"), 235, 343, 250, 8);
     place($("d-canvas"), 36, 438, 770, 948);
-    [["t-pen", 48], ["t-erase", 165], ["t-undo", 290], ["t-clear", 418]].forEach(([id, x]) => place($(id), x, 1433, 98, 98));
+    // toolRects of DrawingScreen.kt: the painted plates in bg_draw
+    [["t-pen", 44, 1431, 103, 98], ["t-erase", 166, 1432, 101, 97], ["t-undo", 290, 1432, 101, 97], ["t-clear", 415, 1432, 100, 97]].forEach(([id, x, y, w, h]) => place($(id), x, y, w, h));
     placeNext();
     fitCanvas($("pad"));
     paintLive();
   } else if (current === "guess") {
-    const topFrom = 120, topEnd = 400, botStart = 985;
-    const botH = (GUESS_BOTTOM - botStart) * u, topH = (topEnd - topFrom) * u;
+    // GuessScreen.kt: bg_guess in three bands. The header pills start 8 dp under the top (art y 125), the bottom of the window is
+    // art y 1630 (the app's keyboard-up layout), and only the plain paper between y 430 and 1000 stretches; on a short window the
+    // bands give up paper rows first (PaintedBands.fit: the bottom band's start down to 1230, then the top band's end up to 360).
+    const topFrom = Math.max(0, 125 - 8 / u), bottomTo = 1630;
+    const need = (430 - topFrom) + (bottomTo - 1000), have = H / u, short0 = Math.max(0, need - have);
+    const fromBot = Math.min(short0, 1230 - 1000), fromTop = Math.min(short0 - fromBot, 430 - 360);
+    const topEnd = 430 - fromTop, botStart = 1000 + fromBot;
+    const botH = (bottomTo - botStart) * u, topH = (topEnd - topFrom) * u;
     const midH = Math.max(0, H - topH - botH);
     const sl = (el, top, h, srcY, srcH) => {
       el.style.top = top + "px"; el.style.left = "0"; el.style.width = W + "px"; el.style.height = h + "px";
@@ -282,20 +290,21 @@ function layoutScene() {
     };
     sl($("g-bgtop"), 0, topH, topFrom, topEnd - topFrom);
     sl($("g-bgmid"), topH, midH + 1, topEnd, botStart - topEnd);
-    sl($("g-bgbot"), topH + midH, botH, botStart, GUESS_BOTTOM - botStart);
-    const fb = (v) => H - (GUESS_BOTTOM - v) * u; // art y measured from the bottom edge
-    const ty = (v) => (v - topFrom) * u;
+    sl($("g-bgbot"), topH + midH, botH, botStart, bottomTo - botStart);
+    const fb = (v) => H - (bottomTo - v) * u; // yBottom: art y measured from the bottom edge
+    const ty = (v) => (v - topFrom) * u; // yTop
     const P = (el, x, y, w, h) => { const s2 = el.style; s2.left = x * u + "px"; s2.top = y + "px"; s2.width = w * u + "px"; s2.height = h + "px"; };
-    P($("g-back"), 22, ty(155), 84, 78 * u);
-    P($("g-prog"), 118, ty(158), 114, 74 * u);
-    P($("g-xp"), 334, ty(158), 188, 72 * u); P($("g-bonus"), 534, ty(164), 176, 60 * u); P($("g-music"), 246, ty(158), 76, 74 * u);
-    [["jt-ad", 48, 172], ["jt-first", 237, 171], ["jt-count", 426, 178], ["jt-skip", 621, 176]].forEach(([id, x0, w]) => P($(id), x0, fb(1406), w, 164 * u));
-    P($("g-ring"), 722, ty(150), 96, 96 * u);
-    P($("g-canvas"), 56, ty(306), 738, Math.max(60, fb(1112) - ty(310)));
-    P($("g-dog"), 0, fb(1005), 330, 120.3 * u); // the pup's crowned head, drawn again above the paper so it is not cut off
-    P($("g-form"), 0, fb(1265), 841, 105 * u);
-    const inp = $("g-input"); inp.style.left = 58 * u + "px"; inp.style.top = 6 * u + "px"; inp.style.width = 484 * u + "px"; inp.style.height = 92 * u + "px";
-    const ok = $("g-ok"); ok.style.left = 572 * u + "px"; ok.style.top = 0; ok.style.width = 225 * u + "px"; ok.style.height = 105 * u + "px";
+    P($("g-back"), 15, ty(122), 90, 80 * u);
+    P($("g-prog"), 118, ty(124), 106, 70 * u);
+    P($("g-music"), 243, ty(124), 72, 66 * u);
+    P($("g-xp"), 332, ty(124), 179, 70 * u); P($("g-bonus"), 522, ty(121), 194, 82 * u);
+    P($("g-ring"), 733, ty(120), 84, 84 * u);
+    [["jt-ad", 27, 184], ["jt-first", 228, 185], ["jt-count", 428, 186], ["jt-skip", 630, 180]].forEach(([id, x0, w]) => P($(id), x0, fb(1440), w, 162 * u));
+    P($("g-canvas"), 44, ty(286), 754, Math.max(60, fb(1272) - ty(286)));
+    $("g-dog").style.display = "none"; // the new bg_guess has no pup at the paper's foot
+    P($("g-form"), 0, fb(1303), 841, 106 * u);
+    const inp = $("g-input"); inp.style.left = 60 * u + "px"; inp.style.top = 4 * u + "px"; inp.style.width = 468 * u + "px"; inp.style.height = 90 * u + "px";
+    const ok = $("g-ok"); ok.style.left = 568 * u + "px"; ok.style.top = 0; ok.style.width = 240 * u + "px"; ok.style.height = 104 * u + "px";
     fitCanvas($("view"));
     paintGuess();
   } else if (current === "found") {
