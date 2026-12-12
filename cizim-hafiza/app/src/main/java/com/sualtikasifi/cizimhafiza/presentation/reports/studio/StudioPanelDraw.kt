@@ -92,12 +92,12 @@ private fun NewDrawingCard(vm: StudioViewModel, chosen: Int) {
                 liveStrokes = strokes,
                 onStrokeFinished = { s ->
                     if (startedAt == 0L) startedAt = System.currentTimeMillis()
-                    strokes = strokes + s
+                    strokes = strokes + listOf(s)
                     endedAt = System.currentTimeMillis()
                 },
                 onStrokeProgress = { if (startedAt == 0L) startedAt = System.currentTimeMillis() },
                 tool = tool,
-                onEraseStroke = { s -> strokes = strokes - s },
+                onEraseStroke = { s -> strokes = strokes.filter { it !== s } },
                 modifier = Modifier.fillMaxSize()
             )
         }
