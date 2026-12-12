@@ -307,7 +307,10 @@ class CurtisOverlay(
         val edge = FRAME_EDGE * s
         val sheet = RectF(box.left + edge, box.top + edge, box.right - edge, inner.bottom)
         shape.color = PAPER
+        // a soft shadow round the sheet, so it lies on the orange like a real print instead of being painted on it
+        shape.setShadowLayer(SHEET_SHADOW * s, 0f, 2f * s, 0x47000000)
         canvas.drawRoundRect(sheet, SHEET_CORNER * s, SHEET_CORNER * s, shape)
+        shape.clearShadowLayer()
         paper?.let { roundBitmap(canvas, it, sheet, SHEET_CORNER * s, cover = true) }
         val m = 10f * s
         replay?.draw(canvas, RectF(inner.left + m, inner.top + m, inner.right - m, inner.bottom - m), 1f, ink, 0.022f)
@@ -485,6 +488,8 @@ class CurtisOverlay(
         const val NAME_SIZE = 32f
         const val CARD_CORNER = 16f
         const val SHEET_CORNER = 11f
+        /** How soft the shadow round the drawing's white sheet is. */
+        const val SHEET_SHADOW = 7f
         /** The picture (and the name after it) sits this far in from the drawing square's left edge, so a frame's ornaments stay clear of the card's edge. */
         const val AVATAR_IN = 4f
         const val CARD_TILT = -2.5f
