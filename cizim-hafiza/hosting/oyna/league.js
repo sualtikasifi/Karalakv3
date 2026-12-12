@@ -125,6 +125,7 @@ export async function renderLeague(c, refetch = true) {
   const bn = banner(c.lang()); if (bn) list.append(bn);
   list.append(monthlyCard(c));
   table.list.forEach((e, i) => list.append(row(c, e, i + 1)));
+  if (table.ok && !table.list.length) list.append(note("🏅 " + S("league_global_empty"))); // LeagueScreen: an empty table says so instead of a blank list
   list.append(note(S("league_global_refresh_note")));
 }
 let tick = 0, rewardId = null, lastPeriod = null, myId = "";

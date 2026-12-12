@@ -116,8 +116,10 @@ const ctx = {
   info: (text) => msg(text),
   // Sign-out wipes what belongs to the account (SettingsRepository.clearAccountScopedState); sounds, language and the tutorial stay.
   resetProgress() { const keep = { prefs: P.prefs, tutorialDone: P.tutorialDone }; const fresh = JSON.parse(JSON.stringify(DEFAULT_P)); for (const k of Object.keys(P)) delete P[k]; Object.assign(P, fresh, keep); P.nick = S("default_nickname"); saveP(); refreshHome(); },
-  confirm(text, yes, onYes) {
-    $("dlg-text").textContent = text; $("dlg-extra").replaceChildren(); $("dlg-no").style.display = ""; $("dlg-no").textContent = S("report_drawing_cancel"); $("dlg-yes").style.display = ""; $("dlg-yes").textContent = yes;
+  // PaintedConfirmDialog: a question with the app's own title, its quiet button's words (o.no) and a red confirm for what cannot be undone (o.danger)
+  confirm(text, yes, onYes, o = {}) {
+    $("dlg-title").hidden = !o.title; $("dlg-title").textContent = o.title || ""; $("dlg-yes").classList.toggle("danger", !!o.danger);
+    $("dlg-text").textContent = text; $("dlg-extra").replaceChildren(); $("dlg-no").style.display = o.alone ? "none" : ""; $("dlg-no").textContent = o.no || S("report_drawing_cancel"); $("dlg-yes").style.display = ""; $("dlg-yes").textContent = yes;
     $("dialog").classList.remove("hidden");
     $("dlg-yes").onclick = () => { $("dialog").classList.add("hidden"); onYes(); };
     $("dlg-no").onclick = () => $("dialog").classList.add("hidden");

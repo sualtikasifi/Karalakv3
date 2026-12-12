@@ -49,7 +49,7 @@ export function layoutSettings(c) {
   const { place, $ } = c;
   place($("se-back"), 28, 95, 114, 100); place($("se-title"), 196, 186, 304, 90); place($("se-sound"), 112, 358, 262, 48);
   [467, 562, 656, 751].forEach((cy, i) => place($("se-r" + i), 88, cy - 42, 664, 84));
-  place($("se-code"), 353, 888, 399, 62); place($("se-use"), 352, 964, 196, 64); place($("se-badge"), 558, 964, 196, 64); place($("se-msg"), 353, 1042, 399, 50);
+  place($("se-code"), 353, 888, 399, 62); place($("se-clear"), 702, 896, 40, 40); place($("se-use"), 352, 964, 196, 64); place($("se-badge"), 558, 964, 196, 64); place($("se-msg"), 353, 1042, 399, 50);
   // under the buttons: how many codes are waiting (where the result is not), and the two accounts the codes come out on
   place($("se-live"), 353, 1040, 399, 28); place($("se-ig"), 352, 1078, 128, 60); place($("se-yt"), 489, 1078, 128, 60); place($("se-tt"), 626, 1078, 128, 60);
   [["se-lang", 1237], ["se-tut", 1347], ["se-bug", 1457], ["se-acc", 1567], ["se-rate", 1677]].forEach(([id, cy]) => place($(id), 52, cy - 47, 738, 94));
@@ -65,7 +65,9 @@ export function renderSettings(c) {
     r.innerHTML = `<span>${label}</span><i class="sw${on ? " on" : ""}"></i>`;
     r.onclick = () => { P.prefs["s" + i] = !P.prefs["s" + i]; if (i === 0) for (const k of [1, 2]) P.prefs["s" + k] = P.prefs.s0; c.saveP(); c.syncMusic(); renderSettings(c); };
   });
-  $("se-code").placeholder = x.code; $("se-use-t").textContent = x.use; { const inp = $("se-code"), use = $("se-use"), sync = () => use.classList.toggle("dis", !inp.value.trim()); inp.addEventListener("input", sync); sync();
+  // the field's ✕ (SettingsScreen: shown while a code is typed, it empties the field), beside the "Kullan" button that dims on an empty field
+  $("se-code").placeholder = x.code; $("se-use-t").textContent = x.use; { const inp = $("se-code"), use = $("se-use"), clr = $("se-clear"), sync = () => { use.classList.toggle("dis", !inp.value.trim()); clr.hidden = !inp.value; }; inp.addEventListener("input", sync); sync();
+    clr.setAttribute("aria-label", S("coupon_clear")); clr.onclick = () => { inp.value = ""; inp.dispatchEvent(new Event("input")); inp.focus(); };
     // as in the app: typing again clears the last result, and the line of waiting codes comes back in its place
     if (!inp.dataset.clears) { inp.dataset.clears = "1"; inp.addEventListener("input", () => { $("se-msg").textContent = ""; }); } }
   const cl = LANGS.find((l) => l.code === lang()) || LANGS[0], flag = `${cl.flag} ${cl.label}`;
@@ -81,7 +83,7 @@ export function renderSettings(c) {
     if (r.status === "ok") {
       couponFails = 0; P.gold += r.gold; eco.addXp(P, r.xp, 0, false); c.saveP(); c.refreshHome();
       $("se-msg").textContent = [r.gold > 0 && S("coupon_won_gold", r.gold), r.xp > 0 && S("coupon_won_xp", r.xp), r.chests.length > 0 && S("coupon_won_chest")].filter(Boolean).join("  ·  ") || S("coupon_won_nothing");
-      $("se-code").value = ""; showLiveCodes(c);
+      $("se-code").value = ""; $("se-clear").hidden = true; showLiveCodes(c);
       // a win fades after five seconds (SettingsScreen), giving the line back to the waiting codes
       { const shown = $("se-msg").textContent; setTimeout(() => { if ($("se-msg").textContent === shown) $("se-msg").textContent = ""; }, 5000); }
       // each chest is opened right now, one opening scene after another

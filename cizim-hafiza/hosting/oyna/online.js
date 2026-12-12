@@ -224,7 +224,7 @@ function renderLobby(c) {
     if (team && isMe) { const sw = el("button", "ow-ico", SWAP); sw.title = S("online_switch_team"); sw.onclick = (e) => { e.stopPropagation(); net.setTeam(code, p.teamId === "B" ? "A" : "B").catch(() => {}); }; card.append(sw); }
     if (isHost && !isMe && p.uid !== "karalak-bot") {
       const kb = el("button", "ow-ico", KICK); kb.title = S("online_kick_player");
-      kb.onclick = (e) => { e.stopPropagation(); c.confirm(S("online_kick_confirm_message", p.displayName), S("online_kick_confirm_confirm"), () => net.kickPlayer(code, p.uid, p.displayName).catch(() => {})); };
+      kb.onclick = (e) => { e.stopPropagation(); c.confirm(S("online_kick_confirm_message", p.displayName), S("online_kick_confirm_confirm"), () => net.kickPlayer(code, p.uid, p.displayName).catch(() => {}), { title: S("online_kick_confirm_title"), no: S("online_kick_confirm_cancel"), danger: true }); };
       card.append(kb);
     }
     // Another real player: a stranger's seat offers a friend request with "report player" beside it, a friend's seat the report
@@ -232,7 +232,7 @@ function renderLobby(c) {
     if (!isMe && p.uid !== "karalak-bot") {
       const report = () => reportPlayerDialog(net, p.uid, p.displayName, `room ${code}`);
       card.onclick = myFriends.some((f) => f.id === p.uid) ? report : () => {
-        c.confirm(S("online_friend_add_message", p.displayName), S("online_friend_add_confirm"), () => net.sendFriendRequestTo(p.uid, p.displayName, c.P.nick).catch(() => {}));
+        c.confirm(S("online_friend_add_message", p.displayName), S("online_friend_add_confirm"), () => net.sendFriendRequestTo(p.uid, p.displayName, c.P.nick).catch(() => {}), { title: S("online_friend_add_title"), no: S("online_kick_confirm_cancel") });
         const r = el("button", "pill cream small"); r.append(Object.assign(document.createElement("span"), { textContent: "🚩 " + S("report_player_action") })); r.onclick = report;
         document.getElementById("dlg-extra").append(r);
       };
