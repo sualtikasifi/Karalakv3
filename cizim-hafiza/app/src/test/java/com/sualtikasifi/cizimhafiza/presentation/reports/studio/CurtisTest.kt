@@ -34,12 +34,12 @@ class CurtisTest {
         assertTrue(prompt, prompt.startsWith(RealCopy.CURTIS_PHOTO_FIRST))
         assertTrue(prompt, prompt.endsWith(RealCopy.curtisPhotoLast("inek")))
         assertTrue(prompt, prompt.contains("Çizimi bozmadan daha gerçekçi"))
-        // the follow-up that turned a cartoon into the photograph, with the word in it, said last and twice
-        assertTrue(prompt, prompt.contains("ABSÜRTLÜĞÜNÜ BOZMADAN, DAHA GERÇEKÇİ BİR \"inek\" OLMALI"))
-        assertTrue(prompt, prompt.endsWith("Absürtlüğünü bozmadan, daha gerçekçi bir \"inek\" olmalı. Gerçekçi ama absürt; çizgi film DEĞİL."))
+        // the follow-up that turned a cartoon into the photograph, with the word in it, said last, once and plainly
+        assertTrue(prompt, prompt.endsWith("Absürtlüğünü bozmadan, daha gerçekçi bir \"inek\" olmalı."))
+        assertFalse(prompt, prompt.contains("TEKRAR EDİYORUM"))
         val other = RealCopy.imagePrompt("inek", cow)
         assertFalse(other, other.contains("ÇIKTI BİR FOTOĞRAF"))
-        assertFalse(other, other.contains("SON VE EN ÖNEMLİ İSTEK"))
+        assertFalse(other, other.contains("Absürtlüğünü bozmadan"))
         // not the cartoon tone of the other tabs, and no square of paper to fit the drawing into
         assertFalse(prompt, prompt.contains("komik ve sevimli bir tuhaflık"))
         assertFalse(prompt, prompt.contains("kâğıdın ortasına"))

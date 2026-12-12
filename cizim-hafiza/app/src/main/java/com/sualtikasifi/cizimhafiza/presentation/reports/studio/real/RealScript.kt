@@ -566,18 +566,14 @@ object RealCopy {
         "ÇIKTI BİR FOTOĞRAF: gerçek bir kamerayla çekilmiş, fotogerçekçi bir görsel. Çizgi film, illüstrasyon, dijital resim, boyama ya da 3B animasyon DEĞİL.\n\n"
 
     /**
-     * "Tom Curtis": the last words of the picture prompt, the follow-up that worked, said in the very words that worked and
-     * twice. Given the whole prompt, ChatGPT still drew a storybook cartoon (clean feathers, outlined, sunny); answered
-     * "Hayır, absürtlüğünü bozmadan daha gerçekçi bir kuş olmalı" it made the photograph that is wanted (real messy
-     * feathers, dust, soft light, the drawn oddities kept). So that answer ends the prompt, with the word in it.
+     * "Tom Curtis": the last words of the picture prompt. The check that made the good pictures, word for word as it was,
+     * then the one follow-up that turned a cartoon into the wanted photograph, as the user typed it, said once and plainly.
+     * A louder ending (capitals, said twice, naming the cartoon look to avoid) made the pictures worse: the model smoothed
+     * the drawn shape into an ordinary animal and lost the absurdity.
      */
     fun curtisPhotoLast(thing: String): String =
-        "SON VE EN ÖNEMLİ İSTEK (bunu kesinlikle atlama): ABSÜRTLÜĞÜNÜ BOZMADAN, DAHA GERÇEKÇİ BİR \"$thing\" OLMALI. " +
-            "İlk aklına gelen çizgi film, masal kitabı ya da sevimli karakter görünümünü KULLANMA; onu hiç çizmeden doğrudan gerçekçi hâlini üret. " +
-            "Çizimi bozmadan daha gerçekçi bir görsel istiyorum: şekil, oranlar ve tuhaflıklar çizimdeki gibi kalsın; yalnızca görünüm gerçek bir fotoğraf olsun. " +
-            "Çizgi film gibi temiz, düzgün, düz ve parlak renkler değil; gerçek, dağınık tüy telleri, deri, toz, kir, çamur, ıslaklık ve doğal, yumuşak, hafif donuk ışık. " +
-            "Konunun etrafında koyu kontur çizgisi olmasın; kenarlar gerçek bir nesnenin kenarı gibi, gölgeyle ve dokuyla belli olsun.\n" +
-            "TEKRAR EDİYORUM: Absürtlüğünü bozmadan, daha gerçekçi bir \"$thing\" olmalı. Gerçekçi ama absürt; çizgi film DEĞİL."
+        "SON KONTROL: Çizimi bozmadan daha gerçekçi bir görsel istiyorum. Şekil çizimdeki gibi kalsın; yalnızca görünüm gerçek bir fotoğraf olsun: çizgi film gibi temiz, düz ve parlak renkler değil, gerçek tüy telleri, deri, çamur, toz, ıslak zemin ve doğal, yumuşak, hafif donuk ışık. Konunun etrafında koyu kontur çizgisi olmasın; kenarlar gerçek bir nesnenin kenarı gibi, gölgeyle ve dokuyla belli olsun.\n" +
+            "Absürtlüğünü bozmadan, daha gerçekçi bir \"$thing\" olmalı."
 
     /**
      * "Tom Curtis": the realism the picture is held to. The first pictures came out looking like cartoons ("sevimli",
