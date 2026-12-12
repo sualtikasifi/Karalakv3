@@ -28,15 +28,17 @@ button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:poin
 .pill.cream{background:linear-gradient(#fff6e2,#ffe3b0);border:calc(var(--u)*6) solid #b5510f;box-shadow:0 calc(var(--u)*8) 0 #8a3a05;color:var(--ink)}
 .pill.cream span{-webkit-text-stroke:0;text-shadow:none}
 .pill.small span{font-size:calc(var(--u)*40)}
-.pill:active,.tool:active,.chip:active,.hit:active{transform:translateY(calc(var(--u)*7)) scale(.97);box-shadow:0 calc(var(--u)*1) 0 #8a3a05}
+.tool:active{transform:scale(.955) translateY(calc(var(--u)*5))}
+.pill:active,.chip:active,.hit:active{transform:translateY(calc(var(--u)*7)) scale(.97);box-shadow:0 calc(var(--u)*1) 0 #8a3a05}
 .chips{display:flex;gap:calc(var(--u)*16);justify-content:center;align-items:center}
 .chip{background:#fff6e2;border:calc(var(--u)*5) solid #b5510f;border-radius:999px;padding:0 calc(var(--u)*34);height:100%;font-size:calc(var(--u)*34);color:var(--ink);box-shadow:0 calc(var(--u)*5) 0 #b5510f}
 .chip.on{background:linear-gradient(#ffa13a,#f26a1b);color:#fff}
-.tool{width:calc(var(--u)*98);height:calc(var(--u)*98);border-radius:50%;background:linear-gradient(#fff6e2,#ffe3b0);border:calc(var(--u)*6) solid #b5510f;box-shadow:0 calc(var(--u)*7) 0 #8a3a05;display:flex;align-items:center;justify-content:center}
-.tool svg{width:55%;height:55%;fill:#7a3a10}
-.tool.on{background:linear-gradient(#ffa13a,#f26a1b)}
+/* DrawingScreen.kt tray: the four plates are painted in bg_draw; the live icon (54 art px) sits on each, the chosen tool's plate turns orange */
+.tool{border-radius:calc(var(--u)*26);background:none;border:0;padding:0;display:flex;align-items:center;justify-content:center;transition:transform .12s}
+.tool svg{width:calc(var(--u)*54);height:calc(var(--u)*54);fill:#3a2a22}
+.tool.on{background:linear-gradient(#ffb45c,#f58a1f);border:calc(var(--u)*4.1) solid #e5701a}
 .tool.on svg{fill:#fff}
-.tool:disabled{opacity:.45}
+.tool:disabled{opacity:.4}
 .paper{background:#fffdf4;border-radius:calc(var(--u)*20);overflow:hidden;background-image:radial-gradient(#e6dcc4 calc(var(--u)*1.4),transparent calc(var(--u)*1.6));background-size:calc(var(--u)*34) calc(var(--u)*34)}
 canvas{width:100%;height:100%;display:block;touch-action:none}
 .ring{border-radius:50%;background:#fff;border:1px solid #0003;display:flex;align-items:center;justify-content:center}
@@ -1313,3 +1315,11 @@ canvas{width:100%;height:100%;display:block;touch-action:none}
 .srx-b.no .lip{background:#ddb173;box-shadow:0 calc(var(--k,.4)*10px) calc(var(--k,.4)*18px) #6b412299}
 .srx-b.no .face{background:linear-gradient(#fffdf6,#f9e6c2);border:calc(var(--k,.4)*3px) solid #e6c189;padding:0 calc(var(--k,.4)*44px);--g0:#ffffffbf}
 .srx-b.no span{color:#5a3518;font-weight:600;white-space:nowrap;text-shadow:0 calc(var(--k,.4)*2.5px) calc(var(--k,.4)*3.5px) #6b41224d;position:relative}
+
+/* GuessScreen.kt: the back plate is painted orange in bg_guess, the white arrow (46 art px) is drawn on it */
+#g-back{display:flex;align-items:center;justify-content:center;padding:0}#g-back svg{width:calc(var(--u)*46);height:calc(var(--u)*46)}
+/* WelcomeScene.kt: the button group picture; the label (60 art px, outlined #8A3A00) on the pill, whose middle is 9 art px left of the group's; "Eğitimi atla" 41 art px, no underline */
+.wgo{background:url(img/tutorial_welcome_button.webp) 0 0/100% 100% no-repeat;border:0;padding:0;transition:transform .12s}.wgo:active{transform:scale(.93)}
+.wgo span{position:absolute;left:calc(50% - var(--u)*204);top:calc(50% - var(--u)*41);width:calc(var(--u)*390);height:calc(var(--u)*82);display:flex;align-items:center;justify-content:center;color:#fff;font-size:calc(var(--u)*60);-webkit-text-stroke:calc(var(--u)*9) #8a3a00;paint-order:stroke fill;white-space:nowrap}
+#welcome .wskip{color:#3a2410;font-size:calc(var(--u)*41);text-decoration:none}
+#welcome #w-title{font-size:calc(var(--u)*56);white-space:nowrap}#welcome #w-body{font-size:calc(var(--u)*36);line-height:calc(var(--u)*46)}
