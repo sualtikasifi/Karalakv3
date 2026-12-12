@@ -304,7 +304,8 @@ fun RunesScreen(
 @Composable
 private fun GuideNote(modifier: Modifier = Modifier) {
     val bob = rememberInfiniteTransition(label = "guideHand")
-    val dy by bob.animateFloat(-3f, 3f, infiniteRepeatable(tween(650), RepeatMode.Reverse), label = "guideHandY")
+    // read only while drawing, so the bobbing hand moves without recomposing the note every frame
+    val dy = bob.animateFloat(-3f, 3f, infiniteRepeatable(tween(650), RepeatMode.Reverse), label = "guideHandY")
     Row(
         modifier = modifier
             .fillMaxWidth()
@@ -315,7 +316,7 @@ private fun GuideNote(modifier: Modifier = Modifier) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        Text("👇", fontSize = 24.sp, modifier = Modifier.offset(y = dy.dp))
+        Text("👇", fontSize = 24.sp, modifier = Modifier.graphicsLayer { translationY = dy.value.dp.toPx() })
         Text(
             stringResource(R.string.rune_guide_hint),
             fontFamily = DisplayFont,

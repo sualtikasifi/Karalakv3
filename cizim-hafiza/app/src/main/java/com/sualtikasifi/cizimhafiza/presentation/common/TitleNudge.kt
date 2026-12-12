@@ -20,6 +20,7 @@ import androidx.compose.material.icons.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -422,7 +423,7 @@ fun TitleNudgeOverlay() {
     val keys = TitleNudge.visibleKeys()
     // the title that was opened last is the one on top (a dialog over a page): it is the one tuned until another is picked
     var picked by remember(keys) { mutableStateOf<String?>(null) }
-    var step by remember { mutableStateOf(1) }
+    var step by remember { mutableIntStateOf(1) }
     var copied by remember { mutableStateOf(false) }
     var folded by remember { mutableStateOf(false) }
     var dragX by remember { androidx.compose.runtime.mutableFloatStateOf(0f) }

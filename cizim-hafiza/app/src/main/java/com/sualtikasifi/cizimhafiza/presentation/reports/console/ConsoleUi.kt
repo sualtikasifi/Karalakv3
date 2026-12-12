@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -431,7 +432,7 @@ fun Segmented(options: List<Pair<String, String>>, selected: String, onSelect: (
         if (index >= 0) {
             Box(
                 Modifier
-                    .offset(x = x)
+                    .offset { IntOffset(x.roundToPx(), 0) }
                     .width(cell)
                     .height(32.dp)
                     .shadow(1.dp, RoundedCornerShape(8.dp), clip = false, ambientColor = Color(0x22000000), spotColor = Color(0x22000000))

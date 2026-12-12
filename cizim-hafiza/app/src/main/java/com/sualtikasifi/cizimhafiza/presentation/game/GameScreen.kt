@@ -72,11 +72,17 @@ fun GameScreen(
     // The countdowns run on a deadline (see Countdown): they keep running when the app is backgrounded or closed, in
     // every mode, so there is nothing for the screen's lifecycle to pause.
 
-    // Shown once the Result screen is already on-screen (never blocks the
-    // transition into it) — see AdManager's placement doc.
+    // The finished game is counted when the Result screen appears; its interstitial (if this game has one) only
+    // opens as the player leaves it by a button — never over the result by itself (see GameViewModel.countResult).
     LaunchedEffect(phase is GamePhase.Result) {
-        if (phase is GamePhase.Result) {
-            (context as? Activity)?.let { viewModel.showResultInterstitial(it) }
+        if (phase is GamePhase.Result) viewModel.countResult()
+    }
+    var leavingResult by remember { mutableStateOf(false) }
+    LaunchedEffect(phase is GamePhase.Result) { if (phase !is GamePhase.Result) leavingResult = false }
+    val leaveResult: (() -> Unit) -> Unit = { then ->
+        if (!leavingResult) {
+            leavingResult = true
+            viewModel.leaveResult(context as? Activity, then)
         }
     }
 
@@ -170,19 +176,19 @@ fun GameScreen(
                     val act = context as? Activity
                     if (tier != null && act != null && viewModel.canOfferLostChestAd()) { cb: (com.sualtikasifi.cizimhafiza.domain.model.ChestReward?) -> Unit -> viewModel.openLostChestWithAd(act, tier, cb) } else null
                 },
-                onPlayAgain = viewModel::restart,
-                onMainMenu = onMainMenu,
-                onLevelNextAction = onLevelNextAction,
+                onPlayAgain = { leaveResult(viewModel::restart) },
+                onMainMenu = { leaveResult(onMainMenu) },
+                onLevelNextAction = onLevelNextAction?.let { next -> { leaveResult(next) } },
                 nextActionLabel = nextActionLabel,
                 onDoubleXp = { (context as? Activity)?.let(viewModel::doubleResultXp) },
                 xpDoubled = xpDoubled,
                 ghostItems = ghostItems,
-                onFindAnotherOpponent = onFindAnotherOpponent,
+                onFindAnotherOpponent = onFindAnotherOpponent?.let { find -> { leaveResult(find) } },
                 // A player who may be under 13 only ever meets approved recordings and the AI: nothing for them to report.
                 onReportOpponentDrawing = if (com.sualtikasifi.cizimhafiza.presentation.common.LocalChildMode.current) null else viewModel::reportOpponentDrawing,
                 reportState = reportState,
                 onDismissReport = viewModel::dismissReport,
-                onRematchDuel = onRematchDuel,
+                onRematchDuel = onRematchDuel?.let { rematch -> { uid: String, name: String -> leaveResult { rematch(uid, name) } } },
                 levelProgress = levelProgress,
                 myName = viewModel.myNickname,
                 myFrame = selectedFrame,

@@ -51,6 +51,7 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -94,7 +95,7 @@ private const val CHAT_BUBBLE_MILLIS = 3_200L
 @Composable
 fun rememberActiveReactionsByUid(reactions: List<Reaction>): Map<String, Reaction> {
     val activeByUid = remember { mutableStateMapOf<String, Reaction>() }
-    var processedCount by remember { mutableStateOf(0) }
+    var processedCount by remember { mutableIntStateOf(0) }
     LaunchedEffect(reactions.size) {
         // A rematch/reset can start a fresh, shorter reaction history under
         // the same screen instance — without this, processedCount would

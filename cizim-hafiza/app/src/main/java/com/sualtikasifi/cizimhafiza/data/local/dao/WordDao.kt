@@ -134,6 +134,21 @@ interface WordDao {
     @Query("SELECT * FROM words WHERE id IN (:ids)")
     suspend fun getWordsByIds(ids: List<Int>): List<WordEntity>
 
+    // The ids among [ids] that may be dealt into a new round: approved, and
+    // fewer than three words (the same rule as every random draw above). The
+    // quick-match bot builds its round from hand-trained ids, so it asks this
+    // instead of getWordsByIds — which must keep resolving every id for rounds
+    // someone else already started.
+    @Query(
+        """
+        SELECT id FROM words
+        WHERE id IN (:ids)
+        AND approved = 1
+        AND (LENGTH(TRIM(text)) - LENGTH(REPLACE(TRIM(text), ' ', ''))) < 2
+        """
+    )
+    suspend fun getDealableIds(ids: List<Int>): List<Int>
+
     // The video studio's "Hafıza Tuzağı" needs a word's difficulty (its drawing time) from its text alone.
     @Query("SELECT * FROM words WHERE text = :text LIMIT 1")
     suspend fun findByText(text: String): WordEntity?

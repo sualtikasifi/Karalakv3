@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -246,7 +247,7 @@ private fun RescueButton(
         // The face: it drops by the lip's depth while pressed, and shrinks a hair so it reads as pushed in.
         Box(
             Modifier
-                .offset(y = depth * press)
+                .offset { IntOffset(0, (depth * press).roundToPx()) }
                 .size(w, faceH)
                 .graphicsLayer {
                     val k = 1f - 0.015f * press

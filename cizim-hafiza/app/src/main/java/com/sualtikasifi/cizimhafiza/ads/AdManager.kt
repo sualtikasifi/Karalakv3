@@ -251,18 +251,26 @@ class AdManager @Inject constructor(
         /** Where the ad was triggered, for analytics only. */
         placement: String = "interstitial"
     ) {
+        if (countFinishedGame(force, forceMinGapMillis, placement)) showDueInterstitial(activity, placement, onDismissed)
+        else onDismissed()
+    }
+
+    /**
+     * The first half of [maybeShowInterstitial], for a result screen that shows its ad only when the player LEAVES it:
+     * counts the finished game (when the result appears, so a game whose result was closed by killing the app still
+     * counts) and says whether this game is one the cadence gives an ad to. The ad itself waits for
+     * [showDueInterstitial] on the way out — an ad that opens by itself over a result the player is reading, or a
+     * moment late while they reach for "Tekrar oyna", is the unexpected interstitial AdMob counts accidental clicks on.
+     */
+    fun countFinishedGame(force: Boolean = false, forceMinGapMillis: Long = 0L, placement: String = "interstitial"): Boolean {
         runCatching { adminStats.get().record("games__finished__$placement") }
-        if (!GameConstants.ADMOB_ENABLED) {
-            onDismissed()
-            return
-        }
-        val resultsSeen = countResultSeen()
+        if (!GameConstants.ADMOB_ENABLED) return false
+        countResultSeen()
         if (force && forceMinGapMillis > 0L) {
             val sinceLast = System.currentTimeMillis() - prefs.getLong(KEY_LAST_AD_AT, 0L)
             if (sinceLast < forceMinGapMillis) {
                 warmUp()
-                onDismissed()
-                return
+                return false
             }
         }
         if (!force) {
@@ -277,19 +285,26 @@ class AdManager @Inject constructor(
                 sinceLast < MIN_INTERSTITIAL_GAP_MILLIS
             ) {
                 warmUp() // keep the cache warm for next time either way
-                onDismissed()
-                return
+                return false
             }
         }
+        warmUp()
+        return true
+    }
 
+    /**
+     * The second half: the ad [countFinishedGame] said was due, shown now (the player has just pressed a button to
+     * leave). The gate is asked here, not when the result appeared, so a rewarded ad watched on the result screen
+     * (double XP, a chest) still keeps an interstitial from following it straight away.
+     */
+    fun showDueInterstitial(activity: Activity, placement: String, onDismissed: () -> Unit) {
         // The one door: new-player grace, the gap between any two full-screen ads, the quiet after a rewarded one, the hourly
         // cap, and the switch in config/ads (see AdGate / AdRemoteConfig).
-        if (!gateAllows(placement, resultsSeen)) {
+        if (!GameConstants.ADMOB_ENABLED || !gateAllows(placement, prefs.getInt(KEY_RESULTS_SEEN, 0))) {
             warmUp()
             onDismissed()
             return
         }
-
         showInterstitialNow(activity, placement, onDismissed)
     }
 

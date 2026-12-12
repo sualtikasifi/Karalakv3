@@ -299,16 +299,19 @@ class CurtisOverlay(
         // the card is the game's orange, with its shadow; the drawing sits on a white sheet of paper laid on it, and the player's row below is on the orange
         shape.style = Paint.Style.FILL
         shape.color = FRAME_ORANGE
-        shape.setShadowLayer(48f * s, 0f, 24f * s, 0x61000000)
-        canvas.drawRoundRect(box, 28f * s, 28f * s, shape)
+        shape.setShadowLayer(36f * s, 0f, 14f * s, 0x4D000000)
+        canvas.drawRoundRect(box, CARD_CORNER * s, CARD_CORNER * s, shape)
         shape.clearShadowLayer()
-        val inset = 18f * s
+        val inset = INSET * s
         val inner = RectF(box.left + inset, box.top + inset, box.right - inset, box.top + inset + INNER * s)
         val edge = FRAME_EDGE * s
         val sheet = RectF(box.left + edge, box.top + edge, box.right - edge, inner.bottom)
         shape.color = PAPER
-        canvas.drawRoundRect(sheet, 22f * s, 22f * s, shape)
-        paper?.let { roundBitmap(canvas, it, sheet, 22f * s, cover = true) }
+        // a soft shadow round the sheet, so it lies on the orange like a real print instead of being painted on it
+        shape.setShadowLayer(SHEET_SHADOW * s, 0f, 2f * s, 0x47000000)
+        canvas.drawRoundRect(sheet, SHEET_CORNER * s, SHEET_CORNER * s, shape)
+        shape.clearShadowLayer()
+        paper?.let { roundBitmap(canvas, it, sheet, SHEET_CORNER * s, cover = true) }
         val m = 10f * s
         replay?.draw(canvas, RectF(inner.left + m, inner.top + m, inner.right - m, inner.bottom - m), 1f, ink, 0.022f)
         // the player: their picture in their game frame (or in a white ring, with no frame), and the name
@@ -347,14 +350,14 @@ class CurtisOverlay(
                 shape.color = 0xFF2B2B33.toInt()
                 canvas.drawCircle(cx, cy, r, shape)
                 val initial = name.trimStart('@').firstOrNull()?.uppercase(lang.locale) ?: "K"
-                val p = text(assets.modernBold, 27f * s, 0xFFFFFFFF.toInt())
+                val p = text(assets.modernBold, 21f * s, 0xFFFFFFFF.toInt())
                 p.textAlign = Paint.Align.CENTER
                 canvas.drawText(initial, cx, cy - (p.ascent() + p.descent()) / 2f, p)
             }
             gapAll = gap
             nx = cx + r + 5f * s + gap
         }
-        val np = text(assets.modernBold, 46f * s, NAME_INK, -0.008f).apply { setShadowLayer(5f * s, 0f, 1f * s, 0x40000000) }
+        val np = text(assets.modernBold, NAME_SIZE * s, NAME_INK, -0.008f).apply { setShadowLayer(4f * s, 0f, 1f * s, 0x33000000) }
         val room = box.right - gapAll - nx
         // a long name shrinks (down to half) before it is cut with dots
         val wide = np.measureText(name)
@@ -468,13 +471,25 @@ class CurtisOverlay(
     }
 
     companion object {
-        /** The card: 400 wide, the drawing's square (364) on it, and a row of 112 for the player (their picture, [FACE] across in a ring or in a [FRAME] game frame, and name). */
+        /**
+         * The card: 400 wide, the drawing's square (364) on it, and a slim row of [ROW] for the player (their picture,
+         * [FACE] across in a ring or in a [FRAME] game frame, and the name at [NAME_SIZE]). Kept slim: a thick orange block
+         * and a big name looked like a sticker and drew the eye away from the drawing.
+         */
         const val CARD_W = 400f
         const val INNER = 364f
-        const val CARD_H = 18f + INNER + 112f
-        const val FACE = 64f
+        /** How far the drawing's square sits in from the card's edge. */
+        const val INSET = 12f
+        const val ROW = 80f
+        const val CARD_H = INSET + INNER + ROW
+        const val FACE = 48f
         /** The game frame around the picture, when there is one: its whole badge, ornaments and all. */
-        const val FRAME = 92f
+        const val FRAME = 68f
+        const val NAME_SIZE = 32f
+        const val CARD_CORNER = 16f
+        const val SHEET_CORNER = 11f
+        /** How soft the shadow round the drawing's white sheet is. */
+        const val SHEET_SHADOW = 7f
         /** The picture (and the name after it) sits this far in from the drawing square's left edge, so a frame's ornaments stay clear of the card's edge. */
         const val AVATAR_IN = 4f
         const val CARD_TILT = -2.5f
@@ -485,7 +500,7 @@ class CurtisOverlay(
         const val BAND_H = 150f
         const val PAPER = 0xFFFBFAF7.toInt()
         /** The card's orange: how wide its border around the drawing's white sheet is (design pixels), and which orange. */
-        const val FRAME_EDGE = 12f
+        const val FRAME_EDGE = 5f
         const val FRAME_ORANGE = 0xFFE8700C.toInt()
         const val INK = 0xFF1B1B22.toInt()
         const val NAME_INK = 0xFFFFFFFF.toInt()
