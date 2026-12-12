@@ -182,7 +182,9 @@ class CurtisOverlay(
     layout: CurtisLayout,
     ask: Int
 ) {
-    private val lay = layout.clamped()
+    private val base = layout.clamped()
+    /** The layout of the picture being drawn: a joined video gives each clip its own ([draw]'s `layout`), the shared one otherwise. */
+    private var lay = base
     private val askText = CurtisCopy.ask(ask, lang)
     private val paper: Bitmap? = assets.picture(R.drawable.curtis_paper)
     private val icon: Bitmap? = assets.picture(R.drawable.curtis_app_icon)
@@ -199,7 +201,8 @@ class CurtisOverlay(
         typeface = face; textSize = size; this.color = color; letterSpacing = spacing
     }
 
-    fun draw(canvas: Canvas, d: RealDrawing, replay: StrokeReplay?, photo: Bitmap?, w: Int, h: Int) {
+    fun draw(canvas: Canvas, d: RealDrawing, replay: StrokeReplay?, photo: Bitmap?, w: Int, h: Int, layout: CurtisLayout? = null) {
+        lay = layout?.clamped() ?: base
         val card = cardBox(w, h)
         val message = messageBox(d, w, h)
         drawShade(canvas, w, max(card.bottom, message.bottom))
@@ -267,7 +270,7 @@ class CurtisOverlay(
 
     private fun messageOf(d: RealDrawing): Message {
         val m = message
-        if (m != null && m.numberText == d.seconds.coerceAtLeast(1).toString()) return m
+        if (m != null && m.numberText == d.seconds.coerceAtLeast(1).toString() && m.s == lay.msgScale) return m
         return Message(lay.msgScale, d.seconds).also { message = it }
     }
 

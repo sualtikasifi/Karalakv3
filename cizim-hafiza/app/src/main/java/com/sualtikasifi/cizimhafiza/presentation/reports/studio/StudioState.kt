@@ -293,7 +293,11 @@ data class RealUi(
     /** "Çoklu video": the clips of several drawings joined into one video with quick fades ([MULTI_STEPS] screens, open on [multiStep]); [multiOff] are the drawings left out. */
     val curtisMulti: Boolean = false,
     val multiStep: Int = 1,
-    val multiOff: Set<String> = emptySet()
+    val multiOff: Set<String> = emptySet(),
+    /** "Çoklu video": a drawing's own place for its card, message and band, by drawing id; one without is placed like the shared layout ([curtis]). Not kept: it belongs to this project. */
+    val multiLayouts: Map<String, com.sualtikasifi.cizimhafiza.presentation.reports.studio.real.CurtisLayout> = emptyMap(),
+    /** The drawing whose place is being set on the layout screen. */
+    val multiPick: String? = null
 )
 
 enum class RealTab { Prepare, Library, Settings }

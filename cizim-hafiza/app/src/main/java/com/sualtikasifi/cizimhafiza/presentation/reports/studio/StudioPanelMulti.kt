@@ -43,7 +43,10 @@ internal fun multiFlow(st: StudioState, vm: StudioViewModel, context: Context): 
             "Videolar", "Videoları seç, sırala ve ayarla", ready,
             if (ready) null else "Devam etmek için klibi olan en az bir çizim seç.", blocksNext = !ready
         ) { multiVideos(st, vm) },
-        FlowStep("Yerleşim", "Kartı, mesajı ve bandı yerleştir", ready, pinned = { PreviewCard(st, vm, compact = true) }) { stepCurtisLayout(st, vm, null) },
+        FlowStep("Yerleşim", "Kartı, mesajı ve bandı yerleştir", ready, pinned = { PreviewCard(st, vm, compact = true) }) {
+            multiPicker(st, vm, picked)
+            stepCurtisLayout(st, vm, null, multiTarget(r))
+        },
         FlowStep("Müzik", "Tek arka plan müziği", first?.music != null) {
             if (p == null || first == null) needDrawing() else voiceStepItems(st, vm, first, p, 4)
         },
@@ -56,6 +59,28 @@ internal fun multiFlow(st: StudioState, vm: StudioViewModel, context: Context): 
     )
     check(steps.size == MULTI_STEPS) { "Çoklu video has $MULTI_STEPS screens" }
     return steps
+}
+
+/** Screen 2: which video of the joined one is being placed; each has its own place for its card, message and band. */
+private fun LazyListScope.multiPicker(st: StudioState, vm: StudioViewModel, picked: List<RealReveal>) {
+    val p = st.real.project ?: return
+    val target = multiTarget(st.real) ?: return
+    item {
+        ConsoleCard(Modifier.fillMaxWidth()) {
+            Text("Hangi videoyu yerleştiriyorsun?", style = Console.Label)
+            Segmented(
+                options = picked.mapIndexed { i, rv -> rv.sampleId to "${i + 1}. ${p.drawing(rv.sampleId)?.word.orEmpty().take(8)}".trim() },
+                selected = target,
+                onSelect = { vm.pickMultiVideo(it) },
+                modifier = Modifier.fillMaxWidth()
+            )
+            Text(
+                "Her videonun kartı, mesajı ve bandı ayrı yerleşir; birinde kartı sola, ötekinde sağa koyabilirsin. " +
+                    "Dokunmadığın video ortak yerleşimi kullanır. Önizleme seçtiğin videonun içinde durur.",
+                style = Console.Small, modifier = Modifier.padding(top = 4.dp)
+            )
+        }
+    }
 }
 
 /** Screen 1: every drawing that has a clip, in the order they play, each to be left out, moved, or given its own player and time. */

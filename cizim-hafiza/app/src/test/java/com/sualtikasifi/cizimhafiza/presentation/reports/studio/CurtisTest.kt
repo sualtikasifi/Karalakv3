@@ -4,6 +4,8 @@ import com.sualtikasifi.cizimhafiza.presentation.reports.studio.real.CurtisCopy
 import com.sualtikasifi.cizimhafiza.presentation.reports.studio.real.CurtisGroup
 import com.sualtikasifi.cizimhafiza.presentation.reports.studio.real.CurtisLayout
 import com.sualtikasifi.cizimhafiza.presentation.reports.studio.real.RealCopy
+import com.sualtikasifi.cizimhafiza.presentation.reports.studio.real.RealDrawing
+import com.sualtikasifi.cizimhafiza.presentation.reports.studio.real.RealProject
 import com.sualtikasifi.cizimhafiza.presentation.reports.studio.real.RealPhase
 import com.sualtikasifi.cizimhafiza.presentation.reports.studio.real.RealRenderer
 import com.sualtikasifi.cizimhafiza.presentation.reports.studio.real.RealReveal
@@ -235,5 +237,26 @@ class CurtisTest {
         assertEquals(events[1].endMs, events[2].startMs)
         assertEquals(RealRenderer.CURTIS_STILL_MS + 14_000L, RealTimeline.totalMs(events))
         assertTrue(RealRenderer.CURTIS_FADE_MS in 1 until 1_000L)
+    }
+
+    @Test
+    fun eachJoinedVideoKeepsItsOwnPlaceAndThePreviewLandsInsideItsClip() {
+        val a = RealReveal("a", clip = "a.mp4", clipMs = 8_000)
+        val b = RealReveal("b", clip = "b.mp4", clipMs = 6_000)
+        val ui = RealUi(
+            project = RealProject(listOf(RealDrawing("a", emptyList()), RealDrawing("b", emptyList())), listOf(a, b)),
+            curtisMulti = true,
+            multiLayouts = mapOf("b" to CurtisLayout().mirrored())
+        )
+        // the first video has none of its own, so it uses the shared place; the second has the mirrored one
+        assertEquals(CurtisLayout().cardX, (ui.multiLayouts["a"] ?: ui.curtis).cardX, 0f)
+        assertEquals(1f - CurtisLayout().cardX, (ui.multiLayouts["b"] ?: ui.curtis).cardX, 0.0001f)
+        // nothing picked: the first video; a picked one that is left out falls back to the first that stays
+        assertEquals("a", multiTarget(ui))
+        assertEquals("b", multiTarget(ui.copy(multiPick = "b")))
+        assertEquals("b", multiTarget(ui.copy(multiPick = "a", multiOff = setOf("a"))))
+        // the preview of the second video stands inside its clip, after the whole first one
+        val at = multiLayoutPreviewMs(ui, "b")
+        assertTrue(at.toString(), at > RealRenderer.CURTIS_STILL_MS + 8_000L && at < RealRenderer.CURTIS_STILL_MS + 14_000L)
     }
 }

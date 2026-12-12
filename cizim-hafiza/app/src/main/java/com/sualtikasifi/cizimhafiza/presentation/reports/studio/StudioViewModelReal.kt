@@ -259,10 +259,51 @@ fun StudioViewModel.setMultiStep(step: Int) {
     val n = step.coerceIn(1, MULTI_STEPS)
     updateReal { it.copy(multiStep = n) }
     when (n) {
-        MULTI_LAYOUT_STEP -> setPreviewTime(CURTIS_LAYOUT_PREVIEW_MS)
+        MULTI_LAYOUT_STEP -> setPreviewTime(multiLayoutPreviewMs(_state.value.real, multiTarget(_state.value.real)))
         MULTI_PREVIEW_STEP -> setPreviewTime(0L)
         else -> Unit
     }
+}
+
+/** The drawing of the joined video whose place is being set: the one picked on the layout screen while it is still in the video, else the first. */
+fun multiTarget(r: RealUi): String? {
+    val ids = r.project?.shown.orEmpty().filter { it.sampleId !in r.multiOff }.map { it.sampleId }
+    return r.multiPick?.takeIf { it in ids } ?: ids.firstOrNull()
+}
+
+/** A moment into [sampleId]'s clip in the joined video (a clip shorter than that: its end), where its own place is judged. */
+internal fun multiLayoutPreviewMs(r: RealUi, sampleId: String?): Long {
+    val joined = r.project?.shown.orEmpty().filter { it.sampleId !in r.multiOff }
+    val i = joined.indexOfFirst { it.sampleId == sampleId }
+    if (i < 0) return CURTIS_LAYOUT_PREVIEW_MS
+    val e = RealTimeline.build(joined, RealRenderer.CURTIS_STILL_MS).firstOrNull { it.phase == RealPhase.Clip && it.index == i } ?: return CURTIS_LAYOUT_PREVIEW_MS
+    return e.clipAtMs + minOf(CURTIS_LAYOUT_PREVIEW_MS, e.clipMs / 2)
+}
+
+/** Picks the drawing of the joined video to place next, and shows the preview inside its clip. */
+fun StudioViewModel.pickMultiVideo(sampleId: String) {
+    updateReal { it.copy(multiPick = sampleId) }
+    setPreviewTime(multiLayoutPreviewMs(_state.value.real, sampleId))
+}
+
+/** Moves or resizes one of the groups of one video of the joined one; the others keep theirs. */
+fun StudioViewModel.setMultiLayout(sampleId: String, layout: CurtisLayout) {
+    val c = layout.clamped()
+    updateReal { it.copy(multiLayouts = it.multiLayouts + (sampleId to c)) }
+    _state.update { it.copy(video = null) }
+    refreshPreview()
+}
+
+/** The video goes back to the shared place. */
+fun StudioViewModel.resetMultiLayout(sampleId: String) {
+    updateReal { it.copy(multiLayouts = it.multiLayouts - sampleId) }
+    _state.update { it.copy(video = null) }
+    refreshPreview()
+}
+
+fun StudioViewModel.mirrorMultiLayout(sampleId: String) {
+    val r = _state.value.real
+    setMultiLayout(sampleId, (r.multiLayouts[sampleId] ?: r.curtis).mirrored())
 }
 
 /** Takes a drawing's clip in or out of the joined video. */
@@ -483,7 +524,7 @@ fun StudioViewModel.resetCaptionY() = setCaptionY(CaptionPlace.DEFAULT)
 fun StudioViewModel.resetReal(confirmed: Boolean = false) {
     val current = _state.value.real.project ?: return
     if (!confirmed && current.media.isNotEmpty()) { updateReal { it.copy(confirmReset = true) }; return }
-    updateReal { it.copy(project = null, confirmReset = false, writeError = null, step = 1, voiceStep = 1, curtisStep = 1, multiStep = 1, multiOff = emptySet()) }
+    updateReal { it.copy(project = null, confirmReset = false, writeError = null, step = 1, voiceStep = 1, curtisStep = 1, multiStep = 1, multiOff = emptySet(), multiLayouts = emptyMap(), multiPick = null) }
     prefs().edit().putInt(STEP, 1).putInt(FLOW_STEP, 1).putInt(VOICE_STEP, 1).putInt(CURTIS_STEP, 1).apply()
     _state.update { it.copy(video = null, previewMs = 0L) }
     val kept = _state.value.real.library.flatMap { it.media }.toSet()
