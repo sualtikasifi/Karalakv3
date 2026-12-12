@@ -43,7 +43,13 @@ for (const device of ["iPhone SE", "iPhone 13"]) {
     S("welcome"); await until("welcome"); await snap("1_welcome"); await page.tap("#w-go");
     S("drawing 3 words"); await until("draw");
     for (let i = 0; i < 3; i++) {
-      await scribble(page); await page.tap("#d-next"); await page.waitForTimeout(400);
+      await scribble(page);
+      // the line is painted piece by piece while the finger moves (app.js paintLiveAdd): it must be on the pad when the finger lifts
+      const ink = await page.evaluate(() => { const c = document.getElementById("pad"), d = c.getContext("2d").getImageData(0, 0, c.width, c.height).data; let n = 0; for (let k = 3; k < d.length; k += 4) if (d[k] > 0) n++; return n; });
+      if (ink < 50) problems.push(`${tag} (drawing): the line drawn on word ${i + 1} is not on the pad (${ink} inked pixels)`);
+      const nx = await page.evaluate(() => { const b = document.getElementById("d-next"); return { art: b.classList.contains("art"), last: b.classList.contains("last") }; });
+      if (!nx.art || nx.last !== (i === 2)) problems.push(`${tag} (drawing): word ${i + 1} should show the painted "${i === 2 ? "Çizimi Bitir" : "Sonraki Kelime"}" button (${JSON.stringify(nx)})`);
+      await page.tap("#d-next"); await page.waitForTimeout(400);
       if (i < 2) { S(`coach card after word ${i + 1}`); await page.waitForSelector("#tut-go", { state: "visible", timeout: 6000 }); await snap(`2_card${i + 1}`); await page.tap("#tut-go"); await page.waitForTimeout(400); }
     }
     S("guess card"); await page.waitForSelector("#tut-go", { state: "visible", timeout: 6000 }); await page.tap("#tut-go"); await until("guess");
@@ -66,7 +72,10 @@ for (const device of ["iPhone SE", "iPhone 13"]) {
       window.__store["botTrainingIndex/trained"] = { wordIds: ids, complete: false };
       for (const x of w.slice(0, 30)) window.__store["botTrainedWords/" + x.id] = { word: x.text, wordId: x.id, strokesJson: JSON.stringify([[{ x: 5, y: 5 }, { x: 90, y: 100 }, { x: 20, y: 60 }]]) }; });
     S("search"); await page.tap("#tl-quick"); await until("search"); await snap("1_search"); await until("found", 20000); await snap("2_found"); await until("draw", 15000);
-    S("drawing 10 words"); for (let i = 0; i < 10; i++) { await page.tap("#d-next"); await page.waitForTimeout(150); }
+    S("drawing 10 words");
+    // a timed round has no "next word" button (the app shows it only without a clock): the words end on their clock, here at once
+    if (await page.isVisible("#d-next")) problems.push(`${tag} (drawing): the "next word" button shows in a timed round (the app has none)`);
+    for (let i = 0; i < 10; i++) { await page.evaluate(() => window.__karalak.endWord()); await page.waitForTimeout(150); }
     S("guessing"); await until("guess", 12000);
     for (let i = 0; i < 10; i++) {
       if (i === 1) {
@@ -87,7 +96,7 @@ for (const device of ["iPhone SE", "iPhone 13"]) {
   });
 
   await session(device, veteran, "daily", async ({ page, S, until, snap }) => {
-    S("daily"); await page.tap("#h-dplay", { force: true }); await until("draw", 8000); for (let i = 0; i < 5; i++) { await scribble(page); await page.tap("#d-next"); await page.waitForTimeout(150); }
+    S("daily"); await page.tap("#h-dplay", { force: true }); await until("draw", 8000); for (let i = 0; i < 5; i++) { await scribble(page); await page.evaluate(() => window.__karalak.endWord()); await page.waitForTimeout(150); }
     await until("guess", 12000); for (let i = 0; i < 5; i++) { await page.fill("#g-input", "q"); await page.tap("#g-ok", { force: true }); await page.waitForTimeout(1400); }
     await until("res2", 12000); await page.waitForTimeout(500); await snap("result");
   });

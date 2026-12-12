@@ -1154,6 +1154,7 @@ canvas{width:100%;height:100%;display:block;touch-action:none}
 #d-next.pill{background:url(img/btn_next_word.webp) center/100% 100% no-repeat;border:0;box-shadow:none;padding:0 calc(var(--u)*34);transition:transform .1s}
 #d-next.pill span{font-size:calc(var(--u)*36);white-space:nowrap;-webkit-text-stroke:calc(var(--u)*5) #8a3a00;text-shadow:none}
 #d-next.pill:active{transform:scale(.9);box-shadow:none}
+#d-next.pill.art{background-image:url(img/btn_next_word_tr.webp);padding:0}#d-next.pill.art.last{background-image:url(img/btn_finish_drawing_tr.webp)}#d-next.pill.art span{display:none}#d-next.pill.art:active{transform:scale(.92)}
 /* agegate.js: the first-run year of birth and terms acceptance (LegalConsentHost) */
 #age-gate{position:fixed;inset:0;background:#000b;display:flex;align-items:center;justify-content:center;z-index:20}
 #age-gate .box{display:flex;flex-direction:column;align-items:center;gap:calc(var(--u)*16)}
