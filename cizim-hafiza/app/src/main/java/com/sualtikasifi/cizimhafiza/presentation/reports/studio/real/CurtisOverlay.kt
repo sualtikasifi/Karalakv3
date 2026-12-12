@@ -63,12 +63,15 @@ data class CurtisLayout(
     companion object {
         const val MIN_SCALE = 0.6f
         const val MAX_SCALE = 1.4f
-        // the design on a 1080 × 2400 frame: the card at (60, 440), the message at (510, 470), the band at (60, 1080)
+        // the design on a 1080 × 2400 frame: the card at (60, 440), the message at (510, 470), the band (960 wide) at (60, 1080)
         const val CARD_X = 0.088f
         const val CARD_Y = 0.229f
         const val MSG_X = 0.91f
         const val MSG_Y = 0.226f
-        const val BAND_X = 0.23f
+        /** Centred, so the band keeps the same gap (60 of the 1080) at both sides. */
+        const val BAND_X = 0.5f
+        /** The previous default: a band saved at it is moved to the new one. */
+        const val OLD_BAND_X = 0.23f
         const val BAND_Y = 0.48f
     }
 }
@@ -179,7 +182,9 @@ class CurtisOverlay(
     layout: CurtisLayout,
     ask: Int
 ) {
-    private val lay = layout.clamped()
+    private val base = layout.clamped()
+    /** The layout of the picture being drawn: a joined video gives each clip its own ([draw]'s `layout`), the shared one otherwise. */
+    private var lay = base
     private val askText = CurtisCopy.ask(ask, lang)
     private val paper: Bitmap? = assets.picture(R.drawable.curtis_paper)
     private val icon: Bitmap? = assets.picture(R.drawable.curtis_app_icon)
@@ -196,7 +201,8 @@ class CurtisOverlay(
         typeface = face; textSize = size; this.color = color; letterSpacing = spacing
     }
 
-    fun draw(canvas: Canvas, d: RealDrawing, replay: StrokeReplay?, photo: Bitmap?, w: Int, h: Int) {
+    fun draw(canvas: Canvas, d: RealDrawing, replay: StrokeReplay?, photo: Bitmap?, w: Int, h: Int, layout: CurtisLayout? = null) {
+        lay = layout?.clamped() ?: base
         val card = cardBox(w, h)
         val message = messageBox(d, w, h)
         drawShade(canvas, w, max(card.bottom, message.bottom))
@@ -264,7 +270,7 @@ class CurtisOverlay(
 
     private fun messageOf(d: RealDrawing): Message {
         val m = message
-        if (m != null && m.numberText == d.seconds.coerceAtLeast(1).toString()) return m
+        if (m != null && m.numberText == d.seconds.coerceAtLeast(1).toString() && m.s == lay.msgScale) return m
         return Message(lay.msgScale, d.seconds).also { message = it }
     }
 
@@ -312,19 +318,25 @@ class CurtisOverlay(
         val frame = frameOf(d)
         val frameBmp = frame?.let { assets.picture(it.drawableRes) }
         val nx: Float
+        // the gap the picture keeps from the card's edge, above and below, is also the gap to the name and from the name to the right edge
+        var gapAll = 0f
         if (frame != null && frameBmp != null) {
             // the frame always as big as the row allows; the face fills its hole, as on the game's profile (see AvatarFrame's fractions)
             val size = FRAME * s
             val holeD = size * frame.faceDiameterFraction * 1.06f
-            val fcx = inner.left + AVATAR_IN * s + size / 2f
+            // the same gap above, below and at the card's left edge, in the orange row
+            val gap = (box.bottom - inner.bottom - size) / 2f
+            val fcx = box.left + gap + size / 2f
             val faceCx = fcx + size * frame.faceOffsetXFraction
             val faceCy = cy + size * frame.faceOffsetYFraction
             (photo ?: dino)?.let { roundBitmap(canvas, it, RectF(faceCx - holeD / 2f, faceCy - holeD / 2f, faceCx + holeD / 2f, faceCy + holeD / 2f), holeD / 2f, cover = true) }
             canvas.drawBitmap(frameBmp, null, RectF(fcx - size / 2f, cy - size / 2f, fcx + size / 2f, cy + size / 2f), fill)
-            nx = fcx + size / 2f + 12f * s
+            gapAll = gap
+            nx = fcx + size / 2f + gap
         } else {
             val r = faceD / 2f
-            val cx = inner.left + AVATAR_IN * s + r
+            val gap = (box.bottom - inner.bottom - 2f * (r + 5f * s)) / 2f
+            val cx = box.left + gap + r + 5f * s
             shape.color = 0x1F000000
             canvas.drawCircle(cx, cy, r + 5f * s, shape)
             shape.color = 0xFFFFFFFF.toInt()
@@ -339,10 +351,14 @@ class CurtisOverlay(
                 p.textAlign = Paint.Align.CENTER
                 canvas.drawText(initial, cx, cy - (p.ascent() + p.descent()) / 2f, p)
             }
-            nx = cx + r + 14f * s
+            gapAll = gap
+            nx = cx + r + 5f * s + gap
         }
-        val np = text(assets.modernBold, 25f * s, NAME_INK, -0.008f).apply { setShadowLayer(4f * s, 0f, 1f * s, 0x40000000) }
-        val room = box.right - inset - nx
+        val np = text(assets.modernBold, 46f * s, NAME_INK, -0.008f).apply { setShadowLayer(5f * s, 0f, 1f * s, 0x40000000) }
+        val room = box.right - gapAll - nx
+        // a long name shrinks (down to half) before it is cut with dots
+        val wide = np.measureText(name)
+        if (wide > room) np.textSize = np.textSize * max(room / wide, 0.5f)
         val shown = TextUtils.ellipsize(name, np, room, TextUtils.TruncateAt.END).toString()
         canvas.drawText(shown, nx, cy - (np.ascent() + np.descent()) / 2f, np)
         canvas.restore()
@@ -456,16 +472,16 @@ class CurtisOverlay(
         const val CARD_W = 400f
         const val INNER = 364f
         const val CARD_H = 18f + INNER + 112f
-        const val FACE = 58f
+        const val FACE = 64f
         /** The game frame around the picture, when there is one: its whole badge, ornaments and all. */
-        const val FRAME = 96f
+        const val FRAME = 92f
         /** The picture (and the name after it) sits this far in from the drawing square's left edge, so a frame's ornaments stay clear of the card's edge. */
         const val AVATAR_IN = 4f
         const val CARD_TILT = -2.5f
         const val MSG_W = 520f
         /** The size of the two words stacked beside the big number, and their line height. */
         const val STACK = 48f
-        const val BAND_W = 820f
+        const val BAND_W = 960f
         const val BAND_H = 150f
         const val PAPER = 0xFFFBFAF7.toInt()
         /** The card's orange: how wide its border around the drawing's white sheet is (design pixels), and which orange. */

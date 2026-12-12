@@ -89,7 +89,9 @@ class RealRenderer(
      */
     private val curtis: CurtisOverlay? = null,
     /** "Çoklu video": the drawings whose clips the "Tom Curtis" cut joins, in order, each fading into the next; empty: the featured one alone. */
-    curtisIds: List<String> = emptyList()
+    curtisIds: List<String> = emptyList(),
+    /** "Çoklu video": a clip's own place for its card, message and band, by drawing; a clip not in it uses the overlay's shared one. */
+    private val curtisLayouts: Map<String, CurtisLayout> = emptyMap()
 ) : VoicedVideo {
     /** The video is one drawing's: the project's featured one. */
     private val featured = project.featured
@@ -306,7 +308,7 @@ class RealRenderer(
         val frame = if (at >= 0L) clips[r.sampleId]?.frameAt(r.clipStartMs + at) else null
         (frame ?: curtisFirst(r))?.let { clipFrame(canvas, it) }
         val d = project.drawing(r.sampleId) ?: return
-        overlay.draw(canvas, d, replay(d.id), d.photo?.let { photoFiles[d.id] }?.let { file -> handPhotos.getOrPut(d.id) { RealImages.load(file, maxSide = 512) } } ?: galleryOf(d), W, H)
+        overlay.draw(canvas, d, replay(d.id), d.photo?.let { photoFiles[d.id] }?.let { file -> handPhotos.getOrPut(d.id) { RealImages.load(file, maxSide = 512) } } ?: galleryOf(d), W, H, curtisLayouts[r.sampleId])
     }
 
     /** A small, soft "Karalak" in the top right corner, under where a platform's own status and name sit. */

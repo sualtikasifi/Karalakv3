@@ -4,6 +4,8 @@ import com.sualtikasifi.cizimhafiza.presentation.reports.studio.real.CurtisCopy
 import com.sualtikasifi.cizimhafiza.presentation.reports.studio.real.CurtisGroup
 import com.sualtikasifi.cizimhafiza.presentation.reports.studio.real.CurtisLayout
 import com.sualtikasifi.cizimhafiza.presentation.reports.studio.real.RealCopy
+import com.sualtikasifi.cizimhafiza.presentation.reports.studio.real.RealDrawing
+import com.sualtikasifi.cizimhafiza.presentation.reports.studio.real.RealProject
 import com.sualtikasifi.cizimhafiza.presentation.reports.studio.real.RealPhase
 import com.sualtikasifi.cizimhafiza.presentation.reports.studio.real.RealRenderer
 import com.sualtikasifi.cizimhafiza.presentation.reports.studio.real.RealReveal
@@ -24,7 +26,7 @@ class CurtisTest {
 
     @Test
     fun thePictureIsARealPhotographWithTheSubjectInTheLowerHalf() {
-        val prompt = RealCopy.imagePrompt("inek", 6, cow, curtis = true)
+        val prompt = RealCopy.imagePrompt("inek", cow, curtis = true)
         assertTrue(prompt, prompt.contains(RealCopy.CURTIS_REALISM))
         assertTrue(prompt, prompt.contains("ALT yarısında"))
         assertTrue(prompt, prompt.contains("bulutlu havanın"))
@@ -32,7 +34,7 @@ class CurtisTest {
         assertTrue(prompt, prompt.startsWith(RealCopy.CURTIS_PHOTO_FIRST))
         assertTrue(prompt, prompt.endsWith(RealCopy.CURTIS_PHOTO_LAST))
         assertTrue(prompt, prompt.contains("Çizimi bozmadan daha gerçekçi"))
-        val other = RealCopy.imagePrompt("inek", 6, cow)
+        val other = RealCopy.imagePrompt("inek", cow)
         assertFalse(other, other.contains("ÇIKTI BİR FOTOĞRAF"))
         assertFalse(other, other.contains("SON KONTROL"))
         // not the cartoon tone of the other tabs, and no square of paper to fit the drawing into
@@ -44,7 +46,7 @@ class CurtisTest {
     @Test
     fun theDrawingIsNotCorrected() {
         val drawn = cow.copy(parts = "yuvarlak gövde → benekli gerçek deri\nçubuk bacaklar → ince, tüylü bacaklar")
-        val prompt = RealCopy.imagePrompt("inek", 6, drawn, curtis = true)
+        val prompt = RealCopy.imagePrompt("inek", drawn, curtis = true)
         assertTrue(prompt, prompt.contains(RealCopy.CURTIS_FIDELITY))
         // the rule comes before everything that could pull the picture towards the real species
         assertTrue(prompt, prompt.indexOf("ÇİZİMİ DÜZELTME") < prompt.indexOf("Çizimden gerçeğe eşleme"))
@@ -53,14 +55,14 @@ class CurtisTest {
         // nothing asks for bulk: every part keeps its drawn thickness
         assertFalse(prompt, prompt.contains("hacimli"))
         assertTrue(prompt, prompt.contains("kalınlığı ve genişliği çizimdeki gibi"))
-        val other = RealCopy.imagePrompt("inek", 6, drawn)
+        val other = RealCopy.imagePrompt("inek", drawn)
         assertFalse(other, other.contains("ÇİZİMİ DÜZELTME"))
         assertTrue(other, other.contains("hacimli"))
     }
 
     @Test
     fun theOtherTabsKeepTheirOwnPicturePrompt() {
-        val prompt = RealCopy.imagePrompt("inek", 6, cow)
+        val prompt = RealCopy.imagePrompt("inek", cow)
         assertTrue(prompt, prompt.contains("Tarz: sıradan bir telefon fotoğrafı"))
         assertTrue(prompt, prompt.contains("kâğıdın ortasına"))
         assertFalse(prompt, prompt.contains("Gerçekçilik:"))
@@ -235,5 +237,26 @@ class CurtisTest {
         assertEquals(events[1].endMs, events[2].startMs)
         assertEquals(RealRenderer.CURTIS_STILL_MS + 14_000L, RealTimeline.totalMs(events))
         assertTrue(RealRenderer.CURTIS_FADE_MS in 1 until 1_000L)
+    }
+
+    @Test
+    fun eachJoinedVideoKeepsItsOwnPlaceAndThePreviewLandsInsideItsClip() {
+        val a = RealReveal("a", clip = "a.mp4", clipMs = 8_000)
+        val b = RealReveal("b", clip = "b.mp4", clipMs = 6_000)
+        val ui = RealUi(
+            project = RealProject(listOf(RealDrawing("a", emptyList()), RealDrawing("b", emptyList())), listOf(a, b)),
+            curtisMulti = true,
+            multiLayouts = mapOf("b" to CurtisLayout().mirrored())
+        )
+        // the first video has none of its own, so it uses the shared place; the second has the mirrored one
+        assertEquals(CurtisLayout().cardX, (ui.multiLayouts["a"] ?: ui.curtis).cardX, 0f)
+        assertEquals(1f - CurtisLayout().cardX, (ui.multiLayouts["b"] ?: ui.curtis).cardX, 0.0001f)
+        // nothing picked: the first video; a picked one that is left out falls back to the first that stays
+        assertEquals("a", multiTarget(ui))
+        assertEquals("b", multiTarget(ui.copy(multiPick = "b")))
+        assertEquals("b", multiTarget(ui.copy(multiPick = "a", multiOff = setOf("a"))))
+        // the preview of the second video stands inside its clip, after the whole first one
+        val at = multiLayoutPreviewMs(ui, "b")
+        assertTrue(at.toString(), at > RealRenderer.CURTIS_STILL_MS + 8_000L && at < RealRenderer.CURTIS_STILL_MS + 14_000L)
     }
 }

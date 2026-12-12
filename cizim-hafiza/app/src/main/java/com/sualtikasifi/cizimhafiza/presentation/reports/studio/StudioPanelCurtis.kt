@@ -143,9 +143,11 @@ private fun LazyListScope.curtisGemini(vm: StudioViewModel, f: RealReveal, conte
 }
 
 /** Screen 9: the three groups placed on the clip, one at a time, with a live preview; and the challenge the message ends on. */
-internal fun LazyListScope.stepCurtisLayout(st: StudioState, vm: StudioViewModel, d: RealDrawing?) {
+internal fun LazyListScope.stepCurtisLayout(st: StudioState, vm: StudioViewModel, d: RealDrawing?, multiTarget: String? = null) {
     val r = st.real
-    val c = r.curtis
+    // "Çoklu video": the picked video has its own place (until it is given one, the shared place); the setters below speak for it
+    val c = multiTarget?.let { r.multiLayouts[it] } ?: r.curtis
+    val set: (CurtisLayout) -> Unit = { l -> if (multiTarget != null) vm.setMultiLayout(multiTarget, l) else vm.setCurtisLayout(l) }
     // the preview itself is pinned beside this list by the step (FlowStep.pinned), so it stays in view while the sliders move
     item {
         var group by remember { mutableStateOf(CurtisGroup.Card) }
@@ -157,12 +159,12 @@ internal fun LazyListScope.stepCurtisLayout(st: StudioState, vm: StudioViewModel
                 onSelect = { group = CurtisGroup.valueOf(it) },
                 modifier = Modifier.fillMaxWidth()
             )
-            PreciseSlider("Boyut", c.scale(group), CurtisLayout.MIN_SCALE..CurtisLayout.MAX_SCALE) { vm.setCurtisLayout(c.with(group, scale = it)) }
-            PreciseSlider("Sağa–sola", c.x(group), 0f..1f) { vm.setCurtisLayout(c.with(group, x = it)) }
-            PreciseSlider("Yukarı–aşağı", c.y(group), 0f..1f) { vm.setCurtisLayout(c.with(group, y = it)) }
+            PreciseSlider("Boyut", c.scale(group), CurtisLayout.MIN_SCALE..CurtisLayout.MAX_SCALE) { set(c.with(group, scale = it)) }
+            PreciseSlider("Sağa–sola", c.x(group), 0f..1f) { set(c.with(group, x = it)) }
+            PreciseSlider("Yukarı–aşağı", c.y(group), 0f..1f) { set(c.with(group, y = it)) }
             Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                SmallLink("Aynala") { vm.mirrorCurtisLayout() }
-                SmallLink("Varsayılana dön") { vm.resetCurtisLayout() }
+                SmallLink("Aynala") { if (multiTarget != null) vm.mirrorMultiLayout(multiTarget) else vm.mirrorCurtisLayout() }
+                SmallLink(if (multiTarget != null) "Ortak yerleşime dön" else "Varsayılana dön") { if (multiTarget != null) vm.resetMultiLayout(multiTarget) else vm.resetCurtisLayout() }
             }
             Text(
                 "Aynala: kart ile mesaj yer değiştirir (nesne görselin öbür yanındaysa). Hepsini ekranın üst yarısında tut: " +
