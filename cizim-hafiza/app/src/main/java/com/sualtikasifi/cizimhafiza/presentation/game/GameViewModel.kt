@@ -1419,31 +1419,46 @@ class GameViewModel @Inject constructor(
     }
 
     /**
-     * Called once when the Result screen appears — see AdManager's placement
-     * doc. Includes the daily challenge: it is the one screen almost every
-     * player opens daily, which is exactly why it is the most valuable
-     * interstitial placement in the app rather than the one to spare — forced
-     * past AdManager's normal every-Nth-match cadence so it shows every time,
-     * not just on the matches that happen to land on that count.
+     * The result's interstitial, in two steps (see AdManager.countFinishedGame): [countResult] when the Result screen
+     * appears, [leaveResult] when the player leaves it by any button. Never shown over the result by itself — an ad that
+     * opens while the player reads it, or a moment late while they reach for "Tekrar oyna", invites accidental clicks.
+     *
+     * Includes the daily challenge: it is the one screen almost every player opens daily, which is exactly why it is
+     * the most valuable interstitial placement in the app rather than the one to spare — forced past AdManager's normal
+     * every-Nth-match cadence so it shows every time, not just on the matches that happen to land on that count.
      */
-    fun showResultInterstitial(activity: Activity, onDismissed: () -> Unit = {}) {
-        // Bölümler: every EVEN level (2, 4, 6, 8, 10) of every world shows one,
-        // on top of the usual every-Nth-match cadence. Not shown again within a
-        // minute of the previous ad, so a quick retry of the same level is not
-        // met with a second one.
-        val evenLevel = worldId != null && levelIndex != null && levelIndex % 2 == 0
+    private var resultCounted = false
+    private var resultAdDue = false
+
+    private val resultAdPlacement: String
+        get() = if (isDaily) "interstitial_daily" else if (isEvenLevel) "interstitial_level" else "interstitial_result_solo"
+
+    // Bölümler: every EVEN level (2, 4, 6, 8, 10) of every world shows one, on top of the usual every-Nth-match cadence.
+    private val isEvenLevel: Boolean get() = worldId != null && levelIndex != null && levelIndex % 2 == 0
+
+    /** Once per finished game (a recreated screen does not count it again). */
+    fun countResult() {
+        if (resultCounted) return
+        resultCounted = true
         // An odd level never shows one — not even through the every-Nth-match cadence of ordinary games.
-        if (worldId != null && levelIndex != null && !evenLevel) {
-            onDismissed()
+        if (worldId != null && levelIndex != null && !isEvenLevel) return
+        // Not shown again within a minute of the previous ad, so a quick retry of the same level is not met with a second one.
+        resultAdDue = adManager.countFinishedGame(
+            force = isDaily || isEvenLevel,
+            forceMinGapMillis = if (isDaily) 0L else LEVEL_AD_MIN_GAP_MILLIS,
+            placement = resultAdPlacement
+        )
+    }
+
+    /** The player is leaving the result: the ad [countResult] found due (if any), then [then]. */
+    fun leaveResult(activity: Activity?, then: () -> Unit) {
+        val due = resultAdDue
+        resultAdDue = false
+        if (!due || activity == null) {
+            then()
             return
         }
-        adManager.maybeShowInterstitial(
-            activity,
-            onDismissed,
-            force = isDaily || evenLevel,
-            forceMinGapMillis = if (isDaily) 0L else LEVEL_AD_MIN_GAP_MILLIS,
-            placement = if (isDaily) "interstitial_daily" else if (evenLevel) "interstitial_level" else "interstitial_result_solo"
-        )
+        adManager.showDueInterstitial(activity, resultAdPlacement, then)
     }
 
 
@@ -1475,6 +1490,8 @@ class GameViewModel @Inject constructor(
      */
     fun restart() {
         roundXpEarned = 0
+        resultCounted = false
+        resultAdDue = false
         _resultXpDoubled.value = false
         timerJob?.cancel()
         clearRecoverySnapshot()
@@ -1547,7 +1564,7 @@ class GameViewModel @Inject constructor(
     }
 }
 
-/** See GameViewModel.showResultInterstitial: shortest gap between a level ad and the previous interstitial. */
+/** See GameViewModel.countResult: shortest gap between a level ad and the previous interstitial. */
 private const val LEVEL_AD_MIN_GAP_MILLIS = 60_000L
 
 private val EarnSourceGame = com.sualtikasifi.cizimhafiza.domain.model.EarnSource.GAME
