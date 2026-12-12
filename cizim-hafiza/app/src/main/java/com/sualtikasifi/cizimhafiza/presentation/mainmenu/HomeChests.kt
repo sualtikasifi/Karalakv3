@@ -60,6 +60,7 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -393,7 +394,7 @@ internal fun HomeChestSlot(chest: Chest?, nowMillis: Long, onClick: () -> Unit, 
 /** Ticks once a second while [untilMillis] is still in the future; returns the current time. */
 @Composable
 internal fun rememberNowUntil(untilMillis: Long): Long {
-    var now by remember { mutableStateOf(System.currentTimeMillis()) }
+    var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
     LaunchedEffect(untilMillis) {
         now = System.currentTimeMillis()
         while (now < untilMillis) {

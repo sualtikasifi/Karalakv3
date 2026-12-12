@@ -93,6 +93,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import kotlinx.coroutines.launch
@@ -249,7 +250,7 @@ fun GuessScreen(
         val imeNow = imeInsets.getBottom(density)
         val screenH = androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp
         var keyboardPx by remember {
-            mutableStateOf(prefs.getInt("ime_px", with(density) { (screenH * 0.40f).dp.roundToPx() }))
+            mutableIntStateOf(prefs.getInt("ime_px", with(density) { (screenH * 0.40f).dp.roundToPx() }))
         }
         LaunchedEffect(imeNow) {
             // Only a fully open keyboard counts (the inset grows through its slide-in animation); a larger one than

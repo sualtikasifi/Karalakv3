@@ -34,6 +34,7 @@ import androidx.compose.material.icons.filled.PlayCircle
 import androidx.compose.material.icons.filled.Palette
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.LaunchedEffect
 import kotlinx.coroutines.delay
 import androidx.compose.ui.graphics.Color
@@ -1168,7 +1169,7 @@ internal fun DrawingPreviewScene(
     onClose: () -> Unit,
     onAction: () -> Unit
 ) {
-    var replay by remember(item) { mutableStateOf(0) }
+    var replay by remember(item) { mutableIntStateOf(0) }
     // The close cross, the replay disc and the share plank are PAINTED into the picture, so they cave in by redrawing
     // their own pixels (see sunkenArt) while the live, invisible button on top of them is pressed.
     val context = androidx.compose.ui.platform.LocalContext.current

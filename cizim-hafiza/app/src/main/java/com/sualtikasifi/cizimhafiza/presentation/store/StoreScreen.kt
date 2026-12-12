@@ -125,7 +125,7 @@ fun StoreScreen(onBack: () -> Unit, onAccount: () -> Unit = {}, viewModel: Store
 
     // 0 = jokers, 1 = pens, 2 = frames. Jokers first so the free daily one is
     // the first thing the store shows.
-    var tab by remember { mutableStateOf(0) }
+    var tab by remember { mutableIntStateOf(0) }
     // Which way the last tab change went (+1 towards the right, -1 towards the left): the new cards slide in from there.
     var tabDirection by remember { mutableIntStateOf(1) }
     var tabOpenedAt by remember { androidx.compose.runtime.mutableLongStateOf(System.currentTimeMillis()) }

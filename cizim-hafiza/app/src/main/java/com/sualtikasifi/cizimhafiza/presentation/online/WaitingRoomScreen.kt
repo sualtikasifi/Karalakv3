@@ -70,6 +70,7 @@ import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -875,7 +876,7 @@ private fun RoundCountdown(startedAtMillis: Long?, estimatedRoundSeconds: Int?) 
     if (startedAtMillis == null || estimatedRoundSeconds == null) return
     var remainingSeconds by remember(startedAtMillis, estimatedRoundSeconds) {
         val elapsed = (System.currentTimeMillis() - startedAtMillis) / 1000
-        mutableStateOf((estimatedRoundSeconds - elapsed).coerceAtLeast(0))
+        mutableLongStateOf((estimatedRoundSeconds - elapsed).coerceAtLeast(0))
     }
     LaunchedEffect(startedAtMillis, estimatedRoundSeconds) {
         while (remainingSeconds > 0) {
