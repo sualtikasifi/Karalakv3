@@ -85,7 +85,7 @@ internal fun curtisFlow(st: StudioState, vm: StudioViewModel, context: Context):
             }
         }),
         FlowStep("Görsel", "ChatGPT görselini yükle", f?.image != null, content = forDrawing { rv, _ -> stepUpload(st, vm, rv) }),
-        FlowStep("Sahne", "Video senaryosunu seç", f?.motion?.isNotBlank() == true, content = forDrawing { rv, _ -> stepScene(st, vm, rv) }),
+        FlowStep("Sahne", "Video senaryosunu seç", f?.sceneChosen == true, content = forDrawing { rv, _ -> stepScene(st, vm, rv) }),
         FlowStep("Gemini", "Gemini'ye gönder", f?.clip != null, content = forDrawing { rv, _ -> curtisGemini(vm, rv, context) }),
         FlowStep("Klip", "Gemini videosunu yükle", f?.clip != null, content = forDrawing { rv, _ -> stepClip(st, vm, rv) }),
         FlowStep("Yerleşim", "Kartı, mesajı ve bandı yerleştir", f?.clip != null, pinned = { PreviewCard(st, vm, compact = true) }, content = forDrawing { rv, pr -> stepCurtisLayout(st, vm, pr.drawing(rv.sampleId)) }),

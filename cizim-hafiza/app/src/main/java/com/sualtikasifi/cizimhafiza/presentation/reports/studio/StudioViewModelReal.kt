@@ -630,7 +630,6 @@ fun StudioViewModel.clearPlayerPhoto(id: String) {
 }
 
 fun StudioViewModel.setRevealDescribe(sampleId: String, text: String) = updateReveal(sampleId) { it.copy(describe = text.take(800)) }
-fun StudioViewModel.setRevealMotion(sampleId: String, text: String) = updateReveal(sampleId) { it.copy(motion = text.take(1800)) }
 fun StudioViewModel.setRevealKind(sampleId: String, text: String) = updateReveal(sampleId) { it.copy(kind = text.take(40)) }
 fun StudioViewModel.setRevealParts(sampleId: String, text: String) = updateReveal(sampleId) { it.copy(parts = text.take(1000)) }
 fun StudioViewModel.setRevealMaterial(sampleId: String, text: String) = updateReveal(sampleId) { it.copy(material = text.take(400)) }
@@ -696,7 +695,7 @@ fun StudioViewModel.describeReal() {
             updateReal { it.copy(writing = false) }
             val byId = w.reveals.associateBy { it.sampleId }
             updateProject { proj ->
-                proj.copy(reveals = proj.reveals.map { r -> byId[r.sampleId]?.let { d -> r.copy(describe = d.describe, motion = d.motion, kind = d.kind, parts = d.parts, material = d.material, scene = d.scene, size = d.size, scaleHint = d.scaleHint, fixed = d.fixed) } ?: r })
+                proj.copy(reveals = proj.reveals.map { r -> byId[r.sampleId]?.let { d -> r.copy(describe = d.describe, kind = d.kind, parts = d.parts, material = d.material, scene = d.scene, size = d.size, scaleHint = d.scaleHint, fixed = d.fixed) } ?: r })
             }
             _state.update { it.copy(caption = w.caption.ifBlank { it.caption }, hashtags = w.hashtags.ifBlank { it.hashtags }, aiCost = w.costUsd, aiModel = w.model) }
         }.onFailure { e -> updateReal { it.copy(writing = false, writeError = e.message ?: "Yazılamadı") } }

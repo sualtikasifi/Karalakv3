@@ -79,7 +79,7 @@ data class RealReveal(
     val wordEn: String = "",
     /** The doodle's literal shapes in English, written into the picture prompt so they are kept. */
     val describe: String = "",
-    /** The small funny scene the video shows (English, a person using or reacting to it), written into the video prompt. */
+    /** The scene the video shows, one of the [pitches] chosen on the "Sahne" screen, written into the video prompt. */
     val motion: String = "",
     /** What the drawing is, as the assistant sorted it: "nesne", "canlı", "yiyecek" or "bitki" (empty: not sorted yet). It decides the picture prompt's rules. */
     val kind: String = "",
@@ -120,6 +120,9 @@ data class RealReveal(
      */
     val endLine: VoicedLine = VoicedLine(options = RealCopy.END_LINES)
 ) {
+    /** Whether one of the written scenes is chosen (the "Sahne" screen is done); the assistant writes no draft of its own any more. */
+    val sceneChosen: Boolean get() = motion.isNotBlank() && pitches.any { it.scene.take(1800) == motion }
+
     val media: Set<String> get() = listOfNotNull(image, clip, hook.voice, narration.voice, outro.voice, endLine.voice).toSet()
 
     fun line(kind: RealLine): VoicedLine = when (kind) {

@@ -6,6 +6,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -123,7 +124,7 @@ internal fun realFlow(st: StudioState, vm: StudioViewModel, context: Context): L
         FlowStep("ChatGPT", "Görsel için ChatGPT'ye gönder", f?.image != null, content = forDrawing { rv, _ -> stepChatGpt(vm, rv, context) }),
         FlowStep("Oyuncu", "Kartta görünen oyuncu", p != null && f != null && p.drawing(f.sampleId)?.nickname?.isNotBlank() == true, content = forDrawing { rv, pr -> stepPlayer(st, vm, rv, pr) }),
         FlowStep("Görsel", "ChatGPT görselini yükle", f?.image != null, content = forDrawing { rv, _ -> stepUpload(st, vm, rv) }),
-        FlowStep("Sahne", "Video senaryosunu seç", f?.motion?.isNotBlank() == true, content = forDrawing { rv, _ -> stepScene(st, vm, rv) }),
+        FlowStep("Sahne", "Video senaryosunu seç", f?.sceneChosen == true, content = forDrawing { rv, _ -> stepScene(st, vm, rv) }),
         FlowStep("Gemini", "Gemini'ye gönder", f?.clip != null, content = forDrawing { rv, _ -> stepGemini(vm, rv, context) }),
         FlowStep("Klip", "Gemini videosunu yükle", f?.clip != null, content = forDrawing { rv, _ -> stepClip(st, vm, rv) }),
         FlowStep("Kart", "Karalak kartını yerleştir", f?.clip != null, pinned = { PreviewCard(st, vm, compact = true) }, content = forDrawing { _, _ -> stepCard(st, vm) }),
@@ -377,7 +378,7 @@ internal fun LazyListScope.stepScene(st: StudioState, vm: StudioViewModel, f: Re
     item {
         ConsoleCard(Modifier.fillMaxWidth()) {
             Text("Video senaryosu", style = Console.Label)
-            Text("Asistan görsele bakarak 3 komik sahne yazar; birini seçersin, video istemi ona göre kurulur.", style = Console.Small)
+            Text("Asistan görsele bakarak 3 sahne yazar; birini seçersin, video istemi ona göre kurulur.", style = Console.Small)
             ActionButton(
                 Icons.Filled.Refresh,
                 if (r.pitching == f.sampleId) "Fikirler yazılıyor…" else if (f.pitches.isEmpty()) "Fotoğrafa bakarak 3 senaryo yaz" else "Üç yeni senaryo yaz",
@@ -386,14 +387,16 @@ internal fun LazyListScope.stepScene(st: StudioState, vm: StudioViewModel, f: Re
             if (f.image == null) Text("Senaryolar için önce görseli yükle.", style = Console.Small, modifier = Modifier.padding(top = 4.dp))
             r.pitchError?.takeIf { r.pitching == null }?.let { Text(it, style = Console.Small.copy(color = Console.Critical), modifier = Modifier.padding(top = 4.dp)) }
             f.pitches.forEachIndexed { i, pitch ->
-                Column(Modifier.fillMaxWidth().padding(top = 8.dp).background(Console.Surface, RoundedCornerShape(12.dp)).padding(12.dp)) {
+                val picked = pitch.scene.take(1800) == f.motion
+                Column(
+                    Modifier.fillMaxWidth().padding(top = 8.dp).background(Console.Surface, RoundedCornerShape(12.dp))
+                        .then(if (picked) Modifier.border(2.dp, Console.Accent, RoundedCornerShape(12.dp)) else Modifier).padding(12.dp)
+                ) {
                     Text("${i + 1}) " + pitch.joke.ifBlank { "Fikir" }, style = Console.Label)
-                    Text(pitch.scene, style = Console.Small, modifier = Modifier.padding(top = 4.dp), maxLines = 8)
-                    val chosen = pitch.scene.take(1800) == f.motion
-                    SmallLink(if (chosen) "Seçili" else "Bu senaryoyu seç") { if (!chosen) vm.choosePitch(f.sampleId, i) }
+                    Text(pitch.scene, style = Console.Small, modifier = Modifier.padding(top = 4.dp))
+                    SmallLink(if (picked) "Seçili ✓" else "Bu senaryoyu seç") { if (!picked) vm.choosePitch(f.sampleId, i) }
                 }
             }
-            Field("Seçilen senaryo (istersen düzenle ya da kendin yaz)", f.motion, { vm.setRevealMotion(f.sampleId, it) }, lines = 7)
         }
     }
 }
