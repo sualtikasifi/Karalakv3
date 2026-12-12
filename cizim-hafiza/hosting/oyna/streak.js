@@ -1,4 +1,4 @@
-import { appOnlyDialog, appWindow, primary, PLAY_URL } from "./ui.js";
+import { appOnlyDialog, streakRescueDialog, PLAY_URL } from "./ui.js";
 import { getLang, S } from "./i18n.js";
 // Giriş Serisi: the 7-day login calendar (port of LoginStreak.kt / LoginStreakDialog.kt). "Today" is the server's day
 // (Date header of our own hosting), never the phone's clock.
@@ -48,11 +48,13 @@ export function dailyRescue(c, then) {
   const r = refused();
   if (rescueSeen || d.streak <= 0 || gap <= 1 || gap > 3 || (r.for === d.last && r.n >= MAX_REFUSALS)) return false;
   rescueSeen = true;
-  const body = el("div", "ao-body", `<div class="ao-ic">🔥</div><p>${S("streak_rescue_message")}</p>`), foot = el("div", "aw-btns");
-  // closed without going to the app (the button or the window's own close) counts as turned down
+  // the app's painted window (ui.js streakRescueDialog); closed without going to the app (the second button or a tap beside it) counts as turned down
   let toApp = false;
-  const ov = appWindow(c.$("stage"), { title: S("streak_rescue_title", d.streak), body, footer: foot, centerTitle: true, onClose: () => { if (!toApp) refuse(d.last); then && then(); } });
-  foot.append(primary(RESCUE[getLang()] || RESCUE.en, () => { toApp = true; window.open(PLAY_URL, "_blank", "noopener"); ov.close(); }), primary(S("streak_rescue_dismiss"), () => ov.close(), "alt"));
+  const ov = streakRescueDialog(c.$("stage"), {
+    title: S("streak_rescue_title", d.streak), message: S("streak_rescue_message"), rescueText: RESCUE[getLang()] || RESCUE.en, dismissText: S("streak_rescue_dismiss"),
+    onRescue: () => { toApp = true; window.open(PLAY_URL, "_blank", "noopener"); ov.close(); },
+    onDismiss: () => { if (!toApp) refuse(d.last); then && then(); },
+  });
   return true;
 }
 export async function checkStreak(c) {

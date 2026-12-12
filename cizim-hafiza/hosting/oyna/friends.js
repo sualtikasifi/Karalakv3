@@ -109,9 +109,10 @@ const esc = (s) => String(s).replace(/[&<>"]/g, (ch) => ({ "&": "&amp;", "<": "&
 function menu(c, f, x) {
   const { $ } = c, d = $("fr-menu"); d.classList.remove("hidden"); d.replaceChildren();
   const box = el("div", "fr-mbox", `<b>${esc(f.nickname || "?")}</b>`);
-  const a = (label, q, yes, fn) => { const b = el("button", "pill cream small", `<span>${label}</span>`); b.onclick = () => { d.classList.add("hidden"); c.confirm(q, yes, fn); }; box.append(b); };
-  a(x.remove, x.removeQ(f.nickname || "?"), x.yes, () => net.removeFriend(f.id).catch(() => c.info(S("error_friend_remove_failed"))));
-  a(x.block, x.blockQ(f.nickname || "?"), x.yesBlock, () => net.blockUser(f.id, f.nickname || "?").catch(() => c.info(S("error_block_failed"))));
+  // FriendsScreen's two red questions, with the app's titles and "Vazgeç" buttons
+  const a = (label, q, yes, fn, o) => { const b = el("button", "pill cream small", `<span>${label}</span>`); b.onclick = () => { d.classList.add("hidden"); c.confirm(q, yes, fn, { danger: true, ...o }); }; box.append(b); };
+  a(x.remove, x.removeQ(f.nickname || "?"), x.yes, () => net.removeFriend(f.id).catch(() => c.info(S("error_friend_remove_failed"))), { title: S("friends_remove_confirm_title"), no: S("friends_remove_confirm_cancel") });
+  a(x.block, x.blockQ(f.nickname || "?"), x.yesBlock, () => net.blockUser(f.id, f.nickname || "?").catch(() => c.info(S("error_block_failed"))), { title: S("friends_block_confirm_title"), no: S("friends_block_confirm_cancel") });
   const cancel = el("button", "pill cream small", `<span>${x.no}</span>`); cancel.onclick = () => d.classList.add("hidden"); box.append(cancel);
   d.append(box); d.onclick = (e) => { if (e.target === d) d.classList.add("hidden"); };
 }

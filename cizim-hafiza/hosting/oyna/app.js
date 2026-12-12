@@ -116,8 +116,10 @@ const ctx = {
   info: (text) => msg(text),
   // Sign-out wipes what belongs to the account (SettingsRepository.clearAccountScopedState); sounds, language and the tutorial stay.
   resetProgress() { const keep = { prefs: P.prefs, tutorialDone: P.tutorialDone }; const fresh = JSON.parse(JSON.stringify(DEFAULT_P)); for (const k of Object.keys(P)) delete P[k]; Object.assign(P, fresh, keep); P.nick = S("default_nickname"); saveP(); refreshHome(); },
-  confirm(text, yes, onYes) {
-    $("dlg-text").textContent = text; $("dlg-extra").replaceChildren(); $("dlg-no").style.display = ""; $("dlg-no").textContent = S("report_drawing_cancel"); $("dlg-yes").style.display = ""; $("dlg-yes").textContent = yes;
+  // PaintedConfirmDialog: a question with the app's own title, its quiet button's words (o.no) and a red confirm for what cannot be undone (o.danger)
+  confirm(text, yes, onYes, o = {}) {
+    $("dlg-title").hidden = !o.title; $("dlg-title").textContent = o.title || ""; $("dlg-yes").classList.toggle("danger", !!o.danger);
+    $("dlg-text").textContent = text; $("dlg-extra").replaceChildren(); $("dlg-no").style.display = o.alone ? "none" : ""; $("dlg-no").textContent = o.no || S("report_drawing_cancel"); $("dlg-yes").style.display = ""; $("dlg-yes").textContent = yes;
     $("dialog").classList.remove("hidden");
     $("dlg-yes").onclick = () => { $("dialog").classList.add("hidden"); onYes(); };
     $("dlg-no").onclick = () => $("dialog").classList.add("hidden");
@@ -266,7 +268,7 @@ function layoutScene() {
     place($("d-line"), 235, 343, 250, 8);
     place($("d-canvas"), 36, 438, 770, 948);
     [["t-pen", 48], ["t-erase", 165], ["t-undo", 290], ["t-clear", 418]].forEach(([id, x]) => place($(id), x, 1433, 98, 98));
-    place($("d-next"), 540, 1452, 252, 70);
+    placeNext();
     fitCanvas($("pad"));
     paintLive();
   } else if (current === "guess") {
@@ -526,7 +528,36 @@ function fxLoop() {
   if (animated && (current === "guess" || current === "draw")) { current === "guess" ? paintGuess() : paintLive(); requestAnimationFrame(fxLoop); } else setTimeout(fxLoop, 500);
 }
 fxLoop();
-const paintLive = () => current === "draw" && round[idx] && paint($("pad"), round[idx].strokes, true, P.pen);
+const paintLive = () => { liveDrawn = null; return current === "draw" && round[idx] && paint($("pad"), round[idx].strokes, true, P.pen); };
+// While a finger draws, the pad is painted at most once a frame, and a plain pen only adds the new piece of the line instead of
+// redrawing every stroke on every move (that grew slower with each stroke and stuttered on iPhones). `liveDrawn` remembers how much
+// of which stroke is already on the canvas and the ink distance a rainbow pen had reached there.
+let liveDrawn = null, liveFrame = 0;
+function paintLiveSoon() { if (!liveFrame) liveFrame = requestAnimationFrame(() => { liveFrame = 0; paintLiveAdd(); }); }
+function paintLiveAdd() {
+  const w = current === "draw" && round[idx]; if (!w) return;
+  const s = w.strokes[w.strokes.length - 1], pObj = (() => { try { return penById(P.pen); } catch { return null; } })();
+  if (!s || (pObj && pObj.effect && pObj.effect !== "NONE")) return paintLive(); // a moving pen is redrawn whole by fxLoop anyway
+  if (!liveDrawn || liveDrawn.s !== s || liveDrawn.n > s.length) {
+    paintLive(); // the whole drawing once, then only what this stroke adds
+    let dist = 0; for (const q of w.strokes) if (q !== s && q.length > 1) for (let i = 1; i < q.length; i++) dist += Math.hypot(q[i].x - q[i - 1].x, q[i].y - q[i - 1].y);
+    for (let i = 1; i < s.length; i++) dist += Math.hypot(s[i].x - s[i - 1].x, s[i].y - s[i - 1].y);
+    liveDrawn = { s, n: s.length, dist }; return;
+  }
+  if (liveDrawn.n === s.length) return;
+  const c = $("pad"), ctx = c.getContext("2d"), d = window.devicePixelRatio || 1, cols = penColors(P.pen);
+  ctx.lineCap = ctx.lineJoin = "round"; ctx.lineWidth = 6 * d;
+  let dist = liveDrawn.dist;
+  if (cols.length === 1) {
+    ctx.strokeStyle = cols[0]; ctx.beginPath(); ctx.moveTo(s[liveDrawn.n - 1].x * d, s[liveDrawn.n - 1].y * d);
+    for (let i = liveDrawn.n; i < s.length; i++) ctx.lineTo(s[i].x * d, s[i].y * d);
+    ctx.stroke();
+  } else for (let i = liveDrawn.n; i < s.length; i++) {
+    dist += Math.hypot(s[i].x - s[i - 1].x, s[i].y - s[i - 1].y);
+    ctx.strokeStyle = colorAt(cols, dist); ctx.beginPath(); ctx.moveTo(s[i - 1].x * d, s[i - 1].y * d); ctx.lineTo(s[i].x * d, s[i].y * d); ctx.stroke();
+  }
+  liveDrawn.n = s.length; liveDrawn.dist = dist;
+}
 const paintGuess = () => current === "guess" && gOrder.length && gw() && (paint($("view"), gw().strokes, false, P.pen), fadeGuessDog(gw().strokes));
 // The pup's head is drawn above the paper, so a line that runs behind it is hidden and looks untidy: while the drawing on screen runs
 // through the head, the head steps back (a ghost); a drawing that keeps clear of it leaves it in full colour (as in the app).
@@ -553,22 +584,25 @@ function fadeGuessDog(strokes) {
 
 (() => {
   const c = $("pad"); let cur = null;
-  const pt = (e) => { const r = c.getBoundingClientRect(); return { x: Math.round(e.clientX - r.left), y: Math.round(e.clientY - r.top) }; };
+  // the pad's place is read once per stroke, not on every move (each read can force a layout in the middle of a line)
+  let box = null;
+  const pt = (e) => { const r = box || c.getBoundingClientRect(); return { x: Math.round(e.clientX - r.left), y: Math.round(e.clientY - r.top) }; };
   const erase = (p) => {
     const w = round[idx]; let best = -1, bd = 26;
     w.strokes.forEach((s, i) => s.forEach((q) => { const d = Math.hypot(q.x - p.x, q.y - p.y); if (d < bd) { bd = d; best = i; } }));
     if (best >= 0) { w.strokes.splice(best, 1); paintLive(); refreshTools(); }
   };
   c.addEventListener("pointerdown", (e) => {
-    c.setPointerCapture(e.pointerId);
+    c.setPointerCapture(e.pointerId); box = c.getBoundingClientRect();
     if (tool === "erase") { cur = "erase"; erase(pt(e)); return; }
-    cur = [pt(e)]; round[idx].strokes.push(cur); paintLive();
+    cur = [pt(e)]; round[idx].strokes.push(cur); paintLiveSoon();
   });
   c.addEventListener("pointermove", (e) => {
     if (!cur) return;
-    if (cur === "erase") erase(pt(e)); else { cur.push(pt(e)); paintLive(); }
+    if (cur === "erase") return erase(pt(e));
+    cur.push(pt(e)); paintLiveSoon();
   });
-  const end = () => { cur = null; refreshTools(); };
+  const end = () => { if (cur && cur !== "erase") paintLiveAdd(); cur = null; box = null; refreshTools(); };
   c.addEventListener("pointerup", end); c.addEventListener("pointercancel", end);
 })();
 function refreshTools() {
@@ -799,8 +833,13 @@ function nextDraw() {
   }
   const w = round[idx];
   const tut = kind === "tutorial", untimed = tut && idx === 0;
+  // "Sonraki Kelime" shows only without a clock and in the tutorial (DrawingScreen: nextWordButton ?: isUntimed); on the tutorial's
+  // last word it reads "Çizimi Bitir". In Turkish it is the painted button with the words in the picture, as tall as the tools.
+  const nx = $("d-next"), last = tut && idx === round.length - 1;
+  nx.style.display = relaxed || tut ? "" : "none";
+  nx.classList.toggle("art", lang === "tr"); nx.classList.toggle("last", last);
+  $("d-next-t").textContent = S(last ? "finish_drawing" : "next_word"); nx.setAttribute("aria-label", $("d-next-t").textContent);
   show("draw");
-  $("d-next-t").textContent = S("result_continue"); // nothing is "finished" here: the button moves on to the next word
   $("d-ring").style.visibility = untimed ? "hidden" : "";
   // Normal mode shows the time left for the whole drawing phase beside the word number (the stopwatch pill of the app).
   const SW = '<svg class="sw" viewBox="0 0 24 24"><circle cx="12" cy="13.5" r="8" fill="#e8650f"/><path d="M12 8.5v5l3 2" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round"/><rect x="9" y="2" width="6" height="2.6" rx="1" fill="#e8650f"/></svg>';
@@ -822,6 +861,8 @@ function nextDraw() {
     if (left > 0 && left <= 3) sfx.tick();
   }, () => { left = 0; setRing($("d-ring"), arc, $("d-time"), 0, total); paintProg(0); finishDraw(); });
 }
+/** The pill (252 x 70, words on it) or, in Turkish, the painted button (800:287, right end at 800, top and height of the tools). */
+function placeNext() { const art = $("d-next").classList.contains("art"), h = 98, w = h * 800 / 287; art ? place($("d-next"), 800 - w, 1433, w, h) : place($("d-next"), 540, 1452, 252, 70); }
 function finishDraw() { if (dTimer) dTimer.stop(); idx++; nextDraw(); }
 $("d-next").onclick = finishDraw;
 
@@ -1165,6 +1206,7 @@ setTimeout(() => net.listen("invites", (list) => {
 applyLang();
 setTimeout(() => net.economyConfig().then((d) => eco.applyConfig(d)).catch(() => {}), 1800);
 initPhoneBack(ctx);
+ctx.endWord = () => current === "draw" && finishDraw(); // tests: ends the word on the clock without waiting for it (timed rounds have no button, as in the app)
 window.__karalak = ctx; // handle for the visual checks in docs/web-parity.md (opens dialogs and scenes without playing a round)
 loadStrings().then(() => { applyLang(); }).catch(() => {});
 // Maintenance mode (config/maintenance, set from the app's developer panel): a card over the whole game while it is on.

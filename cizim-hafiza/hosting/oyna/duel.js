@@ -61,7 +61,7 @@ export function renderDuels(c) {
       r.append(pill("o w", S("duel_list_incoming_play"), () => c.playDuel(d)));
       // turning the challenge down removes it for both players, so it is asked first
       const x = el("img", "x", ""); x.src = "img/du_x.webp"; x.alt = S("duel_list_decline_cd");
-      x.onclick = () => c.confirm(S("duel_list_decline_message", d.challengerName), S("duel_list_decline_confirm"), () => { net.deleteDuel(d.id).catch(() => {}); });
+      x.onclick = () => c.confirm(S("duel_list_decline_message", d.challengerName), S("duel_list_decline_confirm"), () => { net.deleteDuel(d.id).catch(() => {}); }, { title: S("duel_list_decline_title"), no: S("duel_list_decline_cancel"), danger: true });
       r.append(x); inc.push(r);
     });
     reqs.forEach((q) => {

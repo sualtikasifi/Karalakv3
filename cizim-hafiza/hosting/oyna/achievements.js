@@ -1,3 +1,4 @@
+import { useAppTexts, S } from "./i18n.js";
 let list = [];
 const T = {
   tr: { sClaim: "Ödülünü topla", sProg: "Devam edenler", sDone: "Kazandıkların", all: "Hepsini topla", waiting: (n) => `${n} ödül bekliyor`, title: "Başarımlar", count: "başarım açıldı", claim: "Ödülü topla", claimed: "🎁 Ödül alındı", locked: "🔒 Henüz açılmadı", unlocked: "Açıldı!", hint: "Nasıl açılır?", cond: "Koşul", close: "Kapat", xp: (n) => `+${n} XP`, gold: (n) => `+${n} altın` },
@@ -5,6 +6,8 @@ const T = {
   pt: { sClaim: "Prontas para resgatar", sProg: "Em andamento", sDone: "Conquistadas", all: "Resgatar tudo", waiting: (n) => `${n} recompensas esperando`, title: "Conquistas", count: "conquistas desbloqueadas", claim: "Resgatar recompensa", claimed: "🎁 Recompensa resgatada", locked: "🔒 Ainda não desbloqueada", unlocked: "Desbloqueada!", hint: "Como desbloquear", cond: "Condição", close: "Fechar", xp: (n) => `+${n} XP`, gold: (n) => `+${n} de ouro` },
   es: { sClaim: "Listas para reclamar", sProg: "En progreso", sDone: "Conseguidos", all: "Reclamar todo", waiting: (n) => `${n} recompensas esperando`, title: "Logros", count: "logros desbloqueados", claim: "Reclamar recompensa", claimed: "🎁 Recompensa reclamada", locked: "🔒 Aún no desbloqueado", unlocked: "¡Desbloqueado!", hint: "Cómo desbloquearlo", cond: "Condición", close: "Cerrar", xp: (n) => `+${n} XP`, gold: (n) => `+${n} de oro` },
 };
+// the detail window's words are the app's own (AchievementDetailDialog), so they follow it (the condition label once said "Koşul" here)
+useAppTexts(T, { claim: "achievement_claim_button", claimed: "achievement_claimed_label", locked: "achievement_locked_label", unlocked: "achievement_unlocked_label", hint: "achievement_unlock_hint_label", cond: "achievement_condition_label", close: "close" });
 // an achievement nobody can reach (a year without a missed day, 100,000 words…) is not offered any more: "retired" in Achievement.kt
 export async function loadAchievements() { if (!list.length) list = (await (await fetch("achievements.json")).json()).filter((a) => !a.retired); }
 const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
@@ -105,7 +108,7 @@ function detail(c, a, done, claimed, v) {
   box.append(el("div", "acd-em", a.emoji)); box.lastChild.style.cssText = p(398, 160, 210, 210) + `font-size:${120 * k}px;opacity:${done ? 1 : .45}`;
   box.append(el("div", "acd-t", a[lang()][0])); box.lastChild.style.cssText = p(250, 427, 520, 100) + `font-size:${64 * k}px`;
   const body = el("div", "acd-b"); body.style.cssText = p(100, 570, 820, 740) + `font-size:${38 * k}px`;
-  body.innerHTML = `<div class="tag ${done ? "ok" : ""}">${claimed ? x.claimed : done ? x.unlocked : x.locked}</div>${done ? "" : `<div class="pr">${fm(Math.min(v, a.t), lang())}/${fm(a.t, lang())}</div>`}<div class="ds"><small>${done ? x.cond : x.hint}</small>${a[lang()][1]}</div><div class="rwp">🏆 ${a.gold ? x.gold(reward(a)) : x.xp(reward(a))}</div>`;
+  body.innerHTML = `<div class="tag ${done ? "ok" : ""}">${claimed ? x.claimed : done ? x.unlocked : x.locked}</div>${done ? "" : `<div class="pr">${S("achievement_progress_format", Math.min(v, a.t), a.t)}</div>`}<div class="ds"><small>${done ? x.cond : x.hint}</small>${a[lang()][1]}</div><div class="rwp">🏆 ${S(a.gold ? "achievement_gold_reward" : "achievement_xp_reward", reward(a))}</div>`;
   const btn = el("button", "pill orange small", `<span>${done && !claimed ? x.claim : x.close}</span>`); btn.style.width = "62%"; btn.style.height = 120 * k + "px";
   btn.onclick = () => { d.classList.add("hidden"); if (done && !claimed) claim(c, a); };
   body.append(btn); box.append(body); d.append(box);

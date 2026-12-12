@@ -119,11 +119,11 @@ function paint(c) {
   $("ak-out").onclick = () => c.confirm(S("account_sign_out_message"), S("account_sign_out_confirm"), async () => {
     if ((await syncNow(c)) === "error") return done(S("account_sign_out_backup_failed"), true);
     try { await net.signOutAccount(); markAccount(false); c.resetProgress(); forgetRemote(); done(S("account_signed_out_done")); } catch { done(S("account_sign_out_failed"), true); }
-  });
+  }, { title: S("account_sign_out_title"), no: S("account_sign_out_cancel") });
   $("ak-del").onclick = () => c.confirm(S("account_delete_message"), S("account_delete_continue"), () => c.confirm(S("account_delete_final_message"), S("account_delete_final_confirm"), async () => {
     try { await net.deleteAccount(); markAccount(false); c.resetProgress(); forgetRemote(); done(S("account_delete_done")); }
     catch (e) { done(e.code === "auth/requires-recent-login" ? S("account_delete_reauth_needed") : S("account_delete_failed"), true); }
-  }));
+  }, { title: S("account_delete_final_title"), no: S("account_delete_final_keep"), danger: true }), { title: S("account_delete_title"), no: S("account_delete_cancel"), danger: true });
 }
 
 export async function renderAccount(c) {
