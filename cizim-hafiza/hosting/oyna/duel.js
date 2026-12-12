@@ -2,7 +2,7 @@
 // challenge; the friend plays the same words later. Documents are the same duels/{id} the Android app reads.
 import * as net from "./firebase.js";
 import { S } from "./i18n.js";
-import { el, appWindow, primary } from "./ui.js";
+import { el, appWindow, primary, appOnlyDialog } from "./ui.js";
 
 const HIST = "duelHistory";
 export const history = () => { try { return JSON.parse(localStorage.getItem(HIST) || "[]"); } catch { return []; } };
@@ -111,18 +111,23 @@ export function openCreateDuel(c, opp) {
   const txt = (cls, x, y, w, h, fs, html) => `<div class="dc-t ${cls}" data-fs="${fs}" style="${at(x, y, w, h)}"><span>${html}</span></div>`;
   const close = () => { removeEventListener("resize", fit); ov.remove(); };
   const paint = () => {
+    // The back button is not painted in the scene any more: join_back, 16 dp in, 12 dp under the top, 56 dp square (as on the friends page).
+    // The two duel buttons are pictures of their own (duel_btn_classic / duel_btn_gold) with their words beside the picture.
+    const artBtn = (cls, img, x, y, w, h, lx, lw, label) => `<button class="dc-art ${cls}" style="${at(x, y, w, h)}"><img src="img/${img}.webp" alt=""><span class="dc-t lt ${cls}" data-fs="41" style="left:calc(var(--k)*${lx - x});top:calc(var(--k)*-4);width:calc(var(--k)*${lw});height:calc(var(--k)*${h})"><span>${label}</span></span></button>`;
     board.innerHTML = `<img class="dc-bg" src="img/duel_create_bg.webp" alt="">
-      <button class="dc-back" style="${at(10, 14, 120, 110)}" aria-label="${S("close")}"></button>
       ${txt("lt", 128, 352, 372, 96, 66, S("duel_create_title"))}
-      ${txt("lt pu", 190, 596, 462, 76, 50, S("duel_create_opponent", esc(opp.name)))}
+      ${txt("lt pu", 190, 590, 462, 76, 50, S("duel_create_opponent", esc(opp.name)))}
       ${txt("body", 78, 694, 685, 246, 30, S("duel_create_explainer", esc(opp.name)))}
       ${txt("body", 236, 974, 522, 94, 29, S("duel_create_streak_hint"))}
-      ${txt("lt pu", 168, 1192, 506, 68, 38, S("select_word_count"))}
+      ${txt("lt pu", 168, 1186, 506, 68, 38, S("select_word_count"))}
       <div class="dc-counts" style="${at(50, 1290, 741, 108)}">${COUNTS.map((n) => `<button class="${n === count ? "on" : ""}" data-n="${n}" data-fs="56"><span>${n}</span>${n === count ? "<i>✓</i>" : ""}</button>`).join("")}</div>
-      <button class="dc-go" style="${at(45, 1470, 750, 152)}" aria-label="${S("duel_create_start")}"></button>
-      ${txt("lt go", 268, 1503, 380, 88, 62, S("duel_create_start"))}`;
-    board.querySelector(".dc-back").onclick = close;
-    board.querySelector(".dc-go").onclick = () => { close(); c.startDuelChallenge(opp, count); };
+      ${artBtn("gr", "duel_btn_classic", 19, 1461, 404, 171, 190, 192, S("duel_classic"))}
+      ${artBtn("go", "duel_btn_gold", 416, 1462, 408, 173, 596, 192, S("stake_picker_title"))}`;
+    const back = el("button", "dc-back"); back.setAttribute("aria-label", S("close")); back.innerHTML = '<img src="img/join_back.webp" alt="">'; board.append(back);
+    back.onclick = close;
+    board.querySelector(".dc-art.gr").onclick = () => { close(); c.startDuelChallenge(opp, count); };
+    // the gold duel (a stake of gold) is played in the app only
+    board.querySelector(".dc-art.go").onclick = () => appOnlyDialog(c.$("stage"));
     board.querySelectorAll("[data-n]").forEach((b) => (b.onclick = () => { count = +b.dataset.n; paint(); }));
     fit();
   };
