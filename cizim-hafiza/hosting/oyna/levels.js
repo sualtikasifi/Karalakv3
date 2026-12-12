@@ -44,8 +44,8 @@ export function renderWorlds(c) {
 }
 const stars = (P, w) => Object.entries(P.levels).filter(([k]) => k.startsWith(w + ":")).reduce((s, [, v]) => s + v, 0);
 
-// LevelMapScreen.kt: the artwork is drawn 1.1x taller than the window and the page scrolls to where the player left off.
-const BOTTOM = { 1: "#7E7033", 2: "#677269", 3: "#64642C", 4: "#82764D", 5: "#60492B", 6: "#7A653A", 7: "#7F6F3B", 8: "#58562C", 9: "#605826" };
+// LevelMapScreen.kt (BOTTOM = LevelArtBottomColors, the art's own bottom-edge colour): the artwork is drawn 1.1x taller than the window and the page scrolls to where the player left off.
+const BOTTOM = { 1: "#AF7D2C", 2: "#C2A541", 3: "#C27933", 4: "#D7816C", 5: "#C07430", 6: "#AA7F56", 7: "#C49153", 8: "#D39555", 9: "#C58330" };
 const ART_W = 841, ART_H = 1870, STRETCH = 1.1, DP = 2.05, COIN_BOX = 72 * DP, PANEL_MARGIN = 12 * DP;
 const PLAY_SECONDS = 3;
 let tapped = null, countdownTimer = null, scrollFor = null;
