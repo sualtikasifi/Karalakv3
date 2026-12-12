@@ -24,7 +24,7 @@ class RealImagePromptTest {
 
     @Test
     fun `an object may not have eyes, a face or limbs`() {
-        val prompt = RealCopy.imagePrompt("şırınga", 5, syringe)
+        val prompt = RealCopy.imagePrompt("şırınga", syringe)
         assertTrue(prompt, prompt.contains("NESNE"))
         assertTrue(prompt, prompt.contains("gözü, yüzü, ağzı, kolu, bacağı"))
         assertFalse("an object is not asked for fur or skin", prompt.contains("gerçek tüyü, derisi"))
@@ -32,7 +32,7 @@ class RealImagePromptTest {
 
     @Test
     fun `a creature gets fur or skin but the drawn body`() {
-        val prompt = RealCopy.imagePrompt("kedi", 5, RealReveal("k", kind = "canlı"))
+        val prompt = RealCopy.imagePrompt("kedi", RealReveal("k", kind = "canlı"))
         assertTrue(prompt, prompt.contains("CANLI"))
         assertTrue(prompt, prompt.contains("tüyü, derisi"))
         assertFalse(prompt, prompt.contains("NESNE"))
@@ -40,7 +40,7 @@ class RealImagePromptTest {
 
     @Test
     fun `the drawn parts, the material and the scene go into the prompt`() {
-        val prompt = RealCopy.imagePrompt("şırınga", 5, syringe)
+        val prompt = RealCopy.imagePrompt("şırınga", syringe)
         assertTrue(prompt, prompt.contains("- uzun dikey dikdörtgen gövde → şeffaf plastik silindir"))
         assertTrue(prompt, prompt.contains("- üstten çıkan ince çizgi → pistonun kolu"))
         assertTrue(prompt, prompt.contains("Malzeme: şeffaf plastik, siyah kauçuk, ince metal uç"))
@@ -49,7 +49,7 @@ class RealImagePromptTest {
 
     @Test
     fun `a photograph is asked for, not an illustration, and nothing frightening`() {
-        val prompt = RealCopy.imagePrompt("şırınga", 5, syringe)
+        val prompt = RealCopy.imagePrompt("şırınga", syringe)
         assertTrue(prompt, prompt.contains("telefon fotoğrafı"))
         assertTrue(prompt, prompt.contains("İllüstrasyon, çizgi film, anime"))
         assertFalse("the old invitation to be scary made models invent creatures", prompt.contains("ürkütücü olması tam istediğimiz"))
@@ -57,10 +57,11 @@ class RealImagePromptTest {
 
     @Test
     fun `without the assistant's notes the prompt still works and asks the model to decide what the thing is`() {
-        val prompt = RealCopy.imagePrompt("nar", 7, null)
+        val prompt = RealCopy.imagePrompt("nar", null)
         assertTrue(prompt, prompt.contains("karar ver"))
         assertTrue(prompt, prompt.contains("\"nar\""))
-        assertTrue(prompt, prompt.contains("7 saniyede"))
+        // the game's own time for the word is not written: a drawing made in 5 seconds must not be called one of 20
+        assertFalse(prompt, prompt.contains("saniyede"))
     }
 
     @Test
@@ -79,10 +80,10 @@ class RealImagePromptTest {
 
     @Test
     fun `the picture prompt says the real size and what shows it`() {
-        val prompt = RealCopy.imagePrompt("şırınga", 5, syringe.copy(size = "yaklaşık 15 cm, avuca sığar", scaleHint = "yanında bir tükenmez kalem"))
+        val prompt = RealCopy.imagePrompt("şırınga", syringe.copy(size = "yaklaşık 15 cm, avuca sığar", scaleHint = "yanında bir tükenmez kalem"))
         assertTrue(prompt, prompt.contains("gerçek boyutu yaklaşık 15 cm, avuca sığar"))
         assertTrue(prompt, prompt.contains("yanında bir tükenmez kalem"))
-        assertFalse("no size given, no size line", RealCopy.imagePrompt("şırınga", 5, syringe).contains("Ölçü:"))
+        assertFalse("no size given, no size line", RealCopy.imagePrompt("şırınga", syringe).contains("Ölçü:"))
     }
 
     @Test
@@ -123,10 +124,10 @@ class RealImagePromptTest {
 
     @Test
     fun `the picture prompt keeps the drawn body and does not print the strokes on the surface`() {
-        val creature = RealCopy.imagePrompt("at", 5, RealReveal("a", kind = "canlı"))
+        val creature = RealCopy.imagePrompt("at", RealReveal("a", kind = "canlı"))
         assertTrue(creature, creature.contains("Vücudunu gerçek hayvana benzetip düzeltme"))
         assertTrue(creature, creature.contains("kalın çizgileri yüzeye basılmış çizgi olarak kalmasın"))
-        val thing = RealCopy.imagePrompt("top", 5, RealReveal("t", kind = "nesne"))
+        val thing = RealCopy.imagePrompt("top", RealReveal("t", kind = "nesne"))
         assertFalse("an object is not told about animal bodies", thing.contains("Vücudunu gerçek hayvana"))
         assertTrue(thing, thing.contains("düz bir disk, çıkartma ya da boyama gibi görünmesin"))
     }

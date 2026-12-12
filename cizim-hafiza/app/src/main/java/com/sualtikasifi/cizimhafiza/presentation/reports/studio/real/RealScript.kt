@@ -489,11 +489,11 @@ object RealCopy {
      * first (an object has no eyes, fur or limbs; only a creature has fur and skin), then which drawn part is which real
      * part, then the materials, one real place and the style (a phone photograph, not an illustration).
      */
-    fun imagePrompt(word: String, seconds: Int, reveal: RealReveal?, curtis: Boolean = false): String = buildString {
+    fun imagePrompt(word: String, reveal: RealReveal?, curtis: Boolean = false): String = buildString {
         val thing = word.ifBlank { "nesne" }
         val kind = Kind.of(reveal?.kind)
         if (curtis) append(CURTIS_PHOTO_FIRST)
-        append("Ekteki çizim, bir çizim oyununda \"").append(thing).append("\" kelimesi için ").append(seconds).append(" saniyede yapılmış hızlı bir karalama. ")
+        append("Ekteki çizim, bir çizim oyununda \"").append(thing).append("\" kelimesi için yapılmış hızlı bir karalama. ")
         append("Bu çizimi, çizildiği gibi gerçekten var olan bir \"").append(thing).append("\" hâline getir ve onu gerçek bir telefon fotoğrafı olarak göster: bir çocuk çiziminin gerçek hâli. ")
         append("Şekli çizimdeki gibi, yüzeyi ve ortamı tamamen gerçek olsun.\n\n")
         append(

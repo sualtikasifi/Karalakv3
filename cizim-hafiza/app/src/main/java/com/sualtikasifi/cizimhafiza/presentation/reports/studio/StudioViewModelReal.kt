@@ -931,7 +931,7 @@ fun StudioViewModel.shareDoodle(sampleId: String) {
                 File(dir, "karalak_cizim_${System.currentTimeMillis()}.png").apply { writeBytes(StrokeReplay.png(d.strokes, 1f, 1024)) }
             }.getOrNull()
         } ?: run { _state.update { it.copy(message = "Çizim hazırlanamadı") }; return@launch }
-        val prompt = RealCopy.imagePrompt(d.word, d.seconds.coerceAtLeast(1), reveal, curtis = _state.value.format.isCurtis)
+        val prompt = RealCopy.imagePrompt(d.word, reveal, curtis = _state.value.format.isCurtis)
         updateReal { it.copy(share = RealShare(file, prompt)) }
     }
 }
@@ -989,7 +989,7 @@ fun StudioViewModel.imagePrompt(sampleId: String): String? {
     val p = _state.value.real.project ?: return null
     val d = p.drawing(sampleId) ?: return null
     val reveal = p.reveals.find { it.sampleId == sampleId }
-    return RealCopy.imagePrompt(d.word, d.seconds.coerceAtLeast(1), reveal, curtis = _state.value.format.isCurtis)
+    return RealCopy.imagePrompt(d.word, reveal, curtis = _state.value.format.isCurtis)
 }
 
 fun StudioViewModel.videoPrompt(sampleId: String): String? {
