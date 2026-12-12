@@ -312,6 +312,8 @@ class CurtisOverlay(
         val frame = frameOf(d)
         val frameBmp = frame?.let { assets.picture(it.drawableRes) }
         val nx: Float
+        // the gap the picture keeps from the card's edge, above and below, is also the gap to the name and from the name to the right edge
+        var gapAll = 0f
         if (frame != null && frameBmp != null) {
             // the frame always as big as the row allows; the face fills its hole, as on the game's profile (see AvatarFrame's fractions)
             val size = FRAME * s
@@ -323,7 +325,8 @@ class CurtisOverlay(
             val faceCy = cy + size * frame.faceOffsetYFraction
             (photo ?: dino)?.let { roundBitmap(canvas, it, RectF(faceCx - holeD / 2f, faceCy - holeD / 2f, faceCx + holeD / 2f, faceCy + holeD / 2f), holeD / 2f, cover = true) }
             canvas.drawBitmap(frameBmp, null, RectF(fcx - size / 2f, cy - size / 2f, fcx + size / 2f, cy + size / 2f), fill)
-            nx = fcx + size / 2f + 12f * s
+            gapAll = gap
+            nx = fcx + size / 2f + gap
         } else {
             val r = faceD / 2f
             val gap = (box.bottom - inner.bottom - 2f * (r + 5f * s)) / 2f
@@ -342,13 +345,14 @@ class CurtisOverlay(
                 p.textAlign = Paint.Align.CENTER
                 canvas.drawText(initial, cx, cy - (p.ascent() + p.descent()) / 2f, p)
             }
-            nx = cx + r + 14f * s
+            gapAll = gap
+            nx = cx + r + 5f * s + gap
         }
         val np = text(assets.modernBold, 46f * s, NAME_INK, -0.008f).apply { setShadowLayer(5f * s, 0f, 1f * s, 0x40000000) }
-        val room = box.right - inset - nx
-        // a long name shrinks (down to two thirds) before it is cut with dots
+        val room = box.right - gapAll - nx
+        // a long name shrinks (down to half) before it is cut with dots
         val wide = np.measureText(name)
-        if (wide > room) np.textSize = np.textSize * max(room / wide, 0.66f)
+        if (wide > room) np.textSize = np.textSize * max(room / wide, 0.5f)
         val shown = TextUtils.ellipsize(name, np, room, TextUtils.TruncateAt.END).toString()
         canvas.drawText(shown, nx, cy - (np.ascent() + np.descent()) / 2f, np)
         canvas.restore()
