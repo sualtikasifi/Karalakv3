@@ -177,6 +177,10 @@ export async function runeConfig() {
 export async function watchMaintenance(cb) {
   try { const { fs, db } = await init(); return fs.onSnapshot(fs.doc(db, "config", "maintenance"), (s) => cb(s.exists() ? s.data() : null), () => {}); } catch { return null; }
 }
+// config/ads (AdRemoteConfig.kt): the web reads its own "web" switches from it (adgate.js). undefined when it could not be read.
+export async function adsConfig() {
+  try { const { fs, db } = await init(), s = await fs.getDoc(fs.doc(db, "config", "ads")); return s.exists() ? s.data() : null; } catch { return undefined; }
+}
 export async function economyConfig() {
   try { const { fs, db } = await init(), s = await fs.getDoc(fs.doc(db, "config", "economy")); return s.exists() ? s.data() : null; } catch { return null; }
 }

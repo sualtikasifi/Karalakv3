@@ -1,7 +1,8 @@
 // Background music (the same five tracks as the app) and short WebAudio sound effects (the app uses ToneGenerator beeps).
-let ac = null, bgm = null, idx = 0, started = false, prefs = () => ({ s0: true, s1: true, s2: true });
+let ac = null, bgm = null, idx = 0, started = false, adPlaying = false, prefs = () => ({ s0: true, s1: true, s2: true });
 export const setPrefs = (fn) => { prefs = fn; };
-const on = (k) => !!prefs()[k];
+// while an ad plays (ads.js) the game is silent: no music, no effects
+const on = (k) => !adPlaying && !!prefs()[k];
 function ctx() { if (!ac) { const C = window.AudioContext || window.webkitAudioContext; if (C) ac = new C(); } if (ac && ac.state === "suspended") ac.resume(); return ac; }
 function tone(freq, dur, type = "sine", vol = 0.12, when = 0, slide = 0) {
   if (!on("s0")) return; const a = ctx(); if (!a) return;
@@ -30,3 +31,5 @@ export function initAudio() {
   document.addEventListener("visibilitychange", () => { if (document.hidden) bgm && bgm.pause(); else if (started) play(); });
 }
 export const syncMusic = () => { if (started) play(); };
+/** An ad started or ended (ads.js): the music pauses for it and picks up again after. */
+export function setAdPlaying(b) { adPlaying = !!b; if (bgm) { if (adPlaying) bgm.pause(); else if (started) play(); } }

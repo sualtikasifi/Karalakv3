@@ -1,4 +1,5 @@
 import { appOnlyDialog, appWindow, primary, PLAY_URL } from "./ui.js";
+import { rewardedOn, showRewarded, notice } from "./ads.js";
 import { getLang, S } from "./i18n.js";
 // Giriş Serisi: the 7-day login calendar (port of LoginStreak.kt / LoginStreakDialog.kt). "Today" is the server's day
 // (Date header of our own hosting), never the phone's clock.
@@ -52,7 +53,10 @@ export function dailyRescue(c, then) {
   // closed without going to the app (the button or the window's own close) counts as turned down
   let toApp = false;
   const ov = appWindow(c.$("stage"), { title: S("streak_rescue_title", d.streak), body, footer: foot, centerTitle: true, onClose: () => { if (!toApp) refuse(d.last); then && then(); } });
-  foot.append(primary(RESCUE[getLang()] || RESCUE.en, () => { toApp = true; window.open(PLAY_URL, "_blank", "noopener"); ov.close(); }), primary(S("streak_rescue_dismiss"), () => ov.close(), "alt"));
+  // with web ads on, the app's rescue (DailyChallengeRepository.rescueStreak: yesterday counts as played); otherwise the app has it
+  const adOn = rewardedOn("streak_rescue");
+  const rescue = () => showRewarded("streak_rescue", { onEarned: () => { toApp = true; d.last = todayEpoch() - 1; c.saveP(); c.refreshHome(); ov.close(); notice(S("streak_rescue_done")); } });
+  foot.append(primary(adOn ? S("streak_rescue_action") : RESCUE[getLang()] || RESCUE.en, adOn ? rescue : () => { toApp = true; window.open(PLAY_URL, "_blank", "noopener"); ov.close(); }), primary(S("streak_rescue_dismiss"), () => ov.close(), "alt"));
   return true;
 }
 export async function checkStreak(c) {
@@ -88,7 +92,10 @@ function dialog(c, popup) {
   if (popup.k === "claim") {
     const b = el("button", "ls-claim", ""); b.append(Object.assign(new Image(), { src: `img/ls_btn_claim${sfx(c.lang())}.webp`, alt: x.claim })); b.onclick = () => claim(c, popup);
     act.append(b);
-  } else if (popup.k === "missed") act.append(pill(RESCUE[getLang()] || RESCUE.en, "orange", () => appOnlyDialog(c.$("stage"))), pill(x.restart, "cream", () => dialog(c, { k: "claim", before: 0 })));
+  } else if (popup.k === "missed") act.append(rewardedOn("login_streak_rescue")
+    // MainMenuViewModel.rescueLoginStreak: a watched ad carries the streak on as if no day had been missed
+    ? pill(S("login_streak_save"), "orange", () => showRewarded("login_streak_rescue", { onEarned: () => dialog(c, { k: "claim", before: popup.lost, rescued: true }) }))
+    : pill(RESCUE[getLang()] || RESCUE.en, "orange", () => appOnlyDialog(c.$("stage"))), pill(x.restart, "cream", () => dialog(c, { k: "claim", before: 0 })));
   else { const g = el("button", "ls-claim", ""); g.append(Object.assign(new Image(), { src: `img/ls_btn_great${sfx(c.lang())}.webp`, alt: x.great })); g.onclick = close; act.append(g); } // the painted claim button turns into a painted "Great!" of the same make
   if (popup.k !== "missed") { const cx = el("button", "ls-x", ""); cx.onclick = close; fr.append(cx); d.onclick = (e) => { if (e.target === d) close(); }; }
   d.append(wrap);

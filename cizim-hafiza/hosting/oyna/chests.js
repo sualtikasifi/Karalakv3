@@ -4,6 +4,7 @@
 import { penList } from "./store.js";
 import { S, fmtNum, getLang, ready as strReady } from "./i18n.js";
 import { el, primary, appWindow, paintedCard, appOnlyDialog } from "./ui.js";
+import { rewardedOn, showRewarded, notice } from "./ads.js";
 import { TIER, backdrop, wonScene, rewardScene, rgba, glowOf, lerpC } from "./chestfx.js";
 import { todayEpoch } from "./daily.js";
 
@@ -30,6 +31,7 @@ export function award(P, hasRune) {
   C.slots[free] = chest; return chest;
 }
 const rawMs = (tier) => TIER[tier].ms;
+const SPEEDUP_MS = 2 * 3600e3; // ChestSlots.SPEEDUP_MILLIS
 /** How long a chest takes once started, with the chest-time rune taken off (RuneLive.chestMillis). */
 const effMs = (c, tier) => Math.floor(rawMs(tier) * (100 - c.runeFx("CTIME")) / 100);
 const isReady = (ch, now = Date.now()) => ch.start != null && now >= ch.start + rawMs(ch.tier);
@@ -132,7 +134,12 @@ function detail(c, id) {
     if (btn.dataset.s === state) return; btn.dataset.s = state; below.style.display = "none"; below.replaceChildren();
     if (ready) { label(S("chests_open_button")); btn.onclick = () => openChest(c, cur, card); }
     else if (unlocking) {
-      const adBtn = (host, main) => { host.innerHTML = `<span class="pc-lt cd2-ad"><svg viewBox="0 0 24 24" width="1em" height="1em"><circle cx="12" cy="12" r="11" fill="#fff"/><path d="M9.5 7.5v9l7-4.5z" fill="#f26a1b"/></svg> ${S("chest_speedup_button")} <em>${S("chest_speedup_badge")}</em></span>`; host.onclick = () => appOnlyDialog(host.closest(".pc-ov") ? $("stage") : $("stage")); };
+      const adBtn = (host, main) => { host.innerHTML = `<span class="pc-lt cd2-ad"><svg viewBox="0 0 24 24" width="1em" height="1em"><circle cx="12" cy="12" r="11" fill="#fff"/><path d="M9.5 7.5v9l7-4.5z" fill="#f26a1b"/></svg> ${S("chest_speedup_button")} <em>${S("chest_speedup_badge")}</em></span>`; host.onclick = speedUp; };
+      // ChestsViewModel.speedUp: a watched ad takes two hours off the unlocking chest; without web ads the app has it
+      const speedUp = () => !rewardedOn("chest_speedup") ? appOnlyDialog($("stage")) : showRewarded("chest_speedup", {
+        onEarned: () => { const ch = C.slots.find((s) => s && s.id === id); if (!ch || ch.start == null) return; ch.start -= SPEEDUP_MS; c.saveP(); btn.dataset.s = ""; refresh(); notice(S("chest_speedup_done")); },
+        onUnavailable: () => notice(S("chest_speedup_unavailable"), true),
+      });
       if (instantOk()) { label(S("chest_instant_button")); btn.onclick = () => { cur.start = Date.now() - rawMs(cur.tier); P.instantDay = todayEpoch(); c.saveP(); btn.dataset.s = ""; refresh(); }; below.style.display = "flex"; adBtn(below); fit(below, 48, 1, 0.5); }
       else { adBtn(btn, true); fit(btn, 58, 1, 0.5); }
     } else if (another) { label(S("chest_slot_busy"), 44, 2); btn.firstElementChild.classList.add("wrap"); fit(btn, 44, 2, 0.5); btn.classList.add("dis"); btn.onclick = null; }
