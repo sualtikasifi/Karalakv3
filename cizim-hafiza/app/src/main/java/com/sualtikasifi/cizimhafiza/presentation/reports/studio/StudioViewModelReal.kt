@@ -175,7 +175,7 @@ internal fun StudioViewModel.loadReal() {
         val ending = runCatching { RealEnding.valueOf(prefs.getString(ENDING, null).orEmpty()) }.getOrDefault(RealEnding.Card)
         val platform = SocialPlatform.of(prefs.getString(PLATFORM, null))
         val tab = runCatching { RealTab.valueOf(prefs.getString(TAB, null).orEmpty()) }.getOrDefault(RealTab.Prepare)
-        val curtis = prefs.getString(CURTIS_LAYOUT, null)?.let { j -> runCatching { json.decodeFromString(CurtisLayout.serializer(), j).clamped() }.getOrNull() } ?: CurtisLayout()
+        val curtis = prefs.getString(CURTIS_LAYOUT, null)?.let { j -> runCatching { json.decodeFromString(CurtisLayout.serializer(), j).let { l -> if (l.bandX == CurtisLayout.OLD_BAND_X) l.copy(bandX = CurtisLayout.BAND_X) else l }.clamped() }.getOrNull() } ?: CurtisLayout()
         updateReal { it.copy(curtisStep = prefs.getInt(CURTIS_STEP, 1).coerceIn(1, CURTIS_STEPS), curtis = curtis, curtisAsk = prefs.getInt(CURTIS_ASK, 0).mod(CurtisCopy.ASKS.size)) }
         updateReal { it.copy(tab = tab, step = prefs.getInt(FLOW_STEP, 1).coerceIn(1, REAL_STEPS), voiceStep = prefs.getInt(VOICE_STEP, 1).coerceIn(1, 5), project = p, recent = recent, card = saved, captionY = CaptionPlace.clamp(prefs.getFloat(CAPTION_Y, CaptionPlace.DEFAULT)), library = library, libraryBytes = realStore.sizeOf(library.flatMap { i -> i.media }), ending = ending, musicOn = prefs.getBoolean(MUSIC_ON, true), watermark = prefs.getBoolean(WATERMARK_ON, true), loop = prefs.getBoolean(LOOP_ON, true), platform = platform, customMusic = RealMusic.custom(context)) }
         restoreForgotMusic(RealMusic.custom(context))

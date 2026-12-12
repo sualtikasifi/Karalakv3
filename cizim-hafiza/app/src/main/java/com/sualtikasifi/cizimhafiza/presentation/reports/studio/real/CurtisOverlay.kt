@@ -63,12 +63,15 @@ data class CurtisLayout(
     companion object {
         const val MIN_SCALE = 0.6f
         const val MAX_SCALE = 1.4f
-        // the design on a 1080 × 2400 frame: the card at (60, 440), the message at (510, 470), the band at (60, 1080)
+        // the design on a 1080 × 2400 frame: the card at (60, 440), the message at (510, 470), the band (960 wide) at (60, 1080)
         const val CARD_X = 0.088f
         const val CARD_Y = 0.229f
         const val MSG_X = 0.91f
         const val MSG_Y = 0.226f
-        const val BAND_X = 0.23f
+        /** Centred, so the band keeps the same gap (60 of the 1080) at both sides. */
+        const val BAND_X = 0.5f
+        /** The previous default: a band saved at it is moved to the new one. */
+        const val OLD_BAND_X = 0.23f
         const val BAND_Y = 0.48f
     }
 }
@@ -475,7 +478,7 @@ class CurtisOverlay(
         const val MSG_W = 520f
         /** The size of the two words stacked beside the big number, and their line height. */
         const val STACK = 48f
-        const val BAND_W = 820f
+        const val BAND_W = 960f
         const val BAND_H = 150f
         const val PAPER = 0xFFFBFAF7.toInt()
         /** The card's orange: how wide its border around the drawing's white sheet is (design pixels), and which orange. */
