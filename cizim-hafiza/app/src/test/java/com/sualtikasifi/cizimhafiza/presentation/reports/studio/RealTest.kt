@@ -324,7 +324,7 @@ class RealTest {
 
     @Test
     fun imagePromptIsTurkishAndCarriesTheWordAndTheOddities() {
-        val prompt = RealCopy.imagePrompt("kedi", RealReveal("k", kind = "canlı", describe = "altı bacaklı bir kedi."))
+        assertTrue(prompt.contains("\"kedi\" kelimesi için yapılmış hızlı bir karalama"))
         assertTrue(prompt.contains("\"kedi\" kelimesi için 5 saniyede"))
         assertTrue(prompt.contains("Çizimin şekli: altı bacaklı bir kedi.\n"))
         // the drawing's shape wins over what a cat should look like
