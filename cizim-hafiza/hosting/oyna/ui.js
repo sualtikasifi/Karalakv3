@@ -225,3 +225,43 @@ export function sparkFlight(from, to, label) {
   };
   requestAnimationFrame(step);
 }
+
+/**
+ * "Your streak is about to break" (PaintedStreakRescueDialog.kt): the crowned dog over a wooden board with the title banner and the broken
+ * flame (streak_rescue_card, 1032 x 1454). The title arches on the banner, the line sits under the flame, and the two pill buttons are drawn
+ * in code with a lip under their face, so they cave in under the finger. A tap beside the card dismisses, like the app's dialog.
+ */
+const RESCUE_CARD = { w: 1032, h: 1454, title: [215, 312, 815, 456], msg: [190, 712, 842, 892], act: [115, 948, 917, 1112], dis: [175, 1150, 857, 1266] };
+export function streakRescueDialog(host, { title, message, rescueText, dismissText, onRescue, onDismiss }) {
+  const R = RESCUE_CARD;
+  let done = false; const dismiss = () => { if (!done) { done = true; onDismiss && onDismiss(); } };
+  const card = paintedCard(host, { art: "streak_rescue_card", w: R.w, h: R.h, cls: "srx", onClose: dismiss });
+  card.card.setAttribute("role", "dialog"); card.card.setAttribute("aria-label", title);
+  // the title on an arch (fixedBend 56: the middle rises 0.56 of the letter size), shrunk to the banner's width down to half its size;
+  // a title still too long then goes on two arched lines (maxLines 2), as in the app
+  const tw = R.title[2] - R.title[0], th = R.title[3] - R.title[1], ns = "http://www.w3.org/2000/svg", svg = document.createElementNS(ns, "svg");
+  svg.setAttribute("viewBox", `0 0 ${tw} ${th}`); svg.setAttribute("aria-hidden", "true");
+  const words = String(title).split(" "), split = (() => { let best = null; for (let i = 1; i < words.length; i++) { const l1 = words.slice(0, i).join(" "), l2 = words.slice(i).join(" "), d = Math.abs(l1.length - l2.length); if (!best || d < best.d) best = { d, lines: [l1, l2] }; } return best ? best.lines : [title]; })();
+  const draw = (lines, fs) => {
+    const sag = 0.56 * fs * (lines.length > 1 ? 0.6 : 1), lh = fs * 1.02, top = th / 2 - (lines.length - 1) * lh / 2;
+    svg.innerHTML = lines.map((_, i) => { const base = top + i * lh + fs * 0.34 + sag / 2; return `<path id="srx-arc${i}" fill="none" d="M -60 ${base + sag * 0.5} Q ${tw / 2} ${base - 2 * sag} ${tw + 60} ${base + sag * 0.5}"/>`; }).join("")
+      + lines.map((_, i) => `<text text-anchor="middle" font-size="${fs}"><textPath href="#srx-arc${i}" startOffset="50%"></textPath></text>`).join("");
+    svg.querySelectorAll("textPath").forEach((t, i) => (t.textContent = lines[i]));
+    let len = 0; svg.querySelectorAll("text").forEach((t) => { try { len = Math.max(len, t.getComputedTextLength()); } catch {} }); return len;
+  };
+  const fitTitle = () => {
+    const room = tw - 24, len = draw([title], 98);
+    if (len <= room) return; if (98 * room / len >= 49) { draw([title], 98 * room / len); return; }
+    const l2 = draw(split, 70); draw(split, Math.max(40, Math.min(70, 70 * room / Math.max(1, l2))));
+  };
+  card.put("srx-t", R.title, "").append(svg); fitTitle();
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitTitle);
+  const msg = card.put("srx-m", R.msg, "<span></span>"); msg.firstChild.textContent = message;
+  const button = (r, cls, html, fn) => { const b = card.put("srx-b " + cls, r, `<i class="lip"></i><b class="face">${html}</b>`); b.setAttribute("role", "button"); b.onclick = (e) => { e.stopPropagation(); fn(); }; return b; };
+  const play = '<svg class="srx-play" viewBox="0 0 24 24"><circle cx="12" cy="12.5" r="12" fill="#0003"/><circle cx="12" cy="12" r="12" fill="#fff"/><path d="M9.8 7 17.5 12 9.8 17z" fill="#f07a05" stroke="#f07a05" stroke-width="1.7" stroke-linejoin="round"/></svg>';
+  const act = button(R.act, "go", `${play}<span></span>`, () => onRescue && onRescue()); act.querySelector("span").textContent = rescueText;
+  const dis = button(R.dis, "no", "<span></span>", () => card.close()); dis.querySelector("span").textContent = dismissText;
+  const fitAll = () => { fitTitle(); card.fit(msg, 47, 3, 0.5); card.fit(act.querySelector(".face"), 62, 1, 0.5); card.fit(dis.querySelector(".face"), 54, 1, 0.55); };
+  fitAll(); requestAnimationFrame(fitAll);
+  return card;
+}
