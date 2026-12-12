@@ -459,9 +459,9 @@ class CurtisOverlay(
         const val CARD_W = 400f
         const val INNER = 364f
         const val CARD_H = 18f + INNER + 112f
-        const val FACE = 68f
+        const val FACE = 64f
         /** The game frame around the picture, when there is one: its whole badge, ornaments and all. */
-        const val FRAME = 108f
+        const val FRAME = 100f
         /** The picture (and the name after it) sits this far in from the drawing square's left edge, so a frame's ornaments stay clear of the card's edge. */
         const val AVATAR_IN = 4f
         const val CARD_TILT = -2.5f
