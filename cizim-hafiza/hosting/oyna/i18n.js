@@ -8,7 +8,13 @@ const LOCALE = { tr: "tr-TR", en: "en-US", pt: "pt-BR", es: "es-CO" };
 export const locale = () => LOCALE[L] || "en-US";
 export const setLang = (l) => { L = l; };
 export const getLang = () => L;
-export async function loadStrings() { if (!STR) STR = await (await fetch("strings.json")).json(); }
+// One request however many callers ask at once (app start, the maintenance watch and the XP event used to fetch the 270 KB file three
+// times); a failed load is forgotten so the next call tries again. The fetch itself is started by index.html's preload.
+let loading = null;
+export function loadStrings() {
+  if (STR) return Promise.resolve();
+  return (loading ||= fetch("strings.json").then((r) => r.json()).then((j) => { STR = j; }).catch((e) => { loading = null; throw e; }));
+}
 export const ready = () => !!STR;
 export function S(key, ...a) {
   const e = STR && STR[key]; if (!e) return key;
