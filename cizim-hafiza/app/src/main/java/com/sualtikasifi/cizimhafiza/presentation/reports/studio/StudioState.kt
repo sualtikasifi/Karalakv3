@@ -229,6 +229,8 @@ data class RealUi(
     val recent: List<RecentDrawing> = emptyList(),
     /** Step 1 of "Gerçek Olsaydı" lists Sude's hand-drawn set ("Çizimlerim") instead of the pool. */
     val ownTab: Boolean = false,
+    /** …or the third tab, "Yeni çizim": a drawing made on the spot. */
+    val drawTab: Boolean = false,
     val loadingRecent: Boolean = false,
     /** True once the pool has been read in THIS session: the list kept on the phone from last time is old until then. */
     val recentSynced: Boolean = false,
