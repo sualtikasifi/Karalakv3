@@ -623,9 +623,12 @@ function setRing(ring, arc, timeEl, left, total) {
 }
 let levelRun = null, kind = "quick", relaxed = false;
 async function ensureWords() { if (words.lang !== lang) { words = await (await fetch(t().file)).json(); words.lang = lang; } }
+// What a new round may deal (WordDao's draws): approved, and under three words — three-word phrases are too slow to type.
+// Rounds someone else already started (online rooms, duels, quick match opponents) still look ids up in the full list.
+const dealable = () => words.filter((w) => w.approved !== false && String(w.text).trim().split(/\s+/).length < 3);
 function pickRoomWords(r) {
   const diffs = r.difficulty ? r.difficulty.split(",") : ["EASY", "MEDIUM", "HARD"], cats = r.category ? r.category.split(",") : null;
-  return [...words].filter((w) => diffs.includes(w.difficulty) && (!cats || cats.includes(w.category))).sort(() => Math.random() - 0.5).slice(0, r.wordCount || 10).map((w) => w.id);
+  return dealable().filter((w) => diffs.includes(w.difficulty) && (!cats || cats.includes(w.category))).sort(() => Math.random() - 0.5).slice(0, r.wordCount || 10).map((w) => w.id);
 }
 let teamInfo = null;
 function paintTeamPill() {
@@ -647,7 +650,7 @@ async function startLevel(w, l) {
   const mix = mixFor(w, l);
   if (words.lang !== lang) { words = await (await fetch(t().file)).json(); words.lang = lang; }
   const picks = [];
-  for (const [d, n] of Object.entries(mix)) picks.push(...[...words].filter((x) => x.difficulty === d).sort(() => Math.random() - 0.5).slice(0, n));
+  for (const [d, n] of Object.entries(mix)) picks.push(...dealable().filter((x) => x.difficulty === d).sort(() => Math.random() - 0.5).slice(0, n));
   begin(picks.sort(() => Math.random() - 0.5));
 }
 // The tutorial's three words are the app's own (tutorial_word_1..3 in strings.json), so a change there reaches the web too.
@@ -689,14 +692,14 @@ function endTutorial() { const first = !P.tutorialDone; P.tutorialDone = true; i
 async function startDaily() {
   if (dailyState(P).done) return;
   await ensureWords(); kind = "daily"; levelRun = null; relaxed = false;
-  begin(dailyWords(words, todayEpoch(), lang));
+  begin(dailyWords(dealable(), todayEpoch(), lang));
 }
 let quickOpp = null, quickItems = [], quickItemsP = null;
 /** Hızlı Eşleş's opponent, as in the app (GhostRunRepositoryImpl.findOpponent with BOT_OPPONENT_SHARE = 1): a round built from the
  *  hand-trained drawing set, so the words the web player draws are the ones the review queue wants; the live pool is only the fallback. */
 async function pickOpponent() {
   try {
-    const ids = await net.trainedWordIds(), have = new Set(words.map((w) => w.id));
+    const ids = await net.trainedWordIds(), have = new Set(dealable().map((w) => w.id));
     const g = makeGhostRun({ trainedIds: ids, hasWord: (id) => have.has(id), language: lang, level: levelFor(P.xp), points: POINTS, speedBonus: SPEED_BONUS, frameFor: highestFrameFor });
     // what the opponent can be is said once, on the search screen (quick_match_opponent_note), not on each card
     if (g) return g;
@@ -786,15 +789,15 @@ async function start(k = "quick") {
   if (k === "quick") { if (!(await lockGate(ctx, () => start("quick")))) return; return startQuick(); }
   levelRun = null; kind = k; relaxed = false;
   await ensureWords();
-  begin([...words].sort(() => Math.random() - 0.5).slice(0, WORD_COUNT));
+  begin(dealable().sort(() => Math.random() - 0.5).slice(0, WORD_COUNT));
 }
 // Play Offline with the options chosen on the setup screen (WordCountScreen -> GameViewModel): the pool is cut by category and
 // difficulty, shuffled, and the first N words are played; Untimed draws without the countdown.
 async function startOffline({ count, relaxed: rx, cats, diffs }) {
   levelRun = null; kind = "offline"; relaxed = !!rx;
   await ensureWords();
-  const pool = words.filter((w) => (!cats.length || cats.includes(w.category)) && (!diffs.length || diffs.includes(w.difficulty)));
-  begin([...(pool.length ? pool : words)].sort(() => Math.random() - 0.5).slice(0, count));
+  const all = dealable(), pool = all.filter((w) => (!cats.length || cats.includes(w.category)) && (!diffs.length || diffs.includes(w.difficulty)));
+  begin([...(pool.length ? pool : all)].sort(() => Math.random() - 0.5).slice(0, count));
 }
 // Duels (GameViewModel's duel args): "new" plays a random mix that becomes a challenge for a friend; "play" asks the same words a friend drew.
 let duelRun = null;
@@ -806,7 +809,7 @@ async function startDuel(run, count = 10) {
     if (!picked.length) { ctx.confirm(S("duel_not_found"), S("close"), () => {}); $("dlg-no").style.display = "none"; return; }
     return begin(picked);
   }
-  begin([...words].sort(() => Math.random() - 0.5).slice(0, count));
+  begin(dealable().sort(() => Math.random() - 0.5).slice(0, count));
 }
 // The XP rate of the round, fixed when it starts so every word pays the same: a running XP event times the first Quick Match
 // of the day (2x), as in GameViewModel.effectiveXpMultiplier.

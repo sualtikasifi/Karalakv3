@@ -400,7 +400,9 @@ class GhostRunRepositoryImpl @Inject constructor(
         // what makes her reliably playable: a language's pool deliberately
         // withholds words that do not translate, and a round naming a word
         // this build has no copy of would be discarded by the screen anyway.
-        val playable = wordDao.getWordsByIds(window).mapTo(mutableSetOf()) { it.id }
+        // Only words a new round may deal: approved and under three words
+        // (three-word phrases are too slow to type).
+        val playable = wordDao.getDealableIds(window).toSet()
         val wordIds = window.filter { it in playable }.take(GhostRuns.RUN_WORD_COUNT)
         if (wordIds.size < GhostRuns.RUN_WORD_COUNT) return null
 
