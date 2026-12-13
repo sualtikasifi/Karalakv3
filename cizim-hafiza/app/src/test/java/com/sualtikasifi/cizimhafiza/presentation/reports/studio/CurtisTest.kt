@@ -29,7 +29,7 @@ class CurtisTest {
         val prompt = RealCopy.imagePrompt("inek", cow, curtis = true)
         assertTrue(prompt, prompt.contains(RealCopy.CURTIS_REALISM))
         assertTrue(prompt, prompt.contains("ALT yarısında"))
-        assertTrue(prompt, prompt.contains("bulutlu havanın"))
+        assertTrue(prompt, prompt.contains("yumuşak, yaygın doğal ışık"))
         // said first and last, so a long prompt never ends in a cartoon: the medium, and the follow-up that worked
         assertTrue(prompt, prompt.startsWith(RealCopy.CURTIS_PHOTO_FIRST))
         assertTrue(prompt, prompt.endsWith(RealCopy.curtisPhotoLast("inek")))
@@ -57,6 +57,10 @@ class CurtisTest {
         assertTrue(prompt, prompt.contains("yalnızca her parçanın hangi gerçek malzemeden"))
         // real anatomy, not a stencil of tubes: the proportions come from the drawing, the body from a real specimen
         assertTrue(prompt, prompt.contains("Anatomi gerçektir"))
+        // the limbs are counted and placed as drawn, and the real species' own pattern (plates, scales, spots) is not added
+        assertTrue(prompt, prompt.contains("Sayı ve yer"))
+        assertTrue(prompt, prompt.contains("yüzey düzdür"))
+        assertTrue(prompt, prompt.contains("yoksa yoktur"))
         assertTrue(prompt, prompt.contains("heykel"))
         assertFalse(prompt, prompt.contains("ürün çekimi"))
         assertFalse(prompt, prompt.contains("kalınlığı ve genişliği çizimdeki gibi"))
@@ -110,13 +114,17 @@ class CurtisTest {
             }
         }
         val behaviour = RealCopy.curtisBehaviour("araba")
-        assertTrue(behaviour, behaviour.contains("\"araba\" kelimesinin gerçek dünyada ne olduğunu"))
+        assertTrue(behaviour, behaviour.contains("\"araba\" bu mekânda ne yapıyorsa"))
         assertTrue(behaviour, behaviour.contains("Kendi kendine yaşayan bir canlıysa"))
         assertTrue(behaviour, behaviour.contains("Kendi kendine çalışan ya da yol alan bir şeyse"))
         assertTrue(behaviour, behaviour.contains("biri kullandığında iş gören bir şeyse"))
         assertTrue(behaviour, behaviour.contains("çizimdeki parçalarla"))
         // a thing that travels is followed, still in the lower half
         assertTrue(RealCopy.CURTIS_VIDEO_LOOK.contains("takip çekimiyle"))
+        // the video model is never primed with the real species or its real physics (it then rebuilds the perfect one), and the body keeps its view
+        val video = RealCopy.curtisVideoPrompt("kaplumbağa", cow)
+        listOf("gerçek bir hayvanınki", "gerçek türünün", "gerçek karşılığı", "DÜZELTME", "GÜZELLEŞTİR", "doğal bir kayıt").forEach { assertFalse(it, video.contains(it)) }
+        assertTrue(video, video.contains("kameraya ya da arkaya dönmez"))
         // the other tabs keep their own rules
         assertTrue(RealCopy.videoPrompt("kupa", mug).contains("nesne yerinde SABİT durur"))
         assertFalse(RealCopy.videoPrompt("inek", cow).contains("DAVRANIŞ KURALI"))
@@ -127,7 +135,7 @@ class CurtisTest {
         listOf("inek" to cow, "kupa" to mug, "araba" to car).forEach { (word, reveal) ->
             val pitch = RealCopy.pitchPrompt(word, reveal, curtis = true)
             assertEquals(pitch, RealCopy.curtisPitchPrompt(word, reveal))
-            assertTrue(pitch, pitch.contains("gerçek karşılığı ne yapıyorsa"))
+            assertTrue(pitch, pitch.contains("kendi bedeniyle yavaş ve sakin"))
             assertTrue(pitch, pitch.contains("1. Yıldız bu şeydir"))
             assertTrue(pitch, pitch.contains("3. Şekil hiç değişmez"))
             assertTrue(pitch, pitch.contains("8. Kamera tripodda sabit"))
