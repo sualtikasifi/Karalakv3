@@ -449,7 +449,8 @@ fun SettingsScreen(
                 verticalArrangement = Arrangement.spacedBy((3f * us).dp, Alignment.CenterVertically),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                Icon(androidx.compose.ui.res.painterResource(icon), contentDescription = null, tint = Color.White, modifier = Modifier.size((24f * us).dp))
+                // nudged down towards its name without moving the name: an offset is drawn lower but takes no extra room
+                Icon(androidx.compose.ui.res.painterResource(icon), contentDescription = null, tint = Color.White, modifier = Modifier.offset(y = (3f * us).dp).size((24f * us).dp))
                 FitText(
                     text = label,
                     // the line's own spare space above and below is cut, so logo + name sit exactly in the middle of the button
