@@ -32,7 +32,11 @@ import com.sualtikasifi.cizimhafiza.presentation.common.PaintedStyle
 import com.sualtikasifi.cizimhafiza.presentation.common.pressable
 import com.sualtikasifi.cizimhafiza.presentation.common.springIn
 
-/** The window is one painted picture (play_choice_window, 948 x 1152 units); every box below is a rectangle of it. */
+/**
+ * The window is one painted picture (play_choice_window, 948 x 1152 units, WITHOUT its two orange bars); every box below is a
+ * rectangle of it. Each bar is its own transparent picture (play_choice_bar_*, with its icon, glow and shadow) laid over the
+ * clean window, so a pressed bar dips as a whole, icon and name with it, onto the plain parchment.
+ */
 private const val ArtW = 948f
 private const val ArtH = 1152f
 private val ChoiceInk = Color(0xFF3B2314)
@@ -85,30 +89,42 @@ internal fun PlayChoiceDialog(onRoom: () -> Unit, onDuel: () -> Unit, onDismiss:
 
                 Choice(
                     label = stringResource(R.string.friends_pick_room), description = stringResource(R.string.friends_pick_room_desc),
-                    barTop = 406f, descTop = 560f, u = u, fs = ::fs, onClick = onRoom
+                    bar = R.drawable.play_choice_bar_room, barRect = floatArrayOf(76f, 390f, 790f, 183f), barTop = 406f, descTop = 560f,
+                    u = u, fs = ::fs, onClick = onRoom
                 )
                 Choice(
                     label = stringResource(R.string.friends_pick_duel), description = stringResource(R.string.friends_pick_duel_desc),
-                    barTop = 708f, descTop = 862f, u = u, fs = ::fs, onClick = onDuel
+                    bar = R.drawable.play_choice_bar_duel, barRect = floatArrayOf(75f, 682f, 791f, 195f), barTop = 708f, descTop = 862f,
+                    u = u, fs = ::fs, onClick = onDuel
                 )
             }
         }
     }
 }
 
-/** One orange bar (its name right of the painted icon, the whole bar a button) and the cream box under it with what it is like. */
+/**
+ * One orange bar (its name right of the painted icon, the whole bar a button) and the cream box under it with what it is like.
+ * [barRect] is the bar picture's x, y, width and height in the window's units; the bar, its icon and its name dip together.
+ */
 @Composable
 private fun Choice(
-    label: String, description: String, barTop: Float, descTop: Float,
+    label: String, description: String, bar: Int, barRect: FloatArray, barTop: Float, descTop: Float,
     u: Dp, fs: (Float) -> androidx.compose.ui.unit.TextUnit, onClick: () -> Unit
 ) {
     fun Modifier.art(x: Float, y: Float, w: Float, h: Float) = offset(u * x, u * y).size(u * w, u * h)
-    Box(Modifier.art(95f, barTop, 755f, 144f).pressable(pressedScale = 0.96f, onClick = onClick)) {
+    Box(Modifier.art(barRect[0], barRect[1], barRect[2], barRect[3]).pressable(pressedScale = 0.95f, onClick = onClick)) {
+        Image(
+            painter = painterResource(bar),
+            contentDescription = null,
+            contentScale = ContentScale.FillBounds,
+            modifier = Modifier.fillMaxSize()
+        )
         LetteredText(
             text = label,
             size = fs(64f),
             outline = ButtonOutline,
-            modifier = Modifier.offset(u * 228f, u * 14f).size(u * 515f, u * 112f),
+            // the name sat 228 right and 14 below the bar's own corner (95, barTop)
+            modifier = Modifier.offset(u * (95f + 228f - barRect[0]), u * (barTop + 14f - barRect[1])).size(u * 515f, u * 112f),
             minScale = 0.5f
         )
     }
