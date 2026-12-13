@@ -62,16 +62,16 @@ import com.sualtikasifi.cizimhafiza.presentation.common.pressable
 import com.sualtikasifi.cizimhafiza.presentation.common.springIn
 import kotlinx.coroutines.launch
 
-// The window is three painted slices of one picture, all 948 units wide: the ribbon on top, a plain parchment strip that is
-// stretched to fit however many languages there are, and the foot with the star. Every size below is in those units.
+// The window is three painted slices of one picture, all 948 units wide: the ribbon on top, a plain parchment strip (a smooth blend between the
+// rows above and below it) that is stretched to fit however many languages there are, and the foot with the star. Every size below is in those units.
 private const val ArtW = 948f
-private const val TopH = 316f
-private const val BottomH = 180f
-private const val RowsTop = 288f      // the first row starts a little up under the ribbon's tails
+private const val TopH = 500f      // rows 0..500 of the painting: ribbon, crown and star doodles, the top splashes whole
+private const val BottomH = 302f   // rows 850..1152: parchment, the bottom splashes whole, the star
+private const val RowsTop = 420f      // below the ribbon's tails and the doodles
 private const val RowH = 112f
 private const val RowGap = 28f
-private const val RowsSide = 76f
-private const val FootGap = 70f       // parchment left under the last row before the foot
+private const val RowsSide = 96f      // clear of the splashes in the corners
+private const val FootGap = 10f       // the foot's first 80 units are plain parchment, so the last row may reach into it
 private val RibbonOutline = Color(0xFF3A0F5E)
 private val Ink = Color(0xFF3B2314)
 private val ChosenOutline = Color(0xFF8A3A00)
@@ -79,8 +79,8 @@ private val ChosenOutline = Color(0xFF8A3A00)
 /**
  * The language picker: the game's own painted window (ribbon title, parchment, gold frame) with one pill per language.
  * The language in use is the orange pill with a green tick; the others are cream. The order never changes (alphabetical by
- * each language's own name), so choosing one does not shuffle the list. A tap on a pill, the dim area or Back closes it;
- * a pill applies its language first. Taller lists than the screen scroll inside the window.
+ * each language's own name), so choosing one does not shuffle the list. A tap on a pill applies its language and leaves the window open;
+ * only the dim area or Back closes it. Taller lists than the screen scroll inside the window.
  */
 @Composable
 internal fun LanguageDialog(selected: SupportedLanguage, onPick: (SupportedLanguage) -> Unit, onDismiss: () -> Unit) {
@@ -149,7 +149,7 @@ internal fun LanguageDialog(selected: SupportedLanguage, onPick: (SupportedLangu
                 Column(
                     Modifier
                         .offset(u * RowsSide, u * RowsTop)
-                        .size(u * (ArtW - 2 * RowsSide), u * (TopH + midH + FootGap - RowsTop - FootGap).coerceAtLeast(RowH))
+                        .size(u * (ArtW - 2 * RowsSide), u * (TopH + midH + FootGap - RowsTop).coerceAtLeast(RowH))
                         .verticalScroll(rememberScrollState())
                 ) {
                     ordered.forEachIndexed { i, language ->
@@ -160,7 +160,7 @@ internal fun LanguageDialog(selected: SupportedLanguage, onPick: (SupportedLangu
                             chosen = language == selected,
                             u = u,
                             fs = ::fs,
-                            onClick = { closeWith { if (language == selected) onDismiss() else onPick(language) } }
+                            onClick = { if (language != selected) onPick(language) }
                         )
                     }
                 }
@@ -196,17 +196,19 @@ private fun LanguageRow(flag: String, label: String, chosen: Boolean, u: Dp, fs:
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(text = flag, fontSize = fs(54f), modifier = Modifier.width(u * 84f))
+            // every name is centred between the flag and a slot the size of the tick, so the chosen row lines up with the rest
             if (chosen) {
                 LetteredText(text = label, size = fs(46f), outline = ChosenOutline, modifier = Modifier.weight(1f), minScale = 0.5f)
                 Tick(u * 62f)
             } else {
                 FitText(
                     text = label,
-                    style = PaintedStyle(color = Ink, fontSize = fs(46f), textAlign = TextAlign.Start),
+                    style = PaintedStyle(color = Ink, fontSize = fs(46f), textAlign = TextAlign.Center),
                     modifier = Modifier.weight(1f),
                     minScale = 0.5f,
-                    contentAlignment = Alignment.CenterStart
+                    contentAlignment = Alignment.Center
                 )
+                Spacer(Modifier.width(u * 62f))
             }
         }
     }
