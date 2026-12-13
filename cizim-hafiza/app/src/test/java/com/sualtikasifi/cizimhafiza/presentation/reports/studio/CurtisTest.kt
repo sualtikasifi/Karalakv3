@@ -29,7 +29,7 @@ class CurtisTest {
         val prompt = RealCopy.imagePrompt("inek", cow, curtis = true)
         assertTrue(prompt, prompt.contains(RealCopy.CURTIS_REALISM))
         assertTrue(prompt, prompt.contains("ALT yarısında"))
-        assertTrue(prompt, prompt.contains("bulutlu havanın"))
+        assertTrue(prompt, prompt.contains("yumuşak, yaygın doğal ışık"))
         // said first and last, so a long prompt never ends in a cartoon: the medium, and the follow-up that worked
         assertTrue(prompt, prompt.startsWith(RealCopy.CURTIS_PHOTO_FIRST))
         assertTrue(prompt, prompt.endsWith(RealCopy.curtisPhotoLast("inek")))
@@ -59,7 +59,7 @@ class CurtisTest {
         assertTrue(prompt, prompt.contains("Anatomi gerçektir"))
         // the limbs are counted and placed as drawn, and the real species' own pattern (plates, scales, spots) is not added
         assertTrue(prompt, prompt.contains("Sayı ve yer"))
-        assertTrue(prompt, prompt.contains("altıgen plakalara bölünmez"))
+        assertTrue(prompt, prompt.contains("yüzey düzdür"))
         assertTrue(prompt, prompt.contains("yoksa yoktur"))
         assertTrue(prompt, prompt.contains("heykel"))
         assertFalse(prompt, prompt.contains("ürün çekimi"))
