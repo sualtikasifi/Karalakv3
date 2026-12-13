@@ -511,7 +511,7 @@ object RealCopy {
         if (kind == Kind.Creature) append("Vücudunu gerçek hayvana benzetip düzeltme: gövde, baş, bacak sayısı ve bunların yerleri çizimdeki gibi kalsın (örneğin tüp gibi bir gövde, ince bacaklar, yanlış yere oturmuş bir baş); yalnızca yüzeyi gerçek tüy, deri ya da pul olsun.\n")
         if (curtis) {
             append('\n').append(CURTIS_FIDELITY).append('\n')
-            append("Çizgiler yüzeye basılmış çizgi olarak kalmasın: her çizgi gerçek bir kenar, kıvrım ya da gölge olsun. Şekil üç boyutlu ve gerçek dokulu olsun ama her parçanın kalınlığı ve genişliği çizimdeki gibi kalsın; düz bir disk, çıkartma ya da boyama gibi görünmesin.\n\n")
+            append("Çizgiler yüzeye basılmış çizgi olarak kalmasın: her çizgi gerçek bir parçanın kenarı, kıvrımı ya da gölgesi olsun. Şekil hacimli ve gerçek dokulu, gerçek anatomili olsun; düz bir disk, çıkartma, boyama ya da heykel gibi görünmesin.\n\n")
         } else {
             append("Çizimin kalın çizgileri yüzeye basılmış çizgi olarak kalmasın: her çizgi gerçek bir kenar, kıvrım, dikiş, boğum ya da gölge olsun. Şekil üç boyutlu, hacimli ve gerçek dokulu olsun; düz bir disk, çıkartma ya da boyama gibi görünmesin.\n\n")
         }
@@ -519,7 +519,7 @@ object RealCopy {
         if (parts.isNotEmpty()) {
             append("Çizimden gerçeğe eşleme:\n")
             parts.forEach { append("- ").append(it).append('\n') }
-            if (curtis) append("Bu eşleme yalnızca her parçanın hangi gerçek malzemeden ya da dokudan olduğunu söyler; parçanın şekli, kalınlığı, büyüklüğü ve yeri çizimdeki gibi kalır, gerçek türün o parçadaki diken, yüzgeç, plaka gibi eklentileri gelmez.\n")
+            if (curtis) append("Bu eşleme yalnızca her parçanın hangi gerçek malzemeden ya da dokudan olduğunu söyler; parçanın oranı, büyüklüğü ve yeri çizimdeki gibi kalır, gerçek türün o parçadaki diken, yüzgeç, plaka gibi eklentileri gelmez; parça gerçek bir parça gibi (eklemli, dokulu) görünür.\n")
             append('\n')
         }
         val describe = reveal?.describe.orEmpty().trim().trimEnd('.')
@@ -563,7 +563,7 @@ object RealCopy {
      * without spoiling the drawing" it made the photograph that is wanted. So the medium is said before anything else.
      */
     const val CURTIS_PHOTO_FIRST =
-        "ÇIKTI BİR FOTOĞRAF: gerçek bir kamerayla çekilmiş, fotogerçekçi bir görsel. Çizgi film, illüstrasyon, dijital resim, boyama ya da 3B animasyon DEĞİL.\n\n"
+        "ÇIKTI BİR FOTOĞRAF: gerçek bir kamerayla (telefoto objektif, ham dosya) çekilmiş, fotogerçekçi bir doğa ya da belgesel fotoğrafı. Çizgi film, illüstrasyon, yağlı boya ya da dijital resim, heykel, seramik, oyuncak ya da 3B animasyon DEĞİL.\n\n"
 
     /**
      * "Tom Curtis": the last words of the picture prompt. The check that made the good pictures, word for word as it was,
@@ -572,7 +572,7 @@ object RealCopy {
      * the drawn shape into an ordinary animal and lost the absurdity.
      */
     fun curtisPhotoLast(thing: String): String =
-        "SON KONTROL: Çizimi bozmadan daha gerçekçi bir görsel istiyorum. Şekil çizimdeki gibi kalsın; yalnızca görünüm gerçek bir fotoğraf olsun: çizgi film gibi temiz, düz ve parlak renkler değil, gerçek tüy telleri, deri, çamur, toz, ıslak zemin ve doğal, yumuşak, hafif donuk ışık. Konunun etrafında koyu kontur çizgisi olmasın; kenarlar gerçek bir nesnenin kenarı gibi, gölgeyle ve dokuyla belli olsun.\n" +
+        "SON KONTROL: Çizimi bozmadan daha gerçekçi bir görsel istiyorum. Şekil çizimdeki gibi kalsın; yalnızca görünüm gerçek bir fotoğraf olsun (resim, heykel ya da oyuncak değil, kamerayla çekilmiş bir kare): çizgi film gibi temiz, düz ve parlak renkler değil, gerçek tüy telleri, deri, çamur, toz, ıslak zemin ve doğal, yumuşak, hafif donuk ışık. Konunun etrafında koyu kontur çizgisi olmasın; kenarlar gerçek bir nesnenin kenarı gibi, gölgeyle ve dokuyla belli olsun.\n" +
             "Absürtlüğünü bozmadan, daha gerçekçi bir \"$thing\" olmalı."
 
     /**
@@ -582,10 +582,10 @@ object RealCopy {
      * sculpture or product shot is the least it may be; never a cartoon.
      */
     const val CURTIS_REALISM =
-        "Gerçekçilik: hedef GERÇEK BİR FOTOĞRAF, ama gerçeklik yukarıdaki sadakat kuralını hiçbir zaman bozmaz. Çizimdeki her parça gerçek bir malzemeye (canlıysa gerçek bir vücut parçasına) dönüşür ve çizimdeki yerinde, şeklinde ve büyüklüğünde kalır: çizimdeki benekler, desenler, düğmeler ve parçalar gerçek benek, desen, düğme ve parça olur; canlıysa kâğıttaki bir göz, çizildiği şekil ve büyüklükte gerçek, ıslak ve parlak bir göz, çizgi bir bacak aynı incelikte gerçek tüylü ya da derili bir bacak olur. " +
+        "Gerçekçilik: hedef GERÇEK BİR FOTOĞRAF; sıradan bir belgesel fotoğrafçısının çektiği, gerçekten var olan bir örnek. Çizimdeki her parça gerçek bir malzemeye (canlıysa gerçek bir vücut parçasına) dönüşür ve çizimdeki yerinde ve oranında kalır: çizimdeki benekler, desenler, düğmeler ve parçalar gerçek benek, desen, düğme ve parça olur; canlıysa kâğıttaki bir göz gerçek, ıslak ve parlak bir göz, çizgi bir bacak ise gerçek eklemleri, kası, tüyü ya da derisi ve gerçek bir ayağı (toynak, pençe, pati) olan bir bacak olur. " +
             "Canlıysa çizimdeki yüz ifadesi (gülümseme, nokta gözler, yan bakış) gerçek deri ya da tüyün üstünde aynen kalır. " +
-            "Mikro dokular görünsün: gözenek, tüy telleri, kırışık, toz, çizik, ıslaklık. Doğal ışık, gerçek gölge ve yansıma; hafif alan derinliği (arka plan ve ön plan hafif bulanık), telefonla ya da teleobjektifle çekilmiş gibi; soluk, doğal renkler.\n" +
-            "En az bu kadar gerçek: gerçek malzemeden yapılıp gerçek ışıkla fotoğraflanmış bir heykel ya da ürün çekimi. Asla: çizgi film, Pixar ya da 3B animasyon karakteri, anime, illüstrasyon, kontur çizgisi, düz renk alanları, cel shading, parlak doygun renkler, oyuncak ya da peluş görünümü.\n"
+            "Mikro dokular görünsün: tek tek tüy telleri, deri kıvrımları, gözenek, toz, çizik, ıslaklık. Doğal, yumuşak ışık, gerçek gölge ve yansıma; telefoto objektifle (85-200 mm, f/2.8) çekilmiş gibi hafif alan derinliği (ön ve arka plan hafif bulanık), hafif sensör gürültüsü, soluk ve doğal renkler.\n" +
+            "Yüzey fotoğraftaki gerçek bir canlının ya da nesnenin yüzeyi gibi olsun; pürüzsüz, cilalı, boyanmış ya da kil gibi değil. Asla: heykel, seramik, porselen, plastik, oyuncak ya da peluş görünümü, fırça darbesi, yağlı boya, çizgi film, Pixar ya da 3B animasyon karakteri, anime, kontur çizgisi, düz renk alanları, cel shading, parlak doygun renkler.\n"
 
     /**
      * "Tom Curtis": the drawing is not to be corrected. A seahorse drawn as a thin tube with a small loop of a head came
@@ -594,13 +594,13 @@ object RealCopy {
      * species that is not drawn is added (realism comes from the surface, never from the shape), and a self-check.
      */
     const val CURTIS_FIDELITY =
-        "EN ÖNEMLİ KURAL: ÇİZİMİ DÜZELTME. Çizim bir şablondur: gerçek hâlin dış hattı, çizimin dış hattıyla üst üste konunca birebir örtüşmeli.\n" +
-            "- Kalınlık: her parça çizimdeki kalınlıkta kalır. İnce bir boru gibi çizilen gövde baştan sona aynı incelikte gerçek bir gövde olur; kalınlaşmaz, şişmez, karın, boyun ya da kas çıkmaz. Küçük çizilen baş küçük kalır.\n" +
-            "- Hatalar özelliktir: çizgideki eğrilikler, titremeler, asimetri, yamuk yerleşimler, açık kalan uçlar ve tuhaf oranlar düzeltilmez; gerçek hâlinde de aynen vardır (titrek bir çizgi gerçek bir girinti ya da tümsek olur).\n" +
-            "- Ekleme yok: gerçek türün ya da nesnenin çizimde olmayan hiçbir parçası gelmez (diken, yüzgeç, ibik, taç, boynuz, kulak, bıyık, halka, plaka, fazladan bacak, kuyruk ya da göz). Gerçeklik yalnızca YÜZEY DOKUSUNDAN gelir (deri, tüy, pul, malzeme), şekilden değil.\n" +
-            "- Yüz: göz, ağız ve yüz çizgileri çizimdeki şekil, büyüklük ve yerde kalır. Yay gibi çizilmiş bir göz yay biçiminde (kısık ya da yarı kapalı) bir göz olur, nokta göz küçük bir göz olur; çizimde ağız yoksa ağız da yoktur.\n" +
-            "- Sayı ve yön: çizimdeki her parçanın sayısı, yeri ve yönü aynen kalır.\n" +
-            "Görseli bitirmeden önce çizimi zihninde görselin üstüne koy: dış hat, kalınlıklar ve parçalar örtüşmüyorsa düzelt. Tanınabilir bir türe ya da sıradan bir nesneye benzetmek için çizimden uzaklaşma; gören herkes \"bu tam o çizim\" demeli.\n"
+        "EN ÖNEMLİ KURAL: ÇİZİMİN TUHAFLIĞINI KORU, AMA GERÇEK BİR ÖRNEK OLSUN. Sonuç çizimin üç boyutlu kopyası, heykeli ya da oyuncağı değil; tuhaf oranlarla doğmuş GERÇEK bir örnek: gerçek bir hayvan ya da nesne, yalnızca oranları, parça sayısı ve duruşu çizimden gelen.\n" +
+            "- Oranlar ve parçalar çizimden gelir: gövdenin, başın, bacakların, kuyruğun birbirine göre büyüklüğü ve uzunluğu, her parçanın sayısı, yeri ve yönü, duruş ve bakış çizimdeki gibi kalır. Sıradan bir türe doğru düzeltme; gören herkes \"bu tam o çizim\" demeli.\n" +
+            "- Anatomi gerçektir: parçalar birbirine gerçek eklem, kas ve tüy ya da deri geçişleriyle bağlanır; bacaklar boru ya da çubuk gibi değil, gerçek bir bacak gibi (eklem, bilek, toynak, pençe ya da pati ile) biter; çizgiler boğum, halka ya da dikiş olmaz; kenarlar koyu konturla değil, gölge ve dokuyla belli olur. Çizimdeki ince çizgi, ince ama gerçek bir parçadır.\n" +
+            "- Hatalar özelliktir: çizgideki eğrilikler, asimetri, yamuk yerleşimler ve tuhaf oranlar düzeltilmez; gerçek hâlinde de aynen vardır.\n" +
+            "- Ekleme yok: gerçek türün çizimde olmayan büyük parçaları gelmez (diken, yüzgeç, ibik, taç, boynuz, fazladan bacak, kuyruk ya da göz); ama gerçek doku ve ince ayrıntılar (tüy telleri, deri kıvrımı, toynak, tırnak) serbesttir.\n" +
+            "- Yüz: göz, ağız ve yüz çizgileri çizimdeki şekil, büyüklük ve yerde kalır; çizimde ağız yoksa ağız da yoktur.\n" +
+            "Görseli bitirmeden önce kendine sor: bu bir fotoğraf mı yoksa bir heykel ya da resim mi? Resim ya da heykel görünüyorsa dokuyu ve ışığı gerçek bir fotoğrafa çevir, şekli koru."
 
     /**
      * What goes to Gemini together with the picture made from the doodle, in Turkish so it can be corrected by hand.
@@ -737,7 +737,8 @@ object RealCopy {
 
     /** "Tom Curtis": the photograph's look kept to the end, a still (or gently following) camera, and the top half left calm for the words laid over it. */
     const val CURTIS_VIDEO_LOOK =
-        "Görünüm: görseldeki gerçek fotoğraf dokusu, ışık ve renkler baştan sona aynı kalır; video çizgi filme, animasyona ya da 3B görüntüye dönmez.\n" +
+        "Görünüm: görseldeki gerçek fotoğraf dokusu, ışık ve renkler baştan sona aynı kalır; video çizgi filme, animasyona ya da 3B görüntüye dönmez; gerçek bir kamerayla çekilmiş doğal bir kayıt gibi görünür.\n" +
+            "Fizik: canlıysa kasları, eklemleri, tüyleri ve nefesi gerçek bir hayvanınki gibi hareket eder (ağırlık aktarımı, adım adım yürüyüş, tüylerin rüzgârda oynaması); kauçuk, hamur ya da oyuncak gibi esnemez, kaymaz, yüzmez.\n" +
             "Kamera: tripodda SABİT; şey yol alıyorsa kamera onu yumuşak bir takip çekimiyle izler. Kesme ve yakınlaşma yok. Şey baştan sona kadrajın alt yarısında, aynı büyüklükte ve tamamen görünür kalır; üst yarı sakin kalır (oraya sonradan yazı konacak).\n"
 
     /**
