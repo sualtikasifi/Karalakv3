@@ -79,8 +79,8 @@ private val ChosenOutline = Color(0xFF8A3A00)
 /**
  * The language picker: the game's own painted window (ribbon title, parchment, gold frame) with one pill per language.
  * The language in use is the orange pill with a green tick; the others are cream. The order never changes (alphabetical by
- * each language's own name), so choosing one does not shuffle the list. A tap on a pill, the dim area or Back closes it;
- * a pill applies its language first. Taller lists than the screen scroll inside the window.
+ * each language's own name), so choosing one does not shuffle the list. A tap on a pill applies its language and leaves the window open;
+ * only the dim area or Back closes it. Taller lists than the screen scroll inside the window.
  */
 @Composable
 internal fun LanguageDialog(selected: SupportedLanguage, onPick: (SupportedLanguage) -> Unit, onDismiss: () -> Unit) {
@@ -160,7 +160,7 @@ internal fun LanguageDialog(selected: SupportedLanguage, onPick: (SupportedLangu
                             chosen = language == selected,
                             u = u,
                             fs = ::fs,
-                            onClick = { closeWith { if (language == selected) onDismiss() else onPick(language) } }
+                            onClick = { if (language != selected) onPick(language) }
                         )
                     }
                 }

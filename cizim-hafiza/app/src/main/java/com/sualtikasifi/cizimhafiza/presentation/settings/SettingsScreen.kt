@@ -48,6 +48,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -547,7 +548,7 @@ fun SettingsScreen(
         }
 
         // Language: the game's own painted picker window (see LanguageDialog); SupportedLanguage is meant to grow and the window scrolls.
-        var languageOpen by remember { mutableStateOf(false) }
+        var languageOpen by rememberSaveable { mutableStateOf(false) }
         val selectedLanguage = SupportedLanguage.resolve(language)
         val selectedLanguageLabel = stringResource(selectedLanguage.labelRes)
         SceneRow(1237f, stringResource(R.string.settings_language), onClick = { languageOpen = true }) {
@@ -565,7 +566,7 @@ fun SettingsScreen(
         if (languageOpen) {
             LanguageDialog(
                 selected = selectedLanguage,
-                onPick = { entry -> languageOpen = false; viewModel.setLanguage(entry.code) },
+                onPick = { entry -> viewModel.setLanguage(entry.code) },
                 onDismiss = { languageOpen = false }
             )
         }
