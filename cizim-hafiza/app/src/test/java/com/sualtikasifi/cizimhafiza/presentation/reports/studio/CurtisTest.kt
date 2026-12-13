@@ -57,6 +57,10 @@ class CurtisTest {
         assertTrue(prompt, prompt.contains("yalnızca her parçanın hangi gerçek malzemeden"))
         // real anatomy, not a stencil of tubes: the proportions come from the drawing, the body from a real specimen
         assertTrue(prompt, prompt.contains("Anatomi gerçektir"))
+        // the limbs are counted and placed as drawn, and the real species' own pattern (plates, scales, spots) is not added
+        assertTrue(prompt, prompt.contains("Sayı ve yer"))
+        assertTrue(prompt, prompt.contains("altıgen plakalara bölünmez"))
+        assertTrue(prompt, prompt.contains("yoksa yoktur"))
         assertTrue(prompt, prompt.contains("heykel"))
         assertFalse(prompt, prompt.contains("ürün çekimi"))
         assertFalse(prompt, prompt.contains("kalınlığı ve genişliği çizimdeki gibi"))

@@ -598,8 +598,9 @@ object RealCopy {
             "- Oranlar ve parçalar çizimden gelir: gövdenin, başın, bacakların, kuyruğun birbirine göre büyüklüğü ve uzunluğu, her parçanın sayısı, yeri ve yönü, duruş ve bakış çizimdeki gibi kalır. Sıradan bir türe doğru düzeltme; gören herkes \"bu tam o çizim\" demeli.\n" +
             "- Anatomi gerçektir: parçalar birbirine gerçek eklem, kas ve tüy ya da deri geçişleriyle bağlanır; bacaklar boru ya da çubuk gibi değil, gerçek bir bacak gibi (eklem, bilek, toynak, pençe ya da pati ile) biter; çizgiler boğum, halka ya da dikiş olmaz; kenarlar koyu konturla değil, gölge ve dokuyla belli olur. Çizimdeki ince çizgi, ince ama gerçek bir parçadır.\n" +
             "- Hatalar özelliktir: çizgideki eğrilikler, asimetri, yamuk yerleşimler ve tuhaf oranlar düzeltilmez; gerçek hâlinde de aynen vardır.\n" +
-            "- Ekleme yok: gerçek türün çizimde olmayan büyük parçaları gelmez (diken, yüzgeç, ibik, taç, boynuz, fazladan bacak, kuyruk ya da göz); ama gerçek doku ve ince ayrıntılar (tüy telleri, deri kıvrımı, toynak, tırnak) serbesttir.\n" +
-            "- Yüz: göz, ağız ve yüz çizgileri çizimdeki şekil, büyüklük ve yerde kalır; çizimde ağız yoksa ağız da yoktur.\n" +
+            "- Sayı ve yer: parçaları çizimden say. Her uzvun (bacak, yüzgeç, kol) sayısı, yeri (sol/orta/sağ, alt/üst) ve yönü çizimdeki gibidir; ne eksik ne fazla uzuv olur, hiçbiri başka yere taşınmaz.\n" +
+            "- Ekleme yok: gerçek türün çizimde olmayan parçaları (diken, yüzgeç, ibik, taç, boynuz, fazladan bacak, kuyruk, boyun ya da göz) ve gerçek türün karakteristik desenleri gelmez: çizimde plaka, pul, benek ya da çizgi deseni yoksa yüzey düzdür (ör. düz bir kabuk altıgen plakalara bölünmez). Yüzey yalnızca ince, düzensiz doku taşır (tüy telleri, deri kıvrımı, çizik, pürüz, ıslaklık).\n" +
+            "- Yüz: göz, ağız ve yüz çizgileri çizimdeki şekil, büyüklük ve yerde kalır; çizimde göz ya da ağız yoksa yoktur, baş o kısımda pürüzsüz doku olarak kalır.\n" +
             "Görseli bitirmeden önce kendine sor: bu bir fotoğraf mı yoksa bir heykel ya da resim mi? Resim ya da heykel görünüyorsa dokuyu ve ışığı gerçek bir fotoğrafa çevir, şekli koru."
 
     /**
