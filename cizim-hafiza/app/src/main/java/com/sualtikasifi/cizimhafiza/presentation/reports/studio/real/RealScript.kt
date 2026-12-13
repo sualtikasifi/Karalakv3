@@ -677,10 +677,8 @@ object RealCopy {
         val place = reveal?.scene.orEmpty().trim().trimEnd('.')
         val story = reveal?.motion.orEmpty().trim().trimEnd('.')
         append(CURTIS_VIDEO_OPEN)
-        append("Ekteki görsel, bir çocuğun \"").append(thing).append("\" çiziminin gerçek dünyada var olsaydı nasıl görüneceğini gösteren bir fotoğraf. ")
-        append("Bu fotoğrafla başlayan 8 saniyelik, dikey 9:16, sesli, TEK ÇEKİMLİK gerçek bir video yap. Videonun her karesinde iki şey aynı anda doğrudur: ")
-        append("ŞEKİL bozulmaz (çizimin tuhaflığı olduğu gibi kalır) ve DAVRANIŞ gerçektir (bu şey, gerçek dünyadaki karşılığı ne yapıyorsa onu tamamen doğal bir şekilde yapar). ")
-        append("İkisi çatışırsa şekil kazanır, ama şey yine de hareketsiz kalmaz: davranışını şekli bozmayan bir yolla yapar.\n\n")
+        append("Ekteki görsel, bir çocuğun \"").append(thing).append("\" çiziminin gerçek dünyada var olsaydı nasıl görüneceğini gösteriyor. ")
+        append("Bu görselle başlayan 8 saniyelik, dikey 9:16, sesli, TEK ÇEKİMLİK bir video yap. Videoda görseldeki şey, kendi tuhaf bedeniyle yavaş ve sakin hareketler yapar; bu hareketler şeklini hiç değiştirmez.\n\n")
         append(CURTIS_VIDEO_FIDELITY)
         if (describe.isNotEmpty()) append("Görseldeki şekil: ").append(describe).append(". Bu tarif videonun ilk karesinde de son karesinde de aynen geçerlidir.\n\n")
         append(curtisBehaviour(thing))
@@ -698,13 +696,12 @@ object RealCopy {
 
     /** "Tom Curtis": the last thing the video model reads: keep the absurdity, move naturally only inside the drawn shape. */
     const val CURTIS_VIDEO_LAST =
-        "SON KONTROL: Ekteki görseldeki şeyin tuhaflığı (fazla ya da eksik parçalar, yanlış yerdeki gözler, çarpık oranlar, garip renkler ve çizgiler) videonun son karesinde de ilk karesindeki kadar AYNEN duruyor mu? " +
-            "Şey daha düzgün, daha simetrik, daha \"gerçekçi\" ya da daha güzel bir hâle geldiyse videoyu baştan düşün ve görseldeki tuhaf şekle geri dön. Doğallık yalnızca hareketin doğallığıdır, şeklin değil: tuhaf şekil, gerçekmiş gibi, bütün tuhaflığıyla hareket eder."
+        "HATIRLATMA: Son karedeki yaratık, görseldeki yaratıkla aynı bedene sahiptir: aynı tuhaf oranlar, aynı parçalar, aynı renkler, aynı yön. Hareket yavaş ve sürekli, bedenin görseldeki hâline uygundur."
 
     /** "Tom Curtis": the video starts on the very picture and moves at once (the app itself holds that first frame for a beat and loops back to it). */
     const val CURTIS_VIDEO_OPEN =
-        "ÖNEMLİ: Video, ekteki görselin BİREBİR aynısıyla başlar: ilk kare bu görseldir (aynı kadraj, ışık, renk ve konu). Hareket hemen, ilk saniyenin içinde başlar.\n\n" +
-            "EN ÖNEMLİ ŞEY ABSÜRTLÜKTÜR: Bu görselin komikliği, çizimin tuhaf, çarpık, orantısız şeklinin gerçek bir fotoğrafa dönüşmüş olmasıdır. Videoda bu tuhaflığı DÜZELTME, GÜZELLEŞTİRME, \"DOĞALLAŞTIRMA\"; kusursuz, düzgün ya da sıradan bir versiyon üretme. Şeyin gerçeğine benzeyen düzgün bir modeline dönüşmesi videonun başarısızlığıdır.\n\n"
+        "ÖNEMLİ: Video, ekteki görselin BİREBİR aynısıyla başlar: ilk kare bu görseldir (aynı kadraj, ışık, renk ve konu). Hareket ilk saniyenin içinde, yumuşakça başlar.\n\n" +
+            "EN ÖNEMLİ ŞEY ABSÜRTLÜKTÜR: görseldeki yaratık, tuhaf ve orantısız şekliyle özel bir karakterdir; videonun ilk karesinden son karesine tam olarak bu karakter olarak kalır.\n\n"
 
     /**
      * "Tom Curtis": the drawn shape is not corrected in the video either. A video model drifts towards the real species
@@ -713,10 +710,10 @@ object RealCopy {
      * where they are joined, and it never shows the side the picture does not.
      */
     const val CURTIS_VIDEO_FIDELITY =
-        "ŞEKİL KURALI (EN ÖNEMLİ KURAL): ŞEKLİ DÜZELTME. Görseldeki tuhaf şekil videonun HER karesinde birebir aynı kalır: dış hat, her parçanın sayısı, yeri, boyu ve kalınlığı, oranlar, renkler, doku, göz ve yüz çizgileri. " +
-            "Şey hareket ettikçe gerçek türüne ya da sıradan bir modeline kaymaz: gövde kalınlaşmaz, incelmez, uzayıp kısalmaz; eksik görünen parçalar tamamlanmaz; fazladan parça, uzantı ya da ayrıntı eklenmez; asimetri ve tuhaf oranlar düzeltilmez. " +
-            "Hareket şekli bozmadan yapılır: şey bir bütün olarak yer değiştirir, döner ve eğilir; hareketli parçaları yalnızca bağlı oldukları yerden döner, sallanır ya da kıpırdar ve kendi şekilleri değişmez; yumuşak, bükülen bir parçaysa çizimdeki kalınlığını ve boyunu koruyarak bükülür. " +
-            "Görselde görünmeyen tarafını gösterecek kadar dönmez, çünkü görünmeyen taraf gerçeğine benzetilir. Son karedeki şekil ilk karedekiyle aynıdır; tuhaflık videonun sonunda da başındaki kadar belirgindir.\n\n"
+        "ŞEKİL KURALI: Görseldeki bedenin her karede aynı olması videonun asıl konusudur. Dış hat, parça sayısı, her parçanın yeri, boyu ve kalınlığı, oranlar, renkler, doku, göz ve yüz çizgileri görseldeki gibi sabit kalır. " +
+            "Beden, katı bir bütün gibi taşınır: parçaları yalnızca bağlı oldukları yerden döner ya da sallanır ve hiçbir parçanın biçimi değişmez. " +
+            "Görüş açısı sabittir: yaratık görseldeki yönüne ve profiline bakar; başı, gövdesi ve yönü görseldeki gibi kalır, kameraya ya da arkaya dönmez, böylece görselde görünmeyen hiçbir taraf hiçbir an görünmez. " +
+            "Son karedeki beden, ilk karedeki bedenin birebir aynısıdır.\n\n"
 
     /**
      * "Tom Curtis": how the thing behaves, in general terms. First what the thing is in the real world and how it exists
@@ -725,20 +722,16 @@ object RealCopy {
      * the real part it stands for.
      */
     fun curtisBehaviour(thing: String): String =
-        "DAVRANIŞ KURALI: Önce \"$thing\" kelimesinin gerçek dünyada ne olduğunu ve orada nasıl var olduğunu düşün. Videoda bu şey, gerçek karşılığının bu mekândaki en doğal, en tanınır hâlini yaşar; hareketi (yalnızca hareketi, şeklini değil) gerçek bir kayıttaki gibi inandırıcıdır. " +
-            "Hızı, ritmi, ağırlığı, dengesi, hızlanıp yavaşlaması ve çevreyle teması (zemine, suya, havaya, ışığa etkisi; gölgesi, yansıması, bıraktığı iz) gerçek bir kayıttaki gibidir. " +
-            "Davranış ilk saniyede başlar ve video bitene kadar kesintisiz sürer; şey hiçbir an donmuş, poz vermiş ya da fotoğraf gibi durmaz.\n" +
-            "- Kendi kendine yaşayan bir canlıysa: türünün gerçek bir bireyi bu ortamda ne yapıyorsa onu yapar; nefes alır, çevresini fark eder, türüne özgü biçimde yer değiştirir ve tepki verir.\n" +
-            "- Kendi kendine çalışan ya da yol alan bir şeyse: çalışır. Gerçeğinde hareket eden her parçası aynı biçimde, doğru yönde ve doğru hızda hareket eder; yol alıyorsa gerçek hızıyla, gerçek yüzeyinde ilerler; çalışmasının sesi, titreşimi ve ortamda bıraktığı etki gerçektir.\n" +
-            "- Ancak biri kullandığında iş gören bir şeyse: gerçek hayattaki doğal kullanım anı gösterilir; bir kişinin elleri onu gerçeğinde kullanıldığı gibi kullanır ve şey bu kullanıma gerçeğindeki gibi karşılık verir. Kullanım, şekli bozmayan bir an olarak seçilir: eller şeyin büyük kısmını örtmez; şey kırılmaz, kesilmez, yenmez, açılıp içi gösterilmez.\n" +
-            "- Yiyecek, içecek ya da bitkiyse: durduğu yerdeki doğal hâli canlıdır; ondan ve çevresinden gerçekte ne hareket ediyorsa öyle hareket eder; kullanılıyorsa bir önceki madde geçerlidir.\n" +
-            "Davranışı çizimdeki parçalarla yapar: çizimdeki her parça, gerçeğinde karşılık geldiği parçanın işini görür, ne kadar tuhaf görünse de. Çizimde olmayan bir parça varmış gibi davranılmaz, işi kolaylaştırmak için yeni parça çıkmaz. " +
-            "Tuhaf vücut bu davranışı gerçekten yapabiliyormuş gibi inandırıcı çalışır. Komiklik buradan doğar: bu tuhaf şey kendini tamamen normal sanır ve gerçeği gibi davranır.\n\n"
+        "DAVRANIŞ KURALI: \"$thing\" bu mekânda ne yapıyorsa onu yapar, ama bu bedenle, yavaş, sakin ve sürekli bir hareketle; hareketin genliği küçüktür, çünkü bu bedenin ne yapabildiği görseldeki parçalarıyla sınırlıdır. Hareket ilk saniyede başlar ve video bitene kadar kesintisiz sürer; şey hareketsiz kalmaz, poz verip donmaz.\n" +
+            "- Kendi kendine yaşayan bir canlıysa: aynı yönde yavaşça yer değiştirir ya da yerinde nefes alıp çevresine bakar; ani hızlanma, sıçrama, dönüş ve kameraya bakma yok.\n" +
+            "- Kendi kendine çalışan ya da yol alan bir şeyse: aynı yönde yavaşça ilerler; hareketli parçaları görseldeki gibi, bağlı oldukları yerden döner.\n" +
+            "- Ancak biri kullandığında iş gören bir şeyse: yalnızca bir kişinin elleri onu kısa ve sakin bir hareketle kullanır; eller şeyin büyük kısmını örtmez; şey kırılmaz, kesilmez, yenmez, açılıp içi gösterilmez.\n" +
+            "- Yiyecek, içecek ya da bitkiyse: yerinde durur; ondan ve çevresinden gerçekte ne hareket ediyorsa o hafifçe hareket eder; kullanılıyorsa bir önceki madde geçerlidir.\n" +
+            "Hareket çizimdeki parçalarla yapılır: her parça yalnızca görseldeki hâliyle, bağlı olduğu yerden hareket eder. Komiklik buradan doğar: bu tuhaf şey kendini tamamen normal sanır ve ciddiyetle işini yapar.\n\n"
 
     /** "Tom Curtis": the photograph's look kept to the end, a still (or gently following) camera, and the top half left calm for the words laid over it. */
     const val CURTIS_VIDEO_LOOK =
-        "Görünüm: görseldeki gerçek fotoğraf dokusu, ışık ve renkler baştan sona aynı kalır; video çizgi filme, animasyona ya da 3B görüntüye dönmez; gerçek bir kamerayla çekilmiş doğal bir kayıt gibi görünür.\n" +
-            "Fizik: canlıysa kasları, eklemleri, tüyleri ve nefesi gerçek bir hayvanınki gibi hareket eder (ağırlık aktarımı, adım adım yürüyüş, tüylerin rüzgârda oynaması); kauçuk, hamur ya da oyuncak gibi esnemez, kaymaz, yüzmez.\n" +
+        "Görünüm: görseldeki doku, ışık ve renkler baştan sona aynı kalır; video hangi görünümde başlıyorsa o görünümde biter.\n" +
             "Kamera: tripodda SABİT; şey yol alıyorsa kamera onu yumuşak bir takip çekimiyle izler. Kesme ve yakınlaşma yok. Şey baştan sona kadrajın alt yarısında, aynı büyüklükte ve tamamen görünür kalır; üst yarı sakin kalır (oraya sonradan yazı konacak).\n"
 
     /**
@@ -784,7 +777,7 @@ object RealCopy {
     fun curtisPitchPrompt(word: String, reveal: RealReveal): String = buildString {
         val thing = word.ifBlank { "nesne" }
         append("Ekteki fotoğraf, bir çocuğun \"").append(thing).append("\" çiziminin gerçek dünyada var olsaydı nasıl görüneceği. ")
-        append("Bu fotoğrafla başlayan 8 saniyelik, TEK ÇEKİMLİK gerçek bir video çekeceğiz: bu tuhaf şey, gerçek karşılığı ne yapıyorsa onu tamamen doğal bir şekilde yapacak ve tuhaf şekli hiç bozulmayacak.\n\n")
+        append("Bu fotoğrafla başlayan 8 saniyelik, TEK ÇEKİMLİK gerçek bir video çekeceğiz: bu tuhaf şey kendi bedeniyle yavaş ve sakin bir şey yapacak, tuhaf şekli hiç bozulmayacak.\n\n")
         append("Bilinenler:\n")
         if (reveal.kind.isNotBlank()) append("- Türü: ").append(reveal.kind).append('\n')
         if (reveal.size.isNotBlank()) append("- Gerçek boyutu: ").append(reveal.size).append('\n')
@@ -792,15 +785,15 @@ object RealCopy {
         if (reveal.scene.isNotBlank()) append("- Mekân: ").append(reveal.scene).append('\n')
         if (reveal.describe.isNotBlank()) append("- Çizimin tuhaf şekli: ").append(reveal.describe).append('\n')
         append("\nÖnce \"").append(thing).append("\" kelimesinin gerçek dünyada nasıl var olduğunu düşün: kendi kendine yaşayan bir canlı mı, kendi kendine çalışan ya da yol alan bir şey mi, biri kullandığında iş gören bir şey mi, yoksa yiyecek, içecek ya da bitki mi? ")
-        append("Sonra \"candidates\" listesine, bu şeyin gerçek karşılığının fotoğraftaki yerde doğal olarak yapacağı 6 farklı davranış ya da an yaz, her biri TEK kısa cümle. ")
+        append("Sonra \"candidates\" listesine, bu şeyin fotoğraftaki yerde, görseldeki bedeniyle ve görseldeki yönünde rahatça yapabileceği 6 farklı yavaş davranış ya da an yaz, her biri TEK kısa cümle. ")
         append("Ardından bunlardan en doğal, en tanınır ve tuhaf şekille birleşince en komik olan 3'ünü seç ve \"ideas\" içinde sahnesiyle yaz.\n\n")
         append("KESİN KURALLAR (her fikir bunlara uymalı, yazmadan önce tek tek kontrol et):\n")
         append("1. Yıldız bu şeydir ve videonun her anında kendisi hareket eder ya da iş görür; donup kalmaz, olayı başka bir canlıya, şeye ya da kişiye bırakıp seyirci olmaz.\n")
-        append("2. Davranış gerçeğinden ayırt edilemeyecek kadar doğaldır: gerçek hızı, ritmi, ağırlığı ve çevreyle teması. Canlıysa türünün bir bireyi gibi yaşar; kendi kendine çalışan ya da yol alan bir şeyse gerçeğinde hareket eden parçaları aynı biçimde işler ve gerçek hızında ilerler; biri kullandığında iş gören bir şeyse yalnızca bir kişinin elleri onu gerçeğindeki gibi kullanır.\n")
+        append("2. Hareket yavaş, sakin ve süreklidir ve bedenin görseldeki yönünde olur: yan profildeyse yan profilde kalır; kameraya dönme, ani hızlanma, sıçrama, takla ve dönüş yok. Canlıysa yavaşça süzülür, yürür ya da nefes alıp çevresine bakar; kendi kendine çalışan ya da yol alan bir şeyse aynı yönde yavaşça ilerler; biri kullandığında iş gören bir şeyse yalnızca bir kişinin elleri onu sakin bir hareketle kullanır.\n")
         append("3. Şekil hiç değişmez: davranışını çizimdeki parçalarla yapar, her parça gerçeğindeki karşılığının işini görür; parçalar yalnızca bağlı oldukları yerden döner ya da kıpırdar; gövde esnemez, uzamaz; parça eklenmez, eksik parça tamamlanmaz; görselde görünmeyen tarafını gösterecek kadar dönmez. Şeklini bozan eylem (kırmak, kesmek, yemek, açıp içini göstermek, elle büyük kısmını örtmek) YOK.\n")
         append("4. Tek çekim, tek mekân: fotoğraftaki yer; kesme, sahne değişimi yok. Yol alıyorsa aynı yerin devamında ilerler.\n")
         append("5. Boyut gerçek kalır: çevresindeki şeylere göre gerçek ölçüsünde görünür.\n")
-        append("6. 8 saniyeye sığar: 0–2 sn, 2–5 sn, 5–8 sn; her aralıkta şeyin kendisinin yaptığı net, görünür bir hareket vardır ve son aralık doğal, küçük bir sürprizle biter.\n")
+        append("6. 8 saniyeye sığar: 0–2 sn, 2–5 sn, 5–8 sn; her aralıkta şeyin kendisinin yaptığı yumuşak, sürekli bir hareket vardır; yön, profil ve beden değişmez, son aralık küçük bir ayrıntıyla (bir bakış, bir nefes, bir tepki) biter.\n")
         append("7. Komiklik, tuhaf şeyin kendini tamamen normal sanıp gerçeği gibi davranmasından doğar; ton ciddi, sıradan bir kayıt gibidir. Tuhaf özelliği her an net görünür.\n")
         append("8. Kamera tripodda sabit; şey yol alıyorsa kamera onu yumuşakça takip eder. Şey kadrajın alt yarısında ve tamamen görünür kalır; üst yarı sakin kalır (oraya yazı konacak).\n")
         append("9. Ses gerçektir: şeyin kendi sesi ve çevreyle temasının sesi; konuşma ve müzik yok.\n\n")
