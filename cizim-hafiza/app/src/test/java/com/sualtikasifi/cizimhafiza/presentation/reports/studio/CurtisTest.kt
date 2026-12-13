@@ -52,14 +52,16 @@ class CurtisTest {
         val prompt = RealCopy.imagePrompt("inek", drawn, curtis = true)
         assertTrue(prompt, prompt.contains(RealCopy.CURTIS_FIDELITY))
         // the rule comes before everything that could pull the picture towards the real species
-        assertTrue(prompt, prompt.indexOf("ÇİZİMİ DÜZELTME") < prompt.indexOf("Çizimden gerçeğe eşleme"))
-        assertTrue(prompt, prompt.indexOf("ÇİZİMİ DÜZELTME") < prompt.indexOf("Gerçekçilik:"))
+        assertTrue(prompt, prompt.indexOf("ÇİZİMİN TUHAFLIĞINI KORU") < prompt.indexOf("Çizimden gerçeğe eşleme"))
+        assertTrue(prompt, prompt.indexOf("ÇİZİMİN TUHAFLIĞINI KORU") < prompt.indexOf("Gerçekçilik:"))
         assertTrue(prompt, prompt.contains("yalnızca her parçanın hangi gerçek malzemeden"))
-        // nothing asks for bulk: every part keeps its drawn thickness
-        assertFalse(prompt, prompt.contains("hacimli"))
-        assertTrue(prompt, prompt.contains("kalınlığı ve genişliği çizimdeki gibi"))
+        // real anatomy, not a stencil of tubes: the proportions come from the drawing, the body from a real specimen
+        assertTrue(prompt, prompt.contains("Anatomi gerçektir"))
+        assertTrue(prompt, prompt.contains("heykel"))
+        assertFalse(prompt, prompt.contains("ürün çekimi"))
+        assertFalse(prompt, prompt.contains("kalınlığı ve genişliği çizimdeki gibi"))
         val other = RealCopy.imagePrompt("inek", drawn)
-        assertFalse(other, other.contains("ÇİZİMİ DÜZELTME"))
+        assertFalse(other, other.contains("ÇİZİMİN TUHAFLIĞINI KORU"))
         assertTrue(other, other.contains("hacimli"))
     }
 
