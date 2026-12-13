@@ -790,33 +790,39 @@ internal fun Modifier.sunkenFace(
     wellTop: Color = Color(0xFFB98650),
     wellBottom: Color = Color(0xFFD9AE7B),
     /** How much darker the face gets at full depth (0 = not at all): a pressed key is a little in shade. */
-    dim: Float = 0f
+    dim: Float = 0f,
+    /** A button whose rim is not the same on every side (a thin top, a thick lower lip) gives each its own width; they default to [inset]. */
+    insetTop: Dp = inset,
+    insetBottom: Dp = inset
 ): Modifier = drawWithContent {
     val k = sink.scale.value
     if (scene != null && k < 0.9995f) {
         val ins = inset.toPx()
+        val insT = insetTop.toPx()
+        val insB = insetBottom.toPx()
         val w = size.width - 2 * ins
-        val h = size.height - 2 * ins
+        val h = size.height - insT - insB
         val sx = srcW / size.width
         val sy = srcH / size.height
-        val srcOffset = IntOffset((srcLeft + ins * sx).roundToInt(), (srcTop + ins * sy).roundToInt())
+        val srcOffset = IntOffset((srcLeft + ins * sx).roundToInt(), (srcTop + insT * sy).roundToInt())
         val srcSize = IntSize((w * sx).roundToInt(), (h * sy).roundToInt())
         val depth = ((1f - k) / 0.03f).coerceIn(0f, 1f)
-        val face = Path().apply { addRoundRect(RoundRect(ins, ins, ins + w, ins + h, CornerRadius(corner.toPx()))) }
+        val face = Path().apply { addRoundRect(RoundRect(ins, insT, ins + w, insT + h, CornerRadius(corner.toPx()))) }
         // the well the face sank into: flat, warm, a little darker at its top edge
         clipPath(face) {
             drawRect(
                 Brush.verticalGradient(listOf(wellTop.copy(alpha = depth), wellBottom.copy(alpha = depth))),
-                topLeft = Offset(ins, ins), size = Size(w, h)
+                topLeft = Offset(ins, insT), size = Size(w, h)
             )
         }
-        scale(k, k, pivot = center) {
+        // the face dips about its own centre, not the button's, so it shrinks evenly inside the rim
+        scale(k, k, pivot = Offset(ins + w / 2f, insT + h / 2f)) {
             clipPath(face) {
                 drawImage(
                     scene,
                     srcOffset = srcOffset,
                     srcSize = srcSize,
-                    dstOffset = IntOffset(ins.roundToInt(), ins.roundToInt()),
+                    dstOffset = IntOffset(ins.roundToInt(), insT.roundToInt()),
                     dstSize = IntSize(w.roundToInt(), h.roundToInt()),
                     filterQuality = FilterQuality.Low,
                     colorFilter = if (dim > 0f) {

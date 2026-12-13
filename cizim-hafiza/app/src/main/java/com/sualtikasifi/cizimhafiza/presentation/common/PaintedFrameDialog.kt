@@ -2,6 +2,7 @@ package com.sualtikasifi.cizimhafiza.presentation.common
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -20,6 +21,10 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -35,6 +40,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import kotlinx.coroutines.launch
 import com.sualtikasifi.cizimhafiza.R
 import com.sualtikasifi.cizimhafiza.presentation.mainmenu.rememberSink
 import com.sualtikasifi.cizimhafiza.presentation.mainmenu.sinkWith
@@ -45,9 +51,14 @@ private const val FrameW = 966f
 private const val FrameH = 1595f
 private val TitleRect = floatArrayOf(150f, 205f, 820f, 305f)
 private val BodyRect = floatArrayOf(140f, 315f, 830f, 1290f)
-private val ButtonRect = floatArrayOf(178f, 1378f, 795f, 1516f)
-/** The painted button's gold rim, which stays put while the face inside it sinks. */
-private const val ButtonRim = 16f
+private val ButtonRect = floatArrayOf(170f, 1362f, 800f, 1520f)
+/**
+ * The painted button's rim, which stays put while the face inside it sinks: thin at the sides and on top, a thick lower lip.
+ * (Measured on the picture: the orange face runs x 178..788, y 1364..1507 inside [ButtonRect].)
+ */
+private const val ButtonRimSide = 8f
+private const val ButtonRimTop = 2f
+private const val ButtonRimBottom = 13f
 
 /**
  * A window in the painted vine-and-parchment frame that has its button built in: a title and a scrolling body are
@@ -66,11 +77,21 @@ fun PaintedFrameDialog(
     /** Picture pixels taken off the bottom of the text area (the text, centred in it, then ends higher by half of this). */
     bodyBottomTrim: Float = 0f
 ) {
-    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+    // The window closes with a short fade-and-shrink instead of vanishing the moment the finger lifts, so the button's dip is seen through.
+    val scope = rememberCoroutineScope()
+    val leave = remember { Animatable(0f) }
+    var leaving by remember { mutableStateOf(false) }
+    val closeWith: (() -> Unit) -> Unit = { action ->
+        if (!leaving) {
+            leaving = true
+            scope.launch { leave.animateTo(1f, tween(130)); action() }
+        }
+    }
+    Dialog(onDismissRequest = { closeWith(onDismiss) }, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
         BoxWithConstraints(
             modifier = Modifier
                 .fillMaxSize()
-                .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onDismiss),
+                .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = { closeWith(onDismiss) }),
             contentAlignment = Alignment.Center
         ) {
             val frameW = minOf(maxWidth - 24.dp, 460.dp, (maxHeight - 48.dp) * (FrameW / FrameH))
@@ -87,10 +108,10 @@ fun PaintedFrameDialog(
                 Modifier
                     .size(frameW, frameW * (FrameH / FrameW))
                     .graphicsLayer {
-                        val e = enter.value
+                        val e = enter.value * (1f - 0.5f * leave.value)
                         scaleX = 0.85f + 0.15f * e
                         scaleY = 0.85f + 0.15f * e
-                        alpha = (e * 3f).coerceIn(0f, 1f)
+                        alpha = (e * 3f).coerceIn(0f, 1f) * (1f - leave.value)
                     }
                     // A tap on the window itself is not a tap outside it.
                     .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = {})
@@ -151,13 +172,14 @@ fun PaintedFrameDialog(
                         .size(u * (x1 - x0), u * (y1 - y0))
                         .sunkenFace(
                             sink, sheet, x0 * pxK, y0 * pxK, (x1 - x0) * pxK, (y1 - y0) * pxK,
-                            inset = u * ButtonRim, corner = u * ((y1 - y0) / 2f - ButtonRim),
+                            inset = u * ButtonRimSide, corner = u * ((y1 - y0 - ButtonRimTop - ButtonRimBottom) / 2f),
+                            insetTop = u * ButtonRimTop, insetBottom = u * ButtonRimBottom,
                             wellTop = Color(0xFF9A4509), wellBottom = Color(0xFFC4650F), dim = 0.05f
                         )
-                        .clickable(interactionSource = sink.source, indication = null, onClick = onClick)
+                        .clickable(interactionSource = sink.source, indication = null, onClick = { closeWith(onClick) })
                 ) {
                     Box(
-                        modifier = Modifier.fillMaxSize().padding(horizontal = u * 40f).sinkWith(sink, 0.5f, 0.5f),
+                        modifier = Modifier.fillMaxSize().padding(start = u * 40f, end = u * 40f, top = u * ButtonRimTop, bottom = u * ButtonRimBottom).sinkWith(sink, 0.5f, 0.5f),
                         contentAlignment = Alignment.Center
                     ) {
                         LetteredText(text = buttonText, size = fs(60f), outline = Color(0xFF8A3A00), maxLines = 1)
