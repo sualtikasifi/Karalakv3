@@ -40,10 +40,7 @@ import androidx.compose.material.icons.filled.ConfirmationNumber
 import androidx.compose.material.icons.filled.ErrorOutline
 import androidx.compose.material.icons.filled.PrivacyTip
 import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -549,40 +546,28 @@ fun SettingsScreen(
             }
         }
 
-        // Language: a dropdown, because SupportedLanguage is meant to grow and a chip row would not.
+        // Language: the game's own painted picker window (see LanguageDialog); SupportedLanguage is meant to grow and the window scrolls.
         var languageOpen by remember { mutableStateOf(false) }
         val selectedLanguage = SupportedLanguage.resolve(language)
-        // Selected language pinned first, the rest alphabetized by their own native label (the same string whatever
-        // the UI locale, so the order does not reshuffle when the app's language changes).
-        val languageLabels = SupportedLanguage.entries.associateWith { stringResource(it.labelRes) }
-        val orderedLanguages = SupportedLanguage.entries.sortedWith(compareBy({ it != selectedLanguage }, { languageLabels.getValue(it) }))
+        val selectedLanguageLabel = stringResource(selectedLanguage.labelRes)
         SceneRow(1237f, stringResource(R.string.settings_language), onClick = { languageOpen = true }) {
             Box(Modifier.align(Alignment.CenterEnd).padding(end = unit * (790f - 726f))) {
                 Row(horizontalArrangement = Arrangement.spacedBy((10f * us).dp), verticalAlignment = Alignment.CenterVertically) {
                     Text(text = selectedLanguage.flagEmoji, fontSize = fs(34f))
                     Text(
-                        text = languageLabels.getValue(selectedLanguage),
+                        text = selectedLanguageLabel,
                         style = PaintedStyle(color = Ink, fontSize = fs(31f), textAlign = TextAlign.End),
                         maxLines = 1
                     )
                 }
-                DropdownMenu(expanded = languageOpen, onDismissRequest = { languageOpen = false }) {
-                    orderedLanguages.forEach { entry ->
-                        DropdownMenuItem(
-                            text = {
-                                Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                                    Text(text = entry.flagEmoji, style = MaterialTheme.typography.bodyMedium)
-                                    Text(languageLabels.getValue(entry))
-                                }
-                            },
-                            onClick = {
-                                languageOpen = false
-                                viewModel.setLanguage(entry.code)
-                            }
-                        )
-                    }
-                }
             }
+        }
+        if (languageOpen) {
+            LanguageDialog(
+                selected = selectedLanguage,
+                onPick = { entry -> languageOpen = false; viewModel.setLanguage(entry.code) },
+                onDismiss = { languageOpen = false }
+            )
         }
         SceneRow(1347f, stringResource(R.string.settings_replay_tutorial), onReplayTutorialClick)
         SceneRow(1457f, stringResource(R.string.report_bug_title), onReportBugClick)
