@@ -118,8 +118,12 @@ class RealRenderer(
     override val voiceStarts: List<Pair<Int, Long>> = emptyList()
     override val sounds: List<ClipSound> = buildList {
         val f = featured ?: return@buildList
+        // "Tom Curtis": the hook's voice opens the video, over its first moments; the clip's sound and the music step back for it
+        val curtisVoice = if (curtis != null && hookVoiceFile != null && f.hook.voice != null && f.hook.voiceMs > 0L)
+            RealTimeline.VOICE_AT..RealTimeline.VOICE_AT + f.hook.voiceMs else null
+        curtisVoice?.let { add(ClipSound(hookVoiceFile!!, it.first, f.hook.voiceMs, 1f, voice = true)) }
         // where Karalak speaks, for the clip's sound and the music to step back
-        val voices = events.mapNotNull { e ->
+        val voices = listOfNotNull(curtisVoice) + events.mapNotNull { e ->
             val line = when (e.phase) {
                 RealPhase.Hook -> f.hook.takeIf { hookVoiceFile != null }
                 RealPhase.Outro -> f.outro.takeIf { outroVoiceFile != null }

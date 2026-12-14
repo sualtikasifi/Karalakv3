@@ -767,7 +767,7 @@ fun StudioViewModel.writeLines(kind: RealLine) {
     val drawing = p.drawing(reveal.sampleId) ?: return
     updateReal { it.copy(lineWriting = kind, lineErrors = it.lineErrors - kind) }
     viewModelScope.launch {
-        RealDirector(OpenRouterClient(key), model, _state.value.lang).lines(kind, drawing, reveal, invite = s.format == StudioFormat.RealLife).onSuccess { w ->
+        RealDirector(OpenRouterClient(key), model, _state.value.lang).lines(kind, drawing, reveal, invite = s.format == StudioFormat.RealLife, curtis = s.format.isCurtis).onSuccess { w ->
             updateReal { it.copy(lineWriting = null) }
             _state.update { it.copy(aiCost = w.costUsd) }
             updateLine(reveal.sampleId, kind) { l ->
