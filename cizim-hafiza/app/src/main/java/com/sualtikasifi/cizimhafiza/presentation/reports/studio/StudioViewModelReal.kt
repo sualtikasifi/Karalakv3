@@ -542,6 +542,11 @@ fun StudioViewModel.setRealOwnTab(own: Boolean) {
     if (own && _state.value.drawings.isEmpty() && !_state.value.loading) loadDrawings()
 }
 
+fun StudioViewModel.setOwnQuery(query: String) = updateReal { it.copy(ownQuery = query.take(40)) }
+
+/** Picks the category "Çizimlerim" is filtered to; the one already picked is dropped again. */
+fun StudioViewModel.setOwnCategory(category: String?) = updateReal { it.copy(ownCategory = if (it.ownCategory == category) null else category) }
+
 /** Shows the "Yeni çizim" tab of step 1 (a drawing made on the spot) instead of the pool or "Çizimlerim". */
 fun StudioViewModel.setRealDrawTab() = updateReal { it.copy(drawTab = true, ownTab = false) }
 
