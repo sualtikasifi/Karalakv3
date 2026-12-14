@@ -70,8 +70,8 @@ class RealDirector(private val client: OpenRouterClient, private val model: Stri
     class Lines(val lines: List<String>, val costUsd: Double?)
 
     /** Ideas for one of Karalak's lines in the video of [drawing] and its [reveal]: the hook, or the closing reaction. */
-    suspend fun lines(kind: RealLine, drawing: RealDrawing, reveal: RealReveal, invite: Boolean = false): Result<Lines> = when (kind) {
-        RealLine.Hook -> hooks(drawing, reveal)
+    suspend fun lines(kind: RealLine, drawing: RealDrawing, reveal: RealReveal, invite: Boolean = false, curtis: Boolean = false): Result<Lines> = when (kind) {
+        RealLine.Hook -> hooks(drawing, reveal, curtis)
         RealLine.Narration -> narrations(drawing, reveal)
         RealLine.Outro -> outros(drawing, reveal, reveal.motion, reveal.hook.text, invite)
         // the end card's lines are ready-made, not written by the assistant
@@ -119,12 +119,12 @@ class RealDirector(private val client: OpenRouterClient, private val model: Stri
      * Ten hooks, to pick one from: the line over the opening, in which the drawing is drawn again on the game's screen.
      * Written like a copywriter would: many candidates first, the best ten kept.
      */
-    suspend fun hooks(opening: RealDrawing, reveal: RealReveal = RealReveal(opening.id)): Result<Lines> = runCatching {
+    suspend fun hooks(opening: RealDrawing, reveal: RealReveal = RealReveal(opening.id), curtis: Boolean = false): Result<Lines> = runCatching {
         val image = withContext(Dispatchers.Default) { StrokeReplay.png(opening.strokes, 1f, 512) }
         val seconds = opening.seconds
         val prompt = """
             Kısa bir TikTok/Reels videosunun ilk 2–3 saniyesi için KANCA yazıyorsun: ekranda duran ve seslendirilen tek bir cümle.
-            Video şöyle açılıyor: bir oyuncunun çizim oyununda birkaç saniyede yaptığı karalama (ekteki görsel) oyun ekranında baştan çiziliyor; sonra aynı karalama gerçek bir fotoğrafa ve 8 saniyelik bir videoya dönüşüyor. İzleyici çizimin neye dönüştüğünü kancadan sonra görecek.
+            ${if (curtis) "Video doğrudan gerçek nesnenin görüntüsüyle açılıyor; bir oyuncunun birkaç saniyede yaptığı karalama (ekteki görsel) köşede küçük bir kartta duruyor ve ekranda süresi yazıyor. Kanca yalnızca SES olarak, ilk iki saniyede, görüntünün üstünde söylenir; ekranda yazı olarak çıkmaz. İzleyici gerçek nesnenin neden bu kadar tuhaf göründüğünü ve çizimle ne ilgisi olduğunu merak etmeli." else "Video şöyle açılıyor: bir oyuncunun çizim oyununda birkaç saniyede yaptığı karalama (ekteki görsel) oyun ekranında baştan çiziliyor; sonra aynı karalama gerçek bir fotoğrafa ve 8 saniyelik bir videoya dönüşüyor. İzleyici çizimin neye dönüştüğünü kancadan sonra görecek."}
             Bilinenler:
             ${facts(opening, reveal)}
             Kancanın tek işi: ilk saniyede durdurmak ve videoyu sonuna kadar izletmek. İzleyici kancayla beraber "bu neye dönüşecek?" diye merak etmeli. Kancada çizimin çizgilerini ya da şeklini sayma; kelimenin gerçek hayattaki huyundan ya da hâlinden yürü.

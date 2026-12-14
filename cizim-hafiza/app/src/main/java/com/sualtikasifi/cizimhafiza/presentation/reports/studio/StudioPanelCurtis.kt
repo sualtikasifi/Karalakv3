@@ -31,6 +31,7 @@ import com.sualtikasifi.cizimhafiza.presentation.reports.studio.real.CurtisCopy
 import com.sualtikasifi.cizimhafiza.presentation.reports.studio.real.CurtisGroup
 import com.sualtikasifi.cizimhafiza.presentation.reports.studio.real.CurtisLayout
 import com.sualtikasifi.cizimhafiza.presentation.reports.studio.real.RealDrawing
+import com.sualtikasifi.cizimhafiza.presentation.reports.studio.real.RealLine
 import com.sualtikasifi.cizimhafiza.presentation.reports.studio.real.RealProject
 import com.sualtikasifi.cizimhafiza.presentation.reports.studio.real.RealReveal
 
@@ -38,7 +39,7 @@ import com.sualtikasifi.cizimhafiza.presentation.reports.studio.real.RealReveal
 
 /**
  * "Tom Curtis" screen by screen (the numbers are the ones [setCurtisStep] speaks of): 1 drawing · 2 recipe · 3 ChatGPT ·
- * 4 player (picture, frame, time) · 5 picture · 6 scene · 7 Gemini · 8 clip · 9 layout · 10 music · 11 preview · 12 make and share. It works on
+ * 4 player (picture, frame, time) · 5 picture · 6 scene · 7 Gemini · 8 clip · 9 layout · 10 voice and music · 11 comments · 12 preview · 13 make and share. It works on
  * the "Gerçek Olsaydı" project, so a drawing prepared on one tab is there on the other; its prompts are its own.
  */
 internal fun curtisFlow(st: StudioState, vm: StudioViewModel, context: Context): List<FlowStep> {
@@ -89,7 +90,8 @@ internal fun curtisFlow(st: StudioState, vm: StudioViewModel, context: Context):
         FlowStep("Gemini", "Gemini'ye gönder", f?.clip != null, content = forDrawing { rv, _ -> curtisGemini(vm, rv, context) }),
         FlowStep("Klip", "Gemini videosunu yükle", f?.clip != null, content = forDrawing { rv, _ -> stepClip(st, vm, rv) }),
         FlowStep("Yerleşim", "Kartı, mesajı ve bandı yerleştir", f?.clip != null, pinned = { PreviewCard(st, vm, compact = true) }, content = forDrawing { rv, pr -> stepCurtisLayout(st, vm, pr.drawing(rv.sampleId)) }),
-        FlowStep("Müzik", "Arka plan müziği", f?.music != null, content = forDrawing { rv, pr -> voiceStepItems(st, vm, rv, pr, 4) }),
+        FlowStep("Ses", "Giriş sesi ve arka plan müziği", f?.hook?.voice != null || f?.music != null, content = forDrawing { rv, pr -> curtisSoundItems(st, vm, rv, pr) }),
+        FlowStep("Yorumlar", "Yorum okuma", f?.comments?.isNotEmpty() == true, pinned = { PreviewCard(st, vm, compact = true) }, content = forDrawing { rv, _ -> curtisCommentItems(st, vm, rv) }),
         FlowStep("Önizleme", "Önizle", false) { item { PreviewCard(st, vm) } },
         FlowStep("Üret", "Videoyu oluştur ve paylaş", st.video != null) {
             renderItems(st, vm)
@@ -99,6 +101,29 @@ internal fun curtisFlow(st: StudioState, vm: StudioViewModel, context: Context):
     )
     check(steps.size == CURTIS_STEPS) { "Tom Curtis has $CURTIS_STEPS screens" }
     return steps
+}
+
+/**
+ * Screen 10: the voice that opens the video (Karalak's, from ElevenLabs: a short line the assistant writes, spoken over the first
+ * moments, the clip's sound stepping back for it) and the music under it. Both are optional.
+ */
+private fun LazyListScope.curtisSoundItems(st: StudioState, vm: StudioViewModel, f: RealReveal, p: RealProject) {
+    if (!st.eleven.keySet) item(key = "tc-voice-key") {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("Giriş sesi için ElevenLabs anahtarı gerekir (Araçlar › API anahtarları).", style = Console.Small.copy(color = Console.Critical), modifier = Modifier.weight(1f))
+            SmallLink("Ses ayarları") { vm.setRealTab(RealTab.Settings) }
+        }
+    }
+    item(key = "tc-voice") {
+        LineCard(RealLine.Hook, p, st, vm) {
+            Text(
+                "Giriş sesi: video gerçek nesneyle açılır ve ilk saniyede Karalak kısa bir cümle söyler (en fazla 5 kelime); klibin sesi o sırada kısılır. " +
+                    "Asistana cümle yazdır, beğendiğini seslendir, “Videoya ekle”ye bas. Ses eklemezsen video sessiz açılır, klibin kendi sesiyle devam eder.",
+                style = Console.Small
+            )
+        }
+    }
+    voiceStepItems(st, vm, f, p, 4)
 }
 
 /** Screen 3: the doodle goes to ChatGPT with the prompt for a realistic picture. */

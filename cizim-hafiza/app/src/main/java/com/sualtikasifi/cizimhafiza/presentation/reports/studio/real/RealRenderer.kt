@@ -91,7 +91,11 @@ class RealRenderer(
     /** "Çoklu video": the drawings whose clips the "Tom Curtis" cut joins, in order, each fading into the next; empty: the featured one alone. */
     curtisIds: List<String> = emptyList(),
     /** "Çoklu video": a clip's own place for its card, message and band, by drawing; a clip not in it uses the overlay's shared one. */
-    private val curtisLayouts: Map<String, CurtisLayout> = emptyMap()
+    private val curtisLayouts: Map<String, CurtisLayout> = emptyMap(),
+    /** "Tom Curtis": the featured drawing's comments' voices, by the comment's place in [RealReveal.comments] (null: not voiced). */
+    private val commentVoiceFiles: List<File?> = emptyList(),
+    /** The language of the comment card's own words ("Yanıtla"). */
+    commentLang: com.sualtikasifi.cizimhafiza.presentation.reports.studio.StudioLang = com.sualtikasifi.cizimhafiza.presentation.reports.studio.StudioLang.Tr
 ) : VoicedVideo {
     /** The video is one drawing's: the project's featured one. */
     private val featured = project.featured
@@ -104,6 +108,11 @@ class RealRenderer(
         organic && featured != null -> RealTimeline.build(listOf(featured), ORGANIC_STILL_MS, featured.outroMs)
         else -> RealTimeline.build(featured, promoMs, endCardMs, howtoMs)
     }
+    /** "Tom Curtis": when each comment is up on the finished video; a paused one stretches it (see [CommentTimeline]). */
+    private val commentSpans: List<CommentSpan> = featured?.takeIf { curtis != null }?.let { f ->
+        CommentTimeline.spans(f.comments, CommentTimeline.firstAt(if (f.hook.voice != null) f.hook.voiceMs else 0L))
+    }.orEmpty()
+    private val commentCard: CommentCard? = if (curtis != null && commentSpans.isNotEmpty()) CommentCard(assets, commentLang) else null
     /** How long the hook subtitle (and its voice) takes over the clip's start in the organic cut; the narration comes in after it. */
     private val hookSpanMs: Long = featured?.takeIf { organic && it.hook.text.isNotBlank() }?.let { f ->
         val voiced = f.hook.voice != null && f.hook.voiceMs > 0L
@@ -112,14 +121,19 @@ class RealRenderer(
     } ?: 0L
     /** The hook's voice may run on past the one-second opening: the narration waits for it (a time into the clip). */
     private val narrationAt: Long = if (organic && hookSpanMs > 0L) maxOf(RealTimeline.NARRATION_AT, hookSpanMs - ORGANIC_STILL_MS + 250L) else RealTimeline.NARRATION_AT
-    override val totalMs: Long = RealTimeline.totalMs(events)
+    override val totalMs: Long = RealTimeline.totalMs(events).let { base ->
+        if (commentSpans.isEmpty()) base else maxOf(base + CommentTimeline.pausedMs(commentSpans), commentSpans.last().endMs + COMMENT_AFTER_MS)
+    }
     override val width: Int get() = W
     override val height: Int get() = H
     override val voiceStarts: List<Pair<Int, Long>> = emptyList()
     override val sounds: List<ClipSound> = buildList {
         val f = featured ?: return@buildList
+        // "Tom Curtis": each comment read out while its card is up; the clip's sound and the music step back for it
+        val commentVoices = commentSpans.mapNotNull { sp -> commentVoiceFiles.getOrNull(sp.index)?.takeIf { sp.voiceMs > 0L }?.let { sp to it } }
+        commentVoices.forEach { (sp, file) -> add(ClipSound(file, sp.voiceAt, sp.voiceMs, 1f, voice = true)) }
         // where Karalak speaks, for the clip's sound and the music to step back
-        val voices = events.mapNotNull { e ->
+        val voices = commentVoices.map { (sp, _) -> sp.voiceAt..sp.voiceAt + sp.voiceMs } + events.mapNotNull { e ->
             val line = when (e.phase) {
                 RealPhase.Hook -> f.hook.takeIf { hookVoiceFile != null }
                 RealPhase.Outro -> f.outro.takeIf { outroVoiceFile != null }
@@ -145,11 +159,19 @@ class RealRenderer(
                     val own = if (curtis != null) curtisShown.getOrNull(e.index) ?: f else f
                     val fadesOut = curtis != null && e.index < curtisShown.lastIndex
                     val clipMs = e.clipMs
-                    if (clipGain > 0f) clipFiles[own.sampleId]?.let {
-                        add(ClipSound(it, at, e.clipMs, clipGain, fromMs = own.clipStartMs, shape = { ms ->
-                            val tail = if (fadesOut) ((clipMs - ms).toFloat() / CURTIS_FADE_MS).coerceIn(0f, 1f) else 1f
-                            RealMix.clipGainAt(at + ms, at, voices) * tail
-                        }))
+                    // a comment that pauses the video cuts its sound too: it carries on from where it stopped, softly at each cut
+                    if (clipGain > 0f) clipFiles[own.sampleId]?.let { file ->
+                        val pieces = if (curtis != null) CommentTimeline.pieces(at, at + clipMs, commentSpans) else listOf(Triple(at, at, clipMs))
+                        pieces.forEach { (outAt, srcAt, len) ->
+                            val into = srcAt - at
+                            add(ClipSound(file, outAt, len, clipGain, fromMs = own.clipStartMs + into, shape = { ms ->
+                                val local = into + ms
+                                val tail = if (fadesOut) ((clipMs - local).toFloat() / CURTIS_FADE_MS).coerceIn(0f, 1f) else 1f
+                                val edgeIn = if (into > 0L) (ms.toFloat() / PAUSE_FADE_MS).coerceIn(0f, 1f) else 1f
+                                val edgeOut = if (into + len < clipMs) ((len - ms).toFloat() / PAUSE_FADE_MS).coerceIn(0f, 1f) else 1f
+                                RealMix.clipGainAt(outAt + ms, outAt + ms - local, voices) * tail * minOf(edgeIn, edgeOut)
+                            }))
+                        }
                     }
                 }
                 RealPhase.Outro -> if (outroVoiceFile != null && f.outro.voice != null) {
@@ -164,8 +186,8 @@ class RealRenderer(
         }
         // the music is the drawing's video's: it has faded out by the time the promo starts
         if (musicFile != null && f.music != null && f.musicVolume > 0f) {
-            val main = RealTimeline.mainMs(events)
-            val clip = clipRange
+            val main = if (curtis != null) totalMs else RealTimeline.mainMs(events)
+            val clip = if (curtis != null) clipRange?.let { it.first until totalMs } else clipRange
             add(ClipSound(musicFile, 0L, main, f.musicVolume.coerceAtMost(RealMix.MAX_VOLUME), shape = { ms -> RealMix.gainAt(ms, main, voices, clip) }))
         }
     }
@@ -240,7 +262,11 @@ class RealRenderer(
     private fun replay(id: String): StrokeReplay? = project.drawing(id)?.let { d -> replays.getOrPut(id) { StrokeReplay(d.strokes) } }
 
     override fun draw(canvas: Canvas, t: Long) {
-        curtis?.let { drawCurtis(canvas, t, it); return }
+        curtis?.let {
+            drawCurtis(canvas, if (commentSpans.isEmpty()) t else CommentTimeline.sourceAt(t, commentSpans), it)
+            drawComments(canvas, t)
+            return
+        }
         val e = RealTimeline.at(events, t)
         if (e.phase == RealPhase.Promo) { drawPromo(canvas, e, t); return }
         if (e.phase == RealPhase.EndCard) { drawEndCard(canvas, e, t); return }
@@ -300,6 +326,15 @@ class RealRenderer(
                 canvas.restore()
             }
         }
+    }
+
+    /** The comment up at [t] of the finished video, if any, as a card cropped from a social app. */
+    private fun drawComments(canvas: Canvas, t: Long) {
+        val painter = commentCard ?: return
+        val f = featured ?: return
+        val sp = commentSpans.firstOrNull { t >= it.startMs && t < it.endMs } ?: return
+        val c = f.comments.getOrNull(sp.index) ?: return
+        painter.draw(canvas, c, (t - sp.startMs).toFloat() / sp.durationMs, sp.durationMs, W, H, f.commentY)
     }
 
     /** One clip's picture ([at] ms into it; below 0 its still first frame) with its drawing's layer over it. */
@@ -1050,6 +1085,10 @@ class RealRenderer(
         const val CURTIS_STILL_MS = 500L
         /** In a joined "Tom Curtis" video a clip fades into the next one over its last moment (picture and sound). */
         const val CURTIS_FADE_MS = 350L
+        /** A clip's sound fades this quickly where a paused comment stops it and where it carries on. */
+        const val PAUSE_FADE_MS = 60L
+        /** The video runs on this long after the last comment has gone. */
+        const val COMMENT_AFTER_MS = 400L
         /** In the organic opening the drawing is drawn, sped up, in this long, and held done for the rest of it. */
         private const val ORGANIC_DRAW_MS = 1_190L
         private const val ORGANIC_FADE_MS = 500L

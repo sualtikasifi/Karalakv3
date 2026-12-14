@@ -1,0 +1,67 @@
+package com.sualtikasifi.cizimhafiza.presentation.reports.studio
+
+import com.sualtikasifi.cizimhafiza.presentation.reports.studio.real.CommentTimeline
+import com.sualtikasifi.cizimhafiza.presentation.reports.studio.real.RealComment
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class CommentTimelineTest {
+    private fun voiced(ms: Long, pause: Boolean) = RealComment("a", "yorum", voice = "v.mp3", voiceMs = ms, pause = pause)
+
+    @Test
+    fun commentsFollowOneAnother() {
+        val spans = CommentTimeline.spans(listOf(voiced(2000, false), voiced(1000, true)), 1200L)
+        assertEquals(2, spans.size)
+        assertEquals(1200L, spans[0].startMs)
+        assertEquals(1200L + CommentTimeline.VOICE_LEAD, spans[0].voiceAt)
+        assertEquals(spans[0].endMs + CommentTimeline.GAP_MS, spans[1].startMs)
+    }
+
+    @Test
+    fun blankCommentsAreSkipped() {
+        val spans = CommentTimeline.spans(listOf(RealComment(text = " "), voiced(1000, false)), 1200L)
+        assertEquals(1, spans.size)
+        assertEquals(1, spans[0].index)
+    }
+
+    @Test
+    fun theVideoStandsStillOnlyThroughPausedComments() {
+        val spans = CommentTimeline.spans(listOf(voiced(2000, false), voiced(1000, true)), 1000L)
+        val p = spans[1]
+        // before the pause the video runs as it is
+        assertEquals(p.startMs - 1, CommentTimeline.sourceAt(p.startMs - 1, spans))
+        // during it, it stands on the frame where it stopped
+        assertEquals(p.startMs, CommentTimeline.sourceAt(p.startMs + 500, spans))
+        assertEquals(p.startMs, CommentTimeline.sourceAt(p.endMs - 1, spans))
+        // after it, it carries on from there
+        assertEquals(p.startMs + 100, CommentTimeline.sourceAt(p.endMs + 100, spans))
+        assertEquals(p.durationMs, CommentTimeline.pausedMs(spans))
+    }
+
+    @Test
+    fun theClipSoundIsCutAroundAPause() {
+        val spans = CommentTimeline.spans(listOf(voiced(1000, true)), 2000L)
+        val p = spans[0]
+        val pieces = CommentTimeline.pieces(500L, 8500L, spans)
+        assertEquals(2, pieces.size)
+        val (out1, src1, len1) = pieces[0]
+        assertEquals(500L, out1); assertEquals(500L, src1); assertEquals(p.startMs - 500L, len1)
+        val (out2, src2, len2) = pieces[1]
+        assertEquals(p.endMs, out2); assertEquals(p.startMs, src2)
+        assertEquals(8000L, len1 + len2)
+    }
+
+    @Test
+    fun aPauseAfterTheClipLeavesItWhole() {
+        val spans = CommentTimeline.spans(listOf(voiced(1000, true)), 20_000L)
+        val pieces = CommentTimeline.pieces(500L, 8500L, spans)
+        assertEquals(listOf(Triple(500L, 500L, 8000L)), pieces)
+    }
+
+    @Test
+    fun theFirstCommentWaitsForTheOpeningVoice() {
+        assertEquals(CommentTimeline.FIRST_AT, CommentTimeline.firstAt(0L))
+        assertTrue(CommentTimeline.firstAt(3000L) > 3000L)
+    }
+}
