@@ -57,6 +57,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import com.sualtikasifi.cizimhafiza.presentation.reports.console.ConsoleIconButton
 import com.sualtikasifi.cizimhafiza.presentation.reports.console.NewPlayersCard
+import com.sualtikasifi.cizimhafiza.presentation.reports.console.ReadsCard
 import com.sualtikasifi.cizimhafiza.presentation.reports.console.RuneFunnelCard
 import com.sualtikasifi.cizimhafiza.presentation.reports.console.ToolTile
 import java.util.Locale
@@ -143,6 +144,7 @@ fun StatsPanel(viewModel: StatsViewModel = hiltViewModel()) {
                 add(StatEntry("rewarded", Icons.Filled.OndemandVideo, "Ödüllü reklamlar", if (req > 0) Console.percent(earned.toDouble() / req) + " izlendi" else "istek yok", Console.Accent, Console.AccentSoft))
                 if (shown.isNotEmpty()) add(StatEntry("inter", Icons.Filled.Slideshow, "Geçiş reklamları", "$inters gösterim", Console.Accent, Console.AccentSoft))
                 if (hasUsage) add(StatEntry("usage", Icons.Filled.BarChart, "Kullanım", "moda göre oyun, eğitim", Console.Teal, Console.TealSoft))
+                add(StatEntry("reads", Icons.Filled.BarChart, "Okuma dağılımı", "7 gün · Firestore okumaları", Console.Accent, Console.AccentSoft))
                 add(StatEntry("runes", Icons.Filled.Map, "Rün hunisi", "7 gün · $runeOpens harita açılışı", Console.Teal, Console.TealSoft))
             }
             tiles.chunked(2).forEach { pair ->
@@ -171,6 +173,7 @@ fun StatsPanel(viewModel: StatsViewModel = hiltViewModel()) {
                 "rewarded" -> "Ödüllü reklamlar"
                 "inter" -> "Geçiş reklamları"
                 "usage" -> "Kullanım"
+                "reads" -> "Okuma dağılımı"
                 else -> "Rün hunisi"
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -344,6 +347,7 @@ fun StatsPanel(viewModel: StatsViewModel = hiltViewModel()) {
                     if (tutDone + tutSkip > 0) Text("Eğitim: $tutDone bitirdi · $tutSkip atladı", style = Console.Small)
                 }
             }
+            "reads" -> item { ReadsCard(s) }
             else -> item { RuneFunnelCard(s) }
         }
     }

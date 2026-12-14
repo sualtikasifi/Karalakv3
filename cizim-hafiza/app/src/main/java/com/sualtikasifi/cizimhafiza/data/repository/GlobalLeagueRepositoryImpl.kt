@@ -1,5 +1,6 @@
 package com.sualtikasifi.cizimhafiza.data.repository
 
+import com.sualtikasifi.cizimhafiza.util.ReadMeter
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.SetOptions
@@ -42,6 +43,7 @@ class GlobalLeagueRepositoryImpl @Inject constructor(
         }
         return runCatching {
             val doc = snapshotDoc.get().await()
+            ReadMeter.doc(ReadMeter.Source.GLOBAL_LEAGUE, doc)
             // An absent document is not an error: it is what the app sees
             // before the scheduled function has ever run, and the screen has
             // an empty state for exactly that.

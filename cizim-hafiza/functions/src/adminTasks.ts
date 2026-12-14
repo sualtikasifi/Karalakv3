@@ -10,6 +10,8 @@ import * as admin from "firebase-admin";
 
 const MAX_DEVICE_ROWS = 5000;
 const MAX_DEVICE_EVENTS = 2000;
+/** Firestore-read counters (rd__*, see ReadMeter.kt) run far past the event scale. */
+const MAX_DEVICE_READS = 500_000;
 /** 20 units of the account currency in one day from one device. */
 const MAX_DEVICE_REVENUE_MICROS = 20_000_000;
 /** The push topic every app with notifications on (and not a child account) subscribes to — see BroadcastTopic.kt. */
@@ -25,7 +27,8 @@ const MAX_GRANT = 100_000;
 /** What one device can plausibly add to a counter in a day (the same limits as the panel's own ConsoleData.kt had). */
 export function capPerDevice(key: string, value: unknown): number {
   const n = typeof value === "number" && Number.isFinite(value) ? value : 0;
-  return Math.min(Math.max(n, 0), key.endsWith("__micros") ? MAX_DEVICE_REVENUE_MICROS : MAX_DEVICE_EVENTS);
+  const cap = key.endsWith("__micros") ? MAX_DEVICE_REVENUE_MICROS : key.startsWith("rd__") ? MAX_DEVICE_READS : MAX_DEVICE_EVENTS;
+  return Math.min(Math.max(n, 0), cap);
 }
 
 /** Share of [before] that is also in [after], 0..1, or null when nobody was there to come back. */

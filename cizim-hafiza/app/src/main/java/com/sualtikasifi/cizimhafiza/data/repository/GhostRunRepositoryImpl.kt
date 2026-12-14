@@ -1,5 +1,6 @@
 package com.sualtikasifi.cizimhafiza.data.repository
 
+import com.sualtikasifi.cizimhafiza.util.ReadMeter
 import com.sualtikasifi.cizimhafiza.util.NonFatal
 import android.content.Context
 import android.util.Log
@@ -475,6 +476,7 @@ class GhostRunRepositoryImpl @Inject constructor(
             .limit(CANDIDATES_PER_QUERY.toLong())
             .get()
             .await()
+        ReadMeter.query(ReadMeter.Source.GHOST, snapshot)
         return snapshot.documents.mapNotNull { it.toGhostRun() }
     }
 

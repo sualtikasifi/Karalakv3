@@ -248,6 +248,45 @@ internal fun RuneFunnelCard(s: DaySeries) {
     }
 }
 
+/**
+ * Where the Firestore reads go over the last seven days (the `rd__` counters, see ReadMeter): each source's share of the
+ * reads the app counted. Only players on a version that counts are in it, and cache hits are not reads, so set the total
+ * against the Usage tab in the Firebase console: what is missing there is read by sources that are not counted.
+ */
+@Composable
+internal fun ReadsCard(s: DaySeries) {
+    val week = (s.size - 7 until s.size)
+    val rows = com.sualtikasifi.cizimhafiza.util.ReadMeter.Source.entries
+        .map { it to s.sumOf(week) { d -> s.count(d, com.sualtikasifi.cizimhafiza.util.ReadMeter.PREFIX + it.key) } }
+        .filter { it.second > 0 }
+        .sortedByDescending { it.second }
+    val total = rows.sumOf { it.second }
+    ConsoleCard(Modifier.fillMaxWidth()) {
+        SectionHeader("Okuma dağılımı", subtitle = "Son 7 gün · uygulamanın saydığı Firestore okumaları")
+        if (total == 0L) {
+            Text("Henüz sayılmış okuma yok. Sayaç, bu sürümü kullanan oyuncular uygulamayı açıp kapattıkça dolar.", style = Console.Small)
+            return@ConsoleCard
+        }
+        Text("${Console.compact(total.toDouble())} okuma sayıldı", style = Console.Value.copy(fontSize = 18.sp))
+        Spacer(Modifier.height(10.dp))
+        rows.forEach { (source, n) ->
+            val share = n.toDouble() / total
+            Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(source.label, style = Console.Body, modifier = Modifier.weight(1f))
+                Text(Console.compact(n.toDouble()) + "  " + Console.percent(share), style = Console.Subtitle)
+            }
+            Box(Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(3.dp)).background(Console.Grid)) {
+                Box(Modifier.fillMaxWidth(share.toFloat().coerceIn(0.01f, 1f)).fillMaxHeight().background(Console.Accent))
+            }
+        }
+        Spacer(Modifier.height(10.dp))
+        Text(
+            "Yalnızca sayaçlı sürümdeki oyuncular. Önbellekten gelenler okuma sayılmaz. Toplamı Firebase konsolu → Firestore → Usage ile karşılaştır; aradaki fark sayılmayan kaynaklardır.",
+            style = Console.Small
+        )
+    }
+}
+
 @Composable
 private fun FunnelFigure(label: String, value: String, modifier: Modifier = Modifier) {
     Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
