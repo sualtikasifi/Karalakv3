@@ -60,6 +60,8 @@ import com.sualtikasifi.cizimhafiza.presentation.reports.studio.real.SocialPlatf
 import com.sualtikasifi.cizimhafiza.presentation.reports.studio.real.TimedWord
 import com.sualtikasifi.cizimhafiza.presentation.reports.studio.real.VideoPost
 import com.sualtikasifi.cizimhafiza.presentation.reports.studio.real.RealDrawing
+import com.sualtikasifi.cizimhafiza.presentation.reports.studio.real.RealComment
+import com.sualtikasifi.cizimhafiza.presentation.reports.studio.real.CommentTimeline
 import com.sualtikasifi.cizimhafiza.presentation.reports.studio.real.RealLine
 import com.sualtikasifi.cizimhafiza.presentation.reports.studio.real.RealMix
 import com.sualtikasifi.cizimhafiza.presentation.reports.studio.real.RealHowto
@@ -1190,3 +1192,78 @@ fun StudioViewModel.libraryFile(name: String): File = realStore.file(name)
 
 /** What one piece's files take on this phone. */
 fun StudioViewModel.libraryBytesOf(item: LibraryItem): Long = realStore.sizeOf(item.media)
+
+// ---- "Tom Curtis": comments read out over the video
+
+private fun StudioViewModel.updateComments(saveNow: Boolean = false, change: (List<RealComment>) -> List<RealComment>) {
+    val id = _state.value.real.project?.opening?.sampleId ?: return
+    updateReveal(id, saveNow) { it.copy(comments = change(it.comments).take(CommentTimeline.MAX)) }
+}
+
+/** Adds a comment at the end of the list; the next one's fields open under it. */
+fun StudioViewModel.addComment(user: String, text: String, likes: String, age: String, pause: Boolean) {
+    if (text.isBlank()) return
+    updateComments(saveNow = true) { it + RealComment(user.trim().take(40), text.trim().take(COMMENT_CHARS), likes.trim().take(12), age.trim().take(12), pause = pause) }
+    previewComment(_state.value.real.project?.opening?.comments?.lastIndex ?: 0)
+}
+
+/** Changes one comment; new words drop its voice. */
+fun StudioViewModel.editComment(index: Int, saveNow: Boolean = false, change: (RealComment) -> RealComment) =
+    updateComments(saveNow) { list -> list.mapIndexed { i, c -> if (i == index) change(c) else c } }
+
+fun StudioViewModel.removeComment(index: Int) {
+    updateComments(saveNow = true) { list -> list.filterIndexed { i, _ -> i != index } }
+    pruneRealMedia()
+}
+
+/** Where the comment card sits on the video (its middle, as a share of the height). */
+fun StudioViewModel.setCommentY(y: Float) {
+    val id = _state.value.real.project?.opening?.sampleId ?: return
+    updateReveal(id) { it.copy(commentY = y.coerceIn(0.2f, 0.8f)) }
+}
+
+/** Moves the preview to a moment where comment [index] is up. */
+fun StudioViewModel.previewComment(index: Int) {
+    val f = _state.value.real.project?.opening ?: return
+    val span = CommentTimeline.spans(f.comments, CommentTimeline.firstAt(if (f.hook.voice != null) f.hook.voiceMs else 0L)).firstOrNull { it.index == index } ?: return
+    setPreviewTime(span.startMs + minOf(600L, span.durationMs / 2))
+}
+
+/**
+ * Voices one comment in ElevenLabs with the current voice settings, puts the voice into the project (so it stays with
+ * the video whatever the settings are later) and plays it. Credits are spent once per words and settings.
+ */
+fun StudioViewModel.voiceComment(index: Int) {
+    if (_state.value.real.commentVoicing != null) return
+    val c = _state.value.real.project?.opening?.comments?.getOrNull(index) ?: return
+    if (c.text.isBlank()) return
+    val client = elevenClient() ?: run { _state.update { it.copy(message = "Önce Araçlar › API anahtarları sayfasında ElevenLabs anahtarını gir.") }; return }
+    val spec = _state.value.eleven.spec
+    val line = SpokenLine(c.text.trim(), MascotEmotion.Neutral)
+    updateReal { it.copy(commentVoicing = index) }
+    viewModelScope.launch {
+        voiceBank.file(client, line, spec).mapCatching { f ->
+            withContext(Dispatchers.IO) {
+                val ms = ClipAudio.decode(f, VOICE_MAX_MS)?.durationMs ?: error("Ses çözülemedi")
+                if (ms <= 0L) error("Ses boş")
+                Triple(f, realStore.copyIn(f, "comment_voice", "mp3"), ms)
+            }
+        }.onSuccess { (f, name, ms) ->
+            // the words may have been changed while it was being voiced: the voice only goes with the words it says
+            editComment(index, saveNow = true) { cur -> if (cur.text.trim() == line.text) cur.copy(voice = name, voiceMs = ms) else cur }
+            pruneRealMedia()
+            previewComment(index)
+            play(f)
+        }.onFailure { e -> _state.update { it.copy(message = "Seslendirilemedi: ${e.message}") } }
+        updateReal { it.copy(commentVoicing = null) }
+        refreshEleven()
+    }
+}
+
+/** Plays a comment's voice as it is in the video. */
+fun StudioViewModel.listenComment(index: Int) {
+    val c = _state.value.real.project?.opening?.comments?.getOrNull(index) ?: return
+    c.voice?.let { realStore.file(it) }?.takeIf { it.exists() }?.let { play(it) }
+}
+
+internal const val COMMENT_CHARS = 220

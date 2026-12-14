@@ -358,7 +358,9 @@ class StudioViewModel @Inject constructor(
                     musicFile = f.music?.takeIf { s.real.musicOn }?.let { RealMusic.target(context, it) },
                     curtis = CurtisOverlay(assetsOrLoad(), s.lang, s.real.curtis, s.real.curtisAsk),
                     curtisIds = joined.map { it.sampleId },
-                    curtisLayouts = if (s.real.curtisMulti) s.real.multiLayouts else emptyMap()
+                    curtisLayouts = if (s.real.curtisMulti) s.real.multiLayouts else emptyMap(),
+                    commentVoiceFiles = f.comments.map { c -> c.voice?.let { realStore.file(it) } },
+                    commentLang = s.lang
                 )
             }
             val promo = s.real.promo?.takeIf { !organic && s.real.ending == RealEnding.Promo && s.real.promoMs > 0 }

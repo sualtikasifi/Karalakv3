@@ -39,7 +39,7 @@ import com.sualtikasifi.cizimhafiza.presentation.reports.studio.real.RealReveal
 
 /**
  * "Tom Curtis" screen by screen (the numbers are the ones [setCurtisStep] speaks of): 1 drawing · 2 recipe · 3 ChatGPT ·
- * 4 player (picture, frame, time) · 5 picture · 6 scene · 7 Gemini · 8 clip · 9 layout · 10 music · 11 preview · 12 make and share. It works on
+ * 4 player (picture, frame, time) · 5 picture · 6 scene · 7 Gemini · 8 clip · 9 layout · 10 voice and music · 11 comments · 12 preview · 13 make and share. It works on
  * the "Gerçek Olsaydı" project, so a drawing prepared on one tab is there on the other; its prompts are its own.
  */
 internal fun curtisFlow(st: StudioState, vm: StudioViewModel, context: Context): List<FlowStep> {
@@ -91,6 +91,7 @@ internal fun curtisFlow(st: StudioState, vm: StudioViewModel, context: Context):
         FlowStep("Klip", "Gemini videosunu yükle", f?.clip != null, content = forDrawing { rv, _ -> stepClip(st, vm, rv) }),
         FlowStep("Yerleşim", "Kartı, mesajı ve bandı yerleştir", f?.clip != null, pinned = { PreviewCard(st, vm, compact = true) }, content = forDrawing { rv, pr -> stepCurtisLayout(st, vm, pr.drawing(rv.sampleId)) }),
         FlowStep("Ses", "Giriş sesi ve arka plan müziği", f?.hook?.voice != null || f?.music != null, content = forDrawing { rv, pr -> curtisSoundItems(st, vm, rv, pr) }),
+        FlowStep("Yorumlar", "Yorum okuma", f?.comments?.isNotEmpty() == true, pinned = { PreviewCard(st, vm, compact = true) }, content = forDrawing { rv, _ -> curtisCommentItems(st, vm, rv) }),
         FlowStep("Önizleme", "Önizle", false) { item { PreviewCard(st, vm) } },
         FlowStep("Üret", "Videoyu oluştur ve paylaş", st.video != null) {
             renderItems(st, vm)

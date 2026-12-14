@@ -118,12 +118,16 @@ data class RealReveal(
      * What Karalak says over the end card (one of [RealCopy.END_LINES], or one's own): the card stays up for as long as it
      * is being said. Its options are the ready-made lines; its text is empty (a silent card) until one is chosen.
      */
-    val endLine: VoicedLine = VoicedLine(options = RealCopy.END_LINES)
+    val endLine: VoicedLine = VoicedLine(options = RealCopy.END_LINES),
+    /** "Tom Curtis": the comments read out over the video, one after another (see [CommentTimeline]). */
+    val comments: List<RealComment> = emptyList(),
+    /** Where the comment card sits: its middle as a share of the frame's height. */
+    val commentY: Float = CommentTimeline.DEFAULT_Y
 ) {
     /** Whether one of the written scenes is chosen (the "Sahne" screen is done); the assistant writes no draft of its own any more. */
     val sceneChosen: Boolean get() = motion.isNotBlank() && pitches.any { it.scene.take(1800) == motion }
 
-    val media: Set<String> get() = listOfNotNull(image, clip, hook.voice, narration.voice, outro.voice, endLine.voice).toSet()
+    val media: Set<String> get() = (listOfNotNull(image, clip, hook.voice, narration.voice, outro.voice, endLine.voice) + comments.mapNotNull { it.voice }).toSet()
 
     fun line(kind: RealLine): VoicedLine = when (kind) {
         RealLine.Hook -> hook

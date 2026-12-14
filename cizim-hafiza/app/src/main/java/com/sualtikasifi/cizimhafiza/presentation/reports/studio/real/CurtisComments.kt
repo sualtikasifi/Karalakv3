@@ -1,0 +1,186 @@
+package com.sualtikasifi.cizimhafiza.presentation.reports.studio.real
+
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.Path
+import android.graphics.RectF
+import android.text.Layout
+import android.text.StaticLayout
+import android.text.TextPaint
+import android.text.TextUtils
+import com.sualtikasifi.cizimhafiza.presentation.reports.studio.Ease
+import com.sualtikasifi.cizimhafiza.presentation.reports.studio.StudioAssets
+import com.sualtikasifi.cizimhafiza.presentation.reports.studio.StudioLang
+import kotlinx.serialization.Serializable
+
+/**
+ * A comment read out over a "Tom Curtis" video, drawn like one cropped from a social app: the name, the comment, and
+ * under it its age, "Yanıtla" and the likes. [voice] is its ElevenLabs reading (a file in the project's media folder,
+ * [voiceMs] long); with [pause] the video stands still while it is read.
+ */
+@Serializable
+data class RealComment(
+    val user: String = "",
+    val text: String = "",
+    val likes: String = "",
+    val age: String = "",
+    val voice: String? = null,
+    val voiceMs: Long = 0L,
+    val pause: Boolean = false
+) {
+    /** The comment with new words; its voice goes unless the words stay the same. */
+    fun withText(words: String): RealComment = if (words == text) this else copy(text = words, voice = null, voiceMs = 0L)
+
+    val voiced: Boolean get() = voice != null && voiceMs > 0L
+}
+
+/** Where one comment is on the finished video: its card from [startMs] to [endMs], its voice from [voiceAt]. */
+data class CommentSpan(val index: Int, val startMs: Long, val endMs: Long, val voiceAt: Long, val voiceMs: Long, val pause: Boolean) {
+    val durationMs: Long get() = endMs - startMs
+}
+
+/**
+ * When the comments come: one after another, the first once the opening's voice is done, each card up for as long
+ * as its reading takes (a silent one for as long as it takes to read). A comment that pauses the video stretches it:
+ * the clip stands still on its frame for that long, and carries on where it stopped.
+ */
+object CommentTimeline {
+    const val MAX = 8
+    const val DEFAULT_Y = 0.5f
+    const val FIRST_AT = 1_200L
+    /** The card comes in over this long, and its voice a beat after it. */
+    const val POP_MS = 220L
+    const val VOICE_LEAD = 300L
+    const val TAIL_MS = 600L
+    const val OUT_MS = 180L
+    const val GAP_MS = 250L
+
+    /** How long a comment's card stays up. */
+    fun showMs(c: RealComment): Long =
+        if (c.voiced) VOICE_LEAD + c.voiceMs + TAIL_MS else (1_200L + c.text.trim().length * 45L).coerceIn(1_800L, 5_000L)
+
+    /** The comments that are shown: those with words. */
+    fun shown(comments: List<RealComment>): List<IndexedValue<RealComment>> = comments.withIndex().filter { it.value.text.isNotBlank() }.take(MAX)
+
+    /** The comments' places, the first at [firstAt] of the finished video. */
+    fun spans(comments: List<RealComment>, firstAt: Long): List<CommentSpan> {
+        var t = firstAt
+        return shown(comments).map { (i, c) ->
+            val ms = showMs(c)
+            CommentSpan(i, t, t + ms, t + VOICE_LEAD, if (c.voiced) c.voiceMs else 0L, c.pause).also { t += ms + GAP_MS }
+        }
+    }
+
+    /** When the first comment comes: after the opening's voice, when there is one. */
+    fun firstAt(hookVoiceMs: Long): Long = if (hookVoiceMs > 0L) maxOf(FIRST_AT, RealTimeline.VOICE_AT + hookVoiceMs + 400L) else FIRST_AT
+
+    /** How long the video stands still in all. */
+    fun pausedMs(spans: List<CommentSpan>): Long = spans.filter { it.pause }.sumOf { it.durationMs }
+
+    /** The moment of the video itself (its clip's time) at [t] of the finished video: it stands still through every paused comment. */
+    fun sourceAt(t: Long, spans: List<CommentSpan>): Long {
+        var shift = 0L
+        for (s in spans) {
+            if (!s.pause) continue
+            if (t < s.startMs) break
+            if (t < s.endMs) return s.startMs - shift
+            shift += s.durationMs
+        }
+        return t - shift
+    }
+
+    /**
+     * Stretch [from] until [to] of the video itself as it plays on the finished video: the parts between the pauses,
+     * each as (its start on the finished video, its start in the video itself, its length).
+     */
+    fun pieces(from: Long, to: Long, spans: List<CommentSpan>): List<Triple<Long, Long, Long>> {
+        val out = mutableListOf<Triple<Long, Long, Long>>()
+        var shift = 0L
+        var at = from
+        for (s in spans) {
+            if (!s.pause) continue
+            val cut = s.startMs - shift
+            if (cut > at && at < to) {
+                val end = minOf(cut, to)
+                out += Triple(at + shift, at, end - at)
+                at = end
+            }
+            shift += s.durationMs
+        }
+        if (at < to) out += Triple(at + shift, at, to - at)
+        return out
+    }
+}
+
+/** Draws the comment card: white, rounded, like a comment cropped out of the app it was written in. */
+class CommentCard(private val assets: StudioAssets, private val lang: StudioLang) {
+    private val card = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFFFFFFFF.toInt(); setShadowLayer(26f, 0f, 6f, 0x40000000) }
+    private val name = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { typeface = assets.modernHeavy; textSize = 40f; color = 0xFF121212.toInt() }
+    private val body = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { typeface = assets.modernText; textSize = 44f; color = 0xFF161616.toInt() }
+    private val meta = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { typeface = assets.modernBold; textSize = 33f; color = 0xFF8A8A8A.toInt() }
+    private val heart = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = 4.2f; color = 0xFF8A8A8A.toInt(); strokeJoin = Paint.Join.ROUND }
+    private val heartPath = Path()
+    private val layouts = HashMap<String, StaticLayout>()
+
+    private fun layout(text: String, width: Int): StaticLayout = layouts.getOrPut("$width|$text") {
+        StaticLayout.Builder.obtain(text, 0, text.length, body, width)
+            .setIncludePad(false).setLineSpacing(8f, 1f).setMaxLines(5).setEllipsize(TextUtils.TruncateAt.END)
+            .setAlignment(Layout.Alignment.ALIGN_NORMAL).build()
+    }
+
+    /** [c] at [p] (0..1) of its time on screen, its middle at [centerY] of a [w] × [h] frame. */
+    fun draw(canvas: Canvas, c: RealComment, p: Float, spanMs: Long, w: Int, h: Int, centerY: Float) {
+        val inA = (p * spanMs / CommentTimeline.POP_MS).coerceIn(0f, 1f)
+        val outA = ((1f - p) * spanMs / CommentTimeline.OUT_MS).coerceIn(0f, 1f)
+        val a = minOf(Ease.inOut(inA), outA)
+        if (a <= 0f) return
+        val scale = 0.92f + 0.08f * Ease.backOut(inA)
+        val margin = 64f
+        val pad = 40f
+        val cw = w - 2 * margin
+        val textW = (cw - 2 * pad).toInt().coerceAtLeast(1)
+        val text = layout(c.text.trim(), textW)
+        val user = c.user.trim().ifBlank { "kullanici" }
+        val ch = pad + 44f + 14f + text.height + 26f + 38f + pad * 0.8f
+        val top = (centerY * h - ch / 2).coerceIn(80f, h - ch - 80f)
+        val box = RectF(margin, top, margin + cw, top + ch)
+        canvas.save()
+        canvas.scale(scale, scale, box.centerX(), box.centerY())
+        canvas.saveLayerAlpha(null, (255 * a).toInt())
+        canvas.drawRoundRect(box, 22f, 22f, card)
+        var y = box.top + pad
+        canvas.drawText(TextUtils.ellipsize(user, name, textW.toFloat(), TextUtils.TruncateAt.END).toString(), box.left + pad, y + 36f, name)
+        y += 44f + 14f
+        canvas.save(); canvas.translate(box.left + pad, y); text.draw(canvas); canvas.restore()
+        y += text.height + 26f
+        val base = y + 30f
+        var x = box.left + pad
+        c.age.trim().takeIf { it.isNotEmpty() }?.let { canvas.drawText(it, x, base, meta); x += meta.measureText(it) + 48f }
+        canvas.drawText(reply(), x, base, meta)
+        // the likes on the right, after an outlined heart
+        val likes = c.likes.trim()
+        val likesW = if (likes.isEmpty()) 0f else meta.measureText(likes)
+        val hx = box.right - pad - likesW - (if (likes.isEmpty()) 0f else 14f) - 40f
+        drawHeart(canvas, hx, base - 30f, 40f)
+        if (likes.isNotEmpty()) canvas.drawText(likes, box.right - pad - likesW, base, meta)
+        canvas.restore()
+        canvas.restore()
+    }
+
+    private fun drawHeart(canvas: Canvas, left: Float, top: Float, size: Float) {
+        val s = size
+        heartPath.reset()
+        heartPath.moveTo(left + s / 2, top + s * 0.92f)
+        heartPath.cubicTo(left - s * 0.1f, top + s * 0.5f, left + s * 0.05f, top - s * 0.02f, left + s / 2, top + s * 0.25f)
+        heartPath.cubicTo(left + s * 0.95f, top - s * 0.02f, left + s * 1.1f, top + s * 0.5f, left + s / 2, top + s * 0.92f)
+        heartPath.close()
+        canvas.drawPath(heartPath, heart)
+    }
+
+    private fun reply(): String = when (lang) {
+        StudioLang.Tr -> "Yanıtla"
+        StudioLang.En -> "Reply"
+        StudioLang.Pt -> "Responder"
+        StudioLang.Es -> "Responder"
+    }
+}
