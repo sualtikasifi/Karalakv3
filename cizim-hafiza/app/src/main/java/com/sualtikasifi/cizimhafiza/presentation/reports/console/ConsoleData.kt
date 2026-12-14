@@ -116,7 +116,9 @@ suspend fun loadDaySeries(firestore: FirebaseFirestore, days: Int): DaySeries = 
     val counts = ids.map { day ->
         summaries[day]?.let { return@map countsOf(it.get("counts")) }
         val total = HashMap<String, Long>(legacyByDay[day].orEmpty())
-        devicesJob.getValue(day).await().forEach { row ->
+        val rows = devicesJob.getValue(day).await()
+        com.sualtikasifi.cizimhafiza.util.ReadMeter.reads(com.sualtikasifi.cizimhafiza.util.ReadMeter.Source.ADMIN_STATS, rows.size)
+        rows.forEach { row ->
             row.forEach { (key, value) -> total[key] = (total[key] ?: 0L) + capPerDevice(key, value) }
         }
         total
@@ -139,11 +141,17 @@ private fun countsOf(raw: Any?): Map<String, Long> = (raw as? Map<*, *>).orEmpty
 
 /** What one device can plausibly add to a counter in a day: revenue (micros) and event counts have different scales. */
 internal fun capPerDevice(key: String, value: Long): Long =
-    value.coerceIn(0L, if (key.endsWith("__micros")) MAX_DEVICE_REVENUE_MICROS else MAX_DEVICE_EVENTS)
+    value.coerceIn(0L, when {
+        key.endsWith("__micros") -> MAX_DEVICE_REVENUE_MICROS
+        key.startsWith(com.sualtikasifi.cizimhafiza.util.ReadMeter.PREFIX) -> MAX_DEVICE_READS
+        else -> MAX_DEVICE_EVENTS
+    })
 
 /** The most device rows read for one day (each is one read). */
 private const val MAX_DEVICE_ROWS = 5_000L
 private const val MAX_DEVICE_EVENTS = 2_000L
+/** Reads (rd__ counters, see ReadMeter) run far past the event scale: a busy room is thousands of them an hour. */
+private const val MAX_DEVICE_READS = 500_000L
 /** 20 units of the account currency in one day from one device — far above what ads pay a single player. */
 private const val MAX_DEVICE_REVENUE_MICROS = 20_000_000L
 

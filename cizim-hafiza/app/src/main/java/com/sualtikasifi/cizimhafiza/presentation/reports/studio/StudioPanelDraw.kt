@@ -1,8 +1,19 @@
 package com.sualtikasifi.cizimhafiza.presentation.reports.studio
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.systemBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Fullscreen
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import com.sualtikasifi.cizimhafiza.presentation.common.StrokeCanvas
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
@@ -68,7 +79,7 @@ private fun NewDrawingCard(vm: StudioViewModel, chosen: Int) {
     var word by remember { mutableStateOf("") }
     // an immutable list swapped whole on each change: the canvas redraws its finished strokes when the list it is given changes
     var strokes by remember { mutableStateOf<List<DrawingStroke>>(emptyList()) }
-    var tool by remember { mutableStateOf(DrawTool.PEN) }
+    var drawing by remember { mutableStateOf(false) }
     // when the first line was started and the last one ended: the time the drawing took, which the card says
     var startedAt by remember { mutableLongStateOf(0L) }
     var endedAt by remember { mutableLongStateOf(0L) }
@@ -83,35 +94,35 @@ private fun NewDrawingCard(vm: StudioViewModel, chosen: Int) {
         Spacer(Modifier.height(8.dp))
         Field("Çizilecek kelime", word, { word = it.take(40) })
         Spacer(Modifier.height(8.dp))
+        // The drawing is made on a full-screen sheet (the whole phone is the paper, as in the game); this is what it looks like so far.
         Box(
             Modifier.fillMaxWidth().aspectRatio(1f)
                 .clip(RoundedCornerShape(12.dp)).background(Color.White)
                 .border(1.dp, Console.Border, RoundedCornerShape(12.dp))
+                .clickable { drawing = true },
+            contentAlignment = Alignment.Center
         ) {
-            DrawableCanvas(
-                liveStrokes = strokes,
-                onStrokeFinished = { s ->
-                    if (startedAt == 0L) startedAt = System.currentTimeMillis()
-                    strokes = strokes + listOf(s)
-                    endedAt = System.currentTimeMillis()
-                },
-                onStrokeProgress = { if (startedAt == 0L) startedAt = System.currentTimeMillis() },
-                tool = tool,
-                onEraseStroke = { s -> strokes = strokes.filter { it !== s } },
-                modifier = Modifier.fillMaxSize()
-            )
+            if (strokes.isEmpty()) Text("Çizmek için dokun", style = Console.Small)
+            else StrokeCanvas(strokes = strokes, modifier = Modifier.fillMaxSize().padding(8.dp), strokeWidthPx = 5f)
         }
-        Spacer(Modifier.height(8.dp))
-        Segmented(
-            options = listOf(DrawTool.PEN.name to "Kalem", DrawTool.ERASER.name to "Silgi"),
-            selected = tool.name,
-            onSelect = { tool = DrawTool.valueOf(it) },
-            modifier = Modifier.fillMaxWidth()
-        )
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 8.dp)) {
-            ActionButton(Icons.Filled.Undo, "Geri al", Console.Surface, Console.Ink, Modifier.weight(1f)) { strokes = strokes.dropLast(1) }
+            ActionButton(Icons.Filled.Fullscreen, if (strokes.isEmpty()) "Tam ekran çiz" else "Çizime devam et", Console.Accent, Color.White, Modifier.weight(1.4f)) { drawing = true }
             ActionButton(Icons.Filled.Clear, "Temizle", Console.Surface, Console.Ink, Modifier.weight(1f)) { strokes = emptyList(); startedAt = 0L; endedAt = 0L }
         }
+        if (drawing) FullScreenDrawing(
+            word = word,
+            strokes = strokes,
+            onStroke = { s ->
+                if (startedAt == 0L) startedAt = System.currentTimeMillis()
+                strokes = strokes + listOf(s)
+                endedAt = System.currentTimeMillis()
+            },
+            onProgress = { if (startedAt == 0L) startedAt = System.currentTimeMillis() },
+            onErase = { s -> strokes = strokes.filter { it !== s } },
+            onUndo = { strokes = strokes.dropLast(1) },
+            onClear = { strokes = emptyList(); startedAt = 0L; endedAt = 0L },
+            onDone = { drawing = false }
+        )
         Text(
             if (strokes.isEmpty()) "$chosen/5 seçili" else "Çizim süresi: $seconds sn · $chosen/5 seçili",
             style = Console.Label, modifier = Modifier.padding(top = 8.dp)
@@ -120,6 +131,59 @@ private fun NewDrawingCard(vm: StudioViewModel, chosen: Int) {
         DarkButton("Videoya ekle", busy = false, enabled = word.isNotBlank() && strokes.isNotEmpty()) {
             vm.addNewDrawing(word, strokes, seconds.coerceAtLeast(1))
             word = ""; strokes = emptyList(); startedAt = 0L; endedAt = 0L
+        }
+    }
+}
+
+/**
+ * The drawing sheet: the whole screen is the paper, like the game's own drawing screen, with the pen and eraser, undo and clear
+ * under it and "Bitti" on top. Closing it (Bitti or Back) keeps the strokes and lands on the same Studio page, where the word is
+ * written and the drawing is added to the video.
+ */
+@Composable
+private fun FullScreenDrawing(
+    word: String,
+    strokes: List<DrawingStroke>,
+    onStroke: (DrawingStroke) -> Unit,
+    onProgress: (DrawingStroke) -> Unit,
+    onErase: (DrawingStroke) -> Unit,
+    onUndo: () -> Unit,
+    onClear: () -> Unit,
+    onDone: () -> Unit
+) {
+    var tool by remember { mutableStateOf(DrawTool.PEN) }
+    Dialog(onDismissRequest = onDone, properties = DialogProperties(usePlatformDefaultWidth = false, dismissOnClickOutside = false)) {
+        Column(Modifier.fillMaxSize().background(Console.Bg).systemBarsPadding().padding(12.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(word.ifBlank { "Yeni çizim" }, style = Console.Subtitle, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                ActionButton(Icons.Filled.Check, "Bitti", Console.Accent, Color.White, Modifier.width(130.dp)) { onDone() }
+            }
+            Spacer(Modifier.height(8.dp))
+            Box(
+                Modifier.fillMaxWidth().weight(1f)
+                    .clip(RoundedCornerShape(16.dp)).background(Color.White)
+                    .border(1.dp, Console.Border, RoundedCornerShape(16.dp))
+            ) {
+                DrawableCanvas(
+                    liveStrokes = strokes,
+                    onStrokeFinished = onStroke,
+                    onStrokeProgress = onProgress,
+                    tool = tool,
+                    onEraseStroke = onErase,
+                    modifier = Modifier.fillMaxSize()
+                )
+            }
+            Spacer(Modifier.height(8.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Segmented(
+                    options = listOf(DrawTool.PEN.name to "Kalem", DrawTool.ERASER.name to "Silgi"),
+                    selected = tool.name,
+                    onSelect = { tool = DrawTool.valueOf(it) },
+                    modifier = Modifier.weight(1.3f)
+                )
+                ActionButton(Icons.Filled.Undo, "Geri al", Console.Surface, Console.Ink, Modifier.weight(1f)) { onUndo() }
+                ActionButton(Icons.Filled.Clear, "Temizle", Console.Surface, Console.Ink, Modifier.weight(1f)) { onClear() }
+            }
         }
     }
 }

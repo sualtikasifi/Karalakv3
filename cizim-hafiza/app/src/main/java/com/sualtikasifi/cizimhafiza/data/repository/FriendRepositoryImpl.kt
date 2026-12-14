@@ -1,5 +1,6 @@
 package com.sualtikasifi.cizimhafiza.data.repository
 
+import com.sualtikasifi.cizimhafiza.util.ReadMeter
 import com.sualtikasifi.cizimhafiza.util.NonFatal
 import android.content.Context
 import android.util.Log
@@ -134,6 +135,7 @@ class FriendRepositoryImpl @Inject constructor(
                 ?.let { return it }
         }
         val fresh = doc.get(Source.SERVER).await()
+        ReadMeter.doc(ReadMeter.Source.PROFILE, fresh)
         profileFetchedAtMillis[memberUid] = System.currentTimeMillis()
         return fresh
     }
@@ -211,6 +213,7 @@ class FriendRepositoryImpl @Inject constructor(
                     onError(error)
                     return@addSnapshotListener
                 }
+                ReadMeter.query(ReadMeter.Source.FRIENDS, snapshot)
                 val friends = snapshot?.documents?.mapNotNull { doc ->
                     val nickname = doc.getString("nickname") ?: return@mapNotNull null
                     Friend(uid = doc.id, nickname = nickname)
@@ -316,6 +319,7 @@ class FriendRepositoryImpl @Inject constructor(
                         onError(error)
                         return@addSnapshotListener
                     }
+                    ReadMeter.query(ReadMeter.Source.FRIEND_REQUESTS, snapshot)
                     val requests = snapshot?.documents?.map { doc ->
                         FriendRequest(
                             uid = doc.id,
@@ -435,6 +439,7 @@ class FriendRepositoryImpl @Inject constructor(
                     onError(error)
                     return@addSnapshotListener
                 }
+                ReadMeter.query(ReadMeter.Source.INVITES, snapshot)
                 val invites = snapshot?.documents?.mapNotNull { doc ->
                     val fromUid = doc.getString("fromUid") ?: return@mapNotNull null
                     val fromNickname = doc.getString("fromNickname") ?: return@mapNotNull null
@@ -515,6 +520,7 @@ class FriendRepositoryImpl @Inject constructor(
                     onError(error)
                     return@addSnapshotListener
                 }
+                ReadMeter.query(ReadMeter.Source.BLOCKED, snapshot)
                 val blocked = snapshot?.documents?.mapNotNull { doc ->
                     val nickname = doc.getString("nickname") ?: return@mapNotNull null
                     BlockedUser(uid = doc.id, nickname = nickname, blockedAtMillis = doc.getLong("blockedAt") ?: 0L)
@@ -688,6 +694,7 @@ class FriendRepositoryImpl @Inject constructor(
                         onError(error)
                         return@addSnapshotListener
                     }
+                    ReadMeter.query(ReadMeter.Source.LEAGUE_FRIENDS, snapshot)
                     val friendUids = snapshot?.documents?.map { it.id }.orEmpty()
                     scope.launch {
                         val rows = runCatching {

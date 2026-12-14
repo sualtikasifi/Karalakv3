@@ -184,8 +184,10 @@ class AdminStats @Inject constructor(
 
     fun flush() {
         val batch = synchronized(pending) {
+            // the read counters (ReadMeter) ride along on a write that is happening anyway; they never start one
             if (pending.isEmpty()) return
             val copy = HashMap(pending)
+            if (counting) ReadMeter.drain().forEach { (k, v) -> copy[k] = (copy[k] ?: 0L) + v }
             pending.clear()
             pendingEvents = 0
             lastFlushAt = System.currentTimeMillis()

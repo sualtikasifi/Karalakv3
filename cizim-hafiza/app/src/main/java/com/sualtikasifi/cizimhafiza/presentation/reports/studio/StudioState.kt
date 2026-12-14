@@ -229,6 +229,9 @@ data class RealUi(
     val recent: List<RecentDrawing> = emptyList(),
     /** Step 1 of "Gerçek Olsaydı" lists Sude's hand-drawn set ("Çizimlerim") instead of the pool. */
     val ownTab: Boolean = false,
+    /** "Çizimlerim": the word searched for, and the category picked (null: all of them). */
+    val ownQuery: String = "",
+    val ownCategory: String? = null,
     /** …or the third tab, "Yeni çizim": a drawing made on the spot. */
     val drawTab: Boolean = false,
     val loadingRecent: Boolean = false,

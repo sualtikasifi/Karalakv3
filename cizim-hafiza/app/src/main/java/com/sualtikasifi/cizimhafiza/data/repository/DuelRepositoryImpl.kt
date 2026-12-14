@@ -1,5 +1,6 @@
 package com.sualtikasifi.cizimhafiza.data.repository
 
+import com.sualtikasifi.cizimhafiza.util.ReadMeter
 import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FirebaseFirestore
 import android.content.Context
@@ -306,6 +307,7 @@ class DuelRepositoryImpl @Inject constructor(
                         onError(error)
                         return@addSnapshotListener
                     }
+                    ReadMeter.query(ReadMeter.Source.DUELS, snapshot)
                     emit(snapshot?.documents.orEmpty().mapNotNull { it.toDuel() }.newestFirst())
                 }
         }
@@ -326,6 +328,7 @@ class DuelRepositoryImpl @Inject constructor(
                         onError(error)
                         return@addSnapshotListener
                     }
+                    ReadMeter.query(ReadMeter.Source.DUELS, snapshot)
                     emit(snapshot?.documents.orEmpty().mapNotNull { it.toDuel() }.archived().newestFirst())
                 }
         }
@@ -346,6 +349,7 @@ class DuelRepositoryImpl @Inject constructor(
                         onError(error)
                         return@addSnapshotListener
                     }
+                    ReadMeter.query(ReadMeter.Source.DUELS, snapshot)
                     emit(snapshot?.documents.orEmpty().mapNotNull { it.toDuel() }.archived().newestFirst())
                 }
         }

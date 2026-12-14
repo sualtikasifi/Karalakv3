@@ -1,5 +1,6 @@
 package com.sualtikasifi.cizimhafiza.data.repository
 
+import com.sualtikasifi.cizimhafiza.util.ReadMeter
 import com.google.firebase.firestore.FirebaseFirestore
 import com.sualtikasifi.cizimhafiza.domain.repository.XpEvent
 import com.sualtikasifi.cizimhafiza.domain.repository.XpEventRepository
@@ -46,6 +47,7 @@ class XpEventRepositoryImpl @Inject constructor(
                         onError(error)
                         return@addSnapshotListener
                     }
+                    ReadMeter.doc(ReadMeter.Source.XP_EVENT, snapshot)
                     emit(snapshot?.data?.let { parse(it) })
                 }
             }.catch { com.sualtikasifi.cizimhafiza.util.NonFatal.report("XpEventRepositoryImpl", "listener failed", it) }.collect { event ->

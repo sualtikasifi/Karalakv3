@@ -1,5 +1,6 @@
 package com.sualtikasifi.cizimhafiza.data.repository
 
+import com.sualtikasifi.cizimhafiza.util.ReadMeter
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FirebaseFirestore
@@ -39,6 +40,7 @@ class FriendStreakRepositoryImpl @Inject constructor(
                     onError(error)
                     return@addSnapshotListener
                 }
+                ReadMeter.query(ReadMeter.Source.STREAKS, snapshot)
                 emit(snapshot?.documents.orEmpty().mapNotNull { it.toStreak(uid) })
             }
         }

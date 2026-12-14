@@ -56,6 +56,10 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import com.sualtikasifi.cizimhafiza.presentation.reports.console.Console
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
+import com.sualtikasifi.cizimhafiza.presentation.reports.console.ConsoleChip
+import com.sualtikasifi.cizimhafiza.presentation.wordcount.categoryEmoji
 import com.sualtikasifi.cizimhafiza.presentation.reports.console.ConsoleCard
 import com.sualtikasifi.cizimhafiza.presentation.reports.console.OpenRouterClient
 import com.sualtikasifi.cizimhafiza.presentation.reports.console.Segmented
@@ -202,6 +206,11 @@ internal fun LazyListScope.settingsTab(st: StudioState, vm: StudioViewModel) {
     }
 }
 
+/** A word lower-cased and without Turkish accents, so "kedi", "KEDİ" and "Kédi" find one another. */
+private fun foldForSearch(text: String): String = text.lowercase(java.util.Locale("tr"))
+    .map { when (it) { 'ç' -> 'c'; 'ğ' -> 'g'; 'ı' -> 'i'; 'ö' -> 'o'; 'ş' -> 's'; 'ü' -> 'u'; 'â' -> 'a'; 'î' -> 'i'; 'û' -> 'u'; 'é' -> 'e'; else -> it } }
+    .joinToString("")
+
 /** Step 1: the latest drawings of the pool; the first one chosen is the video's. */
 internal fun LazyListScope.stepChoose(st: StudioState, vm: StudioViewModel) {
     val r = st.real
@@ -230,8 +239,31 @@ internal fun LazyListScope.stepChoose(st: StudioState, vm: StudioViewModel) {
                 if (p != null && p.reveals.isNotEmpty()) SmallLink("Seçimi temizle (kütüphane durur)", Console.Critical) { vm.resetReal() }
             }
         }
-        val own = st.drawings.map { RecentDrawing("sude-${-it.id}", it.word, 20, "Sude", 0, "", it.strokes) }
-        val goneOwn = p?.drawings?.filter { d -> d.id in chosenIds && own.none { it.id == d.id } }
+        // find a drawing: by a word typed in (accents and capitals do not matter) and by category
+        val categories = st.drawings.map { it.category }.filter { it.isNotBlank() }.distinct().sorted()
+        item(key = "own-find") {
+            ConsoleCard(Modifier.fillMaxWidth()) {
+                Field("Kelime ara", r.ownQuery, { vm.setOwnQuery(it) })
+                if (categories.isNotEmpty()) Row(
+                    Modifier.padding(top = 8.dp).horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    ConsoleChip("Tümü", r.ownCategory == null, { vm.setOwnCategory(null) })
+                    categories.forEach { c ->
+                        ConsoleChip(categoryEmoji(c) + " " + c, r.ownCategory == c, { vm.setOwnCategory(c) })
+                    }
+                }
+            }
+        }
+        val wanted = foldForSearch(r.ownQuery.trim())
+        val shownOwn = st.drawings.filter { d ->
+            (r.ownCategory == null || d.category == r.ownCategory) && (wanted.isEmpty() || foldForSearch(d.word).contains(wanted))
+        }
+        if (r.ownQuery.isNotBlank() || r.ownCategory != null) item(key = "own-count") {
+            Text(if (shownOwn.isEmpty()) "Bu aramaya uyan çizim yok." else "${shownOwn.size} çizim bulundu (toplam ${st.drawings.size})", style = Console.Small)
+        }
+        val own = shownOwn.map { RecentDrawing("sude-${-it.id}", it.word, 20, "Sude", 0, "", it.strokes) }
+        val goneOwn = p?.drawings?.filter { d -> d.id in chosenIds && st.drawings.none { "sude-${-it.id}" == d.id } }
             ?.map { RecentDrawing(it.id, it.word, it.seconds, it.nickname, it.level, it.frameId, it.strokes) }.orEmpty()
         (goneOwn + own).chunked(3).forEach { row ->
             item(key = "ro-" + row.first().id) {

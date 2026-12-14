@@ -1,5 +1,6 @@
 package com.sualtikasifi.cizimhafiza.data.repository
 
+import com.sualtikasifi.cizimhafiza.util.ReadMeter
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
@@ -116,6 +117,7 @@ class BotTrainingRepositoryImpl @Inject constructor(
                     return@addSnapshotListener
                 }
                 if (snapshot == null) return@addSnapshotListener
+                ReadMeter.query(ReadMeter.Source.BOT_TRAINING, snapshot)
                 trySend(snapshot.documents.mapNotNull { it.id.toIntOrNull() }.toSet())
             }
         }
@@ -151,6 +153,7 @@ class BotTrainingRepositoryImpl @Inject constructor(
                 }
                 sawServerSnapshot = true
             }
+            ReadMeter.doc(ReadMeter.Source.BOT_TRAINING, snapshot)
             val ids = (snapshot.get(FIELD_WORD_IDS) as? List<*>)
                 .orEmpty()
                 .mapNotNull { (it as? Number)?.toInt() }

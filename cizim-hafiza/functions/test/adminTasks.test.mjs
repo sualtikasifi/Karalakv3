@@ -7,6 +7,8 @@ test("a device's counters are held to what one phone can produce in a day", () =
   assert.equal(capPerDevice("app__open__count", 9_999_999), 2000);
   assert.equal(capPerDevice("rev__reward__micros", 90_000_000), 20_000_000);
   assert.equal(capPerDevice("app__open__count", -4), 0);
+  assert.equal(capPerDevice("rd__room", 120_000), 120_000);
+  assert.equal(capPerDevice("rd__room", 9_999_999), 500_000);
   assert.equal(capPerDevice("app__open__count", "12"), 0);
   assert.equal(capPerDevice("app__open__count", NaN), 0);
 });

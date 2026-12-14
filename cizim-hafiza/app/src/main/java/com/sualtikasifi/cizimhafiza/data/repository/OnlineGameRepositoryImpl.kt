@@ -1,5 +1,6 @@
 package com.sualtikasifi.cizimhafiza.data.repository
 
+import com.sualtikasifi.cizimhafiza.util.ReadMeter
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FieldValue
@@ -187,6 +188,7 @@ class OnlineGameRepositoryImpl @Inject constructor(
                     onError(error)
                     return@addSnapshotListener
                 }
+                ReadMeter.doc(ReadMeter.Source.ROOM, snapshot)
                 emit(snapshot?.toOnlineRoom())
             }
         }
@@ -395,6 +397,7 @@ class OnlineGameRepositoryImpl @Inject constructor(
                         onError(error)
                         return@addSnapshotListener
                     }
+                    ReadMeter.query(ReadMeter.Source.REACTIONS, snapshot)
                     val reactions = snapshot?.documents?.mapNotNull { doc ->
                         val reactionUid = doc.getString("uid") ?: return@mapNotNull null
                         val emoji = doc.getString("emoji") ?: return@mapNotNull null

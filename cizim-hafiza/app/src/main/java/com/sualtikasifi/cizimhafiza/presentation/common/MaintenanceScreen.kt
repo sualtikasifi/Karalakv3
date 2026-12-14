@@ -42,7 +42,12 @@ fun MaintenanceHost() {
     DisposableEffect(Unit) {
         val reg = runCatching {
             FirebaseFirestore.getInstance().document("config/maintenance")
-                .addSnapshotListener { snap, err -> if (err == null) MaintenanceGate.apply(snap?.takeIf { it.exists() }?.data) }
+                .addSnapshotListener { snap, err ->
+                    if (err == null) {
+                        com.sualtikasifi.cizimhafiza.util.ReadMeter.doc(com.sualtikasifi.cizimhafiza.util.ReadMeter.Source.MAINTENANCE, snap)
+                        MaintenanceGate.apply(snap?.takeIf { it.exists() }?.data)
+                    }
+                }
         }.getOrNull()
         onDispose { reg?.remove() }
     }
