@@ -166,12 +166,12 @@ class ElevenLabs(private val apiKey: String) {
         /** Karalak's own voice first (the default), then a few of ElevenLabs' voices to compare with. */
         val PRESETS = listOf(
             Voice("Z6T21S2OyYi1iLYXumk4", "Karalak", "Karalak'ın sesi"),
-            Voice("cgSgspJ2msm6clMCkdW9", "Jessica", "neşeli, genç"),
-            Voice("FGY2WhTYpPnrIDTdsKH5", "Laura", "heyecanlı"),
-            Voice("pFZP5JQG7iQjIQuC4Bku", "Lily", "yumuşak"),
-            Voice("TX3LPaxmHKxFdv7VOQHJ", "Liam", "enerjik, genç erkek"),
-            Voice("IKne3meq5aSn9XLyUdCD", "Charlie", "kendinden emin"),
-            Voice("N2lVS1w4EtoT3dr4eOWO", "Callum", "muzip")
+            Voice("cgSgspJ2msm6clMCkdW9", "Jessica", "genç kadın, neşeli"),
+            Voice("FGY2WhTYpPnrIDTdsKH5", "Laura", "kadın, heyecanlı"),
+            Voice("pFZP5JQG7iQjIQuC4Bku", "Lily", "kadın, yumuşak"),
+            Voice("TX3LPaxmHKxFdv7VOQHJ", "Liam", "genç erkek, enerjik"),
+            Voice("IKne3meq5aSn9XLyUdCD", "Charlie", "erkek, kendinden emin"),
+            Voice("N2lVS1w4EtoT3dr4eOWO", "Callum", "erkek, muzip")
         )
 
         /** v3's delivery for each of Karalak's moods; v3 reads a bracketed tag as how to say what follows. */
