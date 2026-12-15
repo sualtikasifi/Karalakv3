@@ -122,7 +122,9 @@ data class RealReveal(
     /** "Tom Curtis": the comments read out over the video, one after another (see [CommentTimeline]). */
     val comments: List<RealComment> = emptyList(),
     /** Where the comment card sits: its middle as a share of the frame's height. */
-    val commentY: Float = CommentTimeline.DEFAULT_Y
+    val commentY: Float = CommentTimeline.DEFAULT_Y,
+    /** How fast the comments are read unless one has its own pace (see [CommentTimeline.DEFAULT_SPEED]). */
+    val commentSpeed: Float = CommentTimeline.DEFAULT_SPEED
 ) {
     /** Whether one of the written scenes is chosen (the "Sahne" screen is done); the assistant writes no draft of its own any more. */
     val sceneChosen: Boolean get() = motion.isNotBlank() && pitches.any { it.scene.take(1800) == motion }
