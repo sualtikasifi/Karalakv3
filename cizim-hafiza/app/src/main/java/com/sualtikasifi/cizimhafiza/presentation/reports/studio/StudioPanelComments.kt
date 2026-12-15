@@ -4,6 +4,14 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
+import androidx.compose.ui.unit.sp
+import kotlin.math.roundToInt
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Surface
 import androidx.compose.ui.draw.clip
@@ -58,9 +66,9 @@ internal fun LazyListScope.curtisCommentItems(st: StudioState, vm: StudioViewMod
             }
             if (f.comments.isNotEmpty()) {
                 Text("Hepsi için (bir yorumun kendi ayarı yoksa bunlar geçerli)", style = Console.Label, modifier = Modifier.padding(top = 8.dp))
-                LabeledSlider("Kartın yeri", f.commentY, COMMENT_Y_MIN..COMMENT_Y_MAX) { vm.setCommentY(it); vm.previewComment(0) }
-                LabeledSlider("Okuma hızı", f.commentSpeed, CommentTimeline.SPEED_MIN..CommentTimeline.SPEED_MAX, onDone = { f.comments.indexOfFirst { it.voiced }.takeIf { it >= 0 }?.let(vm::listenComment) }) { vm.setCommentSpeed(it) }
-                Text("Kartın yeri: 0,12 en üst, 0,88 en alt. Okuma hızı: 1 ElevenLabs'in hızı; yükseldikçe ses hızlanır, kalınlığı değişmez. Sürgüyü bırakınca yorum yeni hızla çalar (önizleme sessizdir). Hızı değiştirmek için yeniden seslendirmek gerekmez.", style = Console.Small)
+                StepSlider("Kartın yeri", f.commentY, COMMENT_Y_MIN..COMMENT_Y_MAX, Y_STEP, ::placeText) { vm.setCommentY(it); vm.previewComment(0) }
+                StepSlider("Okuma hızı", f.commentSpeed, CommentTimeline.SPEED_MIN..CommentTimeline.SPEED_MAX, SPEED_STEP, ::speedText, onDone = { f.comments.indexOfFirst { it.voiced }.takeIf { it >= 0 }?.let(vm::listenComment) }) { vm.setCommentSpeed(it) }
+                Text("Kartın yeri: %12 en üst, %88 en alt. − ve + ince ayar yapar. Okuma hızı: 1 ElevenLabs'in hızı; yükseldikçe ses hızlanır, kalınlığı değişmez. Sürgüyü bırakınca yorum yeni hızla çalar (önizleme sessizdir). Hızı değiştirmek için yeniden seslendirmek gerekmez.", style = Console.Small)
             }
         }
     }
@@ -85,8 +93,8 @@ private fun CommentCardEditor(i: Int, c: RealComment, st: StudioState, vm: Studi
         }
         StartField(c.startMs, CommentTimeline.earliestAt(all, i, globalSpeed), st.previewMs, { ms -> vm.editComment(i, saveNow = true) { it.copy(startMs = ms) } })
         VoicePicker(c.voiceId, st) { id -> vm.editComment(i, saveNow = true) { it.withVoiceId(id) } }
-        OwnSlider("Kartın yeri", c.y, globalY, COMMENT_Y_MIN..COMMENT_Y_MAX, unset = -1f, onChange = { v -> vm.editComment(i) { it.copy(y = v) }; vm.previewComment(i) })
-        OwnSlider("Okuma hızı", c.speed, globalSpeed, CommentTimeline.SPEED_MIN..CommentTimeline.SPEED_MAX, unset = 0f, onDone = { if (c.voiced) vm.listenComment(i) }, onChange = { v -> vm.editComment(i) { it.copy(speed = v) } })
+        OwnSlider("Kartın yeri", c.y, globalY, COMMENT_Y_MIN..COMMENT_Y_MAX, unset = -1f, step = Y_STEP, format = ::placeText, onChange = { v -> vm.editComment(i) { it.copy(y = v) }; vm.previewComment(i) })
+        OwnSlider("Okuma hızı", c.speed, globalSpeed, CommentTimeline.SPEED_MIN..CommentTimeline.SPEED_MAX, unset = 0f, step = SPEED_STEP, format = ::speedText, onDone = { if (c.voiced) vm.listenComment(i) }, onChange = { v -> vm.editComment(i) { it.copy(speed = v) } })
         PauseRow(c.pause) { on -> vm.editComment(i, saveNow = true) { it.copy(pause = on) } }
         Text(
             if (c.voiced) "Ses hazır · ${"%.1f".format(c.voiceMs / 1000f)} sn (videoda ${"%.1f".format(c.readMs(globalSpeed) / 1000f)} sn)" else "Seslendirilmedi: kart okuma süresi kadar sessiz görünür.",
@@ -194,13 +202,62 @@ private fun VoicePicker(voiceId: String, st: StudioState, onPick: (String) -> Un
 
 /** A comment's own value of a setting the whole video has too: it follows the video's until it is moved, and goes back with "Hepsiyle aynı". */
 @Composable
-private fun OwnSlider(label: String, own: Float, global: Float, range: ClosedFloatingPointRange<Float>, unset: Float, onDone: (() -> Unit)? = null, onChange: (Float) -> Unit) {
+private fun OwnSlider(label: String, own: Float, global: Float, range: ClosedFloatingPointRange<Float>, unset: Float, step: Float, format: (Float) -> String, onDone: (() -> Unit)? = null, onChange: (Float) -> Unit) {
     val isOwn = own != unset
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Column(Modifier.weight(1f)) { LabeledSlider(label, if (isOwn) own else global, range, onDone = onDone) { onChange(it) } }
-        if (isOwn) SmallLink("Hepsiyle aynı") { onChange(unset) }
+    StepSlider(label, if (isOwn) own else global, range, step, format, reset = if (isOwn) ({ onChange(unset) }) else null, onDone = onDone, onChange = onChange)
+}
+
+/**
+ * A setting on a slider the whole card's width, with − and + on its sides for a fine step; above it its name, its value
+ * and (for a comment's own value) "Hepsiyle aynı".
+ */
+@Composable
+private fun StepSlider(
+    label: String, value: Float, range: ClosedFloatingPointRange<Float>, step: Float, format: (Float) -> String,
+    reset: (() -> Unit)? = null, onDone: (() -> Unit)? = null, onChange: (Float) -> Unit
+) {
+    fun snap(v: Float) = (kotlin.math.round(v / step) * step).coerceIn(range.start, range.endInclusive)
+    Column(Modifier.fillMaxWidth().padding(top = 8.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(label, style = Console.Label, modifier = Modifier.weight(1f))
+            Text(format(value), style = Console.Subtitle)
+            if (reset != null) {
+                Spacer(Modifier.width(10.dp))
+                SmallLink("Hepsiyle aynı", onClick = reset)
+            }
+        }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            StepButton("−", value > range.start) { onChange(snap(value - step)); onDone?.invoke() }
+            Slider(
+                value = value.coerceIn(range.start, range.endInclusive), onValueChange = onChange, valueRange = range, onValueChangeFinished = onDone,
+                colors = SliderDefaults.colors(thumbColor = Console.Accent, activeTrackColor = Console.Accent),
+                modifier = Modifier.weight(1f).padding(horizontal = 6.dp)
+            )
+            StepButton("+", value < range.endInclusive) { onChange(snap(value + step)); onDone?.invoke() }
+        }
     }
 }
+
+@Composable
+private fun StepButton(text: String, enabled: Boolean, onClick: () -> Unit) {
+    Surface(
+        shape = CircleShape, color = if (enabled) Console.AccentSoft else Console.Surface,
+        border = BorderStroke(1.dp, if (enabled) Console.Accent else Console.Border),
+        modifier = Modifier.size(40.dp).clip(CircleShape).clickable(enabled = enabled, onClick = onClick)
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            Text(text, style = Console.Subtitle.copy(color = if (enabled) Console.Accent else Console.InkMuted, fontSize = 22.sp))
+        }
+    }
+}
+
+private const val Y_STEP = 0.02f
+private const val SPEED_STEP = 0.05f
+
+/** Where the card sits, as a share of the height from the top: "%50". */
+private fun placeText(y: Float) = "%" + (y * 100).roundToInt()
+
+private fun speedText(v: Float) = String.format(java.util.Locale.US, "%.2fx", v)
 
 @Composable
 private fun PauseRow(on: Boolean, onChange: (Boolean) -> Unit) {
