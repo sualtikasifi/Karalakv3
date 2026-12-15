@@ -46,7 +46,7 @@ class RealPreviewActivity : Activity() {
             RealDrawing("b", spoon(), "bağlama", 7, "Zeynep", 12, com.sualtikasifi.cizimhafiza.domain.model.AvatarFrame.entries.filter { !it.retired }.last().name),
             RealDrawing("c", cat(), "kedi", 5, "", 28, "")
         )
-        val bmp = Bitmap.createBitmap(RealRenderer.W, RealRenderer.H, Bitmap.Config.ARGB_8888)
+        val bmp = Bitmap.createBitmap(RealRenderer.W, RealRenderer.FULL_H, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bmp)
         var n = 0
         fun shoot(name: String, renderer: RealRenderer, t: Long) {

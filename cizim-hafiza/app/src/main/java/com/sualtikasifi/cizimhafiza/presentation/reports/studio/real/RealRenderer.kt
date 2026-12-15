@@ -29,7 +29,7 @@ import kotlin.math.hypot
 import kotlin.math.min
 
 /**
- * Draws a "Gerçek Olsaydı" video in 1080×2400, the proportions of a phone's full screen (bg_draw is 1080×2401, so the
+ * Draws a "Gerçek Olsaydı" video in 1080×2400 ("Tom Curtis": 1080×1920, see [CURTIS_H]), the proportions of a phone's full screen (bg_draw is 1080×2401, so the
  * game's drawing screen fits it one to one): one drawing's, the project's featured one. It opens on that screen as the
  * game has it: the match clock and progress, the sound button, the countdown ring, its word on the notepad, the
  * canvas with the "+10 Saniye" joker and the tray with the drawing tools and the "+10 sn" ad button; the drawing is
@@ -97,6 +97,8 @@ class RealRenderer(
     /** The language of the comment card's own words ("Yanıtla"). */
     commentLang: com.sualtikasifi.cizimhafiza.presentation.reports.studio.StudioLang = com.sualtikasifi.cizimhafiza.presentation.reports.studio.StudioLang.Tr
 ) : VoicedVideo {
+    /** The frame's height: 9:16 for "Tom Curtis" (it never shows the game's screen), the phone's 9:20 otherwise. */
+    private val H: Int = if (curtis != null) CURTIS_H else FULL_H
     /** The video is one drawing's: the project's featured one. */
     private val featured = project.featured
     private val shown = listOfNotNull(featured)
@@ -714,7 +716,7 @@ class RealRenderer(
     }
 
     /**
-     * A clip's frame on the video. The video is 9:20, taller than the 9:16 clips, so a clip is shown whole, as wide as
+     * A clip's frame on the video. A 9:20 video is taller than the 9:16 clips, so a clip is shown whole, as wide as
      * the frame, its top and bottom bands filled by a soft darkened copy of itself (see [fitOnBackdrop]) instead of being
      * zoomed in and losing its sides. One already near the frame's shape just fills it.
      */
@@ -1039,7 +1041,10 @@ class RealRenderer(
 
     companion object {
         const val W = 1080
-        const val H = 2400
+        /** "Gerçek Olsaydı": a phone's whole screen (9:20), so the game's own drawing screen fits it one to one. */
+        const val FULL_H = 2400
+        /** "Tom Curtis": 9:16, the shape Shorts, TikTok and Reels show full screen (a taller video gets black bands or is cut). */
+        const val CURTIS_H = 1920
         const val FPS = 30
         /** The card's width on the frame; its height follows its own shape. */
         private const val CARD_W = 450f
