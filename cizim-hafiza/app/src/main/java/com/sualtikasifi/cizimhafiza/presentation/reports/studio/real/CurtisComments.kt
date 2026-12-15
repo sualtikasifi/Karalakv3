@@ -26,12 +26,23 @@ data class RealComment(
     val age: String = "",
     val voice: String? = null,
     val voiceMs: Long = 0L,
-    val pause: Boolean = false
+    val pause: Boolean = false,
+    /** The ElevenLabs voice that reads it (empty: the one chosen in the voice settings): one comment a young man's, the next a girl's. */
+    val voiceId: String = "",
+    /** When its card comes in, in ms of the finished video; [AUTO]: right after the one before it. */
+    val startMs: Long = AUTO
 ) {
     /** The comment with new words; its voice goes unless the words stay the same. */
     fun withText(words: String): RealComment = if (words == text) this else copy(text = words, voice = null, voiceMs = 0L)
 
+    /** The comment read by another voice; the old reading goes with the old voice. */
+    fun withVoiceId(id: String): RealComment = if (id == voiceId) this else copy(voiceId = id, voice = null, voiceMs = 0L)
+
     val voiced: Boolean get() = voice != null && voiceMs > 0L
+
+    companion object {
+        const val AUTO = -1L
+    }
 }
 
 /** Where one comment is on the finished video: its card from [startMs] to [endMs], its voice from [voiceAt]. */
@@ -40,8 +51,9 @@ data class CommentSpan(val index: Int, val startMs: Long, val endMs: Long, val v
 }
 
 /**
- * When the comments come: one after another, the first once the opening's voice is done, each card up for as long
- * as its reading takes (a silent one for as long as it takes to read). A comment that pauses the video stretches it:
+ * When the comments come: each at the second it was given (without one, right after the one before it; the first at
+ * [FIRST_AT]), its card up for as long as its reading takes (a silent one for as long as it takes to read). A card never
+ * comes in before the one before it has gone. A comment that pauses the video stretches it:
  * the clip stands still on its frame for that long, and carries on where it stopped.
  */
 object CommentTimeline {
@@ -62,17 +74,20 @@ object CommentTimeline {
     /** The comments that are shown: those with words. */
     fun shown(comments: List<RealComment>): List<IndexedValue<RealComment>> = comments.withIndex().filter { it.value.text.isNotBlank() }.take(MAX)
 
-    /** The comments' places, the first at [firstAt] of the finished video. */
-    fun spans(comments: List<RealComment>, firstAt: Long): List<CommentSpan> {
-        var t = firstAt
+    /** The comments' places on the finished video. */
+    fun spans(comments: List<RealComment>): List<CommentSpan> {
+        var free = FIRST_AT
+        var gone = 0L
         return shown(comments).map { (i, c) ->
+            val start = if (c.startMs >= 0L) maxOf(c.startMs, gone) else free
             val ms = showMs(c)
-            CommentSpan(i, t, t + ms, t + VOICE_LEAD, if (c.voiced) c.voiceMs else 0L, c.pause).also { t += ms + GAP_MS }
+            CommentSpan(i, start, start + ms, start + VOICE_LEAD, if (c.voiced) c.voiceMs else 0L, c.pause).also { gone = start + ms; free = gone + GAP_MS }
         }
     }
 
-    /** When the first comment comes: after the opening's voice, when there is one. */
-    fun firstAt(hookVoiceMs: Long): Long = if (hookVoiceMs > 0L) maxOf(FIRST_AT, RealTimeline.VOICE_AT + hookVoiceMs + 400L) else FIRST_AT
+    /** The soonest comment [index] may come in: when the one before it has gone (0 for the first). */
+    fun earliestAt(comments: List<RealComment>, index: Int): Long =
+        spans(comments.mapIndexed { i, c -> if (i == index) c.copy(startMs = RealComment.AUTO) else c }).lastOrNull { it.index < index }?.endMs ?: 0L
 
     /** How long the video stands still in all. */
     fun pausedMs(spans: List<CommentSpan>): Long = spans.filter { it.pause }.sumOf { it.durationMs }

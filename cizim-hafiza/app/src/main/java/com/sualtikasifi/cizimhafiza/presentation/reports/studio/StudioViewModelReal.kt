@@ -1201,9 +1201,9 @@ private fun StudioViewModel.updateComments(saveNow: Boolean = false, change: (Li
 }
 
 /** Adds a comment at the end of the list; the next one's fields open under it. */
-fun StudioViewModel.addComment(user: String, text: String, likes: String, age: String, pause: Boolean) {
+fun StudioViewModel.addComment(user: String, text: String, likes: String, age: String, pause: Boolean, voiceId: String, startMs: Long) {
     if (text.isBlank()) return
-    updateComments(saveNow = true) { it + RealComment(user.trim().take(40), text.trim().take(COMMENT_CHARS), likes.trim().take(12), age.trim().take(12), pause = pause) }
+    updateComments(saveNow = true) { it + RealComment(user.trim().take(40), text.trim().take(COMMENT_CHARS), likes.trim().take(12), age.trim().take(12), pause = pause, voiceId = voiceId, startMs = startMs) }
     previewComment(_state.value.real.project?.opening?.comments?.lastIndex ?: 0)
 }
 
@@ -1225,7 +1225,7 @@ fun StudioViewModel.setCommentY(y: Float) {
 /** Moves the preview to a moment where comment [index] is up. */
 fun StudioViewModel.previewComment(index: Int) {
     val f = _state.value.real.project?.opening ?: return
-    val span = CommentTimeline.spans(f.comments, CommentTimeline.firstAt(if (f.hook.voice != null) f.hook.voiceMs else 0L)).firstOrNull { it.index == index } ?: return
+    val span = CommentTimeline.spans(f.comments).firstOrNull { it.index == index } ?: return
     setPreviewTime(span.startMs + minOf(600L, span.durationMs / 2))
 }
 
@@ -1238,7 +1238,8 @@ fun StudioViewModel.voiceComment(index: Int) {
     val c = _state.value.real.project?.opening?.comments?.getOrNull(index) ?: return
     if (c.text.isBlank()) return
     val client = elevenClient() ?: run { _state.update { it.copy(message = "Önce Araçlar › API anahtarları sayfasında ElevenLabs anahtarını gir.") }; return }
-    val spec = _state.value.eleven.spec
+    // the comment's own voice when one is picked, else the one in the voice settings
+    val spec = _state.value.eleven.spec.let { s -> if (c.voiceId.isBlank()) s else s.copy(voiceId = c.voiceId) }
     val line = SpokenLine(c.text.trim(), MascotEmotion.Neutral)
     updateReal { it.copy(commentVoicing = index) }
     viewModelScope.launch {
@@ -1250,7 +1251,7 @@ fun StudioViewModel.voiceComment(index: Int) {
             }
         }.onSuccess { (f, name, ms) ->
             // the words may have been changed while it was being voiced: the voice only goes with the words it says
-            editComment(index, saveNow = true) { cur -> if (cur.text.trim() == line.text) cur.copy(voice = name, voiceMs = ms) else cur }
+            editComment(index, saveNow = true) { cur -> if (cur.text.trim() == line.text && cur.voiceId == c.voiceId) cur.copy(voice = name, voiceMs = ms) else cur }
             pruneRealMedia()
             previewComment(index)
             play(f)

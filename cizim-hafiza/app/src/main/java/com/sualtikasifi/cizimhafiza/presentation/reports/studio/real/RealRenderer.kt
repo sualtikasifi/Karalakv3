@@ -110,7 +110,7 @@ class RealRenderer(
     }
     /** "Tom Curtis": when each comment is up on the finished video; a paused one stretches it (see [CommentTimeline]). */
     private val commentSpans: List<CommentSpan> = featured?.takeIf { curtis != null }?.let { f ->
-        CommentTimeline.spans(f.comments, CommentTimeline.firstAt(if (f.hook.voice != null) f.hook.voiceMs else 0L))
+        CommentTimeline.spans(f.comments)
     }.orEmpty()
     private val commentCard: CommentCard? = if (curtis != null && commentSpans.isNotEmpty()) CommentCard(assets, commentLang) else null
     /** How long the hook subtitle (and its voice) takes over the clip's start in the organic cut; the narration comes in after it. */

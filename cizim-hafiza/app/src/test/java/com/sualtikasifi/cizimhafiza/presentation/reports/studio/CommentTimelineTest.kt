@@ -11,7 +11,7 @@ class CommentTimelineTest {
 
     @Test
     fun commentsFollowOneAnother() {
-        val spans = CommentTimeline.spans(listOf(voiced(2000, false), voiced(1000, true)), 1200L)
+        val spans = CommentTimeline.spans(listOf(voiced(2000, false), voiced(1000, true)))
         assertEquals(2, spans.size)
         assertEquals(1200L, spans[0].startMs)
         assertEquals(1200L + CommentTimeline.VOICE_LEAD, spans[0].voiceAt)
@@ -20,14 +20,14 @@ class CommentTimelineTest {
 
     @Test
     fun blankCommentsAreSkipped() {
-        val spans = CommentTimeline.spans(listOf(RealComment(text = " "), voiced(1000, false)), 1200L)
+        val spans = CommentTimeline.spans(listOf(RealComment(text = " "), voiced(1000, false)))
         assertEquals(1, spans.size)
         assertEquals(1, spans[0].index)
     }
 
     @Test
     fun theVideoStandsStillOnlyThroughPausedComments() {
-        val spans = CommentTimeline.spans(listOf(voiced(2000, false), voiced(1000, true)), 1000L)
+        val spans = CommentTimeline.spans(listOf(voiced(2000, false), voiced(1000, true)))
         val p = spans[1]
         // before the pause the video runs as it is
         assertEquals(p.startMs - 1, CommentTimeline.sourceAt(p.startMs - 1, spans))
@@ -41,7 +41,7 @@ class CommentTimelineTest {
 
     @Test
     fun theClipSoundIsCutAroundAPause() {
-        val spans = CommentTimeline.spans(listOf(voiced(1000, true)), 2000L)
+        val spans = CommentTimeline.spans(listOf(voiced(1000, true).copy(startMs = 2000L)))
         val p = spans[0]
         val pieces = CommentTimeline.pieces(500L, 8500L, spans)
         assertEquals(2, pieces.size)
@@ -54,14 +54,29 @@ class CommentTimelineTest {
 
     @Test
     fun aPauseAfterTheClipLeavesItWhole() {
-        val spans = CommentTimeline.spans(listOf(voiced(1000, true)), 20_000L)
+        val spans = CommentTimeline.spans(listOf(voiced(1000, true).copy(startMs = 20_000L)))
         val pieces = CommentTimeline.pieces(500L, 8500L, spans)
         assertEquals(listOf(Triple(500L, 500L, 8000L)), pieces)
     }
 
     @Test
-    fun theFirstCommentWaitsForTheOpeningVoice() {
-        assertEquals(CommentTimeline.FIRST_AT, CommentTimeline.firstAt(0L))
-        assertTrue(CommentTimeline.firstAt(3000L) > 3000L)
+    fun aCommentComesInAtItsOwnSecond() {
+        val spans = CommentTimeline.spans(listOf(voiced(1000, false).copy(startMs = 4500L), voiced(1000, false).copy(startMs = 9000L)))
+        assertEquals(4500L, spans[0].startMs)
+        assertEquals(9000L, spans[1].startMs)
+    }
+
+    @Test
+    fun aCardNeverComesInBeforeTheOneBeforeItHasGone() {
+        val spans = CommentTimeline.spans(listOf(voiced(3000, false).copy(startMs = 2000L), voiced(1000, false).copy(startMs = 2500L)))
+        assertEquals(spans[0].endMs, spans[1].startMs)
+        assertEquals(spans[0].endMs, CommentTimeline.earliestAt(listOf(voiced(3000, false).copy(startMs = 2000L), voiced(1000, false)), 1))
+    }
+
+    @Test
+    fun anotherVoiceDropsTheReading() {
+        val c = voiced(1000, false).copy(voiceId = "a")
+        assertEquals(null, c.withVoiceId("b").voice)
+        assertEquals("v.mp3", c.withVoiceId("a").voice)
     }
 }
