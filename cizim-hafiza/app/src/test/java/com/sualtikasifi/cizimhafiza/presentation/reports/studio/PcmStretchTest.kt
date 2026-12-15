@@ -43,6 +43,16 @@ class PcmStretchTest {
     }
 
     @Test
+    fun theSpedUpVoiceWrittenForListeningReadsBackTheSame() {
+        val out = PcmOps.stretch(tone(220.0, 1.0), 1.25f)
+        val back = com.sualtikasifi.cizimhafiza.presentation.reports.studio.audio.WavReader.parse(
+            com.sualtikasifi.cizimhafiza.presentation.reports.studio.audio.WavWriter.bytes(out)
+        )
+        assertEquals(out.sampleRate, back.sampleRate)
+        assertTrue(out.samples.contentEquals(back.samples))
+    }
+
+    @Test
     fun speedOneLeavesItAlone() {
         val src = tone(220.0, 1.0)
         assertTrue(PcmOps.stretch(src, 1.0f) === src)

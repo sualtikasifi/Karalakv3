@@ -56,6 +56,19 @@ object WavReader {
     }
 }
 
+/** Writes mono 16-bit PCM as a WAV file, for playing a processed voice on the phone's own player. */
+object WavWriter {
+    fun bytes(pcm: Pcm): ByteArray {
+        val data = pcm.samples.size * 2
+        val buf = ByteBuffer.allocate(44 + data).order(ByteOrder.LITTLE_ENDIAN)
+        buf.put("RIFF".toByteArray(Charsets.US_ASCII)).putInt(36 + data).put("WAVE".toByteArray(Charsets.US_ASCII))
+        buf.put("fmt ".toByteArray(Charsets.US_ASCII)).putInt(16).putShort(1).putShort(1).putInt(pcm.sampleRate).putInt(pcm.sampleRate * 2).putShort(2).putShort(16)
+        buf.put("data".toByteArray(Charsets.US_ASCII)).putInt(data)
+        pcm.samples.forEach { buf.putShort(it) }
+        return buf.array()
+    }
+}
+
 object PcmOps {
     /** Linear-interpolation resampling: plenty for a voice track that ends up as AAC anyway. */
     fun resample(pcm: Pcm, toRate: Int): Pcm {

@@ -59,8 +59,8 @@ internal fun LazyListScope.curtisCommentItems(st: StudioState, vm: StudioViewMod
             if (f.comments.isNotEmpty()) {
                 Text("Hepsi için (bir yorumun kendi ayarı yoksa bunlar geçerli)", style = Console.Label, modifier = Modifier.padding(top = 8.dp))
                 LabeledSlider("Kartın yeri", f.commentY, COMMENT_Y_MIN..COMMENT_Y_MAX) { vm.setCommentY(it); vm.previewComment(0) }
-                LabeledSlider("Okuma hızı", f.commentSpeed, CommentTimeline.SPEED_MIN..CommentTimeline.SPEED_MAX) { vm.setCommentSpeed(it) }
-                Text("Kartın yeri: 0,12 en üst, 0,88 en alt. Okuma hızı: 1 ElevenLabs'in hızı; yükseldikçe ses hızlanır, kalınlığı değişmez. Hızı değiştirmek için yeniden seslendirmek gerekmez.", style = Console.Small)
+                LabeledSlider("Okuma hızı", f.commentSpeed, CommentTimeline.SPEED_MIN..CommentTimeline.SPEED_MAX, onDone = { f.comments.indexOfFirst { it.voiced }.takeIf { it >= 0 }?.let(vm::listenComment) }) { vm.setCommentSpeed(it) }
+                Text("Kartın yeri: 0,12 en üst, 0,88 en alt. Okuma hızı: 1 ElevenLabs'in hızı; yükseldikçe ses hızlanır, kalınlığı değişmez. Sürgüyü bırakınca yorum yeni hızla çalar (önizleme sessizdir). Hızı değiştirmek için yeniden seslendirmek gerekmez.", style = Console.Small)
             }
         }
     }
@@ -86,7 +86,7 @@ private fun CommentCardEditor(i: Int, c: RealComment, st: StudioState, vm: Studi
         StartField(c.startMs, CommentTimeline.earliestAt(all, i, globalSpeed), st.previewMs, { ms -> vm.editComment(i, saveNow = true) { it.copy(startMs = ms) } })
         VoicePicker(c.voiceId, st) { id -> vm.editComment(i, saveNow = true) { it.withVoiceId(id) } }
         OwnSlider("Kartın yeri", c.y, globalY, COMMENT_Y_MIN..COMMENT_Y_MAX, unset = -1f, onChange = { v -> vm.editComment(i) { it.copy(y = v) }; vm.previewComment(i) })
-        OwnSlider("Okuma hızı", c.speed, globalSpeed, CommentTimeline.SPEED_MIN..CommentTimeline.SPEED_MAX, unset = 0f, onChange = { v -> vm.editComment(i) { it.copy(speed = v) } })
+        OwnSlider("Okuma hızı", c.speed, globalSpeed, CommentTimeline.SPEED_MIN..CommentTimeline.SPEED_MAX, unset = 0f, onDone = { if (c.voiced) vm.listenComment(i) }, onChange = { v -> vm.editComment(i) { it.copy(speed = v) } })
         PauseRow(c.pause) { on -> vm.editComment(i, saveNow = true) { it.copy(pause = on) } }
         Text(
             if (c.voiced) "Ses hazır · ${"%.1f".format(c.voiceMs / 1000f)} sn (videoda ${"%.1f".format(c.readMs(globalSpeed) / 1000f)} sn)" else "Seslendirilmedi: kart okuma süresi kadar sessiz görünür.",
@@ -194,10 +194,10 @@ private fun VoicePicker(voiceId: String, st: StudioState, onPick: (String) -> Un
 
 /** A comment's own value of a setting the whole video has too: it follows the video's until it is moved, and goes back with "Hepsiyle aynı". */
 @Composable
-private fun OwnSlider(label: String, own: Float, global: Float, range: ClosedFloatingPointRange<Float>, unset: Float, onChange: (Float) -> Unit) {
+private fun OwnSlider(label: String, own: Float, global: Float, range: ClosedFloatingPointRange<Float>, unset: Float, onDone: (() -> Unit)? = null, onChange: (Float) -> Unit) {
     val isOwn = own != unset
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Column(Modifier.weight(1f)) { LabeledSlider(label, if (isOwn) own else global, range) { onChange(it) } }
+        Column(Modifier.weight(1f)) { LabeledSlider(label, if (isOwn) own else global, range, onDone = onDone) { onChange(it) } }
         if (isOwn) SmallLink("Hepsiyle aynı") { onChange(unset) }
     }
 }

@@ -1260,7 +1260,7 @@ fun StudioViewModel.voiceComment(index: Int) {
             editComment(index, saveNow = true) { cur -> if (cur.text.trim() == line.text && cur.voiceId == c.voiceId) cur.copy(voice = name, voiceMs = ms) else cur }
             pruneRealMedia()
             previewComment(index)
-            play(f)
+            listenComment(index)
         }.onFailure { e -> _state.update { it.copy(message = "Seslendirilemedi: ${e.message}") } }
         updateReal { it.copy(commentVoicing = null) }
         refreshEleven()
@@ -1271,7 +1271,19 @@ fun StudioViewModel.voiceComment(index: Int) {
 fun StudioViewModel.listenComment(index: Int) {
     val f = _state.value.real.project?.opening ?: return
     val c = f.comments.getOrNull(index) ?: return
-    c.voice?.let { realStore.file(it) }?.takeIf { it.exists() }?.let { play(it, speed = c.speedOf(f.commentSpeed)) }
+    val file = c.voice?.let { realStore.file(it) }?.takeIf { it.exists() } ?: return
+    val speed = c.speedOf(f.commentSpeed)
+    // sped up the very way the video does it (not by the phone's player), so what is heard here is what the video says
+    viewModelScope.launch {
+        val wav = withContext(Dispatchers.Default) {
+            runCatching {
+                val raw = ClipAudio.decode(file, VOICE_MAX_MS) ?: error("Ses çözülemedi")
+                val pcm = com.sualtikasifi.cizimhafiza.presentation.reports.studio.audio.PcmOps.stretch(raw, speed)
+                File(context.cacheDir, "studio_comment_listen.wav").apply { writeBytes(com.sualtikasifi.cizimhafiza.presentation.reports.studio.audio.WavWriter.bytes(pcm)) }
+            }.getOrNull()
+        } ?: run { play(file); return@launch }
+        play(wav)
+    }
 }
 
 internal const val COMMENT_CHARS = 220

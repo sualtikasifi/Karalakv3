@@ -275,11 +275,11 @@ internal fun StepButton(symbol: String, onStep: () -> Unit) {
 }
 
 @Composable
-internal fun LabeledSlider(label: String, value: Float, range: ClosedFloatingPointRange<Float>, onChange: (Float) -> Unit) {
+internal fun LabeledSlider(label: String, value: Float, range: ClosedFloatingPointRange<Float>, onDone: (() -> Unit)? = null, onChange: (Float) -> Unit) {
     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 4.dp)) {
         Text(label, style = Console.Small, modifier = Modifier.width(100.dp))
         Slider(
-            value = value, onValueChange = onChange, valueRange = range,
+            value = value, onValueChange = onChange, valueRange = range, onValueChangeFinished = onDone,
             colors = SliderDefaults.colors(thumbColor = Console.Accent, activeTrackColor = Console.Accent),
             modifier = Modifier.weight(1f)
         )
