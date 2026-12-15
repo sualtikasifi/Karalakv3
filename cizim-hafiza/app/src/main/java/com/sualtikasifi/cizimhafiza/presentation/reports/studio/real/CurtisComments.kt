@@ -30,7 +30,11 @@ data class RealComment(
     /** The ElevenLabs voice that reads it (empty: the one chosen in the voice settings): one comment a young man's, the next a girl's. */
     val voiceId: String = "",
     /** When its card comes in, in ms of the finished video; [AUTO]: right after the one before it. */
-    val startMs: Long = AUTO
+    val startMs: Long = AUTO,
+    /** How fast it is read, pitch kept (1 = as recorded); 0: the video's [RealReveal.commentSpeed]. */
+    val speed: Float = 0f,
+    /** Where its card sits (its middle, as a share of the video's height); below 0: the video's [RealReveal.commentY]. */
+    val y: Float = -1f
 ) {
     /** The comment with new words; its voice goes unless the words stay the same. */
     fun withText(words: String): RealComment = if (words == text) this else copy(text = words, voice = null, voiceMs = 0L)
@@ -40,13 +44,18 @@ data class RealComment(
 
     val voiced: Boolean get() = voice != null && voiceMs > 0L
 
+    /** How long the reading takes as played, at [global] speed unless it has its own. */
+    fun readMs(global: Float): Long = if (voiceMs <= 0L) 0L else (voiceMs / speedOf(global)).toLong()
+
+    fun speedOf(global: Float): Float = (if (speed > 0f) speed else global).coerceIn(CommentTimeline.SPEED_MIN, CommentTimeline.SPEED_MAX)
+
     companion object {
         const val AUTO = -1L
     }
 }
 
 /** Where one comment is on the finished video: its card from [startMs] to [endMs], its voice from [voiceAt]. */
-data class CommentSpan(val index: Int, val startMs: Long, val endMs: Long, val voiceAt: Long, val voiceMs: Long, val pause: Boolean) {
+data class CommentSpan(val index: Int, val startMs: Long, val endMs: Long, val voiceAt: Long, val voiceMs: Long, val pause: Boolean, val speed: Float = 1f) {
     val durationMs: Long get() = endMs - startMs
 }
 
@@ -59,6 +68,10 @@ data class CommentSpan(val index: Int, val startMs: Long, val endMs: Long, val v
 object CommentTimeline {
     const val MAX = 8
     const val DEFAULT_Y = 0.5f
+    /** A comment is read this much faster than ElevenLabs says it unless asked otherwise: its pace is slow for a short video. */
+    const val DEFAULT_SPEED = 1.25f
+    const val SPEED_MIN = 0.8f
+    const val SPEED_MAX = 1.8f
     const val FIRST_AT = 1_200L
     /** The card comes in over this long, and its voice a beat after it. */
     const val POP_MS = 220L
@@ -68,26 +81,26 @@ object CommentTimeline {
     const val GAP_MS = 250L
 
     /** How long a comment's card stays up. */
-    fun showMs(c: RealComment): Long =
-        if (c.voiced) VOICE_LEAD + c.voiceMs + TAIL_MS else (1_200L + c.text.trim().length * 45L).coerceIn(1_800L, 5_000L)
+    fun showMs(c: RealComment, speed: Float = 1f): Long =
+        if (c.voiced) VOICE_LEAD + c.readMs(speed) + TAIL_MS else (1_200L + c.text.trim().length * 45L).coerceIn(1_800L, 5_000L)
 
     /** The comments that are shown: those with words. */
     fun shown(comments: List<RealComment>): List<IndexedValue<RealComment>> = comments.withIndex().filter { it.value.text.isNotBlank() }.take(MAX)
 
     /** The comments' places on the finished video. */
-    fun spans(comments: List<RealComment>): List<CommentSpan> {
+    fun spans(comments: List<RealComment>, speed: Float = 1f): List<CommentSpan> {
         var free = FIRST_AT
         var gone = 0L
         return shown(comments).map { (i, c) ->
             val start = if (c.startMs >= 0L) maxOf(c.startMs, gone) else free
-            val ms = showMs(c)
-            CommentSpan(i, start, start + ms, start + VOICE_LEAD, if (c.voiced) c.voiceMs else 0L, c.pause).also { gone = start + ms; free = gone + GAP_MS }
+            val ms = showMs(c, speed)
+            CommentSpan(i, start, start + ms, start + VOICE_LEAD, if (c.voiced) c.readMs(speed) else 0L, c.pause, c.speedOf(speed)).also { gone = start + ms; free = gone + GAP_MS }
         }
     }
 
     /** The soonest comment [index] may come in: when the one before it has gone (0 for the first). */
-    fun earliestAt(comments: List<RealComment>, index: Int): Long =
-        spans(comments.mapIndexed { i, c -> if (i == index) c.copy(startMs = RealComment.AUTO) else c }).lastOrNull { it.index < index }?.endMs ?: 0L
+    fun earliestAt(comments: List<RealComment>, index: Int, speed: Float = 1f): Long =
+        spans(comments.mapIndexed { i, c -> if (i == index) c.copy(startMs = RealComment.AUTO) else c }, speed).lastOrNull { it.index < index }?.endMs ?: 0L
 
     /** How long the video stands still in all. */
     fun pausedMs(spans: List<CommentSpan>): Long = spans.filter { it.pause }.sumOf { it.durationMs }

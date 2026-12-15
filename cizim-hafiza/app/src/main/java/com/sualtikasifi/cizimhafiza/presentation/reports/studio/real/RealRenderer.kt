@@ -110,7 +110,7 @@ class RealRenderer(
     }
     /** "Tom Curtis": when each comment is up on the finished video; a paused one stretches it (see [CommentTimeline]). */
     private val commentSpans: List<CommentSpan> = featured?.takeIf { curtis != null }?.let { f ->
-        CommentTimeline.spans(f.comments)
+        CommentTimeline.spans(f.comments, f.commentSpeed)
     }.orEmpty()
     private val commentCard: CommentCard? = if (curtis != null && commentSpans.isNotEmpty()) CommentCard(assets, commentLang) else null
     /** How long the hook subtitle (and its voice) takes over the clip's start in the organic cut; the narration comes in after it. */
@@ -131,7 +131,7 @@ class RealRenderer(
         val f = featured ?: return@buildList
         // "Tom Curtis": each comment read out while its card is up; the clip's sound and the music step back for it
         val commentVoices = commentSpans.mapNotNull { sp -> commentVoiceFiles.getOrNull(sp.index)?.takeIf { sp.voiceMs > 0L }?.let { sp to it } }
-        commentVoices.forEach { (sp, file) -> add(ClipSound(file, sp.voiceAt, sp.voiceMs, 1f, voice = true)) }
+        commentVoices.forEach { (sp, file) -> add(ClipSound(file, sp.voiceAt, sp.voiceMs, 1f, voice = true, speed = sp.speed)) }
         // where Karalak speaks, for the clip's sound and the music to step back
         val voices = commentVoices.map { (sp, _) -> sp.voiceAt..sp.voiceAt + sp.voiceMs } + events.mapNotNull { e ->
             val line = when (e.phase) {
@@ -334,7 +334,7 @@ class RealRenderer(
         val f = featured ?: return
         val sp = commentSpans.firstOrNull { t >= it.startMs && t < it.endMs } ?: return
         val c = f.comments.getOrNull(sp.index) ?: return
-        painter.draw(canvas, c, (t - sp.startMs).toFloat() / sp.durationMs, sp.durationMs, W, H, f.commentY)
+        painter.draw(canvas, c, (t - sp.startMs).toFloat() / sp.durationMs, sp.durationMs, W, H, if (c.y >= 0f) c.y else f.commentY)
     }
 
     /** One clip's picture ([at] ms into it; below 0 its still first frame) with its drawing's layer over it. */

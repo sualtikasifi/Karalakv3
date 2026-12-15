@@ -57,25 +57,21 @@ internal fun LazyListScope.curtisCommentItems(st: StudioState, vm: StudioViewMod
                 SmallLink("Ses ayarları") { vm.setRealTab(RealTab.Settings) }
             }
             if (f.comments.isNotEmpty()) {
-                Text("Kartın yeri", style = Console.Label, modifier = Modifier.padding(top = 8.dp))
-                val places = listOf(0.36f to "Üst", 0.5f to "Orta", 0.66f to "Alt")
-                Segmented(
-                    options = places.map { it.second to it.second },
-                    selected = places.minByOrNull { kotlin.math.abs(it.first - f.commentY) }?.second ?: "Orta",
-                    onSelect = { name -> places.find { it.second == name }?.let { vm.setCommentY(it.first) } },
-                    modifier = Modifier.fillMaxWidth()
-                )
+                Text("Hepsi için (bir yorumun kendi ayarı yoksa bunlar geçerli)", style = Console.Label, modifier = Modifier.padding(top = 8.dp))
+                LabeledSlider("Kartın yeri", f.commentY, COMMENT_Y_MIN..COMMENT_Y_MAX) { vm.setCommentY(it); vm.previewComment(0) }
+                LabeledSlider("Okuma hızı", f.commentSpeed, CommentTimeline.SPEED_MIN..CommentTimeline.SPEED_MAX) { vm.setCommentSpeed(it) }
+                Text("Kartın yeri: 0,12 en üst, 0,88 en alt. Okuma hızı: 1 ElevenLabs'in hızı; yükseldikçe ses hızlanır, kalınlığı değişmez. Hızı değiştirmek için yeniden seslendirmek gerekmez.", style = Console.Small)
             }
         }
     }
     f.comments.forEachIndexed { i, c ->
-        item(key = "cm-$i") { CommentCardEditor(i, c, st, vm, f.comments) }
+        item(key = "cm-$i") { CommentCardEditor(i, c, st, vm, f.comments, f.commentSpeed, f.commentY) }
     }
     if (f.comments.size < CommentTimeline.MAX) item(key = "cm-new-${f.comments.size}") { NewComment(f.comments.size, st, vm) }
 }
 
 @Composable
-private fun CommentCardEditor(i: Int, c: RealComment, st: StudioState, vm: StudioViewModel, all: List<RealComment>) {
+private fun CommentCardEditor(i: Int, c: RealComment, st: StudioState, vm: StudioViewModel, all: List<RealComment>, globalSpeed: Float, globalY: Float) {
     ConsoleCard(Modifier.fillMaxWidth()) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text("${i + 1}. yorum", style = Console.Subtitle, modifier = Modifier.weight(1f))
@@ -87,11 +83,13 @@ private fun CommentCardEditor(i: Int, c: RealComment, st: StudioState, vm: Studi
             Column(Modifier.weight(1f)) { Field("Beğeni (ör. 5.605)", c.likes, { v -> vm.editComment(i) { it.copy(likes = v.take(12)) } }) }
             Column(Modifier.weight(1f)) { Field("Zaman (ör. 3g)", c.age, { v -> vm.editComment(i) { it.copy(age = v.take(12)) } }) }
         }
-        StartField(c.startMs, CommentTimeline.earliestAt(all, i), st.previewMs, { ms -> vm.editComment(i, saveNow = true) { it.copy(startMs = ms) } })
+        StartField(c.startMs, CommentTimeline.earliestAt(all, i, globalSpeed), st.previewMs, { ms -> vm.editComment(i, saveNow = true) { it.copy(startMs = ms) } })
         VoicePicker(c.voiceId, st) { id -> vm.editComment(i, saveNow = true) { it.withVoiceId(id) } }
+        OwnSlider("Kartın yeri", c.y, globalY, COMMENT_Y_MIN..COMMENT_Y_MAX, unset = -1f, onChange = { v -> vm.editComment(i) { it.copy(y = v) }; vm.previewComment(i) })
+        OwnSlider("Okuma hızı", c.speed, globalSpeed, CommentTimeline.SPEED_MIN..CommentTimeline.SPEED_MAX, unset = 0f, onChange = { v -> vm.editComment(i) { it.copy(speed = v) } })
         PauseRow(c.pause) { on -> vm.editComment(i, saveNow = true) { it.copy(pause = on) } }
         Text(
-            if (c.voiced) "Ses hazır · ${"%.1f".format(c.voiceMs / 1000f)} sn" else "Seslendirilmedi: kart okuma süresi kadar sessiz görünür.",
+            if (c.voiced) "Ses hazır · ${"%.1f".format(c.voiceMs / 1000f)} sn (videoda ${"%.1f".format(c.readMs(globalSpeed) / 1000f)} sn)" else "Seslendirilmedi: kart okuma süresi kadar sessiz görünür.",
             style = Console.Small.copy(color = if (c.voiced) Console.Good else Console.InkMuted)
         )
         val busy = st.real.commentVoicing == i
@@ -191,6 +189,16 @@ private fun VoicePicker(voiceId: String, st: StudioState, onPick: (String) -> Un
                 if (row.size == 1) Spacer(Modifier.weight(1f))
             }
         }
+    }
+}
+
+/** A comment's own value of a setting the whole video has too: it follows the video's until it is moved, and goes back with "Hepsiyle aynı". */
+@Composable
+private fun OwnSlider(label: String, own: Float, global: Float, range: ClosedFloatingPointRange<Float>, unset: Float, onChange: (Float) -> Unit) {
+    val isOwn = own != unset
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) { LabeledSlider(label, if (isOwn) own else global, range) { onChange(it) } }
+        if (isOwn) SmallLink("Hepsiyle aynı") { onChange(unset) }
     }
 }
 

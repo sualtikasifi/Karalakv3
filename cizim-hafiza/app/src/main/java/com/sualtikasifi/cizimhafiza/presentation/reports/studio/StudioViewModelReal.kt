@@ -1219,13 +1219,19 @@ fun StudioViewModel.removeComment(index: Int) {
 /** Where the comment card sits on the video (its middle, as a share of the height). */
 fun StudioViewModel.setCommentY(y: Float) {
     val id = _state.value.real.project?.opening?.sampleId ?: return
-    updateReveal(id) { it.copy(commentY = y.coerceIn(0.2f, 0.8f)) }
+    updateReveal(id) { it.copy(commentY = y.coerceIn(COMMENT_Y_MIN, COMMENT_Y_MAX)) }
+}
+
+/** How fast the comments are read, unless one has its own pace. */
+fun StudioViewModel.setCommentSpeed(speed: Float) {
+    val id = _state.value.real.project?.opening?.sampleId ?: return
+    updateReveal(id) { it.copy(commentSpeed = speed.coerceIn(CommentTimeline.SPEED_MIN, CommentTimeline.SPEED_MAX)) }
 }
 
 /** Moves the preview to a moment where comment [index] is up. */
 fun StudioViewModel.previewComment(index: Int) {
     val f = _state.value.real.project?.opening ?: return
-    val span = CommentTimeline.spans(f.comments).firstOrNull { it.index == index } ?: return
+    val span = CommentTimeline.spans(f.comments, f.commentSpeed).firstOrNull { it.index == index } ?: return
     setPreviewTime(span.startMs + minOf(600L, span.durationMs / 2))
 }
 
@@ -1263,8 +1269,11 @@ fun StudioViewModel.voiceComment(index: Int) {
 
 /** Plays a comment's voice as it is in the video. */
 fun StudioViewModel.listenComment(index: Int) {
-    val c = _state.value.real.project?.opening?.comments?.getOrNull(index) ?: return
-    c.voice?.let { realStore.file(it) }?.takeIf { it.exists() }?.let { play(it) }
+    val f = _state.value.real.project?.opening ?: return
+    val c = f.comments.getOrNull(index) ?: return
+    c.voice?.let { realStore.file(it) }?.takeIf { it.exists() }?.let { play(it, speed = c.speedOf(f.commentSpeed)) }
 }
 
 internal const val COMMENT_CHARS = 220
+internal const val COMMENT_Y_MIN = 0.12f
+internal const val COMMENT_Y_MAX = 0.88f

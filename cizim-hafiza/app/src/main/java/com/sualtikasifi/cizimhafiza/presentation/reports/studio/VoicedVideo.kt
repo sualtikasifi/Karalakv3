@@ -14,7 +14,9 @@ class ClipSound(
     val shape: ((Long) -> Float)? = null,
     val voice: Boolean = false,
     /** Where in the file the sound begins (a clip cut at its start). */
-    val fromMs: Long = 0L
+    val fromMs: Long = 0L,
+    /** How much faster than recorded it is played, pitch kept; [durationMs] is how long it lasts as played. */
+    val speed: Float = 1f
 )
 
 /**

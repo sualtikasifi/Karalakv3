@@ -75,6 +75,59 @@ object PcmOps {
     }
 
     /**
+     * [pcm] played [speed] times as fast (above 1: faster, shorter) with its pitch kept: overlap-add of short windows
+     * (WSOLA), each taken from where it best continues the one before, so a voice speeds up without turning into a
+     * chipmunk. Close to 1 (or too short to cut into windows) it is returned as it is.
+     */
+    fun stretch(pcm: Pcm, speed: Float): Pcm {
+        val x = pcm.samples
+        val frame = (pcm.sampleRate * 0.032).toInt() / 2 * 2
+        if (kotlin.math.abs(speed - 1f) < 0.02f || x.size < frame * 3) return pcm
+        val half = frame / 2
+        val tol = (pcm.sampleRate * 0.012).toInt()
+        val outLen = (x.size / speed).toInt()
+        val acc = FloatArray(outLen + frame)
+        val norm = FloatArray(outLen + frame)
+        val win = FloatArray(frame) { (0.5 - 0.5 * kotlin.math.cos(2.0 * Math.PI * (it + 0.5) / frame)).toFloat() }
+        var prev = 0
+        var k = 0
+        while (true) {
+            val outAt = k * half
+            if (outAt >= outLen) break
+            val target = (outAt * speed).toInt()
+            var best = target.coerceIn(0, x.size - frame)
+            if (k > 0) {
+                // where the last window's own continuation is, and which nearby start fits it best
+                val ref = prev + half
+                if (ref + frame <= x.size) {
+                    var bestScore = Double.NEGATIVE_INFINITY
+                    var c = (target - tol).coerceAtLeast(0)
+                    val end = (target + tol).coerceAtMost(x.size - frame)
+                    while (c <= end) {
+                        var score = 0.0
+                        var i = 0
+                        while (i < frame) { score += x[c + i].toDouble() * x[ref + i]; i += 4 }
+                        if (score > bestScore) { bestScore = score; best = c }
+                        c += 2
+                    }
+                }
+            }
+            for (i in 0 until frame) {
+                acc[outAt + i] += x[best + i] * win[i]
+                norm[outAt + i] += win[i]
+            }
+            prev = best
+            k++
+            if (target + frame > x.size) break
+        }
+        val out = ShortArray(outLen) { i ->
+            val n = norm[i]
+            (if (n > 1e-3f) acc[i] / n else 0f).toInt().coerceIn(Short.MIN_VALUE.toInt(), Short.MAX_VALUE.toInt()).toShort()
+        }
+        return Pcm(pcm.sampleRate, out)
+    }
+
+    /**
      * [pcm] with its last [fadeMs] faded to silence: a voice that stops on a sound (rather than after it) would end
      * in a click and sound cut off.
      */

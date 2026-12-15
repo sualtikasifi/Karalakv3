@@ -74,6 +74,27 @@ class CommentTimelineTest {
     }
 
     @Test
+    fun aFasterReadingIsShorterAndCardsFollowIt() {
+        val c = voiced(3000, false)
+        assertEquals(2000L, c.readMs(1.5f))
+        // a pace beyond the limit is held at it (1.8)
+        assertEquals(1666L, c.copy(speed = 3f).readMs(1.5f))
+        val slow = CommentTimeline.spans(listOf(c, c), 1f)
+        val fast = CommentTimeline.spans(listOf(c, c), 1.5f)
+        assertTrue(fast[0].durationMs < slow[0].durationMs)
+        assertEquals(fast[0].endMs + CommentTimeline.GAP_MS, fast[1].startMs)
+        assertEquals(2000L, fast[0].voiceMs)
+        assertEquals(1.5f, fast[0].speed, 0.001f)
+    }
+
+    @Test
+    fun aCommentsOwnSpeedBeatsTheVideos() {
+        val c = voiced(3000, false).copy(speed = 1.8f)
+        assertEquals(1.8f, c.speedOf(1.25f), 0.001f)
+        assertEquals(1.25f, voiced(3000, false).speedOf(1.25f), 0.001f)
+    }
+
+    @Test
     fun anotherVoiceDropsTheReading() {
         val c = voiced(1000, false).copy(voiceId = "a")
         assertEquals(null, c.withVoiceId("b").voice)
