@@ -212,7 +212,7 @@ fun StudioViewModel.refreshEleven() {
     }
 }
 
-internal fun StudioViewModel.play(file: File, speed: Float = 1f, onDone: () -> Unit = {}) {
+internal fun StudioViewModel.play(file: File, onDone: () -> Unit = {}) {
     player?.release()
     // whatever played before is cut off, a music track included
     if (_state.value.real.musicPlaying != null) updateReal { it.copy(musicPlaying = null) }
@@ -221,8 +221,6 @@ internal fun StudioViewModel.play(file: File, speed: Float = 1f, onDone: () -> U
             setDataSource(file.path)
             setOnCompletionListener { mp -> mp.release(); if (player === mp) { player = null; onDone() } }
             prepare()
-            // faster than recorded with the pitch kept, as it will be in the video
-            if (speed != 1f) runCatching { playbackParams = android.media.PlaybackParams().setSpeed(speed).setPitch(1f) }
             start()
         }
     }.getOrNull()
