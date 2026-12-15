@@ -293,7 +293,8 @@ internal fun PreviewCard(st: StudioState, vm: StudioViewModel, compact: Boolean 
                 style = Console.Small
             )
         } else {
-            val ratio = 9f / 20f
+            // the video's own shape: 9:16 for "Tom Curtis", 9:20 for the others
+            val ratio = st.preview?.let { it.width.toFloat() / it.height } ?: if (st.format.isCurtis) 9f / 16f else 9f / 20f
             // compact: fills the narrow column left of a step's sliders, so a change is seen as it is made
             val frame = if (compact) Modifier.fillMaxWidth() else Modifier.width(220.dp)
             Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
