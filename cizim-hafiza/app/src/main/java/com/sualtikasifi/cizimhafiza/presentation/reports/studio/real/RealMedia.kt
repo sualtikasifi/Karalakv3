@@ -310,6 +310,24 @@ object RealHowto {
     }
 }
 
+/** The whoosh under a "Tom Curtis" video's wipes (res/raw/whoosh), copied out of the app the first time it is used. */
+object RealWhoosh {
+    const val MS = 950L
+    const val GAIN = 0.7f
+
+    fun target(context: Context): File = File(File(context.cacheDir, "studio_sfx"), "whoosh_v1.m4a")
+
+    fun ensure(context: Context): File {
+        val f = target(context)
+        if (f.exists() && f.length() > 0) return f
+        f.parentFile?.mkdirs()
+        val tmp = File(f.parentFile, f.name + ".part")
+        context.resources.openRawResource(R.raw.whoosh).use { input -> tmp.outputStream().use { input.copyTo(it) } }
+        if (!tmp.renameTo(f)) { tmp.delete(); error("Ses efekti hazırlanamadı") }
+        return f
+    }
+}
+
 object RealMusic {
     /** By name (the raw resource's), in the app's own playing order. */
     val TRACKS: List<Pair<String, Int>> = listOf(

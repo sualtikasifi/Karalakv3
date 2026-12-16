@@ -95,7 +95,9 @@ class RealRenderer(
     /** "Tom Curtis": the featured drawing's comments' voices, by the comment's place in [RealReveal.comments] (null: not voiced). */
     private val commentVoiceFiles: List<File?> = emptyList(),
     /** The language of the comment card's own words ("Yanıtla"). */
-    commentLang: com.sualtikasifi.cizimhafiza.presentation.reports.studio.StudioLang = com.sualtikasifi.cizimhafiza.presentation.reports.studio.StudioLang.Tr
+    commentLang: com.sualtikasifi.cizimhafiza.presentation.reports.studio.StudioLang = com.sualtikasifi.cizimhafiza.presentation.reports.studio.StudioLang.Tr,
+    /** "Tom Curtis": the whoosh under the opening's wipe and the ending's (see [RealWhoosh]). */
+    private val whooshFile: File? = null
 ) : VoicedVideo {
     /** The frame's height: 9:16 for "Tom Curtis" (it never shows the game's screen), the phone's 9:20 otherwise. */
     private val H: Int = if (curtis != null) CURTIS_H else FULL_H
@@ -139,6 +141,11 @@ class RealRenderer(
         // "Tom Curtis": each comment read out while its card is up; the clip's sound and the music step back for it
         val commentVoices = commentSpans.mapNotNull { sp -> commentVoiceFiles.getOrNull(sp.index)?.takeIf { sp.voiceMs > 0L }?.let { sp to it } }
         commentVoices.forEach { (sp, file) -> add(ClipSound(file, sp.voiceAt, sp.voiceMs, 1f, voice = true, speed = sp.speed)) }
+        // "Tom Curtis": a whoosh as the game's screen wipes away into the real thing, and as it comes back down at the end
+        if (curtis != null && openMs > 0L && whooshFile != null) {
+            add(ClipSound(whooshFile, openMs - CurtisOpening.wipeMs(openMs), RealWhoosh.MS, RealWhoosh.GAIN))
+            events.firstOrNull { it.phase == RealPhase.Outro }?.let { add(ClipSound(whooshFile, it.startMs, minOf(RealWhoosh.MS, it.durationMs), RealWhoosh.GAIN)) }
+        }
         // where Karalak speaks, for the clip's sound and the music to step back
         val voices = commentVoices.map { (sp, _) -> sp.voiceAt..sp.voiceAt + sp.voiceMs } + events.mapNotNull { e ->
             val line = when (e.phase) {
@@ -207,7 +214,8 @@ class RealRenderer(
     private val src = Rect()
     private val card = assets.picture(R.drawable.real_card)
     private val dino = assets.picture(R.drawable.avatar_dino)
-    private val scene: Bitmap? = if (curtis == null && events.firstOrNull()?.phase == RealPhase.Hook) assets.picture(R.drawable.bg_draw) else null
+    private val scene: Bitmap? =
+        if ((curtis == null && events.firstOrNull()?.phase == RealPhase.Hook) || (curtis != null && openMs > 0L)) assets.picture(R.drawable.bg_draw) else null
     private val sceneInk = StrokeReplay.inkPaint(0xFF1B1B22.toInt())
     private val ring = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND }
     private val plain = Paint(Paint.ANTI_ALIAS_FLAG)
@@ -325,7 +333,14 @@ class RealRenderer(
         if (e.phase == RealPhase.Hook && openMs > 0L) { drawOpening(canvas, overlay, t - e.startMs); return }
         if (e.phase == RealPhase.Outro) { drawEnding(canvas, overlay, e, t); return }
         val i = e.index.coerceIn(0, curtisShown.lastIndex)
-        curtisScene(canvas, overlay, i, if (e.phase == RealPhase.Clip) (t - e.clipAtMs).coerceIn(0L, e.clipMs) else -1L)
+        val at = if (e.phase == RealPhase.Clip) (t - e.clipAtMs).coerceIn(0L, e.clipMs) else -1L
+        // just after the opening's wipe, the drawing shrinks from the game's canvas into its card
+        val sinceOpen = t - openMs
+        if (openMs > 0L && i == 0 && e.phase == RealPhase.Clip && sinceOpen in 0 until CurtisOpening.ARRIVE_MS) {
+            drawArrival(canvas, overlay, at, sinceOpen.toFloat() / CurtisOpening.ARRIVE_MS)
+            return
+        }
+        curtisScene(canvas, overlay, i, at)
         if (e.phase == RealPhase.Clip && i < curtisShown.lastIndex) {
             val toEnd = e.endMs - t
             if (toEnd < CURTIS_FADE_MS) {
@@ -338,68 +353,121 @@ class RealRenderer(
     }
 
     /**
-     * The opening, [local] ms into it: the drawing alone on paper, drawn again; over its last [CurtisOpening.SLIDE_MS] it
-     * slides up off the frame and the real thing (the first clip's first frame, with its card) is there under it.
+     * The opening, [local] ms into it: the game's drawing screen with the drawing done on its canvas; over its last
+     * [CurtisOpening.wipeMs] a bright line wipes up from the bottom and the first clip's first frame is there under it,
+     * with no drawing on it (the drawing stays on the screen above the line, its card comes in after, see [drawArrival]).
      */
     private fun drawOpening(canvas: Canvas, overlay: CurtisOverlay, local: Long) {
         val r = curtisShown.firstOrNull() ?: return
-        val d = project.drawing(r.sampleId) ?: return
-        val line = openingLine(overlay)
-        val progress = local.toFloat() / openMs
-        val drawn = local.toFloat() / (openMs * CurtisOpening.DRAW_SHARE)
-        val slideFrom = openMs - CurtisOpening.slideMs(openMs)
-        if (local < slideFrom) { overlay.drawOpening(canvas, replay(d.id), W, H, line, drawn, progress); return }
-        canvas.drawColor(C.INK)
-        curtisScene(canvas, overlay, 0, -1L)
-        val p = Ease.inOut(((local - slideFrom).toFloat() / CurtisOpening.slideMs(openMs)).coerceIn(0f, 1f))
-        canvas.save()
-        canvas.translate(0f, -H * p)
-        overlay.drawOpening(canvas, replay(d.id), W, H, line, drawn, progress)
-        canvas.restore()
-    }
-
-    /** The opening's line: the one written for the first clip, or how fast it was drawn. */
-    private fun openingLine(overlay: CurtisOverlay): String {
-        val r = curtisShown.firstOrNull() ?: return ""
-        val d = project.drawing(r.sampleId) ?: return ""
-        return r.openText.trim().ifEmpty { CurtisCopy.opening(d.seconds, overlay.lang) }
+        val wipe = CurtisOpening.wipeMs(openMs)
+        val from = openMs - wipe
+        val y = if (local < from) H.toFloat() else CurtisOpening.lineY((local - from).toFloat() / wipe, H)
+        drawCurtain(canvas, r, y, screenAbove = true)
     }
 
     /**
-     * The ending ([CurtisEnding]), over the last clip's last moment: the drawing on paper comes down over the top half
-     * while the clip goes on under it, then the paper fills the frame and turns into the opening's first frame.
+     * The first clip's first frame under the game's screen, the two split by a bright line at [y]: the screen above it
+     * ([screenAbove]) as the opening wipes up, or the screen coming down over the clip (the ending, which draws the clip
+     * itself under it: [r] null).
+     */
+    private fun drawCurtain(canvas: Canvas, r: RealReveal?, y: Float, screenAbove: Boolean) {
+        if (r != null && y < H) {
+            canvas.save()
+            canvas.clipRect(0f, y, W.toFloat(), H.toFloat())
+            canvas.drawColor(C.INK)
+            curtisFirst(r)?.let { clipFrame(canvas, it) }
+            canvas.restore()
+        }
+        val d = curtisShown.firstOrNull()?.let { project.drawing(it.sampleId) } ?: return
+        if (y > 0f && screenAbove) {
+            canvas.save()
+            canvas.clipRect(0f, 0f, W.toFloat(), y)
+            drawGameScreen(canvas, d)
+            canvas.restore()
+        }
+        if (y > 0f && y < H) drawWipeLine(canvas, y)
+    }
+
+    /**
+     * The game's drawing screen (bg_draw's whole screen, laid out for a 1080 × 2400 phone) on the 9:16 frame, from
+     * [SCREEN_TOP] down: the header, the word on its sign, the timer, the dotted canvas with the drawing done on it,
+     * the "+10 Saniye" joker and the tray, as the player saw it when they finished.
+     */
+    private fun drawGameScreen(canvas: Canvas, d: RealDrawing) {
+        canvas.save()
+        canvas.translate(0f, -SCREEN_TOP)
+        plain.color = C.CREAM
+        canvas.drawRect(0f, 0f, W.toFloat(), FULL_H.toFloat(), plain)
+        scene?.let { canvas.drawBitmap(it, null, RectF(0f, 0f, W.toFloat(), FULL_H.toFloat()), fill) }
+        drawHeader(canvas, MATCH_EXTRA_SECONDS)
+        if (d.seconds > 0) drawTimer(canvas, d.seconds, 1f)
+        drawWordSign(canvas, d.word.trim().replaceFirstChar { if (it.isLowerCase()) it.titlecase(java.util.Locale("tr")) else it.toString() })
+        drawCanvasPaper(canvas)
+        canvas.save()
+        circle.reset()
+        circle.addRoundRect(canvasRect, art(26f), art(26f), Path.Direction.CW)
+        canvas.clipPath(circle)
+        replay(d.id)?.draw(canvas, hookBox, 1f, sceneInk, 0.02f)
+        canvas.restore()
+        drawTimeJoker(canvas)
+        drawTray(canvas, true)
+        canvas.restore()
+    }
+
+    private val wipeGlow = Paint(Paint.ANTI_ALIAS_FLAG)
+
+    /** The wipe's edge: a white line with a soft glow either side of it. */
+    private fun drawWipeLine(canvas: Canvas, y: Float) {
+        wipeGlow.shader = android.graphics.LinearGradient(
+            0f, y - WIPE_GLOW, 0f, y + WIPE_GLOW,
+            intArrayOf(0x00FFFFFF, 0x8CFFFFFF.toInt(), 0x00FFFFFF), floatArrayOf(0f, 0.5f, 1f), android.graphics.Shader.TileMode.CLAMP
+        )
+        canvas.drawRect(0f, y - WIPE_GLOW, W.toFloat(), y + WIPE_GLOW, wipeGlow)
+        plain.color = C.WHITE
+        canvas.drawRect(0f, y - WIPE_LINE / 2f, W.toFloat(), y + WIPE_LINE / 2f, plain)
+    }
+
+    /**
+     * Just after the opening ([p] 0 to 1 of [CurtisOpening.ARRIVE_MS]): the clip plays, the drawing shrinks and tilts
+     * from where it was on the game's canvas into its card, and the card (with the rest of the layer) fades in under it,
+     * so the card's own drawing takes over where the flying one lands.
+     */
+    private fun drawArrival(canvas: Canvas, overlay: CurtisOverlay, at: Long, p: Float) {
+        val r = curtisShown.firstOrNull() ?: return
+        val d = project.drawing(r.sampleId) ?: return
+        val q = Ease.inOut(p.coerceIn(0f, 1f))
+        val card = ((q - ARRIVE_CARD_FROM) / (1f - ARRIVE_CARD_FROM)).coerceIn(0f, 1f)
+        curtisScene(canvas, overlay, 0, at, layer = card)
+        val from = RectF(hookBox).apply { offset(0f, -SCREEN_TOP) }
+        val to = overlay.cardDrawingBox(W, H, curtisLayouts[r.sampleId])
+        val box = RectF(lerp(from.left, to.left, q), lerp(from.top, to.top, q), lerp(from.right, to.right, q), lerp(from.bottom, to.bottom, q))
+        val inkAlpha = 1f - card
+        if (inkAlpha <= 0f) return
+        canvas.save()
+        canvas.rotate(overlay.cardTilt * q, box.centerX(), box.centerY())
+        sceneInk.alpha = (255 * inkAlpha).toInt()
+        replay(d.id)?.draw(canvas, box, 1f, sceneInk, 0.02f)
+        sceneInk.alpha = 255
+        canvas.restore()
+    }
+
+    /**
+     * The ending ([CurtisEnding]), over the last clip's last moment: the game's drawing screen comes back down over it
+     * from the top, the opening's wipe backwards, so the last frame is the opening's first and the video loops. With no
+     * opening, the clip fades into its own first frame, where the video starts.
      */
     private fun drawEnding(canvas: Canvas, overlay: CurtisOverlay, e: RealEvent, t: Long) {
         val i = e.index.coerceIn(0, curtisShown.lastIndex)
-        val r = curtisShown[i]
-        val d = project.drawing(r.sampleId) ?: return
-        val local = t - e.startMs
-        val expandFrom = e.durationMs - CurtisEnding.EXPAND_MS
+        val p = ((t - e.startMs).toFloat() / e.durationMs).coerceIn(0f, 1f)
         canvas.drawColor(C.INK)
         curtisScene(canvas, overlay, i, (t - e.clipAtMs).coerceIn(0L, e.clipMs))
-        val half = RectF(0f, 0f, W.toFloat(), H / 2f)
-        if (local < expandFrom) {
-            val p = Ease.inOut((local.toFloat() / CurtisEnding.IN_MS).coerceIn(0f, 1f))
-            overlay.drawCompare(canvas, replay(d.id), W, H, RectF(0f, (p - 1f) * H / 2f, W.toFloat(), p * H / 2f))
-            return
-        }
-        val q = Ease.inOut(((local - expandFrom).toFloat() / CurtisEnding.EXPAND_MS).coerceIn(0f, 1f))
         if (openMs <= 0L) {
-            // no opening: the comparison fades into the clip's still first frame, where the video starts
-            overlay.drawCompare(canvas, replay(d.id), W, H, half)
-            canvas.saveLayerAlpha(null, (255 * q).toInt())
+            canvas.saveLayerAlpha(null, (255 * Ease.inOut(p)).toInt())
             curtisScene(canvas, overlay, 0, -1L)
             canvas.restore()
             return
         }
-        val from = overlay.compareBox(W, H, half)
-        val to = overlay.openingBox(W, H, 0f)
-        val box = RectF(lerp(from.left, to.left, q), lerp(from.top, to.top, q), lerp(from.right, to.right, q), lerp(from.bottom, to.bottom, q))
-        overlay.drawOpening(
-            canvas, replay(d.id), W, H, openingLine(overlay), drawn = 1f, progress = 0f, box = box,
-            textAlpha = q, inkAlpha = 1f - ((q - 0.5f) / 0.5f).coerceIn(0f, 1f),
-            area = RectF(0f, 0f, W.toFloat(), H / 2f + H / 2f * q)
-        )
+        drawCurtain(canvas, null, H - CurtisOpening.lineY(p, H), screenAbove = true)
     }
 
     private fun lerp(a: Float, b: Float, f: Float) = a + (b - a) * f
@@ -414,12 +482,15 @@ class RealRenderer(
     }
 
     /** One clip's picture ([at] ms into it; below 0 its still first frame) with its drawing's layer over it. */
-    private fun curtisScene(canvas: Canvas, overlay: CurtisOverlay, index: Int, at: Long) {
+    private fun curtisScene(canvas: Canvas, overlay: CurtisOverlay, index: Int, at: Long, layer: Float = 1f) {
         val r = curtisShown.getOrNull(index) ?: return
         val frame = if (at >= 0L) clips[r.sampleId]?.frameAt(r.clipStartMs + at) else null
         (frame ?: curtisFirst(r))?.let { clipFrame(canvas, it) }
         val d = project.drawing(r.sampleId) ?: return
+        if (layer <= 0f) return
+        if (layer < 1f) canvas.saveLayerAlpha(null, (255 * layer).toInt())
         overlay.draw(canvas, d, replay(d.id), d.photo?.let { photoFiles[d.id] }?.let { file -> handPhotos.getOrPut(d.id) { RealImages.load(file, maxSide = 512) } } ?: galleryOf(d), W, H, curtisLayouts[r.sampleId])
+        if (layer < 1f) canvas.restore()
     }
 
     /** A small, soft "Karalak" in the top right corner, under where a platform's own status and name sit. */
@@ -869,12 +940,12 @@ class RealRenderer(
     private val dp = W / 411f
 
     /** The game's canvas on the video: from below the notepad to above the tray. */
-    private val canvasRect = RectF(art(34f), art(454f), art(808f), H - art(ART_H - 1384f))
+    private val canvasRect = RectF(art(34f), art(454f), art(808f), FULL_H - art(ART_H - 1384f))
 
     /** Where the drawing goes: the canvas. */
     private val hookBox = canvasRect
 
-    private fun fromBottom(artY: Float) = H - art(ART_H - artY)
+    private fun fromBottom(artY: Float) = FULL_H - art(ART_H - artY)
 
     private val icons = HashMap<String, Path>()
     private val dotPaint = Paint(Paint.ANTI_ALIAS_FLAG)
@@ -1119,6 +1190,13 @@ class RealRenderer(
         const val FULL_H = 2400
         /** "Tom Curtis": 9:16, the shape Shorts, TikTok and Reels show full screen (a taller video gets black bands or is cut). */
         const val CURTIS_H = 1920
+        /** "Tom Curtis": the game's 1080 × 2400 drawing screen is shown on the 9:16 frame from this far down (its status bar cut off, its tray kept). */
+        private const val SCREEN_TOP = 100f
+        /** The opening's wipe: its white line's thickness, and how far its glow reaches either side. */
+        private const val WIPE_LINE = 6f
+        private const val WIPE_GLOW = 22f
+        /** The card fades in over the last part of the drawing's flight into it, from this share of the flight. */
+        private const val ARRIVE_CARD_FROM = 0.55f
         const val FPS = 30
         /** The card's width on the frame; its height follows its own shape. */
         private const val CARD_W = 450f

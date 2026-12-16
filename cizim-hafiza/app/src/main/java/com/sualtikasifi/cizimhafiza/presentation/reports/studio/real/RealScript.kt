@@ -125,11 +125,11 @@ data class RealReveal(
     val commentY: Float = CommentTimeline.DEFAULT_Y,
     /** How fast the comments are read unless one has its own pace (see [CommentTimeline.DEFAULT_SPEED]). */
     val commentSpeed: Float = CommentTimeline.DEFAULT_SPEED,
-    /** "Tom Curtis": how long the video opens on the drawing alone before the real thing comes in (0: it opens on the real thing; see [CurtisOpening]). */
+    /** "Tom Curtis": how long the video opens on the game's drawing screen before it wipes away into the real thing (0: it opens on the real thing; see [CurtisOpening]). */
     val openMs: Long = CurtisOpening.DEFAULT_MS,
-    /** "Tom Curtis": the opening's line over the drawing; empty: how fast it was drawn ([CurtisCopy.opening]). */
+    /** "Tom Curtis": an opening line once written over the drawing; no longer shown, kept so saved projects still load. */
     val openText: String = "",
-    /** "Tom Curtis": whether it ends on the drawing over the real thing and goes back to its first frame (see [CurtisEnding]). */
+    /** "Tom Curtis": whether it ends with the game's screen coming back down, back to its first frame (see [CurtisEnding]). */
     val endOn: Boolean = true
 ) {
     /** Whether one of the written scenes is chosen (the "Sahne" screen is done); the assistant writes no draft of its own any more. */

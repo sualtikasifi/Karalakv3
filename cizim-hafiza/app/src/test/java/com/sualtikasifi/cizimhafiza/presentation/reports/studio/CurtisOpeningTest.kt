@@ -1,6 +1,5 @@
 package com.sualtikasifi.cizimhafiza.presentation.reports.studio
 
-import com.sualtikasifi.cizimhafiza.presentation.reports.studio.real.CurtisCopy
 import com.sualtikasifi.cizimhafiza.presentation.reports.studio.real.CurtisEnding
 import com.sualtikasifi.cizimhafiza.presentation.reports.studio.real.CurtisGroup
 import com.sualtikasifi.cizimhafiza.presentation.reports.studio.real.CurtisLayout
@@ -46,8 +45,8 @@ class CurtisOpeningTest {
         assertEquals(CurtisOpening.MIN_MS, CurtisOpening.clamp(100L))
         assertEquals(CurtisOpening.MAX_MS, CurtisOpening.clamp(99_000L))
         assertEquals(1200L, CurtisOpening.clamp(1200L))
-        assertEquals(CurtisOpening.SLIDE_MS, CurtisOpening.slideMs(1000L))
-        assertEquals(250L, CurtisOpening.slideMs(500L))
+        assertEquals(CurtisOpening.WIPE_MS, CurtisOpening.wipeMs(1000L))
+        assertEquals(500L, CurtisOpening.wipeMs(500L))
         assertEquals(CurtisOpening.DEFAULT_MS, RealReveal("a").openMs)
     }
 
@@ -61,11 +60,13 @@ class CurtisOpeningTest {
     }
 
     @Test
-    fun `the opening's default line says how fast it was drawn, in the video's language`() {
-        assertEquals("6 saniyede çizdi", CurtisCopy.opening(6, StudioLang.Tr))
-        assertEquals("Drawn in 1 second", CurtisCopy.opening(1, StudioLang.En))
-        assertEquals("Dibujado en 4 segundos", CurtisCopy.opening(4, StudioLang.Es))
-        StudioLang.entries.forEach { assertTrue(CurtisCopy.ifReal(it).isNotBlank()) }
+    fun `the wipe's line runs from the frame's bottom to its top`() {
+        assertEquals(1920f, CurtisOpening.lineY(0f, 1920), 0f)
+        assertEquals(960f, CurtisOpening.lineY(0.5f, 1920), 0.01f)
+        assertEquals(0f, CurtisOpening.lineY(1f, 1920), 0f)
+        assertEquals(0f, CurtisOpening.lineY(3f, 1920), 0f)
+        var last = 1921f
+        for (i in 0..20) { val y = CurtisOpening.lineY(i / 20f, 1920); assertTrue(y <= last); last = y }
     }
 
     @Test
@@ -87,6 +88,5 @@ class CurtisOpeningTest {
         // the clip keeps playing under it
         assertEquals(1000L, end.clipAtMs)
         assertEquals(6000L, end.clipMs)
-        assertTrue(CurtisEnding.IN_MS + CurtisEnding.EXPAND_MS < CurtisEnding.MS)
     }
 }
