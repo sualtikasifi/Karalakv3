@@ -152,7 +152,7 @@ private fun StartField(startMs: Long, earliest: Long?, previewMs: Long, onChange
     })
     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 2.dp)) {
         Text(
-            if (earliest != null && startMs >= 0L && startMs < earliest) "En erken ${show(earliest)} sn: önceki yorum o zamana kadar ekranda." else "Önizleme şu an ${show(previewMs)} sn'de.",
+            if (earliest != null && startMs >= 0L && startMs < earliest) "En erken ${show(earliest)} sn: " + if (earliest <= com.sualtikasifi.cizimhafiza.presentation.reports.studio.real.CommentTimeline.FIRST_AT) "ilk saniyeler yaratığın ve sesinin." else "önceki yorum o zamana kadar ekranda." else "Önizleme şu an ${show(previewMs)} sn'de.",
             style = Console.Small, modifier = Modifier.weight(1f)
         )
         SmallLink("Şu ana yerleştir") { onChange(previewMs); text = show(previewMs) }

@@ -27,8 +27,8 @@ import kotlin.math.max
 const val CURTIS_NO_FRAME = "none"
 
 /**
- * How a "Tom Curtis" video opens: on the game's own drawing screen, the drawing done on its canvas, for [DEFAULT_MS]
- * (set from 0, off, up to [MAX_MS]). Over its last [WIPE_MS] a bright line wipes up from the bottom of the frame and
+ * How a "Tom Curtis" video can open (off by default: the video opens on the real thing moving, see [RealReveal.openMs]):
+ * on the game's own drawing screen, the drawing done on its canvas, for [DEFAULT_MS] once turned on (up to [MAX_MS]). Over its last [WIPE_MS] a bright line wipes up from the bottom of the frame and
  * the real thing (the first clip's first frame) is there under it, the drawing staying only on the screen above the
  * line. Once the screen is gone the clip plays with its card in the corner.
  */
@@ -79,7 +79,9 @@ data class CurtisLayout(
      * them the frame read as an ad in its first second and was swiped away; the card alone says whose drawing it is.
      */
     val msgOn: Boolean = false,
-    val bandOn: Boolean = false
+    val bandOn: Boolean = false,
+    /** Whether the word the player was drawing stands under the card ("Kelime: Kelebek"), so the gap reads at a glance. */
+    val wordOn: Boolean = true
 ) {
     fun clamped() = copy(
         cardX = cardX.coerceIn(0f, 1f), cardY = cardY.coerceIn(0f, 1f), cardScale = cardScale.coerceIn(MIN_SCALE, MAX_SCALE),
@@ -185,6 +187,30 @@ object CurtisCopy {
         StudioLang.Es -> "¡Dibuja, adivina, compite!"
     }
 
+    /** The series' name a new phone starts with, on the tag over the hook. */
+    const val SERIES_DEFAULT = "Gerçek Olsaydı"
+
+    /** The tag over the hook: the series and the episode ("Gerçek Olsaydı • Bölüm 4"); empty when there is neither. */
+    fun seriesTag(series: String, episode: Int, lang: StudioLang): String {
+        val part = if (episode > 0) "${episodeWord(lang)} $episode" else ""
+        return listOf(series.trim(), part).filter { it.isNotEmpty() }.joinToString(" • ")
+    }
+
+    fun episodeWord(lang: StudioLang): String = when (lang) {
+        StudioLang.Tr -> "Bölüm"
+        StudioLang.En -> "Episode"
+        StudioLang.Pt -> "Episódio"
+        StudioLang.Es -> "Episodio"
+    }
+
+    /** Before the word under the card. */
+    fun wordLabel(lang: StudioLang): String = when (lang) {
+        StudioLang.Tr -> "Kelime:"
+        StudioLang.En -> "Word:"
+        StudioLang.Pt -> "Palavra:"
+        StudioLang.Es -> "Palabra:"
+    }
+
     /** On the card when the drawing has no name. */
     fun anonymous(lang: StudioLang): String = when (lang) {
         StudioLang.Tr -> "Karalak oyuncusu"
@@ -229,7 +255,9 @@ class CurtisOverlay(
     private val assets: StudioAssets,
     val lang: StudioLang,
     layout: CurtisLayout,
-    ask: Int
+    ask: Int,
+    /** The series' name on the tag over the hook ("Gerçek Olsaydı"); blank: no series. */
+    private val series: String = ""
 ) {
     private val base = layout.clamped()
     /** The layout of the picture being drawn: a joined video gives each clip its own ([draw]'s `layout`), the shared one otherwise. */
@@ -250,14 +278,97 @@ class CurtisOverlay(
         typeface = face; textSize = size; this.color = color; letterSpacing = spacing
     }
 
-    fun draw(canvas: Canvas, d: RealDrawing, replay: StrokeReplay?, photo: Bitmap?, w: Int, h: Int, layout: CurtisLayout? = null) {
+    /** The layer over one clip; [word] is the word under the card as the video says it (null: the drawing's own word). */
+    fun draw(canvas: Canvas, d: RealDrawing, replay: StrokeReplay?, photo: Bitmap?, w: Int, h: Int, layout: CurtisLayout? = null, word: String? = null) {
         lay = layout?.clamped() ?: base
         val card = cardBox(w, h)
         val message = if (lay.msgOn) messageBox(d, w, h) else null
-        drawShade(canvas, w, max(card.bottom, message?.bottom ?: 0f))
+        val shown = (word ?: d.word).trim().replaceFirstChar { if (it.isLowerCase()) it.titlecase(java.util.Locale("tr")) else it.toString() }
+        val wordBox = if (lay.wordOn && shown.isNotEmpty()) wordBox(card, shown, w) else null
+        drawShade(canvas, w, maxOf(card.bottom, message?.bottom ?: 0f, wordBox?.bottom ?: 0f))
         drawCard(canvas, card, d, replay, photo)
+        wordBox?.let { drawWord(canvas, card, it, shown) }
         message?.let { drawMessage(canvas, it, d) }
         if (lay.bandOn) drawBand(canvas, bandBox(w, h))
+    }
+
+    /**
+     * The hook over the top middle of the frame, there from the first frame to the last: [line] in big heavy white
+     * letters with a dark edge, so they read on any picture, and over it the series tag ("Gerçek Olsaydı • Bölüm 4") in a
+     * small dark pill. Either may be missing: a blank line, or no series and no [episode].
+     */
+    fun drawHead(canvas: Canvas, w: Int, line: String, episode: Int) {
+        val tag = CurtisCopy.seriesTag(series, episode, lang)
+        val words = line.trim()
+        if (tag.isEmpty() && words.isEmpty()) return
+        val room = w - 2 * HEAD_PAD
+        var y = HEAD_TOP
+        if (tag.isNotEmpty()) {
+            val p = text(assets.modernBold, TAG_SIZE, 0xFFFFFFFF.toInt(), 0.01f)
+            val wide = p.measureText(tag)
+            if (wide > room - 2 * TAG_PAD) p.textSize = p.textSize * (room - 2 * TAG_PAD) / wide
+            val tw = p.measureText(tag)
+            val pill = RectF(w / 2f - tw / 2f - TAG_PAD, y, w / 2f + tw / 2f + TAG_PAD, y + TAG_H)
+            shape.style = Paint.Style.FILL
+            shape.color = TAG_BG
+            canvas.drawRoundRect(pill, TAG_H / 2f, TAG_H / 2f, shape)
+            val fm = p.fontMetrics
+            canvas.drawText(tag, pill.left + TAG_PAD, pill.centerY() - (fm.ascent + fm.descent) / 2f, p)
+            y = pill.bottom + TAG_GAP
+        }
+        if (words.isNotEmpty()) {
+            val face = text(assets.modernHeavy, HEAD_SIZE, 0xFFFFFFFF.toInt(), -0.01f).apply { textAlign = Paint.Align.CENTER }
+            // one line: a long one shrinks to the width
+            val wide = face.measureText(words)
+            if (wide > room) face.textSize = face.textSize * room / wide
+            val edge = TextPaint(face).apply {
+                style = Paint.Style.STROKE; strokeWidth = face.textSize * HEAD_EDGE; strokeJoin = Paint.Join.ROUND; color = HEAD_EDGE_INK
+                setShadowLayer(14f, 0f, 4f, 0x99000000.toInt())
+            }
+            val base = y - face.fontMetrics.ascent
+            canvas.drawText(words, w / 2f, base, edge)
+            canvas.drawText(words, w / 2f, base, face)
+        }
+    }
+
+    /** Where the word stands: a white pill centred under the card, as wide as its words (shrunk to the frame if long). */
+    private fun wordBox(card: RectF, word: String, w: Int): RectF {
+        val s = lay.cardScale
+        val (label, value) = wordPaints(s)
+        val pad = WORD_PAD * s
+        var tw = label.measureText(CurtisCopy.wordLabel(lang)) + WORD_GAP_IN * s + value.measureText(word)
+        val most = w - 2 * 24f - 2 * pad
+        if (tw > most) tw = most
+        val top = card.bottom + WORD_BELOW * s
+        return RectF(card.centerX() - tw / 2f - pad, top, card.centerX() + tw / 2f + pad, top + WORD_H * s)
+            .let { b -> if (b.left < 24f) RectF(24f, b.top, 24f + b.width(), b.bottom) else if (b.right > w - 24f) RectF(w - 24f - b.width(), b.top, w - 24f, b.bottom) else b }
+    }
+
+    private fun wordPaints(s: Float) = text(assets.modernBold, WORD_LABEL_SIZE * s, WORD_LABEL_INK) to text(assets.modernHeavy, WORD_SIZE * s, ASK_INK, -0.01f)
+
+    /** "Kelime: Kelebek" on its pill under the card, tilted with the card as if pinned to it. */
+    private fun drawWord(canvas: Canvas, card: RectF, box: RectF, word: String) {
+        val s = lay.cardScale
+        val (label, value) = wordPaints(s)
+        val head = CurtisCopy.wordLabel(lang)
+        val pad = WORD_PAD * s
+        val gap = WORD_GAP_IN * s
+        val need = label.measureText(head) + gap + value.measureText(word)
+        val room = box.width() - 2 * pad
+        if (need > room) { val k = room / need; label.textSize *= k; value.textSize *= k }
+        canvas.save()
+        canvas.rotate(CARD_TILT, card.centerX(), card.centerY())
+        shape.style = Paint.Style.FILL
+        shape.color = PAPER
+        shape.setShadowLayer(22f * s, 0f, 8f * s, 0x4D000000)
+        canvas.drawRoundRect(box, box.height() / 2f, box.height() / 2f, shape)
+        shape.clearShadowLayer()
+        val x = box.centerX() - (label.measureText(head) + gap + value.measureText(word)) / 2f
+        val fm = value.fontMetrics
+        val base = box.centerY() - (fm.ascent + fm.descent) / 2f
+        canvas.drawText(head, x, base, label)
+        canvas.drawText(word, x + label.measureText(head) + gap, base, value)
+        canvas.restore()
     }
 
     // ---- where each group goes
@@ -554,6 +665,26 @@ class CurtisOverlay(
         const val INK = 0xFF1B1B22.toInt()
         const val NAME_INK = 0xFFFFFFFF.toInt()
         const val ASK_INK = 0xFF111111.toInt()
+        /** The hook: its top on the frame (under the platforms' own top bar), its letters' size, their dark edge (a share of the size) and the room kept at both sides. */
+        const val HEAD_TOP = 170f
+        const val HEAD_SIZE = 68f
+        const val HEAD_EDGE = 0.16f
+        const val HEAD_EDGE_INK = 0xE6000000.toInt()
+        const val HEAD_PAD = 48f
+        /** The series tag over the hook: its pill's height, side room and colour, its letters' size, and the gap to the hook. */
+        const val TAG_H = 52f
+        const val TAG_PAD = 24f
+        const val TAG_BG = 0xB3121216.toInt()
+        const val TAG_SIZE = 30f
+        const val TAG_GAP = 12f
+        /** The word under the card: how far below it, the pill's height and side room, the gap between "Kelime:" and the word, and their sizes. */
+        const val WORD_BELOW = 18f
+        const val WORD_H = 76f
+        const val WORD_PAD = 26f
+        const val WORD_GAP_IN = 12f
+        const val WORD_LABEL_SIZE = 32f
+        const val WORD_SIZE = 44f
+        const val WORD_LABEL_INK = 0xFF7A7A7A.toInt()
         const val BAND = 0xA6121216.toInt()
     }
 }

@@ -1,5 +1,7 @@
 package com.sualtikasifi.cizimhafiza.presentation.reports.studio
 
+import com.sualtikasifi.cizimhafiza.presentation.reports.studio.real.CommentTimeline
+import com.sualtikasifi.cizimhafiza.presentation.reports.studio.real.CurtisCopy
 import com.sualtikasifi.cizimhafiza.presentation.reports.studio.real.CurtisEnding
 import com.sualtikasifi.cizimhafiza.presentation.reports.studio.real.CurtisGroup
 import com.sualtikasifi.cizimhafiza.presentation.reports.studio.real.CurtisLayout
@@ -47,12 +49,13 @@ class CurtisOpeningTest {
         assertEquals(1200L, CurtisOpening.clamp(1200L))
         assertEquals(CurtisOpening.WIPE_MS, CurtisOpening.wipeMs(1000L))
         assertEquals(500L, CurtisOpening.wipeMs(500L))
-        assertEquals(CurtisOpening.DEFAULT_MS, RealReveal("a").openMs)
+        // off by default: the video opens on the real thing moving
+        assertEquals(0L, RealReveal("a").openMs)
     }
 
     @Test
     fun `the clip starts after the opening`() {
-        val r = RealReveal("a", clipMs = 6000L)
+        val r = RealReveal("a", clipMs = 6000L, openMs = CurtisOpening.DEFAULT_MS)
         val events = RealTimeline.build(listOf(r), CurtisOpening.clamp(r.openMs))
         assertEquals(RealPhase.Hook, events.first().phase)
         assertEquals(1000L, events.first().durationMs)
@@ -103,5 +106,61 @@ class CurtisOpeningTest {
         // a video that does not loop still fades in and out
         val plain = com.sualtikasifi.cizimhafiza.presentation.reports.studio.real.RealMix.gainAt(100L, total, emptyList(), clip)
         assertTrue(plain < 1f)
+    }
+
+    @Test
+    fun `with no opening the clip plays from the very first frame`() {
+        val events = RealTimeline.build(listOf(RealReveal("a", clipMs = 6000L)), com.sualtikasifi.cizimhafiza.presentation.reports.studio.real.RealRenderer.CURTIS_STILL_MS)
+        assertEquals(RealPhase.Clip, events.first().phase)
+        assertEquals(0L, events.first().clipAtMs)
+    }
+
+    @Test
+    fun `the series tag joins the series and the episode in the video's language`() {
+        assertEquals("Gerçek Olsaydı • Bölüm 4", CurtisCopy.seriesTag(CurtisCopy.SERIES_DEFAULT, 4, StudioLang.Tr))
+        assertEquals("If It Were Real • Episode 2", CurtisCopy.seriesTag("If It Were Real", 2, StudioLang.En))
+        assertEquals("Gerçek Olsaydı", CurtisCopy.seriesTag("Gerçek Olsaydı", 0, StudioLang.Tr))
+        assertEquals("Bölüm 3", CurtisCopy.seriesTag("  ", 3, StudioLang.Tr))
+        assertEquals("", CurtisCopy.seriesTag("", 0, StudioLang.Tr))
+        StudioLang.entries.forEach { assertTrue(CurtisCopy.wordLabel(it).endsWith(":")) }
+    }
+
+    @Test
+    fun `the word stands under the card by default, also in a layout saved before it could`() {
+        assertTrue(CurtisLayout().wordOn)
+        assertTrue(json.decodeFromString(CurtisLayout.serializer(), """{"cardX":0.2}""").wordOn)
+        assertFalse(CurtisLayout().copy(wordOn = false).clamped().mirrored().wordOn)
+        val old = json.decodeFromString(RealReveal.serializer(), """{"sampleId":"a"}""")
+        assertEquals("", old.topLine)
+        assertEquals(0, old.episode)
+    }
+
+    @Test
+    fun `the music steps back under the first second and a half and comes up after`() {
+        val mix = com.sualtikasifi.cizimhafiza.presentation.reports.studio.real.RealMix
+        val total = 8000L
+        val quiet = 0L until mix.HOOK_QUIET_MS
+        val g = { ms: Long -> mix.gainAt(ms, total, emptyList(), null, looped = true, quiet = quiet) }
+        assertEquals(mix.HOOK_QUIET, g(500L), 0f)
+        assertEquals(mix.HOOK_QUIET, g(1400L), 0f)
+        assertTrue(g(1700L) > mix.HOOK_QUIET && g(1700L) < 1f)
+        assertEquals(1f, g(3000L), 0f)
+    }
+
+    @Test
+    fun `no comment comes in over the hook`() {
+        val c = com.sualtikasifi.cizimhafiza.presentation.reports.studio.real.RealComment("a", "yorum")
+        assertEquals(CommentTimeline.FIRST_AT, CommentTimeline.spans(listOf(c.copy(startMs = 300L))).first().startMs)
+        assertEquals(CommentTimeline.FIRST_AT, CommentTimeline.earliestAt(listOf(c), 0))
+        assertTrue(CommentTimeline.FIRST_AT >= com.sualtikasifi.cizimhafiza.presentation.reports.studio.real.RealMix.HOOK_QUIET_MS)
+    }
+
+    @Test
+    fun `the video prompt asks for a sudden move with its sound, and no longer for a slow, calm one`() {
+        val p = RealCopy.curtisVideoPrompt("at", RealReveal("a"))
+        assertTrue(p.contains("ilk 1,5 saniye", ignoreCase = true))
+        assertTrue(p.contains("SES (çok önemli)"))
+        assertFalse(p.contains("yavaş ve sakin"))
+        assertFalse(RealCopy.curtisPitchPrompt("at", RealReveal("a")).contains("yavaş ve sakin"))
     }
 }

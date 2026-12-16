@@ -126,11 +126,17 @@ data class RealReveal(
     /** How fast the comments are read unless one has its own pace (see [CommentTimeline.DEFAULT_SPEED]). */
     val commentSpeed: Float = CommentTimeline.DEFAULT_SPEED,
     /** "Tom Curtis": how long the video opens on the game's drawing screen before it wipes away into the real thing (0: it opens on the real thing; see [CurtisOpening]). */
-    val openMs: Long = CurtisOpening.DEFAULT_MS,
+    val openMs: Long = 0L,
     /** "Tom Curtis": an opening line once written over the drawing; no longer shown, kept so saved projects still load. */
     val openText: String = "",
     /** "Tom Curtis": whether it ends with the game's screen coming back down, back to its first frame (see [CurtisEnding]). */
-    val endOn: Boolean = true
+    val endOn: Boolean = true,
+    /** "Tom Curtis": the hook's one line over the top middle of the frame, from the first frame to the last (empty: none). */
+    val topLine: String = "",
+    /** "Tom Curtis": which episode of the series this video is, on the tag over the hook (0: the series' name alone, or no tag). */
+    val episode: Int = 0,
+    /** "Tom Curtis": the word under the card as the video says it (empty: the drawing's own word), for a video in another language. */
+    val wordLabel: String = ""
 ) {
     /** Whether one of the written scenes is chosen (the "Sahne" screen is done); the assistant writes no draft of its own any more. */
     val sceneChosen: Boolean get() = motion.isNotBlank() && pitches.any { it.scene.take(1800) == motion }
@@ -450,8 +456,9 @@ object RealMix {
      * [looped] video ("Tom Curtis", whose end runs into its start) keeps the music up through its opening and its end,
      * only a few milliseconds' edge keeping the cut from clicking; any other fades it in and out.
      */
-    fun gainAt(ms: Long, totalMs: Long, voices: List<LongRange>, clip: LongRange?, looped: Boolean = false): Float {
+    fun gainAt(ms: Long, totalMs: Long, voices: List<LongRange>, clip: LongRange?, looped: Boolean = false, quiet: LongRange? = null): Float {
         var g = if (clip != null && ms in clip) UNDER_CLIP else 1f
+        if (quiet != null) g = min(g, quietAt(ms, quiet))
         g = min(g, duck(ms, voices, UNDER_VOICE))
         val fadeIn = if (looped) LOOP_EDGE else FADE_IN
         val fadeOut = if (looped) LOOP_EDGE else FADE_OUT
@@ -462,6 +469,17 @@ object RealMix {
 
     /** A looped video's music only ramps this long at its very start and end, so the cut does not click. */
     const val LOOP_EDGE = 40L
+
+    /** "Tom Curtis": the music stays at [HOOK_QUIET] of itself over the real thing's first [HOOK_QUIET_MS], then comes up over [HOOK_RISE_MS]. */
+    const val HOOK_QUIET_MS = 1_500L
+    const val HOOK_QUIET = 0.25f
+    const val HOOK_RISE_MS = 400L
+
+    private fun quietAt(ms: Long, quiet: LongRange): Float = when {
+        ms < quiet.first || quiet.isEmpty() -> 1f
+        ms <= quiet.last -> HOOK_QUIET
+        else -> HOOK_QUIET + (1f - HOOK_QUIET) * ((ms - quiet.last).toFloat() / HOOK_RISE_MS).coerceIn(0f, 1f)
+    }
 
     /** [floor] while someone speaks in [voices], 1 away from them, with a short ramp between. */
     private fun duck(ms: Long, voices: List<LongRange>, floor: Float): Float {
@@ -699,7 +717,7 @@ object RealCopy {
         val story = reveal?.motion.orEmpty().trim().trimEnd('.')
         append(CURTIS_VIDEO_OPEN)
         append("Ekteki görsel, bir çocuğun \"").append(thing).append("\" çiziminin gerçek dünyada var olsaydı nasıl görüneceğini gösteriyor. ")
-        append("Bu görselle başlayan 8 saniyelik, dikey 9:16, sesli, TEK ÇEKİMLİK bir video yap. Videoda görseldeki şey, kendi tuhaf bedeniyle yavaş ve sakin hareketler yapar; bu hareketler şeklini hiç değiştirmez.\n\n")
+        append("Bu görselle başlayan 8 saniyelik, dikey 9:16, sesli, TEK ÇEKİMLİK bir video yap. Videoda görseldeki şey önce ilk 1,5 saniyede tek, ani ve absürt bir hareket yapar, sonra kendi tuhaf bedeniyle doğal davranışını sürdürür; hiçbir hareket şeklini değiştirmez.\n\n")
         append(CURTIS_VIDEO_FIDELITY)
         if (describe.isNotEmpty()) append("Görseldeki şekil: ").append(describe).append(". Bu tarif videonun ilk karesinde de son karesinde de aynen geçerlidir.\n\n")
         append(curtisBehaviour(thing))
@@ -711,17 +729,26 @@ object RealCopy {
         append("Yıldız bu şeydir: kendi başına davranan bir şeyse kadraja insan girmez (içinde birinin olması gerekiyorsa o kişi belirsiz ve ikinci planda kalır); kullanılması gerekiyorsa yalnızca bir kişinin elleri görünür, yüzü ve gövdesi görünmez.\n\n")
         if (story.isNotEmpty()) append("Olay: ").append(story).append(". Olay bu doğal davranışın içinde geçer; bir ayrıntısı şekli bozacaksa ya da şeyi hareketsiz bırakacaksa o ayrıntı yerine yukarıdaki kurallara uy.\n\n")
         append(CURTIS_VIDEO_LOOK)
-        append("Ses: yalnızca olanların gerçek sesleri (şeyin kendi sesi, hareketinin ve çevreyle temasının sesi, ortam), gerçek bir kayıt gibi. Müzik yok, konuşma yok, anlatıcı yok, ekranda yazı yok.\n\n")
+        append(CURTIS_VIDEO_SOUND)
         append(CURTIS_VIDEO_LAST)
     }
 
     /** "Tom Curtis": the last thing the video model reads: keep the absurdity, move naturally only inside the drawn shape. */
     const val CURTIS_VIDEO_LAST =
-        "HATIRLATMA: Son karedeki yaratık, görseldeki yaratıkla aynı bedene sahiptir: aynı tuhaf oranlar, aynı parçalar, aynı renkler, aynı yön. Hareket yavaş ve sürekli, bedenin görseldeki hâline uygundur."
+        "HATIRLATMA: Son karedeki yaratık, görseldeki yaratıkla aynı bedene sahiptir: aynı tuhaf oranlar, aynı parçalar, aynı renkler, aynı yön. İlk 1,5 saniyede ani, absürt bir hareket ve onun net sesi; sonrasında hareket sürekli ve bedenin görseldeki hâline uygundur."
 
-    /** "Tom Curtis": the video starts on the very picture and moves at once (the app itself holds that first frame for a beat and loops back to it). */
+    /**
+     * "Tom Curtis": the sound is half the hook. The video model's own audio is all the clip has, so it is asked for real
+     * effects only, loud and clear, one landing on the sudden move of the first second and a half; no music (the app
+     * lays its own), no speech.
+     */
+    const val CURTIS_VIDEO_SOUND =
+        "SES (çok önemli): yalnızca gerçekçi ses efektleri, gerçek bir kayıt gibi, net ve yüksek. İlk 1,5 saniyedeki ani harekete denk gelen belirgin, tok bir ses olur (zıplama, çarpma, kanat çırpması, toynak, sürtünme; canlıysa türünün kendi sesi: kişneme, miyavlama, cıvıltı gibi). " +
+            "Sonra hareketin ve çevreyle temasının sesleri ve hafif bir ortam sesi sürer. Müzik yok, konuşma yok, anlatıcı yok, ekranda yazı yok.\n\n"
+
+    /** "Tom Curtis": the video starts on the very picture and moves at once: a sudden, absurd move with its sound in the first second and a half is the hook. */
     const val CURTIS_VIDEO_OPEN =
-        "ÖNEMLİ: Video, ekteki görselin BİREBİR aynısıyla başlar: ilk kare bu görseldir (aynı kadraj, ışık, renk ve konu). Hareket HEMEN başlar: videonun en dikkat çekici, en büyük hareketi (zıplama, kanat çırpma, dönme, koşma gibi, o şeyin doğasına uygun olanı) İLK SANİYENİN içinde olur. Video sakin bir bekleyişle, kıpırtısız açılmaz; izleyici ilk saniyede kaydırıp geçer.\n\n" +
+        "ÖNEMLİ: Video, ekteki görselin BİREBİR aynısıyla başlar: ilk kare bu görseldir (aynı kadraj, ışık, renk ve konu). KANCA: Hareket HEMEN, İLK SANİYENİN içinde başlar: yaratık ilk 1,5 saniyede tek, ani, beklenmedik ve absürt bir hareket yapar (o şeyin doğasına uygun olanı: sıçrar, silkelenir, irkilip geri kaçar, birden koşmaya ya da kanat çırpmaya başlar, sertçe kafa sallar) ve bu hareketin net, gerçekçi bir sesi duyulur. Bu hareket de bedenin görseldeki parçalarıyla ve görseldeki yönünde yapılır. Video sakin bir bekleyişle, kıpırtısız açılmaz; izleyici ilk saniyede kaydırıp geçer.\n\n" +
             "EN ÖNEMLİ ŞEY ABSÜRTLÜKTÜR: görseldeki yaratık, tuhaf ve orantısız şekliyle özel bir karakterdir; videonun ilk karesinden son karesine tam olarak bu karakter olarak kalır.\n\n"
 
     /**
@@ -743,10 +770,10 @@ object RealCopy {
      * the real part it stands for.
      */
     fun curtisBehaviour(thing: String): String =
-        "DAVRANIŞ KURALI: \"$thing\" bu mekânda ne yapıyorsa onu yapar, ama bu bedenle, yavaş, sakin ve sürekli bir hareketle; hareketin genliği küçüktür, çünkü bu bedenin ne yapabildiği görseldeki parçalarıyla sınırlıdır. Hareket ilk saniyede başlar ve video bitene kadar kesintisiz sürer; şey hareketsiz kalmaz, poz verip donmaz.\n" +
-            "- Kendi kendine yaşayan bir canlıysa: aynı yönde yavaşça yer değiştirir ya da yerinde nefes alıp çevresine bakar; ani hızlanma, sıçrama, dönüş ve kameraya bakma yok.\n" +
-            "- Kendi kendine çalışan ya da yol alan bir şeyse: aynı yönde yavaşça ilerler; hareketli parçaları görseldeki gibi, bağlı oldukları yerden döner.\n" +
-            "- Ancak biri kullandığında iş gören bir şeyse: yalnızca bir kişinin elleri onu kısa ve sakin bir hareketle kullanır; eller şeyin büyük kısmını örtmez; şey kırılmaz, kesilmez, yenmez, açılıp içi gösterilmez.\n" +
+        "DAVRANIŞ KURALI: \"$thing\" bu mekânda ne yapıyorsa onu yapar, ama bu bedenle. İlk 1,5 saniyedeki ani, absürt hareketten sonra hareket doğal ve süreklidir; genliği bu bedenin görseldeki parçalarıyla sınırlıdır. Hareket ilk saniyede başlar ve video bitene kadar kesintisiz sürer; şey hareketsiz kalmaz, poz verip donmaz.\n" +
+            "- Kendi kendine yaşayan bir canlıysa: ilk ani hareketten sonra aynı yönde yer değiştirir ya da yerinde nefes alıp çevresine bakar; kameraya dönme, kameraya bakma ve takla yok.\n" +
+            "- Kendi kendine çalışan ya da yol alan bir şeyse: ani bir çalışma ya da kalkışla başlar, sonra aynı yönde ilerler; hareketli parçaları görseldeki gibi, bağlı oldukları yerden döner.\n" +
+            "- Ancak biri kullandığında iş gören bir şeyse: yalnızca bir kişinin elleri onu ilk saniyede ani ve beklenmedik bir hareketle kullanır; eller şeyin büyük kısmını örtmez; şey kırılmaz, kesilmez, yenmez, açılıp içi gösterilmez.\n" +
             "- Yiyecek, içecek ya da bitkiyse: yerinde durur; ondan ve çevresinden gerçekte ne hareket ediyorsa o hafifçe hareket eder; kullanılıyorsa bir önceki madde geçerlidir.\n" +
             "Hareket çizimdeki parçalarla yapılır: her parça yalnızca görseldeki hâliyle, bağlı olduğu yerden hareket eder. Komiklik buradan doğar: bu tuhaf şey kendini tamamen normal sanır ve ciddiyetle işini yapar.\n\n"
 
@@ -798,7 +825,7 @@ object RealCopy {
     fun curtisPitchPrompt(word: String, reveal: RealReveal): String = buildString {
         val thing = word.ifBlank { "nesne" }
         append("Ekteki fotoğraf, bir çocuğun \"").append(thing).append("\" çiziminin gerçek dünyada var olsaydı nasıl görüneceği. ")
-        append("Bu fotoğrafla başlayan 8 saniyelik, TEK ÇEKİMLİK gerçek bir video çekeceğiz: bu tuhaf şey kendi bedeniyle yavaş ve sakin bir şey yapacak, tuhaf şekli hiç bozulmayacak.\n\n")
+        append("Bu fotoğrafla başlayan 8 saniyelik, TEK ÇEKİMLİK gerçek bir video çekeceğiz: bu tuhaf şey ilk 1,5 saniyede ani ve absürt bir hareket yapacak, sonra kendi bedeniyle doğal davranışını sürdürecek; tuhaf şekli hiç bozulmayacak.\n\n")
         append("Bilinenler:\n")
         if (reveal.kind.isNotBlank()) append("- Türü: ").append(reveal.kind).append('\n')
         if (reveal.size.isNotBlank()) append("- Gerçek boyutu: ").append(reveal.size).append('\n')
@@ -806,18 +833,18 @@ object RealCopy {
         if (reveal.scene.isNotBlank()) append("- Mekân: ").append(reveal.scene).append('\n')
         if (reveal.describe.isNotBlank()) append("- Çizimin tuhaf şekli: ").append(reveal.describe).append('\n')
         append("\nÖnce \"").append(thing).append("\" kelimesinin gerçek dünyada nasıl var olduğunu düşün: kendi kendine yaşayan bir canlı mı, kendi kendine çalışan ya da yol alan bir şey mi, biri kullandığında iş gören bir şey mi, yoksa yiyecek, içecek ya da bitki mi? ")
-        append("Sonra \"candidates\" listesine, bu şeyin fotoğraftaki yerde, görseldeki bedeniyle ve görseldeki yönünde rahatça yapabileceği 6 farklı yavaş davranış ya da an yaz, her biri TEK kısa cümle. ")
+        append("Sonra \"candidates\" listesine, bu şeyin fotoğraftaki yerde, görseldeki bedeniyle ve görseldeki yönünde yapabileceği 6 farklı an yaz: her biri ilk 1,5 saniyedeki ani, absürt bir hareketle başlasın, her biri TEK kısa cümle. ")
         append("Ardından bunlardan en doğal, en tanınır ve tuhaf şekille birleşince en komik olan 3'ünü seç ve \"ideas\" içinde sahnesiyle yaz.\n\n")
         append("KESİN KURALLAR (her fikir bunlara uymalı, yazmadan önce tek tek kontrol et):\n")
         append("1. Yıldız bu şeydir ve videonun her anında kendisi hareket eder ya da iş görür; donup kalmaz, olayı başka bir canlıya, şeye ya da kişiye bırakıp seyirci olmaz.\n")
-        append("2. Hareket yavaş, sakin ve süreklidir ve bedenin görseldeki yönünde olur: yan profildeyse yan profilde kalır; kameraya dönme, ani hızlanma, sıçrama, takla ve dönüş yok. Canlıysa yavaşça süzülür, yürür ya da nefes alıp çevresine bakar; kendi kendine çalışan ya da yol alan bir şeyse aynı yönde yavaşça ilerler; biri kullandığında iş gören bir şeyse yalnızca bir kişinin elleri onu sakin bir hareketle kullanır.\n")
+        append("2. KANCA: ilk 1,5 saniyede tek, ani, beklenmedik ve absürt bir hareket (sıçrama, silkelenme, irkilip kaçma, birden koşma ya da kanat çırpma gibi, o şeyin doğasına uygun olanı) ve onun net, gerçekçi sesi olur. Sonrasında hareket süreklidir. Her hareket bedenin görseldeki yönünde olur: yan profildeyse yan profilde kalır; kameraya dönme, takla ve dönüş yok. Biri kullandığında iş gören bir şeyse yalnızca bir kişinin elleri onu kullanır.\n")
         append("3. Şekil hiç değişmez: davranışını çizimdeki parçalarla yapar, her parça gerçeğindeki karşılığının işini görür; parçalar yalnızca bağlı oldukları yerden döner ya da kıpırdar; gövde esnemez, uzamaz; parça eklenmez, eksik parça tamamlanmaz; görselde görünmeyen tarafını gösterecek kadar dönmez. Şeklini bozan eylem (kırmak, kesmek, yemek, açıp içini göstermek, elle büyük kısmını örtmek) YOK.\n")
         append("4. Tek çekim, tek mekân: fotoğraftaki yer; kesme, sahne değişimi yok. Yol alıyorsa aynı yerin devamında ilerler.\n")
         append("5. Boyut gerçek kalır: çevresindeki şeylere göre gerçek ölçüsünde görünür.\n")
-        append("6. 8 saniyeye sığar: 0–2 sn, 2–5 sn, 5–8 sn; her aralıkta şeyin kendisinin yaptığı yumuşak, sürekli bir hareket vardır; yön, profil ve beden değişmez, son aralık küçük bir ayrıntıyla (bir bakış, bir nefes, bir tepki) biter.\n")
+        append("6. 8 saniyeye sığar: 0–1,5 sn ani, absürt hareket ve sesi; 1,5–5 sn şeyin kendi doğal davranışı; 5–8 sn küçük bir ayrıntı (bir bakış, bir nefes, bir tepki). Yön, profil ve beden değişmez.\n")
         append("7. Komiklik, tuhaf şeyin kendini tamamen normal sanıp gerçeği gibi davranmasından doğar; ton ciddi, sıradan bir kayıt gibidir. Tuhaf özelliği her an net görünür.\n")
         append("8. Kamera tripodda sabit; şey yol alıyorsa kamera onu yumuşakça takip eder. Şey kadrajın alt yarısında ve tamamen görünür kalır; üst yarı sakin kalır (oraya yazı konacak).\n")
-        append("9. Ses gerçektir: şeyin kendi sesi ve çevreyle temasının sesi; konuşma ve müzik yok.\n\n")
+        append("9. Ses gerçektir ve net: ilk ani harekete denk gelen belirgin bir ses, sonra şeyin kendi sesi ve çevreyle temasının sesi; konuşma ve müzik yok.\n\n")
         append("Her fikir için: \"joke\" bu anın neden komik olduğunu anlatan TEK cümle; \"scene\" üç zaman aralığıyla yazılmış sahne (şeyin her aralıkta ne yaptığı, varsa ellerin ne yaptığı, ses). Hepsini TÜRKÇE yaz.\n")
         append("Yalnızca şu JSON'u yaz: {\"candidates\":[\"…\",\"…\",\"…\",\"…\",\"…\",\"…\"],\"ideas\":[{\"joke\":\"…\",\"scene\":\"…\"},{\"joke\":\"…\",\"scene\":\"…\"},{\"joke\":\"…\",\"scene\":\"…\"}]}")
     }

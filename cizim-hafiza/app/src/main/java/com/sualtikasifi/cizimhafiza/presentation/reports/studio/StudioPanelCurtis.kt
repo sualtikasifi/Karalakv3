@@ -151,6 +151,7 @@ private fun LazyListScope.curtisGemini(vm: StudioViewModel, f: RealReveal, conte
 /** Screen 9: the three groups placed on the clip, one at a time, with a live preview; and the challenge the message ends on. */
 internal fun LazyListScope.stepCurtisLayout(st: StudioState, vm: StudioViewModel, d: RealDrawing?, multiTarget: String? = null, opening: RealReveal? = null) {
     val r = st.real
+    if (opening != null) item(key = "tc-head") { HeadCard(opening, d, st, vm) }
     if (opening != null) item(key = "tc-opening") { OpeningCard(opening, st, vm) }
     // "Çoklu video": the picked video has its own place (until it is given one, the shared place); the setters below speak for it
     val c = multiTarget?.let { r.multiLayouts[it] } ?: r.curtis
@@ -166,6 +167,10 @@ internal fun LazyListScope.stepCurtisLayout(st: StudioState, vm: StudioViewModel
                 onSelect = { group = CurtisGroup.valueOf(it) },
                 modifier = Modifier.fillMaxWidth()
             )
+            if (group == CurtisGroup.Card) Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 4.dp)) {
+                Checkbox(checked = c.wordOn, onCheckedChange = { on -> set(c.copy(wordOn = on)) }, colors = CheckboxDefaults.colors(checkedColor = Console.Accent))
+                Text("Kartın altında kelimeyi göster (Kelime: …)", style = Console.Small)
+            }
             if (group != CurtisGroup.Card) Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 4.dp)) {
                 Checkbox(checked = c.on(group), onCheckedChange = { on -> vm.setCurtisGroupOn(group, on, multiTarget) }, colors = CheckboxDefaults.colors(checkedColor = Console.Accent))
                 Text("Videoda göster", style = Console.Small)
@@ -215,6 +220,39 @@ internal fun LazyListScope.stepCurtisLayout(st: StudioState, vm: StudioViewModel
 }
 
 /**
+ * The hook over the top of the video: one fixed line, the series tag over it ("Gerçek Olsaydı • Bölüm 4"), and the
+ * word under the card as the video says it.
+ */
+@androidx.compose.runtime.Composable
+private fun HeadCard(rv: RealReveal, d: RealDrawing?, st: StudioState, vm: StudioViewModel) {
+    val r = st.real
+    ConsoleCard(Modifier.fillMaxWidth()) {
+        Text("Kanca ve seri", style = Console.Subtitle)
+        Text(
+            "Üst ortada videonun başından sonuna duran tek satır. Kısa tut (5–6 kelime): bir bakışta okunmalı. Kelimeyi tekrar etme, o kartın altında yazıyor.",
+            style = Console.Small
+        )
+        Field("Kanca yazısı (boş: yok)", rv.topLine, { vm.setCurtisTopLine(it) })
+        Text("${rv.topLine.length} / $TOP_LINE_CHARS; uzunsa küçülür.", style = Console.Small, modifier = Modifier.padding(top = 2.dp))
+        Text("Seri etiketi", style = Console.Label, modifier = Modifier.padding(top = 10.dp))
+        Field("Seri adı (bu telefonda saklanır, boş: yok)", r.curtisSeries, { vm.setCurtisSeries(it) })
+        Field("Bölüm no (boş: numara yok)", if (rv.episode > 0) rv.episode.toString() else "", { v -> vm.setCurtisEpisode(v.filter { it.isDigit() }.take(4).toIntOrNull() ?: 0) }, numeric = true)
+        if (r.curtisLastEpisode > 0 && rv.episode != r.curtisLastEpisode + 1) Row(Modifier.padding(top = 4.dp)) {
+            SmallLink("Son verilen bölüm ${r.curtisLastEpisode}: bunu ${r.curtisLastEpisode + 1} yap") { vm.setCurtisEpisode(r.curtisLastEpisode + 1) }
+        }
+        val tag = CurtisCopy.seriesTag(r.curtisSeries, rv.episode, st.lang)
+        Text(if (tag.isEmpty()) "Etiket yok." else "Videoda: “$tag”", style = Console.Small, modifier = Modifier.padding(top = 4.dp))
+        Text("Kartın altındaki kelime", style = Console.Label, modifier = Modifier.padding(top = 10.dp))
+        val own = d?.word?.trim().orEmpty().replaceFirstChar { if (it.isLowerCase()) it.titlecase(java.util.Locale("tr")) else it.toString() }
+        Field("Videodaki kelime (boş: “$own”)", rv.wordLabel, { vm.setCurtisWordLabel(it) })
+        Text(
+            "“${CurtisCopy.wordLabel(st.lang)} …” videonun dilinde yazılır; video Türkçe değilse kelimeyi o dilde yaz. Kelimeyi gizlemek için aşağıda Çizim kartı > “Kartın altında kelimeyi göster”.",
+            style = Console.Small, modifier = Modifier.padding(top = 4.dp)
+        )
+    }
+}
+
+/**
  * How the video opens: on the game's own drawing screen, the drawing done on its canvas; a bright line wipes up from the
  * bottom and the real thing is there under it, then the drawing shrinks into its card. And how it ends: the screen comes
  * back down over the clip, so it loops.
@@ -225,7 +263,7 @@ private fun OpeningCard(rv: RealReveal, st: StudioState, vm: StudioViewModel) {
     ConsoleCard(Modifier.fillMaxWidth()) {
         Text("Açılış", style = Console.Subtitle)
         Text(
-            "Video, oyunun çizim ekranıyla açılır (kelime, süre, tuvalde çizim). Alttan parlak bir çizgi yukarı çıkar, ekranı silip gerçek görüntüyü açar " +
+            "Varsayılan kapalı: video doğrudan gerçek yaratığın ilk hareketiyle açılır. Açarsan video, oyunun çizim ekranıyla açılır (kelime, süre, tuvalde çizim). Alttan parlak bir çizgi yukarı çıkar, ekranı silip gerçek görüntüyü açar " +
                 "(gerçek görüntünün üstünde çizim kalmaz); perde kalkınca klip, köşedeki kartıyla birlikte oynar.",
             style = Console.Small
         )
@@ -243,7 +281,7 @@ private fun OpeningCard(rv: RealReveal, st: StudioState, vm: StudioViewModel) {
                 style = Console.Small, modifier = Modifier.padding(top = 4.dp)
             )
         } else {
-            Text("Kapalı: video gerçek görüntünün ilk karesiyle açılır (eski hali).", style = Console.Small, modifier = Modifier.padding(top = 4.dp))
+            Text("Kapalı: video ilk karede hareket eden gerçek görüntüyle açılır; Klip adımında başlangıcı en ani hareketin hemen öncesine ayarla.", style = Console.Small, modifier = Modifier.padding(top = 4.dp))
         }
         Text("Bitiş", style = Console.Subtitle, modifier = Modifier.padding(top = 12.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {

@@ -113,6 +113,8 @@ import com.sualtikasifi.cizimhafiza.presentation.reports.studio.StudioViewModel.
 import com.sualtikasifi.cizimhafiza.presentation.reports.studio.StudioViewModel.Companion.FLOW_STEP
 import com.sualtikasifi.cizimhafiza.presentation.reports.studio.StudioViewModel.Companion.CURTIS_ASK
 import com.sualtikasifi.cizimhafiza.presentation.reports.studio.StudioViewModel.Companion.CURTIS_LAYOUT
+import com.sualtikasifi.cizimhafiza.presentation.reports.studio.StudioViewModel.Companion.CURTIS_SERIES
+import com.sualtikasifi.cizimhafiza.presentation.reports.studio.StudioViewModel.Companion.CURTIS_LAST_EPISODE
 import com.sualtikasifi.cizimhafiza.presentation.reports.studio.StudioViewModel.Companion.CURTIS_STEP
 import com.sualtikasifi.cizimhafiza.presentation.reports.studio.StudioViewModel.Companion.VOICE_STEP
 import com.sualtikasifi.cizimhafiza.presentation.reports.studio.StudioViewModel.Companion.LOOP_ON
@@ -180,7 +182,7 @@ internal fun StudioViewModel.loadReal() {
         val platform = SocialPlatform.of(prefs.getString(PLATFORM, null))
         val tab = runCatching { RealTab.valueOf(prefs.getString(TAB, null).orEmpty()) }.getOrDefault(RealTab.Prepare)
         val curtis = prefs.getString(CURTIS_LAYOUT, null)?.let { j -> runCatching { json.decodeFromString(CurtisLayout.serializer(), j).let { l -> if (l.bandX == CurtisLayout.OLD_BAND_X) l.copy(bandX = CurtisLayout.BAND_X) else l }.clamped() }.getOrNull() } ?: CurtisLayout()
-        updateReal { it.copy(curtisStep = prefs.getInt(CURTIS_STEP, 1).coerceIn(1, CURTIS_STEPS), curtis = curtis, curtisAsk = prefs.getInt(CURTIS_ASK, 0).mod(CurtisCopy.ASKS.size)) }
+        updateReal { it.copy(curtisStep = prefs.getInt(CURTIS_STEP, 1).coerceIn(1, CURTIS_STEPS), curtis = curtis, curtisAsk = prefs.getInt(CURTIS_ASK, 0).mod(CurtisCopy.ASKS.size), curtisSeries = prefs.getString(CURTIS_SERIES, null) ?: CurtisCopy.SERIES_DEFAULT, curtisLastEpisode = prefs.getInt(CURTIS_LAST_EPISODE, 0)) }
         updateReal { it.copy(tab = tab, step = prefs.getInt(FLOW_STEP, 1).coerceIn(1, REAL_STEPS), voiceStep = prefs.getInt(VOICE_STEP, 1).coerceIn(1, 5), project = p, recent = recent, card = saved, captionY = CaptionPlace.clamp(prefs.getFloat(CAPTION_Y, CaptionPlace.DEFAULT)), library = library, libraryBytes = realStore.sizeOf(library.flatMap { i -> i.media }), ending = ending, musicOn = prefs.getBoolean(MUSIC_ON, true), watermark = prefs.getBoolean(WATERMARK_ON, true), loop = prefs.getBoolean(LOOP_ON, true), platform = platform, customMusic = RealMusic.custom(context)) }
         restoreForgotMusic(RealMusic.custom(context))
         p?.let { loadRealMedia(it) }
@@ -1307,6 +1309,48 @@ fun StudioViewModel.setCurtisGroupOn(group: CurtisGroup, on: Boolean, multiTarge
     if (multiTarget != null) setMultiLayout(multiTarget, (r.multiLayouts[multiTarget] ?: r.curtis).withOn(group, on))
     else setCurtisLayout(r.curtis.withOn(group, on))
 }
+
+/** "Tom Curtis": the hook's one line over the top of the video (the opening clip's). */
+fun StudioViewModel.setCurtisTopLine(text: String) {
+    val id = _state.value.real.project?.opening?.sampleId ?: return
+    updateReveal(id) { it.copy(topLine = text.replace('\n', ' ').take(TOP_LINE_CHARS)) }
+    _state.update { it.copy(video = null) }
+    refreshPreview()
+}
+
+/** "Tom Curtis": this video's episode in the series (0: none); the number is kept on the phone as the last one given. */
+fun StudioViewModel.setCurtisEpisode(n: Int) {
+    val id = _state.value.real.project?.opening?.sampleId ?: return
+    val e = n.coerceIn(0, 9999)
+    updateReveal(id, saveNow = true) { it.copy(episode = e) }
+    if (e > 0) {
+        prefs().edit().putInt(CURTIS_LAST_EPISODE, e).apply()
+        updateReal { it.copy(curtisLastEpisode = e) }
+    }
+    _state.update { it.copy(video = null) }
+    refreshPreview()
+}
+
+/** "Tom Curtis": the series' name on the tag (blank: no series); kept on this phone. */
+fun StudioViewModel.setCurtisSeries(text: String) {
+    val v = text.replace('\n', ' ').take(SERIES_CHARS)
+    prefs().edit().putString(CURTIS_SERIES, v).apply()
+    updateReal { it.copy(curtisSeries = v) }
+    _state.update { it.copy(video = null) }
+    refreshPreview()
+}
+
+/** "Tom Curtis": the word under the card as the video says it (empty: the drawing's own). */
+fun StudioViewModel.setCurtisWordLabel(text: String) {
+    val id = _state.value.real.project?.opening?.sampleId ?: return
+    updateReveal(id) { it.copy(wordLabel = text.replace('\n', ' ').take(WORD_LABEL_CHARS)) }
+    _state.update { it.copy(video = null) }
+    refreshPreview()
+}
+
+const val TOP_LINE_CHARS = 48
+const val SERIES_CHARS = 32
+const val WORD_LABEL_CHARS = 24
 
 /** "Tom Curtis": whether the video ends with the game's screen coming back down over it, back to its first frame. */
 fun StudioViewModel.setCurtisEnding(on: Boolean) {
