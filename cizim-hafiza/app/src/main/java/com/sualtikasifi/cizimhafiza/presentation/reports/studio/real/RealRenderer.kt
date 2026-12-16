@@ -105,8 +105,10 @@ class RealRenderer(
     /** The clips of a "Tom Curtis" video, one or several; each carries its own drawing, player and time on the still layer. */
     private val curtisShown: List<RealReveal> =
         if (curtis == null) emptyList() else curtisIds.mapNotNull { id -> project.shown.find { it.sampleId == id } }.ifEmpty { listOfNotNull(featured) }
+    /** "Tom Curtis": how long it opens on the first clip's drawing alone (0: on that clip's still first frame instead). */
+    private val openMs: Long = if (curtis != null) CurtisOpening.clamp(curtisShown.firstOrNull()?.openMs ?: 0L) else 0L
     val events: List<RealEvent> = when {
-        curtis != null && curtisShown.isNotEmpty() -> RealTimeline.build(curtisShown, CURTIS_STILL_MS)
+        curtis != null && curtisShown.isNotEmpty() -> RealTimeline.build(curtisShown, if (openMs > 0L) openMs else CURTIS_STILL_MS)
         organic && featured != null -> RealTimeline.build(listOf(featured), ORGANIC_STILL_MS, featured.outroMs)
         else -> RealTimeline.build(featured, promoMs, endCardMs, howtoMs)
     }
@@ -317,6 +319,7 @@ class RealRenderer(
         canvas.drawColor(C.INK)
         if (curtisShown.isEmpty()) return
         val e = RealTimeline.at(events, t)
+        if (e.phase == RealPhase.Hook && openMs > 0L) { drawOpening(canvas, overlay, t - e.startMs); return }
         val i = e.index.coerceIn(0, curtisShown.lastIndex)
         curtisScene(canvas, overlay, i, if (e.phase == RealPhase.Clip) (t - e.clipAtMs).coerceIn(0L, e.clipMs) else -1L)
         if (e.phase == RealPhase.Clip && i < curtisShown.lastIndex) {
@@ -328,6 +331,27 @@ class RealRenderer(
                 canvas.restore()
             }
         }
+    }
+
+    /**
+     * The opening, [local] ms into it: the drawing alone on paper, drawn again; over its last [CurtisOpening.SLIDE_MS] it
+     * slides up off the frame and the real thing (the first clip's first frame, with its card) is there under it.
+     */
+    private fun drawOpening(canvas: Canvas, overlay: CurtisOverlay, local: Long) {
+        val r = curtisShown.firstOrNull() ?: return
+        val d = project.drawing(r.sampleId) ?: return
+        val line = r.openText.trim().ifEmpty { CurtisCopy.opening(d.seconds, overlay.lang) }
+        val progress = local.toFloat() / openMs
+        val drawn = local.toFloat() / (openMs * CurtisOpening.DRAW_SHARE)
+        val slideFrom = openMs - CurtisOpening.slideMs(openMs)
+        if (local < slideFrom) { overlay.drawOpening(canvas, replay(d.id), W, H, line, drawn, progress); return }
+        canvas.drawColor(C.INK)
+        curtisScene(canvas, overlay, 0, -1L)
+        val p = Ease.inOut(((local - slideFrom).toFloat() / CurtisOpening.slideMs(openMs)).coerceIn(0f, 1f))
+        canvas.save()
+        canvas.translate(0f, -H * p)
+        overlay.drawOpening(canvas, replay(d.id), W, H, line, drawn, progress)
+        canvas.restore()
     }
 
     /** The comment up at [t] of the finished video, if any, as a card cropped from a social app. */

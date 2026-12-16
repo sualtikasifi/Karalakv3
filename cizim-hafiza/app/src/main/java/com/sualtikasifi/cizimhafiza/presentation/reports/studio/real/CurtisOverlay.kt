@@ -26,6 +26,25 @@ import kotlin.math.max
 /** A drawing's frame id for "no frame" on the "Tom Curtis" card: the picture in a plain white ring instead of the game's frame. */
 const val CURTIS_NO_FRAME = "none"
 
+/**
+ * How a "Tom Curtis" video opens: the drawing alone, big, for [DEFAULT_MS] (set from 0, off, up to [MAX_MS]); it is
+ * drawn again over the first [DRAW_SHARE] of it, then slides up off the frame over the last [SLIDE_MS] as the real thing
+ * comes in under it. The clip starts after it, so the joke's first half (what was drawn) reads before its second.
+ */
+object CurtisOpening {
+    const val DEFAULT_MS = 1000L
+    const val MIN_MS = 500L
+    const val MAX_MS = 2500L
+    const val SLIDE_MS = 250L
+    const val DRAW_SHARE = 0.6f
+
+    /** 0 stays off; anything else is kept between [MIN_MS] and [MAX_MS]. */
+    fun clamp(ms: Long): Long = if (ms <= 0L) 0L else ms.coerceIn(MIN_MS, MAX_MS)
+
+    /** The slide never takes more than half a short opening. */
+    fun slideMs(openMs: Long): Long = minOf(SLIDE_MS, openMs / 2)
+}
+
 /** The three groups laid over a "Tom Curtis" video, each moved and sized on its own in the panel. */
 enum class CurtisGroup(val title: String) { Card("Çizim kartı"), Message("Mesaj"), Band("Uygulama bandı") }
 
@@ -39,13 +58,28 @@ enum class CurtisGroup(val title: String) { Card("Çizim kartı"), Message("Mesa
 data class CurtisLayout(
     val cardX: Float = CARD_X, val cardY: Float = CARD_Y, val cardScale: Float = 1f,
     val msgX: Float = MSG_X, val msgY: Float = MSG_Y, val msgScale: Float = 1f,
-    val bandX: Float = BAND_X, val bandY: Float = BAND_Y, val bandScale: Float = 1f
+    val bandX: Float = BAND_X, val bandY: Float = BAND_Y, val bandScale: Float = 1f,
+    /**
+     * Whether the message (the time with the challenge) and the app's band are on the video at all. Off by default: with
+     * them the frame read as an ad in its first second and was swiped away; the card alone says whose drawing it is.
+     */
+    val msgOn: Boolean = false,
+    val bandOn: Boolean = false
 ) {
-    fun clamped() = CurtisLayout(
-        cardX.coerceIn(0f, 1f), cardY.coerceIn(0f, 1f), cardScale.coerceIn(MIN_SCALE, MAX_SCALE),
-        msgX.coerceIn(0f, 1f), msgY.coerceIn(0f, 1f), msgScale.coerceIn(MIN_SCALE, MAX_SCALE),
-        bandX.coerceIn(0f, 1f), bandY.coerceIn(0f, 1f), bandScale.coerceIn(MIN_SCALE, MAX_SCALE)
+    fun clamped() = copy(
+        cardX = cardX.coerceIn(0f, 1f), cardY = cardY.coerceIn(0f, 1f), cardScale = cardScale.coerceIn(MIN_SCALE, MAX_SCALE),
+        msgX = msgX.coerceIn(0f, 1f), msgY = msgY.coerceIn(0f, 1f), msgScale = msgScale.coerceIn(MIN_SCALE, MAX_SCALE),
+        bandX = bandX.coerceIn(0f, 1f), bandY = bandY.coerceIn(0f, 1f), bandScale = bandScale.coerceIn(MIN_SCALE, MAX_SCALE)
     )
+
+    /** Whether a group is drawn: the card always is. */
+    fun on(g: CurtisGroup) = when (g) { CurtisGroup.Card -> true; CurtisGroup.Message -> msgOn; CurtisGroup.Band -> bandOn }
+
+    fun withOn(g: CurtisGroup, on: Boolean) = when (g) {
+        CurtisGroup.Card -> this
+        CurtisGroup.Message -> copy(msgOn = on)
+        CurtisGroup.Band -> copy(bandOn = on)
+    }
 
     /** The card and the message swap sides, for a real thing that leans the other way; the band stays clear of the buttons on the right. */
     fun mirrored() = copy(cardX = 1f - cardX, msgX = 1f - msgX)
@@ -136,6 +170,25 @@ object CurtisCopy {
         StudioLang.Es -> "¡Dibuja, adivina, compite!"
     }
 
+    /** The opening's line over the drawing when none is written: how fast it was drawn. */
+    fun opening(seconds: Int, lang: StudioLang): String {
+        val n = seconds.coerceAtLeast(1)
+        return when (lang) {
+            StudioLang.Tr -> "$n saniyede çizdi"
+            StudioLang.En -> "Drawn in $n ${unit(n, lang)}"
+            StudioLang.Pt -> "Desenhado em $n ${unit(n, lang)}"
+            StudioLang.Es -> "Dibujado en $n ${unit(n, lang)}"
+        }
+    }
+
+    /** The opening's line under the drawing, leading into the real thing. */
+    fun ifReal(lang: StudioLang): String = when (lang) {
+        StudioLang.Tr -> "Gerçek olsaydı…"
+        StudioLang.En -> "If it were real…"
+        StudioLang.Pt -> "Se fosse de verdade…"
+        StudioLang.Es -> "Si fuera real…"
+    }
+
     /** On the card when the drawing has no name. */
     fun anonymous(lang: StudioLang): String = when (lang) {
         StudioLang.Tr -> "Karalak oyuncusu"
@@ -178,7 +231,7 @@ object CurtisCopy {
  */
 class CurtisOverlay(
     private val assets: StudioAssets,
-    private val lang: StudioLang,
+    val lang: StudioLang,
     layout: CurtisLayout,
     ask: Int
 ) {
@@ -204,11 +257,36 @@ class CurtisOverlay(
     fun draw(canvas: Canvas, d: RealDrawing, replay: StrokeReplay?, photo: Bitmap?, w: Int, h: Int, layout: CurtisLayout? = null) {
         lay = layout?.clamped() ?: base
         val card = cardBox(w, h)
-        val message = messageBox(d, w, h)
-        drawShade(canvas, w, max(card.bottom, message.bottom))
+        val message = if (lay.msgOn) messageBox(d, w, h) else null
+        drawShade(canvas, w, max(card.bottom, message?.bottom ?: 0f))
         drawCard(canvas, card, d, replay, photo)
-        drawMessage(canvas, message, d)
-        drawBand(canvas, bandBox(w, h))
+        message?.let { drawMessage(canvas, it, d) }
+        if (lay.bandOn) drawBand(canvas, bandBox(w, h))
+    }
+
+    /**
+     * The opening: the drawing big on paper, drawn again stroke by stroke ([drawn] of it, 0 to 1) while it slowly comes
+     * closer ([progress] of the opening, 0 to 1), [line] over it and "Gerçek olsaydı…" under it. So the joke's first half
+     * reads in the first second, before the real thing comes in.
+     */
+    fun drawOpening(canvas: Canvas, replay: StrokeReplay?, w: Int, h: Int, line: String, drawn: Float, progress: Float) {
+        canvas.drawColor(PAPER)
+        paper?.let { roundBitmap(canvas, it, RectF(0f, 0f, w.toFloat(), h.toFloat()), 0f, cover = true) }
+        val pad = 56f
+        val title = text(assets.modernHeavy, OPEN_TITLE, ASK_INK, -0.02f).apply { textAlign = Paint.Align.CENTER }
+        val under = text(assets.modernHeavy, OPEN_UNDER, FRAME_ORANGE, -0.015f).apply { textAlign = Paint.Align.CENTER }
+        // a long line shrinks to the width instead of running off it
+        fun fit(p: TextPaint, words: String) { val wide = p.measureText(words); if (wide > w - 2 * pad) p.textSize = p.textSize * (w - 2 * pad) / wide }
+        val top = line.trim()
+        fit(title, top)
+        val below = CurtisCopy.ifReal(lang)
+        fit(under, below)
+        val side = (w - 2 * pad) * (1f + OPEN_ZOOM * progress.coerceIn(0f, 1f))
+        val cy = h * 0.5f
+        val box = RectF(w / 2f - side / 2f, cy - side / 2f, w / 2f + side / 2f, cy + side / 2f)
+        replay?.draw(canvas, box, drawn.coerceIn(0f, 1f), ink, 0.02f)
+        if (top.isNotEmpty()) canvas.drawText(top, w / 2f, h * 0.2f, title)
+        canvas.drawText(below, w / 2f, h * 0.84f, under)
     }
 
     // ---- where each group goes
@@ -506,5 +584,9 @@ class CurtisOverlay(
         const val NAME_INK = 0xFFFFFFFF.toInt()
         const val ASK_INK = 0xFF111111.toInt()
         const val BAND = 0xA6121216.toInt()
+        /** The opening's two lines, and how much closer the drawing comes over it. */
+        const val OPEN_TITLE = 92f
+        const val OPEN_UNDER = 84f
+        const val OPEN_ZOOM = 0.05f
     }
 }

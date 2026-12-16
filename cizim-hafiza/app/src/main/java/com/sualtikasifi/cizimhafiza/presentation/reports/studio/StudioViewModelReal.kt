@@ -50,6 +50,8 @@ import com.sualtikasifi.cizimhafiza.presentation.reports.studio.real.ClipAudio
 import com.sualtikasifi.cizimhafiza.presentation.reports.studio.real.CardLayout
 import com.sualtikasifi.cizimhafiza.presentation.reports.studio.real.CurtisCopy
 import com.sualtikasifi.cizimhafiza.presentation.reports.studio.real.CurtisLayout
+import com.sualtikasifi.cizimhafiza.presentation.reports.studio.real.CurtisGroup
+import com.sualtikasifi.cizimhafiza.presentation.reports.studio.real.CurtisOpening
 import com.sualtikasifi.cizimhafiza.presentation.reports.studio.real.ClipFrames
 import com.sualtikasifi.cizimhafiza.presentation.reports.studio.real.LibraryItem
 import com.sualtikasifi.cizimhafiza.presentation.reports.studio.real.RealCopy
@@ -1289,3 +1291,30 @@ fun StudioViewModel.listenComment(index: Int) {
 internal const val COMMENT_CHARS = 220
 internal const val COMMENT_Y_MIN = 0.12f
 internal const val COMMENT_Y_MAX = 0.88f
+
+/** "Tom Curtis": how long the video opens on the drawing alone (0: off); the preview shows the opening at its middle. */
+fun StudioViewModel.setCurtisOpening(ms: Long) {
+    val id = _state.value.real.project?.opening?.sampleId ?: return
+    val n = CurtisOpening.clamp(ms)
+    updateReveal(id) { it.copy(openMs = n) }
+    _state.update { it.copy(video = null) }
+    setPreviewTime(if (n > 0L) n * 2 / 5 else 0L)
+}
+
+/** "Tom Curtis": the opening's line over the drawing; empty brings back how fast it was drawn. */
+fun StudioViewModel.setCurtisOpenText(text: String, saveNow: Boolean = false) {
+    val id = _state.value.real.project?.opening?.sampleId ?: return
+    updateReveal(id, saveNow) { it.copy(openText = text.take(OPEN_TEXT_CHARS)) }
+    _state.update { it.copy(video = null) }
+    val ms = _state.value.real.project?.opening?.openMs ?: 0L
+    if (ms > 0L) setPreviewTime(ms * 2 / 5)
+}
+
+/** "Tom Curtis": the message or the app's band on or off the video (the card is always there); for one clip of a joined video with [multiTarget]. */
+fun StudioViewModel.setCurtisGroupOn(group: CurtisGroup, on: Boolean, multiTarget: String? = null) {
+    val r = _state.value.real
+    if (multiTarget != null) setMultiLayout(multiTarget, (r.multiLayouts[multiTarget] ?: r.curtis).withOn(group, on))
+    else setCurtisLayout(r.curtis.withOn(group, on))
+}
+
+const val OPEN_TEXT_CHARS = 60

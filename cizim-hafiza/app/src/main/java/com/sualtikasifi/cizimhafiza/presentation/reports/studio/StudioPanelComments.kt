@@ -212,7 +212,7 @@ private fun OwnSlider(label: String, own: Float, global: Float, range: ClosedFlo
  * and (for a comment's own value) "Hepsiyle aynı".
  */
 @Composable
-private fun StepSlider(
+internal fun StepSlider(
     label: String, value: Float, range: ClosedFloatingPointRange<Float>, step: Float, format: (Float) -> String,
     reset: (() -> Unit)? = null, onDone: (() -> Unit)? = null, onChange: (Float) -> Unit
 ) {
