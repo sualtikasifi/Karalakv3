@@ -135,7 +135,9 @@ class CurtisTest {
         listOf("inek" to cow, "kupa" to mug, "araba" to car).forEach { (word, reveal) ->
             val pitch = RealCopy.pitchPrompt(word, reveal, curtis = true)
             assertEquals(pitch, RealCopy.curtisPitchPrompt(word, reveal))
-            assertTrue(pitch, pitch.contains("kendi bedeniyle yavaş ve sakin"))
+            assertTrue(pitch, pitch.contains("ilk 1,5 saniyede ani ve absürt bir hareket"))
+            assertTrue(pitch, pitch.contains("2. KANCA"))
+            assertFalse(pitch, pitch.contains("yavaş ve sakin"))
             assertTrue(pitch, pitch.contains("1. Yıldız bu şeydir"))
             assertTrue(pitch, pitch.contains("3. Şekil hiç değişmez"))
             assertTrue(pitch, pitch.contains("8. Kamera tripodda sabit"))
@@ -231,12 +233,14 @@ class CurtisTest {
     }
 
     @Test
-    fun theVideoHoldsTheFirstFrameThenPlaysTheClipWithNothingAfter() {
+    fun theVideoPlaysTheClipFromItsFirstFrameWithNothingAfter() {
         val r = RealReveal("a", clip = "a.mp4", clipMs = 8_000)
         val events = RealTimeline.build(listOf(r), RealRenderer.CURTIS_STILL_MS)
-        assertEquals(listOf(RealPhase.Hook, RealPhase.Clip), events.map { it.phase })
-        assertEquals(RealRenderer.CURTIS_STILL_MS, events[1].clipAtMs)
-        assertEquals(RealRenderer.CURTIS_STILL_MS + 8_000L, RealTimeline.totalMs(events))
+        // no still beat first: the real thing moves from the very first frame
+        assertEquals(0L, RealRenderer.CURTIS_STILL_MS)
+        assertEquals(listOf(RealPhase.Clip), events.map { it.phase })
+        assertEquals(0L, events[0].clipAtMs)
+        assertEquals(8_000L, RealTimeline.totalMs(events))
     }
 
     @Test
@@ -244,11 +248,11 @@ class CurtisTest {
         val a = RealReveal("a", clip = "a.mp4", clipMs = 8_000)
         val b = RealReveal("b", clip = "b.mp4", clipMs = 6_000)
         val events = RealTimeline.build(listOf(a, b), RealRenderer.CURTIS_STILL_MS)
-        assertEquals(listOf(RealPhase.Hook, RealPhase.Clip, RealPhase.Clip), events.map { it.phase })
-        assertEquals(listOf(0, 0, 1), events.map { it.index })
+        assertEquals(listOf(RealPhase.Clip, RealPhase.Clip), events.map { it.phase })
+        assertEquals(listOf(0, 1), events.map { it.index })
         // the second clip starts where the first ends, so the fade sits inside the first one's last moment
-        assertEquals(events[1].endMs, events[2].startMs)
-        assertEquals(RealRenderer.CURTIS_STILL_MS + 14_000L, RealTimeline.totalMs(events))
+        assertEquals(events[0].endMs, events[1].startMs)
+        assertEquals(14_000L, RealTimeline.totalMs(events))
         assertTrue(RealRenderer.CURTIS_FADE_MS in 1 until 1_000L)
     }
 
