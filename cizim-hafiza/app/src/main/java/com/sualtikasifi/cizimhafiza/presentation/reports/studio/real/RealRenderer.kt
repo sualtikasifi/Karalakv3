@@ -195,7 +195,7 @@ class RealRenderer(
         if (musicFile != null && f.music != null && f.musicVolume > 0f) {
             val main = if (curtis != null) totalMs else RealTimeline.mainMs(events)
             val clip = if (curtis != null) clipRange?.let { it.first until totalMs } else clipRange
-            add(ClipSound(musicFile, 0L, main, f.musicVolume.coerceAtMost(RealMix.MAX_VOLUME), shape = { ms -> RealMix.gainAt(ms, main, voices, clip) }))
+            add(ClipSound(musicFile, 0L, main, f.musicVolume.coerceAtMost(RealMix.MAX_VOLUME), shape = { ms -> RealMix.gainAt(ms, main, voices, clip, looped = curtis != null) }))
         }
     }
 

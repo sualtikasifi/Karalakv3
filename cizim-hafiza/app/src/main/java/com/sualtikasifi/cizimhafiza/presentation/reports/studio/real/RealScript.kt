@@ -445,14 +445,23 @@ object RealMix {
     fun clipGainAt(ms: Long, clipAtMs: Long, voices: List<LongRange>): Float =
         clipGainAt(ms - clipAtMs) * duck(ms, voices, CLIP_UNDER_VOICE)
 
-    /** The share at [ms] of a video of [totalMs], with Karalak speaking in [voices] and the clip playing in [clip]. */
-    fun gainAt(ms: Long, totalMs: Long, voices: List<LongRange>, clip: LongRange?): Float {
+    /**
+     * The share at [ms] of a video of [totalMs], with Karalak speaking in [voices] and the clip playing in [clip]. A
+     * [looped] video ("Tom Curtis", whose end runs into its start) keeps the music up through its opening and its end,
+     * only a few milliseconds' edge keeping the cut from clicking; any other fades it in and out.
+     */
+    fun gainAt(ms: Long, totalMs: Long, voices: List<LongRange>, clip: LongRange?, looped: Boolean = false): Float {
         var g = if (clip != null && ms in clip) UNDER_CLIP else 1f
         g = min(g, duck(ms, voices, UNDER_VOICE))
-        g *= (ms.toFloat() / FADE_IN).coerceIn(0f, 1f)
-        g *= ((totalMs - ms).toFloat() / FADE_OUT).coerceIn(0f, 1f)
+        val fadeIn = if (looped) LOOP_EDGE else FADE_IN
+        val fadeOut = if (looped) LOOP_EDGE else FADE_OUT
+        g *= (ms.toFloat() / fadeIn).coerceIn(0f, 1f)
+        g *= ((totalMs - ms).toFloat() / fadeOut).coerceIn(0f, 1f)
         return g
     }
+
+    /** A looped video's music only ramps this long at its very start and end, so the cut does not click. */
+    const val LOOP_EDGE = 40L
 
     /** [floor] while someone speaks in [voices], 1 away from them, with a short ramp between. */
     private fun duck(ms: Long, voices: List<LongRange>, floor: Float): Float {
