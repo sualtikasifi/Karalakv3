@@ -30,14 +30,13 @@ const val CURTIS_NO_FRAME = "none"
  * How a "Tom Curtis" video opens: on the game's own drawing screen, the drawing done on its canvas, for [DEFAULT_MS]
  * (set from 0, off, up to [MAX_MS]). Over its last [WIPE_MS] a bright line wipes up from the bottom of the frame and
  * the real thing (the first clip's first frame) is there under it, the drawing staying only on the screen above the
- * line. Once the screen is gone the drawing shrinks from the canvas into its card over [ARRIVE_MS], as the clip plays.
+ * line. Once the screen is gone the clip plays with its card in the corner.
  */
 object CurtisOpening {
     const val DEFAULT_MS = 1000L
     const val MIN_MS = 500L
     const val MAX_MS = 2500L
     const val WIPE_MS = 900L
-    const val ARRIVE_MS = 450L
 
     /** 0 stays off; anything else is kept between [MIN_MS] and [MAX_MS]. */
     fun clamp(ms: Long): Long = if (ms <= 0L) 0L else ms.coerceIn(MIN_MS, MAX_MS)
@@ -260,21 +259,6 @@ class CurtisOverlay(
         message?.let { drawMessage(canvas, it, d) }
         if (lay.bandOn) drawBand(canvas, bandBox(w, h))
     }
-
-    /**
-     * Where the card draws its drawing on the frame (before the card's tilt, [cardTilt]), for the opening's drawing to
-     * land on as it shrinks into the card.
-     */
-    fun cardDrawingBox(w: Int, h: Int, layout: CurtisLayout? = null): RectF {
-        lay = layout?.clamped() ?: base
-        val box = cardBox(w, h)
-        val s = lay.cardScale
-        val inset = INSET * s
-        val m = 10f * s
-        return RectF(box.left + inset + m, box.top + inset + m, box.right - inset - m, box.top + inset + INNER * s - m)
-    }
-
-    val cardTilt: Float get() = CARD_TILT
 
     // ---- where each group goes
 
