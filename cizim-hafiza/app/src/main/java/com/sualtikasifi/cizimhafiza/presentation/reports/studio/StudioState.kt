@@ -297,6 +297,9 @@ data class RealUi(
     val curtisStep: Int = 1,
     val curtis: com.sualtikasifi.cizimhafiza.presentation.reports.studio.real.CurtisLayout = com.sualtikasifi.cizimhafiza.presentation.reports.studio.real.CurtisLayout(),
     val curtisAsk: Int = 0,
+    /** "Tom Curtis": the series' name on the tag over the hook, and the last episode number given; kept on this phone. */
+    val curtisSeries: String = com.sualtikasifi.cizimhafiza.presentation.reports.studio.real.CurtisCopy.SERIES_DEFAULT,
+    val curtisLastEpisode: Int = 0,
     /** "Çoklu video": the clips of several drawings joined into one video with quick fades ([MULTI_STEPS] screens, open on [multiStep]); [multiOff] are the drawings left out. */
     val curtisMulti: Boolean = false,
     val multiStep: Int = 1,

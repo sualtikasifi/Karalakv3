@@ -62,7 +62,7 @@ data class CommentSpan(val index: Int, val startMs: Long, val endMs: Long, val v
 /**
  * When the comments come: each at the second it was given (without one, right after the one before it; the first at
  * [FIRST_AT]), its card up for as long as its reading takes (a silent one for as long as it takes to read). A card never
- * comes in before the one before it has gone. A comment that pauses the video stretches it:
+ * comes in before the one before it has gone, nor the first before [FIRST_AT]. A comment that pauses the video stretches it:
  * the clip stands still on its frame for that long, and carries on where it stopped.
  */
 object CommentTimeline {
@@ -72,7 +72,8 @@ object CommentTimeline {
     const val DEFAULT_SPEED = 1.25f
     const val SPEED_MIN = 0.8f
     const val SPEED_MAX = 1.8f
-    const val FIRST_AT = 1_200L
+    /** The first comment never comes in before this: the first second and a half belong to the real thing and its sound. */
+    const val FIRST_AT = 2_000L
     /** The card comes in over this long, and its voice a beat after it. */
     const val POP_MS = 220L
     const val VOICE_LEAD = 300L
@@ -92,7 +93,7 @@ object CommentTimeline {
         var free = FIRST_AT
         var gone = 0L
         return shown(comments).map { (i, c) ->
-            val start = if (c.startMs >= 0L) maxOf(c.startMs, gone) else free
+            val start = if (c.startMs >= 0L) maxOf(c.startMs, gone, FIRST_AT) else free
             val ms = showMs(c, speed)
             CommentSpan(i, start, start + ms, start + VOICE_LEAD, if (c.voiced) c.readMs(speed) else 0L, c.pause, c.speedOf(speed)).also { gone = start + ms; free = gone + GAP_MS }
         }
@@ -100,7 +101,7 @@ object CommentTimeline {
 
     /** The soonest comment [index] may come in: when the one before it has gone (0 for the first). */
     fun earliestAt(comments: List<RealComment>, index: Int, speed: Float = 1f): Long =
-        spans(comments.mapIndexed { i, c -> if (i == index) c.copy(startMs = RealComment.AUTO) else c }, speed).lastOrNull { it.index < index }?.endMs ?: 0L
+        spans(comments.mapIndexed { i, c -> if (i == index) c.copy(startMs = RealComment.AUTO) else c }, speed).lastOrNull { it.index < index }?.endMs ?: FIRST_AT
 
     /** How long the video stands still in all. */
     fun pausedMs(spans: List<CommentSpan>): Long = spans.filter { it.pause }.sumOf { it.durationMs }
@@ -141,8 +142,12 @@ object CommentTimeline {
 }
 
 /** Draws the comment card: white, rounded, like a comment cropped out of the app it was written in. */
+/** The comment card's white, at about 85%. */
+private const val CARD_FILL = 0xD9FFFFFF.toInt()
+
 class CommentCard(private val assets: StudioAssets, private val lang: StudioLang) {
-    private val card = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFFFFFFFF.toInt(); setShadowLayer(26f, 0f, 6f, 0x40000000) }
+    /** A little see-through, so the real thing shows behind it; no shadow, which would grey it through the white. */
+    private val card = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = CARD_FILL }
     private val name = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { typeface = assets.modernHeavy; textSize = 40f; color = 0xFF121212.toInt() }
     private val body = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { typeface = assets.modernText; textSize = 44f; color = 0xFF161616.toInt() }
     private val meta = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { typeface = assets.modernBold; textSize = 33f; color = 0xFF8A8A8A.toInt() }

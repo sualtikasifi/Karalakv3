@@ -191,11 +191,13 @@ class RealRenderer(
                 }
             }
         }
-        // the music is the drawing's video's: it has faded out by the time the promo starts
+        // the music is the drawing's video's: it has faded out by the time the promo starts; in "Tom Curtis" it stays low
+        // under the real thing's first second and a half, so the sudden move's own sound lands
+        val hookQuiet = if (curtis != null) openMs until openMs + RealMix.HOOK_QUIET_MS else null
         if (musicFile != null && f.music != null && f.musicVolume > 0f) {
             val main = if (curtis != null) totalMs else RealTimeline.mainMs(events)
             val clip = if (curtis != null) clipRange?.let { it.first until totalMs } else clipRange
-            add(ClipSound(musicFile, 0L, main, f.musicVolume.coerceAtMost(RealMix.MAX_VOLUME), shape = { ms -> RealMix.gainAt(ms, main, voices, clip, looped = curtis != null) }))
+            add(ClipSound(musicFile, 0L, main, f.musicVolume.coerceAtMost(RealMix.MAX_VOLUME), shape = { ms -> RealMix.gainAt(ms, main, voices, clip, looped = curtis != null, quiet = hookQuiet) }))
         }
     }
 
@@ -336,6 +338,13 @@ class RealRenderer(
                 canvas.restore()
             }
         }
+        drawHead(canvas, overlay)
+    }
+
+    /** The hook's line and the series tag over the top middle, the same over every clip (the video's: its opening one's). */
+    private fun drawHead(canvas: Canvas, overlay: CurtisOverlay) {
+        val r = project.opening ?: curtisShown.firstOrNull() ?: return
+        overlay.drawHead(canvas, W, r.topLine, r.episode)
     }
 
     /**
@@ -427,8 +436,10 @@ class RealRenderer(
             canvas.saveLayerAlpha(null, (255 * Ease.inOut(p)).toInt())
             curtisScene(canvas, overlay, 0, -1L)
             canvas.restore()
+            drawHead(canvas, overlay)
             return
         }
+        drawHead(canvas, overlay)
         drawCurtain(canvas, null, H - CurtisOpening.lineY(p, H), screenAbove = true)
     }
 
@@ -449,7 +460,7 @@ class RealRenderer(
         val frame = if (at >= 0L) clips[r.sampleId]?.frameAt(r.clipStartMs + at) else null
         (frame ?: curtisFirst(r))?.let { clipFrame(canvas, it) }
         val d = project.drawing(r.sampleId) ?: return
-        overlay.draw(canvas, d, replay(d.id), d.photo?.let { photoFiles[d.id] }?.let { file -> handPhotos.getOrPut(d.id) { RealImages.load(file, maxSide = 512) } } ?: galleryOf(d), W, H, curtisLayouts[r.sampleId])
+        overlay.draw(canvas, d, replay(d.id), d.photo?.let { photoFiles[d.id] }?.let { file -> handPhotos.getOrPut(d.id) { RealImages.load(file, maxSide = 512) } } ?: galleryOf(d), W, H, curtisLayouts[r.sampleId], word = r.wordLabel.trim().ifEmpty { null })
     }
 
     /** A small, soft "Karalak" in the top right corner, under where a platform's own status and name sit. */
@@ -1196,7 +1207,7 @@ class RealRenderer(
         /** The organic cut opens on the drawing being drawn (sped up) for this long, then fades into the clip over [ORGANIC_FADE_MS]; looping, it fades back in over the end. */
         const val ORGANIC_STILL_MS = 1_400L
         /** A "Tom Curtis" video holds the clip's first frame this long before it moves, then plays the clip to its end (no fade back to the start). */
-        const val CURTIS_STILL_MS = 500L
+        const val CURTIS_STILL_MS = 0L
         /** In a joined "Tom Curtis" video a clip fades into the next one over its last moment (picture and sound). */
         const val CURTIS_FADE_MS = 350L
         /** A clip's sound fades this quickly where a paused comment stops it and where it carries on. */

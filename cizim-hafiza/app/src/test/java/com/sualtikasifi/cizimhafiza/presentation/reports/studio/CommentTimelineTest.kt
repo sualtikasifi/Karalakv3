@@ -13,8 +13,8 @@ class CommentTimelineTest {
     fun commentsFollowOneAnother() {
         val spans = CommentTimeline.spans(listOf(voiced(2000, false), voiced(1000, true)))
         assertEquals(2, spans.size)
-        assertEquals(1200L, spans[0].startMs)
-        assertEquals(1200L + CommentTimeline.VOICE_LEAD, spans[0].voiceAt)
+        assertEquals(CommentTimeline.FIRST_AT, spans[0].startMs)
+        assertEquals(CommentTimeline.FIRST_AT + CommentTimeline.VOICE_LEAD, spans[0].voiceAt)
         assertEquals(spans[0].endMs + CommentTimeline.GAP_MS, spans[1].startMs)
     }
 

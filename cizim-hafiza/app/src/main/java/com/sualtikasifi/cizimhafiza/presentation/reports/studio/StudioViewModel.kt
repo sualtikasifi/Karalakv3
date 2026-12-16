@@ -355,7 +355,7 @@ class StudioViewModel @Inject constructor(
                     clipGain = CLIP_GAIN,
                     photoFiles = p.drawings.mapNotNull { d -> d.photo?.let { d.id to realStore.file(it) } }.toMap(),
                     musicFile = f.music?.takeIf { s.real.musicOn }?.let { RealMusic.target(context, it) },
-                    curtis = CurtisOverlay(assetsOrLoad(), s.lang, s.real.curtis, s.real.curtisAsk),
+                    curtis = CurtisOverlay(assetsOrLoad(), s.lang, s.real.curtis, s.real.curtisAsk, s.real.curtisSeries),
                     curtisIds = joined.map { it.sampleId },
                     curtisLayouts = if (s.real.curtisMulti) s.real.multiLayouts else emptyMap(),
                     commentVoiceFiles = f.comments.map { c -> c.voice?.let { realStore.file(it) } },
@@ -610,6 +610,8 @@ class StudioViewModel @Inject constructor(
         const val CURTIS_STEP = "studio_curtis_step"
         const val CURTIS_LAYOUT = "studio_curtis_layout"
         const val CURTIS_ASK = "studio_curtis_ask"
+        const val CURTIS_SERIES = "studio_curtis_series"
+        const val CURTIS_LAST_EPISODE = "studio_curtis_last_episode"
         /** No line of Karalak's runs this long; a longer decode means something went wrong. */
         const val VOICE_MAX_MS = 60_000L
         /** The voice track's sample rate: what every AAC encoder takes. */
