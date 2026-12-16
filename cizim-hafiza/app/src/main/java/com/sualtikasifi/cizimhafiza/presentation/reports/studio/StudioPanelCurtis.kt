@@ -31,6 +31,7 @@ import com.sualtikasifi.cizimhafiza.presentation.reports.console.ConsoleCard
 import com.sualtikasifi.cizimhafiza.presentation.reports.console.Segmented
 import com.sualtikasifi.cizimhafiza.presentation.reports.studio.real.CurtisCopy
 import com.sualtikasifi.cizimhafiza.presentation.reports.studio.real.CurtisGroup
+import com.sualtikasifi.cizimhafiza.presentation.reports.studio.real.CurtisEnding
 import com.sualtikasifi.cizimhafiza.presentation.reports.studio.real.CurtisLayout
 import com.sualtikasifi.cizimhafiza.presentation.reports.studio.real.CurtisOpening
 import kotlin.math.roundToLong
@@ -150,7 +151,7 @@ private fun LazyListScope.curtisGemini(vm: StudioViewModel, f: RealReveal, conte
 /** Screen 9: the three groups placed on the clip, one at a time, with a live preview; and the challenge the message ends on. */
 internal fun LazyListScope.stepCurtisLayout(st: StudioState, vm: StudioViewModel, d: RealDrawing?, multiTarget: String? = null, opening: RealReveal? = null) {
     val r = st.real
-    if (opening != null) item(key = "tc-opening") { OpeningCard(opening, d, st, vm) }
+    if (opening != null) item(key = "tc-opening") { OpeningCard(opening, st, vm) }
     // "Çoklu video": the picked video has its own place (until it is given one, the shared place); the setters below speak for it
     val c = multiTarget?.let { r.multiLayouts[it] } ?: r.curtis
     val set: (CurtisLayout) -> Unit = { l -> if (multiTarget != null) vm.setMultiLayout(multiTarget, l) else vm.setCurtisLayout(l) }
@@ -214,39 +215,32 @@ internal fun LazyListScope.stepCurtisLayout(st: StudioState, vm: StudioViewModel
 }
 
 /**
- * How the video opens: the drawing alone on paper, drawn again, with a line over it (to be tried one against another
- * from video to video) and "Gerçek olsaydı…" under it, before the real thing slides in.
+ * How the video opens: on the game's own drawing screen, the drawing done on its canvas; a bright line wipes up from the
+ * bottom and the real thing is there under it, then the drawing shrinks into its card. And how it ends: the screen comes
+ * back down over the clip, so it loops.
  */
 @androidx.compose.runtime.Composable
-private fun OpeningCard(rv: RealReveal, d: RealDrawing?, st: StudioState, vm: StudioViewModel) {
+private fun OpeningCard(rv: RealReveal, st: StudioState, vm: StudioViewModel) {
     val ms = CurtisOpening.clamp(rv.openMs)
-    val fallback = CurtisCopy.opening(d?.seconds ?: 1, st.lang)
     ConsoleCard(Modifier.fillMaxWidth()) {
         Text("Açılış", style = Console.Subtitle)
         Text(
-            "Video önce çizimle açılır: çizim kâğıt üzerinde büyük çizilir, üstünde açılış yazısı, altında “${CurtisCopy.ifReal(st.lang)}” durur; sonra yukarı kayar ve gerçek hali gelir. " +
-                "İzleyici neye güleceğini ilk saniyede görür.",
+            "Video, oyunun çizim ekranıyla açılır (kelime, süre, tuvalde çizim). Alttan parlak bir çizgi yukarı çıkar, ekranı silip gerçek görüntüyü açar " +
+                "(gerçek görüntünün üstünde çizim kalmaz); sonra çizim tuvalden küçülerek köşedeki kartına yerleşir ve klip oynar. Geçişte “vuuş” sesi çalar.",
             style = Console.Small
         )
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 4.dp)) {
             Checkbox(checked = ms > 0L, onCheckedChange = { on -> vm.setCurtisOpening(if (on) CurtisOpening.DEFAULT_MS else 0L) }, colors = CheckboxDefaults.colors(checkedColor = Console.Accent))
-            Text("Çizimle aç", style = Console.Small)
+            Text("Oyun ekranıyla aç", style = Console.Small)
         }
         if (ms > 0L) {
             StepSlider("Süre", ms / 1000f, CurtisOpening.MIN_MS / 1000f..CurtisOpening.MAX_MS / 1000f, 0.1f, { v -> String.format(java.util.Locale.US, "%.1f sn", v) }) { v ->
                 vm.setCurtisOpening((v * 10f).roundToLong() * 100L)
             }
-            Field("Açılış yazısı (boş: “$fallback”)", rv.openText, { vm.setCurtisOpenText(it) })
-            Text("Hazır yazılar (dokununca yazılır):", style = Console.Small, modifier = Modifier.padding(top = 6.dp))
-            OPEN_IDEAS.chunked(2).forEach { pair ->
-                Row(horizontalArrangement = Arrangement.spacedBy(14.dp), modifier = Modifier.padding(top = 4.dp)) {
-                    pair.forEach { idea -> SmallLink(idea) { vm.setCurtisOpenText(idea, saveNow = true) } }
-                }
-            }
-            if (rv.openText.isNotBlank()) Row(Modifier.padding(top = 6.dp)) { SmallLink("Varsayılana dön") { vm.setCurtisOpenText("", saveNow = true) } }
             Text(
-                "Yazıyı videodan videoya değiştir ve Instagram'daki “Geçme oranı”nı karşılaştır: hangisinde düşükse onda kal. Yazı videonun dilinde olmalı; uzunsa küçülür.",
-                style = Console.Small, modifier = Modifier.padding(top = 6.dp)
+                "Perde son ${String.format(java.util.Locale.US, "%.1f", CurtisOpening.wipeMs(ms) / 1000f)} saniyede kalkar; öncesinde oyun ekranı durur. " +
+                    "Klibin ilk karesi perdenin altında görünür: Klip adımında başlangıcı, en hareketli anı hemen geleceği yere ayarla.",
+                style = Console.Small, modifier = Modifier.padding(top = 4.dp)
             )
         } else {
             Text("Kapalı: video gerçek görüntünün ilk karesiyle açılır (eski hali).", style = Console.Small, modifier = Modifier.padding(top = 4.dp))
@@ -254,25 +248,15 @@ private fun OpeningCard(rv: RealReveal, d: RealDrawing?, st: StudioState, vm: St
         Text("Bitiş", style = Console.Subtitle, modifier = Modifier.padding(top = 12.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
             Checkbox(checked = rv.endOn, onCheckedChange = { vm.setCurtisEnding(it) }, colors = CheckboxDefaults.colors(checkedColor = Console.Accent))
-            Text("Sonda çizimle karşılaştır ve başa dön", style = Console.Small)
+            Text("Sonda oyun ekranına dön (döngü)", style = Console.Small)
         }
         Text(
-            "Klibin son 1,3 saniyesinde çizim üst yarıya iner, gerçek hali altta oynamaya devam eder; sonra kâğıt ekranı doldurur ve videonun ilk karesine döner. " +
-                "Video fark edilmeden başa sarar (tekrar izlenme artar); son kare de paylaşılabilir bir “önce/sonra” karesi olur.",
+            "Klibin son ${String.format(java.util.Locale.US, "%.1f", CurtisEnding.MS / 1000f)} saniyesinde oyun ekranı yukarıdan perde gibi iner ve videonun ilk karesi olur; " +
+                "video fark edilmeden başa sarar (tekrar izlenme artar). Açılış kapalıysa klip kendi ilk karesine yumuşakça döner.",
             style = Console.Small
         )
     }
 }
-
-/** Ready opening lines to try against one another (Turkish; for another language write your own). */
-private val OPEN_IDEAS = listOf(
-    "Bunu çizen ciddiydi",
-    "Çizen kişi çok emindi",
-    "Bu çizim gerçek olsa?",
-    "Yapay zekâya verdik",
-    "Kimse bunu bilemedi",
-    "Sanatçımız iş başında"
-)
 
 /** On the last screen: a ready post text (the time, what it would be for real, and the challenge) and the hashtags, in the video's language. */
 private fun LazyListScope.curtisPostItems(st: StudioState, vm: StudioViewModel) {

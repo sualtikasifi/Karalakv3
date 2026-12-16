@@ -65,6 +65,7 @@ import com.sualtikasifi.cizimhafiza.presentation.reports.studio.real.RealLine
 import com.sualtikasifi.cizimhafiza.presentation.reports.studio.real.RealMix
 import com.sualtikasifi.cizimhafiza.presentation.reports.studio.real.RealHowto
 import com.sualtikasifi.cizimhafiza.presentation.reports.studio.real.RealMusic
+import com.sualtikasifi.cizimhafiza.presentation.reports.studio.real.RealWhoosh
 import com.sualtikasifi.cizimhafiza.presentation.reports.studio.real.RealPhase
 import com.sualtikasifi.cizimhafiza.presentation.reports.studio.real.VoicedLine
 import com.sualtikasifi.cizimhafiza.presentation.reports.studio.real.RealImages
@@ -359,7 +360,8 @@ class StudioViewModel @Inject constructor(
                     curtisIds = joined.map { it.sampleId },
                     curtisLayouts = if (s.real.curtisMulti) s.real.multiLayouts else emptyMap(),
                     commentVoiceFiles = f.comments.map { c -> c.voice?.let { realStore.file(it) } },
-                    commentLang = s.lang
+                    commentLang = s.lang,
+                    whooshFile = RealWhoosh.target(context)
                 )
             }
             val promo = s.real.promo?.takeIf { !organic && s.real.ending == RealEnding.Promo && s.real.promoMs > 0 }
@@ -475,6 +477,7 @@ class StudioViewModel @Inject constructor(
                         // the background music is copied out of the app the first time it is used
                         if (s.format.isReal && s.real.musicOn) s.real.project?.featured?.music?.let { runCatching { RealMusic.ensure(context, it) } }
                         if (s.format.isForgot) s.forgot.music?.let { runCatching { RealMusic.ensure(context, it) } }
+                        if (s.format.isCurtis) runCatching { RealWhoosh.ensure(context) }
                         renderer.sounds.forEach { snd ->
                             runCatching { ClipAudio.decode(snd.file, (snd.durationMs * snd.speed).toLong() + 100L, snd.fromMs) }.getOrNull()?.let { raw ->
                                 val pcm = if (snd.speed != 1f) PcmOps.stretch(raw, snd.speed) else raw
