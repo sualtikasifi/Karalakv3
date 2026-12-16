@@ -1301,11 +1301,6 @@ fun StudioViewModel.setCurtisOpening(ms: Long) {
     setPreviewTime(if (n > 0L) n - CurtisOpening.wipeMs(n) / 2 else 0L)
 }
 
-    _state.update { it.copy(video = null) }
-    val ms = _state.value.real.project?.opening?.openMs ?: 0L
-    if (ms > 0L) setPreviewTime(ms * 2 / 5)
-}
-
 /** "Tom Curtis": the message or the app's band on or off the video (the card is always there); for one clip of a joined video with [multiTarget]. */
 fun StudioViewModel.setCurtisGroupOn(group: CurtisGroup, on: Boolean, multiTarget: String? = null) {
     val r = _state.value.real
