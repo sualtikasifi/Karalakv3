@@ -89,4 +89,19 @@ class CurtisOpeningTest {
         assertEquals(1000L, end.clipAtMs)
         assertEquals(6000L, end.clipMs)
     }
+
+    @Test
+    fun `a looped video keeps its music up through the curtains`() {
+        val total = 8000L
+        val clip = 1000L until total
+        val looped = { ms: Long -> com.sualtikasifi.cizimhafiza.presentation.reports.studio.real.RealMix.gainAt(ms, total, emptyList(), clip, looped = true) }
+        // the opening's wipe and the ending's: full music, none of the usual fade in or out
+        assertEquals(1f, looped(100L), 0f)
+        assertEquals(1f, looped(900L), 0f)
+        assertEquals(com.sualtikasifi.cizimhafiza.presentation.reports.studio.real.RealMix.UNDER_CLIP, looped(total - 500L), 0f)
+        assertEquals(com.sualtikasifi.cizimhafiza.presentation.reports.studio.real.RealMix.UNDER_CLIP, looped(total - 100L), 0f)
+        // a video that does not loop still fades in and out
+        val plain = com.sualtikasifi.cizimhafiza.presentation.reports.studio.real.RealMix.gainAt(100L, total, emptyList(), clip)
+        assertTrue(plain < 1f)
+    }
 }

@@ -226,7 +226,7 @@ private fun OpeningCard(rv: RealReveal, st: StudioState, vm: StudioViewModel) {
         Text("Açılış", style = Console.Subtitle)
         Text(
             "Video, oyunun çizim ekranıyla açılır (kelime, süre, tuvalde çizim). Alttan parlak bir çizgi yukarı çıkar, ekranı silip gerçek görüntüyü açar " +
-                "(gerçek görüntünün üstünde çizim kalmaz); sonra çizim tuvalden küçülerek köşedeki kartına yerleşir ve klip oynar. Geçişte “vuuş” sesi çalar.",
+                "(gerçek görüntünün üstünde çizim kalmaz); perde kalkınca klip, köşedeki kartıyla birlikte oynar.",
             style = Console.Small
         )
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 4.dp)) {
