@@ -124,7 +124,13 @@ data class RealReveal(
     /** Where the comment card sits: its middle as a share of the frame's height. */
     val commentY: Float = CommentTimeline.DEFAULT_Y,
     /** How fast the comments are read unless one has its own pace (see [CommentTimeline.DEFAULT_SPEED]). */
-    val commentSpeed: Float = CommentTimeline.DEFAULT_SPEED
+    val commentSpeed: Float = CommentTimeline.DEFAULT_SPEED,
+    /** "Tom Curtis": how long the video opens on the drawing alone before the real thing comes in (0: it opens on the real thing; see [CurtisOpening]). */
+    val openMs: Long = CurtisOpening.DEFAULT_MS,
+    /** "Tom Curtis": the opening's line over the drawing; empty: how fast it was drawn ([CurtisCopy.opening]). */
+    val openText: String = "",
+    /** "Tom Curtis": whether it ends on the drawing over the real thing and goes back to its first frame (see [CurtisEnding]). */
+    val endOn: Boolean = true
 ) {
     /** Whether one of the written scenes is chosen (the "Sahne" screen is done); the assistant writes no draft of its own any more. */
     val sceneChosen: Boolean get() = motion.isNotBlank() && pitches.any { it.scene.take(1800) == motion }
@@ -706,7 +712,7 @@ object RealCopy {
 
     /** "Tom Curtis": the video starts on the very picture and moves at once (the app itself holds that first frame for a beat and loops back to it). */
     const val CURTIS_VIDEO_OPEN =
-        "ÖNEMLİ: Video, ekteki görselin BİREBİR aynısıyla başlar: ilk kare bu görseldir (aynı kadraj, ışık, renk ve konu). Hareket ilk saniyenin içinde, yumuşakça başlar.\n\n" +
+        "ÖNEMLİ: Video, ekteki görselin BİREBİR aynısıyla başlar: ilk kare bu görseldir (aynı kadraj, ışık, renk ve konu). Hareket HEMEN başlar: videonun en dikkat çekici, en büyük hareketi (zıplama, kanat çırpma, dönme, koşma gibi, o şeyin doğasına uygun olanı) İLK SANİYENİN içinde olur. Video sakin bir bekleyişle, kıpırtısız açılmaz; izleyici ilk saniyede kaydırıp geçer.\n\n" +
             "EN ÖNEMLİ ŞEY ABSÜRTLÜKTÜR: görseldeki yaratık, tuhaf ve orantısız şekliyle özel bir karakterdir; videonun ilk karesinden son karesine tam olarak bu karakter olarak kalır.\n\n"
 
     /**

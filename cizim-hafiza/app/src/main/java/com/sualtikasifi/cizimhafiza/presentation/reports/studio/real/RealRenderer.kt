@@ -105,8 +105,13 @@ class RealRenderer(
     /** The clips of a "Tom Curtis" video, one or several; each carries its own drawing, player and time on the still layer. */
     private val curtisShown: List<RealReveal> =
         if (curtis == null) emptyList() else curtisIds.mapNotNull { id -> project.shown.find { it.sampleId == id } }.ifEmpty { listOfNotNull(featured) }
+    /** "Tom Curtis": how long it opens on the first clip's drawing alone (0: on that clip's still first frame instead). */
+    private val openMs: Long = if (curtis != null) CurtisOpening.clamp(curtisShown.firstOrNull()?.openMs ?: 0L) else 0L
     val events: List<RealEvent> = when {
-        curtis != null && curtisShown.isNotEmpty() -> RealTimeline.build(curtisShown, CURTIS_STILL_MS)
+        curtis != null && curtisShown.isNotEmpty() -> RealTimeline.build(
+            curtisShown, if (openMs > 0L) openMs else CURTIS_STILL_MS,
+            outroMs = if (curtisShown.first().endOn) CurtisEnding.MS else 0L
+        )
         organic && featured != null -> RealTimeline.build(listOf(featured), ORGANIC_STILL_MS, featured.outroMs)
         else -> RealTimeline.build(featured, promoMs, endCardMs, howtoMs)
     }
@@ -317,6 +322,8 @@ class RealRenderer(
         canvas.drawColor(C.INK)
         if (curtisShown.isEmpty()) return
         val e = RealTimeline.at(events, t)
+        if (e.phase == RealPhase.Hook && openMs > 0L) { drawOpening(canvas, overlay, t - e.startMs); return }
+        if (e.phase == RealPhase.Outro) { drawEnding(canvas, overlay, e, t); return }
         val i = e.index.coerceIn(0, curtisShown.lastIndex)
         curtisScene(canvas, overlay, i, if (e.phase == RealPhase.Clip) (t - e.clipAtMs).coerceIn(0L, e.clipMs) else -1L)
         if (e.phase == RealPhase.Clip && i < curtisShown.lastIndex) {
@@ -329,6 +336,73 @@ class RealRenderer(
             }
         }
     }
+
+    /**
+     * The opening, [local] ms into it: the drawing alone on paper, drawn again; over its last [CurtisOpening.SLIDE_MS] it
+     * slides up off the frame and the real thing (the first clip's first frame, with its card) is there under it.
+     */
+    private fun drawOpening(canvas: Canvas, overlay: CurtisOverlay, local: Long) {
+        val r = curtisShown.firstOrNull() ?: return
+        val d = project.drawing(r.sampleId) ?: return
+        val line = openingLine(overlay)
+        val progress = local.toFloat() / openMs
+        val drawn = local.toFloat() / (openMs * CurtisOpening.DRAW_SHARE)
+        val slideFrom = openMs - CurtisOpening.slideMs(openMs)
+        if (local < slideFrom) { overlay.drawOpening(canvas, replay(d.id), W, H, line, drawn, progress); return }
+        canvas.drawColor(C.INK)
+        curtisScene(canvas, overlay, 0, -1L)
+        val p = Ease.inOut(((local - slideFrom).toFloat() / CurtisOpening.slideMs(openMs)).coerceIn(0f, 1f))
+        canvas.save()
+        canvas.translate(0f, -H * p)
+        overlay.drawOpening(canvas, replay(d.id), W, H, line, drawn, progress)
+        canvas.restore()
+    }
+
+    /** The opening's line: the one written for the first clip, or how fast it was drawn. */
+    private fun openingLine(overlay: CurtisOverlay): String {
+        val r = curtisShown.firstOrNull() ?: return ""
+        val d = project.drawing(r.sampleId) ?: return ""
+        return r.openText.trim().ifEmpty { CurtisCopy.opening(d.seconds, overlay.lang) }
+    }
+
+    /**
+     * The ending ([CurtisEnding]), over the last clip's last moment: the drawing on paper comes down over the top half
+     * while the clip goes on under it, then the paper fills the frame and turns into the opening's first frame.
+     */
+    private fun drawEnding(canvas: Canvas, overlay: CurtisOverlay, e: RealEvent, t: Long) {
+        val i = e.index.coerceIn(0, curtisShown.lastIndex)
+        val r = curtisShown[i]
+        val d = project.drawing(r.sampleId) ?: return
+        val local = t - e.startMs
+        val expandFrom = e.durationMs - CurtisEnding.EXPAND_MS
+        canvas.drawColor(C.INK)
+        curtisScene(canvas, overlay, i, (t - e.clipAtMs).coerceIn(0L, e.clipMs))
+        val half = RectF(0f, 0f, W.toFloat(), H / 2f)
+        if (local < expandFrom) {
+            val p = Ease.inOut((local.toFloat() / CurtisEnding.IN_MS).coerceIn(0f, 1f))
+            overlay.drawCompare(canvas, replay(d.id), W, H, RectF(0f, (p - 1f) * H / 2f, W.toFloat(), p * H / 2f))
+            return
+        }
+        val q = Ease.inOut(((local - expandFrom).toFloat() / CurtisEnding.EXPAND_MS).coerceIn(0f, 1f))
+        if (openMs <= 0L) {
+            // no opening: the comparison fades into the clip's still first frame, where the video starts
+            overlay.drawCompare(canvas, replay(d.id), W, H, half)
+            canvas.saveLayerAlpha(null, (255 * q).toInt())
+            curtisScene(canvas, overlay, 0, -1L)
+            canvas.restore()
+            return
+        }
+        val from = overlay.compareBox(W, H, half)
+        val to = overlay.openingBox(W, H, 0f)
+        val box = RectF(lerp(from.left, to.left, q), lerp(from.top, to.top, q), lerp(from.right, to.right, q), lerp(from.bottom, to.bottom, q))
+        overlay.drawOpening(
+            canvas, replay(d.id), W, H, openingLine(overlay), drawn = 1f, progress = 0f, box = box,
+            textAlpha = q, inkAlpha = 1f - ((q - 0.5f) / 0.5f).coerceIn(0f, 1f),
+            area = RectF(0f, 0f, W.toFloat(), H / 2f + H / 2f * q)
+        )
+    }
+
+    private fun lerp(a: Float, b: Float, f: Float) = a + (b - a) * f
 
     /** The comment up at [t] of the finished video, if any, as a card cropped from a social app. */
     private fun drawComments(canvas: Canvas, t: Long) {
