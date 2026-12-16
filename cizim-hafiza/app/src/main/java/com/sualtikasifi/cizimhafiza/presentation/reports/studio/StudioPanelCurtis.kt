@@ -251,6 +251,16 @@ private fun OpeningCard(rv: RealReveal, d: RealDrawing?, st: StudioState, vm: St
         } else {
             Text("Kapalı: video gerçek görüntünün ilk karesiyle açılır (eski hali).", style = Console.Small, modifier = Modifier.padding(top = 4.dp))
         }
+        Text("Bitiş", style = Console.Subtitle, modifier = Modifier.padding(top = 12.dp))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Checkbox(checked = rv.endOn, onCheckedChange = { vm.setCurtisEnding(it) }, colors = CheckboxDefaults.colors(checkedColor = Console.Accent))
+            Text("Sonda çizimle karşılaştır ve başa dön", style = Console.Small)
+        }
+        Text(
+            "Klibin son 1,3 saniyesinde çizim üst yarıya iner, gerçek hali altta oynamaya devam eder; sonra kâğıt ekranı doldurur ve videonun ilk karesine döner. " +
+                "Video fark edilmeden başa sarar (tekrar izlenme artar); son kare de paylaşılabilir bir “önce/sonra” karesi olur.",
+            style = Console.Small
+        )
     }
 }
 

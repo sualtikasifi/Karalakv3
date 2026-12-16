@@ -1,6 +1,7 @@
 package com.sualtikasifi.cizimhafiza.presentation.reports.studio
 
 import com.sualtikasifi.cizimhafiza.presentation.reports.studio.real.CurtisCopy
+import com.sualtikasifi.cizimhafiza.presentation.reports.studio.real.CurtisEnding
 import com.sualtikasifi.cizimhafiza.presentation.reports.studio.real.CurtisGroup
 import com.sualtikasifi.cizimhafiza.presentation.reports.studio.real.CurtisLayout
 import com.sualtikasifi.cizimhafiza.presentation.reports.studio.real.CurtisOpening
@@ -70,5 +71,22 @@ class CurtisOpeningTest {
     @Test
     fun `the video prompt asks for the big move in the first second`() {
         assertTrue(RealCopy.CURTIS_VIDEO_OPEN.contains("İLK SANİYENİN"))
+    }
+
+    @Test
+    fun `the ending lies over the clip's last moment without making the video longer`() {
+        val r = RealReveal("a", clipMs = 6000L)
+        assertTrue(r.endOn)
+        val events = RealTimeline.build(listOf(r), 1000L, outroMs = CurtisEnding.MS)
+        val clip = events.first { it.phase == RealPhase.Clip }
+        val end = events.last()
+        assertEquals(RealPhase.Outro, end.phase)
+        assertEquals(7000L, end.endMs)
+        assertEquals(7000L - CurtisEnding.MS, end.startMs)
+        assertEquals(clip.endMs, end.startMs)
+        // the clip keeps playing under it
+        assertEquals(1000L, end.clipAtMs)
+        assertEquals(6000L, end.clipMs)
+        assertTrue(CurtisEnding.IN_MS + CurtisEnding.EXPAND_MS < CurtisEnding.MS)
     }
 }

@@ -45,6 +45,18 @@ object CurtisOpening {
     fun slideMs(openMs: Long): Long = minOf(SLIDE_MS, openMs / 2)
 }
 
+/**
+ * How a "Tom Curtis" video ends, over the last clip's last [MS]: the paper with the drawing slides down over the top
+ * half ([IN_MS]) so the drawing and the real thing stand one over the other, then over the last [EXPAND_MS] the paper
+ * fills the frame, the drawing goes to its place in the opening, the opening's words come in and the ink fades: the
+ * last frame is the video's first, so it replays without a seam (with no opening, it fades into the clip's first frame).
+ */
+object CurtisEnding {
+    const val MS = 1300L
+    const val IN_MS = 250L
+    const val EXPAND_MS = 450L
+}
+
 /** The three groups laid over a "Tom Curtis" video, each moved and sized on its own in the panel. */
 enum class CurtisGroup(val title: String) { Card("Çizim kartı"), Message("Mesaj"), Band("Uygulama bandı") }
 
@@ -267,26 +279,76 @@ class CurtisOverlay(
     /**
      * The opening: the drawing big on paper, drawn again stroke by stroke ([drawn] of it, 0 to 1) while it slowly comes
      * closer ([progress] of the opening, 0 to 1), [line] over it and "Gerçek olsaydı…" under it. So the joke's first half
-     * reads in the first second, before the real thing comes in.
+     * reads in the first second, before the real thing comes in. The ending draws the same frame on its way back
+     * ([box] for the drawing, [textAlpha] and [inkAlpha] fading the words in and the ink out, [area] the paper's part of
+     * the frame), so its last frame is the opening's first and the video loops without a seam.
      */
-    fun drawOpening(canvas: Canvas, replay: StrokeReplay?, w: Int, h: Int, line: String, drawn: Float, progress: Float) {
+    fun drawOpening(
+        canvas: Canvas, replay: StrokeReplay?, w: Int, h: Int, line: String, drawn: Float, progress: Float,
+        box: RectF = openingBox(w, h, progress), textAlpha: Float = 1f, inkAlpha: Float = 1f,
+        area: RectF = RectF(0f, 0f, w.toFloat(), h.toFloat())
+    ) {
+        drawPaper(canvas, area, w, h)
+        canvas.save()
+        canvas.clipRect(area)
+        ink.alpha = (255 * inkAlpha.coerceIn(0f, 1f)).toInt()
+        replay?.draw(canvas, box, drawn.coerceIn(0f, 1f), ink, 0.02f)
+        ink.alpha = 255
+        val a = (255 * textAlpha.coerceIn(0f, 1f)).toInt()
+        if (a > 0) {
+            val pad = 56f
+            val title = text(assets.modernHeavy, OPEN_TITLE, ASK_INK, -0.02f).apply { textAlign = Paint.Align.CENTER; alpha = a }
+            val under = text(assets.modernHeavy, OPEN_UNDER, FRAME_ORANGE, -0.015f).apply { textAlign = Paint.Align.CENTER; alpha = a }
+            // a long line shrinks to the width instead of running off it
+            fun fit(p: TextPaint, words: String) { val wide = p.measureText(words); if (wide > w - 2 * pad) p.textSize = p.textSize * (w - 2 * pad) / wide }
+            val top = line.trim()
+            fit(title, top)
+            val below = CurtisCopy.ifReal(lang)
+            fit(under, below)
+            if (top.isNotEmpty()) canvas.drawText(top, w / 2f, h * 0.2f, title)
+            canvas.drawText(below, w / 2f, h * 0.84f, under)
+        }
+        canvas.restore()
+    }
+
+    /** Where the opening's drawing sits, [progress] into the opening (it comes a little closer). */
+    fun openingBox(w: Int, h: Int, progress: Float): RectF {
+        val side = (w - 2 * 56f) * (1f + OPEN_ZOOM * progress.coerceIn(0f, 1f))
+        val cy = h * 0.5f
+        return RectF(w / 2f - side / 2f, cy - side / 2f, w / 2f + side / 2f, cy + side / 2f)
+    }
+
+    /**
+     * The ending's comparison: the paper with the whole drawing over the top half of the frame ([area]), the real thing
+     * still playing under it, a thin orange edge between them.
+     */
+    fun drawCompare(canvas: Canvas, replay: StrokeReplay?, w: Int, h: Int, area: RectF) {
+        drawPaper(canvas, area, w, h)
+        canvas.save()
+        canvas.clipRect(area)
+        replay?.draw(canvas, compareBox(w, h, area), 1f, ink, 0.02f)
+        canvas.restore()
+        shape.style = Paint.Style.FILL
+        shape.color = FRAME_ORANGE
+        shape.setShadowLayer(18f, 0f, 6f, 0x55000000)
+        canvas.drawRect(area.left, area.bottom - 6f, area.right, area.bottom + 6f, shape)
+        shape.clearShadowLayer()
+    }
+
+    /** The drawing in the comparison's paper ([area]): as big as the top half allows, in its middle. */
+    fun compareBox(w: Int, h: Int, area: RectF): RectF {
+        val side = minOf(w - 2 * 80f, h / 2f - 2 * 60f)
+        val cy = area.bottom - h / 4f
+        return RectF(w / 2f - side / 2f, cy - side / 2f, w / 2f + side / 2f, cy + side / 2f)
+    }
+
+    /** The paper over [area] of the frame, its grain laid as it is on the whole frame, so a growing sheet never shifts. */
+    private fun drawPaper(canvas: Canvas, area: RectF, w: Int, h: Int) {
+        canvas.save()
+        canvas.clipRect(area)
         canvas.drawColor(PAPER)
         paper?.let { roundBitmap(canvas, it, RectF(0f, 0f, w.toFloat(), h.toFloat()), 0f, cover = true) }
-        val pad = 56f
-        val title = text(assets.modernHeavy, OPEN_TITLE, ASK_INK, -0.02f).apply { textAlign = Paint.Align.CENTER }
-        val under = text(assets.modernHeavy, OPEN_UNDER, FRAME_ORANGE, -0.015f).apply { textAlign = Paint.Align.CENTER }
-        // a long line shrinks to the width instead of running off it
-        fun fit(p: TextPaint, words: String) { val wide = p.measureText(words); if (wide > w - 2 * pad) p.textSize = p.textSize * (w - 2 * pad) / wide }
-        val top = line.trim()
-        fit(title, top)
-        val below = CurtisCopy.ifReal(lang)
-        fit(under, below)
-        val side = (w - 2 * pad) * (1f + OPEN_ZOOM * progress.coerceIn(0f, 1f))
-        val cy = h * 0.5f
-        val box = RectF(w / 2f - side / 2f, cy - side / 2f, w / 2f + side / 2f, cy + side / 2f)
-        replay?.draw(canvas, box, drawn.coerceIn(0f, 1f), ink, 0.02f)
-        if (top.isNotEmpty()) canvas.drawText(top, w / 2f, h * 0.2f, title)
-        canvas.drawText(below, w / 2f, h * 0.84f, under)
+        canvas.restore()
     }
 
     // ---- where each group goes

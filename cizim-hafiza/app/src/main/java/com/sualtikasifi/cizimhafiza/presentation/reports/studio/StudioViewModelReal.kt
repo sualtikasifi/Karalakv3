@@ -1318,3 +1318,10 @@ fun StudioViewModel.setCurtisGroupOn(group: CurtisGroup, on: Boolean, multiTarge
 }
 
 const val OPEN_TEXT_CHARS = 60
+
+/** "Tom Curtis": whether the video ends on the drawing over the real thing and goes back to its first frame. */
+fun StudioViewModel.setCurtisEnding(on: Boolean) {
+    val id = _state.value.real.project?.opening?.sampleId ?: return
+    updateReveal(id, saveNow = true) { it.copy(endOn = on) }
+    _state.update { it.copy(video = null) }
+}

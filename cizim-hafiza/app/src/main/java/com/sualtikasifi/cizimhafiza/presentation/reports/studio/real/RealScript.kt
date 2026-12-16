@@ -128,7 +128,9 @@ data class RealReveal(
     /** "Tom Curtis": how long the video opens on the drawing alone before the real thing comes in (0: it opens on the real thing; see [CurtisOpening]). */
     val openMs: Long = CurtisOpening.DEFAULT_MS,
     /** "Tom Curtis": the opening's line over the drawing; empty: how fast it was drawn ([CurtisCopy.opening]). */
-    val openText: String = ""
+    val openText: String = "",
+    /** "Tom Curtis": whether it ends on the drawing over the real thing and goes back to its first frame (see [CurtisEnding]). */
+    val endOn: Boolean = true
 ) {
     /** Whether one of the written scenes is chosen (the "Sahne" screen is done); the assistant writes no draft of its own any more. */
     val sceneChosen: Boolean get() = motion.isNotBlank() && pitches.any { it.scene.take(1800) == motion }
