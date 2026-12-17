@@ -49,6 +49,8 @@ class StudioAssets(context: Context) {
     /** "Tom Curtis": a plain, grown-up type (Inter) in place of the game's rounded one, for the words over the video. */
     val modernHeavy: Typeface = runCatching { ResourcesCompat.getFont(context, R.font.inter_display_extrabold) }.getOrNull() ?: Typeface.DEFAULT_BOLD
     val modernBold: Typeface = runCatching { ResourcesCompat.getFont(context, R.font.inter_display_semibold) }.getOrNull() ?: Typeface.DEFAULT_BOLD
+    /** The hook's headline over a "Tom Curtis" video: tall, narrow capitals (Anton), like a magazine's. */
+    val headline: Typeface = runCatching { ResourcesCompat.getFont(context, R.font.anton) }.getOrNull() ?: Typeface.DEFAULT_BOLD
     val modernText: Typeface = runCatching { ResourcesCompat.getFont(context, R.font.inter_medium) }.getOrNull() ?: Typeface.DEFAULT
 
     private val appContext = context.applicationContext

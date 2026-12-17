@@ -196,6 +196,14 @@ object CurtisCopy {
         return listOf(series.trim(), part).filter { it.isNotEmpty() }.joinToString(" • ")
     }
 
+    /** The language's own capitals ("i" → "İ" in Turkish). */
+    fun locale(lang: StudioLang): java.util.Locale = when (lang) {
+        StudioLang.Tr -> java.util.Locale("tr")
+        StudioLang.En -> java.util.Locale.ENGLISH
+        StudioLang.Pt -> java.util.Locale("pt")
+        StudioLang.Es -> java.util.Locale("es")
+    }
+
     fun episodeWord(lang: StudioLang): String = when (lang) {
         StudioLang.Tr -> "Bölüm"
         StudioLang.En -> "Episode"
@@ -293,42 +301,94 @@ class CurtisOverlay(
     }
 
     /**
-     * The hook over the top middle of the frame, there from the first frame to the last: [line] in big heavy white
-     * letters with a dark edge, so they read on any picture, and over it the series tag ("Gerçek Olsaydı • Bölüm 4") in a
-     * small dark pill. Either may be missing: a blank line, or no series and no [episode].
+     * The hook as a headline beside the card, there from the first frame to the last: over it the series tag (a white
+     * label: "BÖLÜM #4" small over "GERÇEK OLSAYDI"), under it [line] in big tall white capitals that break onto as many
+     * lines as they need and shrink only when they would run far past the card. It takes the side of the card with more
+     * room; when neither side has enough (a card moved to the middle) it goes over the frame's top. Either part may be
+     * missing: a blank line, or no series and no [episode]. [layout] is the clip's, so it stays beside its card.
      */
-    fun drawHead(canvas: Canvas, w: Int, line: String, episode: Int) {
-        val tag = CurtisCopy.seriesTag(series, episode, lang)
-        val words = line.trim()
-        if (tag.isEmpty() && words.isEmpty()) return
-        val room = w - 2 * HEAD_PAD
-        var y = HEAD_TOP
-        if (tag.isNotEmpty()) {
-            val p = text(assets.modernBold, TAG_SIZE, 0xFFFFFFFF.toInt(), 0.01f)
-            val wide = p.measureText(tag)
-            if (wide > room - 2 * TAG_PAD) p.textSize = p.textSize * (room - 2 * TAG_PAD) / wide
-            val tw = p.measureText(tag)
-            val pill = RectF(w / 2f - tw / 2f - TAG_PAD, y, w / 2f + tw / 2f + TAG_PAD, y + TAG_H)
-            shape.style = Paint.Style.FILL
-            shape.color = TAG_BG
-            canvas.drawRoundRect(pill, TAG_H / 2f, TAG_H / 2f, shape)
-            val fm = p.fontMetrics
-            canvas.drawText(tag, pill.left + TAG_PAD, pill.centerY() - (fm.ascent + fm.descent) / 2f, p)
-            y = pill.bottom + TAG_GAP
+    fun drawHead(canvas: Canvas, w: Int, h: Int, line: String, episode: Int, layout: CurtisLayout? = null) {
+        val locale = CurtisCopy.locale(lang)
+        val name = series.trim().uppercase(locale)
+        val kicker = if (episode > 0) "${CurtisCopy.episodeWord(lang).uppercase(locale)} #$episode" else ""
+        val words = line.trim().uppercase(locale)
+        if (name.isEmpty() && kicker.isEmpty() && words.isEmpty()) return
+        val saved = lay
+        lay = layout?.clamped() ?: base
+        val card = cardBox(w, h)
+        lay = saved
+        val rightRoom = w - HEAD_PAD - (card.right + HEAD_GAP)
+        val leftRoom = card.left - HEAD_GAP - HEAD_PAD
+        val left: Float
+        val room: Float
+        var y: Float
+        val floor: Float
+        when {
+            rightRoom >= SIDE_MIN && rightRoom >= leftRoom -> { left = card.right + HEAD_GAP; room = rightRoom; y = card.top + HEAD_DROP; floor = card.bottom + WORD_BELOW + WORD_H }
+            leftRoom >= SIDE_MIN -> { left = HEAD_PAD; room = leftRoom; y = card.top + HEAD_DROP; floor = card.bottom + WORD_BELOW + WORD_H }
+            else -> { left = HEAD_PAD; room = w - 2 * HEAD_PAD; y = HEAD_TOP; floor = HEAD_TOP + 3 * HEAD_SIZE * HEAD_LEADING + TAG_H }
         }
-        if (words.isNotEmpty()) {
-            val face = text(assets.modernHeavy, HEAD_SIZE, 0xFFFFFFFF.toInt(), -0.01f).apply { textAlign = Paint.Align.CENTER }
-            // one line: a long one shrinks to the width
-            val wide = face.measureText(words)
-            if (wide > room) face.textSize = face.textSize * room / wide
-            val edge = TextPaint(face).apply {
-                style = Paint.Style.STROKE; strokeWidth = face.textSize * HEAD_EDGE; strokeJoin = Paint.Join.ROUND; color = HEAD_EDGE_INK
-                setShadowLayer(14f, 0f, 4f, 0x99000000.toInt())
-            }
-            val base = y - face.fontMetrics.ascent
-            canvas.drawText(words, w / 2f, base, edge)
-            canvas.drawText(words, w / 2f, base, face)
+        if (name.isNotEmpty() || kicker.isNotEmpty()) y = drawTag(canvas, left, y, room, name, kicker) + TAG_GAP
+        if (words.isEmpty()) return
+        val face = text(assets.headline, HEAD_SIZE, 0xFFFFFFFF.toInt(), 0.005f)
+        var lines = wrap(words, face, room)
+        while (face.textSize > HEAD_MIN && (y + lines.size * face.textSize * HEAD_LEADING > floor || lines.any { face.measureText(it) > room })) {
+            face.textSize = maxOf(HEAD_MIN, face.textSize - 2f)
+            lines = wrap(words, face, room)
         }
+        // a single word wider than the room even at the smallest size shrinks on its own
+        val widest = lines.maxOf { face.measureText(it) }
+        if (widest > room) face.textSize = face.textSize * room / widest
+        val step = face.textSize * HEAD_LEADING
+        val drop = TextPaint(face).apply { color = HEAD_DROP_INK }
+        face.setShadowLayer(face.textSize * 0.35f, 0f, face.textSize * 0.08f, HEAD_SHADOW)
+        var base = y - face.fontMetrics.ascent * 0.92f
+        for (l in lines) {
+            canvas.drawText(l, left, base + face.textSize * 0.06f, drop)
+            canvas.drawText(l, left, base, face)
+            base += step
+        }
+    }
+
+    /** The series tag: a white label, the small "BÖLÜM #4" over the series' name; returns its bottom. */
+    private fun drawTag(canvas: Canvas, left: Float, top: Float, room: Float, name: String, kicker: String): Float {
+        val big = text(assets.headline, TAG_SIZE, TAG_INK, 0.04f)
+        val small = text(assets.modernHeavy, TAG_KICKER_SIZE, TAG_KICKER_INK, 0.12f)
+        val inner = room - 2 * TAG_PAD
+        val wide = maxOf(if (name.isEmpty()) 0f else big.measureText(name), if (kicker.isEmpty()) 0f else small.measureText(kicker))
+        if (wide > inner) { big.textSize *= inner / wide; small.textSize *= inner / wide }
+        val bigH = if (name.isEmpty()) 0f else big.textSize * 1.08f
+        val smallH = if (kicker.isEmpty()) 0f else small.textSize * 1.3f
+        val boxW = maxOf(if (name.isEmpty()) 0f else big.measureText(name), if (kicker.isEmpty()) 0f else small.measureText(kicker)) + 2 * TAG_PAD
+        val box = RectF(left, top, left + boxW, top + TAG_PAD_V * 2 + smallH + bigH)
+        shape.style = Paint.Style.FILL
+        shape.color = 0xFFFFFFFF.toInt()
+        shape.setShadowLayer(18f, 0f, 6f, 0x55000000)
+        canvas.drawRect(box, shape)
+        shape.clearShadowLayer()
+        var y = box.top + TAG_PAD_V
+        if (kicker.isNotEmpty()) {
+            val fm = small.fontMetrics
+            canvas.drawText(kicker, box.left + TAG_PAD, y - fm.ascent, small)
+            y += smallH
+        }
+        if (name.isNotEmpty()) {
+            val fm = big.fontMetrics
+            canvas.drawText(name, box.left + TAG_PAD, y + (bigH - (fm.descent - fm.ascent)) / 2f - fm.ascent, big)
+        }
+        return box.bottom
+    }
+
+    /** [words] broken into lines no wider than [room] (a word wider than it gets a line of its own). */
+    private fun wrap(words: String, p: TextPaint, room: Float): List<String> {
+        val out = ArrayList<String>()
+        var cur = ""
+        for (word in words.split(Regex("\\s+"))) {
+            val next = if (cur.isEmpty()) word else "$cur $word"
+            if (cur.isEmpty() || p.measureText(next) <= room) cur = next else { out += cur; cur = word }
+        }
+        if (cur.isNotEmpty()) out += cur
+        return out
     }
 
     /** Where the word stands: a white pill centred under the card, as wide as its words (shrunk to the frame if long). */
@@ -665,18 +725,26 @@ class CurtisOverlay(
         const val INK = 0xFF1B1B22.toInt()
         const val NAME_INK = 0xFFFFFFFF.toInt()
         const val ASK_INK = 0xFF111111.toInt()
-        /** The hook: its top on the frame (under the platforms' own top bar), its letters' size, their dark edge (a share of the size) and the room kept at both sides. */
+        /** The hook: its top on the frame when it is not beside the card (under the platforms' own top bar), its letters' size and the smallest they shrink to, line height (a share of the size), the room kept at the frame's sides and from the card, how far under the card's top it starts, the least room beside the card it needs, and its shadow's inks. */
         const val HEAD_TOP = 170f
-        const val HEAD_SIZE = 68f
-        const val HEAD_EDGE = 0.16f
-        const val HEAD_EDGE_INK = 0xE6000000.toInt()
-        const val HEAD_PAD = 48f
-        /** The series tag over the hook: its pill's height, side room and colour, its letters' size, and the gap to the hook. */
-        const val TAG_H = 52f
-        const val TAG_PAD = 24f
-        const val TAG_BG = 0xB3121216.toInt()
-        const val TAG_SIZE = 30f
-        const val TAG_GAP = 12f
+        const val HEAD_SIZE = 66f
+        const val HEAD_MIN = 40f
+        const val HEAD_LEADING = 1.12f
+        const val HEAD_PAD = 44f
+        const val HEAD_GAP = 36f
+        const val HEAD_DROP = 6f
+        const val SIDE_MIN = 300f
+        const val HEAD_DROP_INK = 0x59000000
+        const val HEAD_SHADOW = 0x66000000
+        /** The series tag over the hook: the white label's side and top room, its name's size and ink, the small "BÖLÜM #4" over it, and the gap to the hook. */
+        const val TAG_PAD = 16f
+        const val TAG_PAD_V = 10f
+        const val TAG_H = 72f
+        const val TAG_SIZE = 38f
+        const val TAG_INK = 0xFF111111.toInt()
+        const val TAG_KICKER_SIZE = 27f
+        const val TAG_KICKER_INK = 0xFF111111.toInt()
+        const val TAG_GAP = 22f
         /** The word under the card: how far below it, the pill's height and side room, the gap between "Kelime:" and the word, and their sizes. */
         const val WORD_BELOW = 18f
         const val WORD_H = 76f
