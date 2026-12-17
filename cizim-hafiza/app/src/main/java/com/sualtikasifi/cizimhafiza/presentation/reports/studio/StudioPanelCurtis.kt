@@ -233,7 +233,7 @@ private fun HeadCard(rv: RealReveal, d: RealDrawing?, st: StudioState, vm: Studi
             style = Console.Small
         )
         Field("Kanca yazısı (boş: yok)", rv.topLine, { vm.setCurtisTopLine(it) })
-        Text("Tek satırda durur; uzun yazı ekrana sığacak kadar küçülür.", style = Console.Small, modifier = Modifier.padding(top = 2.dp))
+        Text("Kartın yanında büyük harfle, manşet gibi durur; uzun yazı alt satırlara geçer, kartın altını çok aşarsa küçülür.", style = Console.Small, modifier = Modifier.padding(top = 2.dp))
         Text("Seri etiketi", style = Console.Label, modifier = Modifier.padding(top = 10.dp))
         Field("Seri adı (bu telefonda saklanır, boş: yok)", r.curtisSeries, { vm.setCurtisSeries(it) })
         Field("Bölüm no (boş: numara yok)", if (rv.episode > 0) rv.episode.toString() else "", { v -> vm.setCurtisEpisode(v.filter { it.isDigit() }.take(4).toIntOrNull() ?: 0) }, numeric = true)

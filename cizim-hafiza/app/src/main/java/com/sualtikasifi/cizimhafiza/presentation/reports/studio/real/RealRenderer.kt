@@ -338,13 +338,14 @@ class RealRenderer(
                 canvas.restore()
             }
         }
-        drawHead(canvas, overlay)
+        drawHead(canvas, overlay, i)
     }
 
-    /** The hook's line and the series tag over the top middle, the same over every clip (the video's: its opening one's). */
-    private fun drawHead(canvas: Canvas, overlay: CurtisOverlay) {
+    /** The hook's line and the series tag beside the card, the same words over every clip (the video's: its opening one's), next to the [i]th clip's card. */
+    private fun drawHead(canvas: Canvas, overlay: CurtisOverlay, i: Int) {
         val r = project.opening ?: curtisShown.firstOrNull() ?: return
-        overlay.drawHead(canvas, W, r.topLine, r.episode)
+        val at = curtisShown.getOrNull(i) ?: r
+        overlay.drawHead(canvas, W, H, r.topLine, r.episode, curtisLayouts[at.sampleId])
     }
 
     /**
@@ -436,10 +437,10 @@ class RealRenderer(
             canvas.saveLayerAlpha(null, (255 * Ease.inOut(p)).toInt())
             curtisScene(canvas, overlay, 0, -1L)
             canvas.restore()
-            drawHead(canvas, overlay)
+            drawHead(canvas, overlay, 0)
             return
         }
-        drawHead(canvas, overlay)
+        drawHead(canvas, overlay, i)
         drawCurtain(canvas, null, H - CurtisOpening.lineY(p, H), screenAbove = true)
     }
 
