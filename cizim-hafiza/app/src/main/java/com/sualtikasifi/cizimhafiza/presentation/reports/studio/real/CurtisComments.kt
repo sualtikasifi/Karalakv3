@@ -144,20 +144,25 @@ object CommentTimeline {
 /** Draws the comment card: white, rounded, like a comment cropped out of the app it was written in. */
 /** The comment card's white, at about 85%. */
 private const val CARD_FILL = 0xD9FFFFFF.toInt()
+/** The comment's letters, and the smallest a very long comment is set at to fit the frame. */
+private const val BODY_SIZE = 44f
+private const val BODY_MIN = 26f
 
 class CommentCard(private val assets: StudioAssets, private val lang: StudioLang) {
     /** A little see-through, so the real thing shows behind it; no shadow, which would grey it through the white. */
     private val card = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = CARD_FILL }
     private val name = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { typeface = assets.modernHeavy; textSize = 40f; color = 0xFF121212.toInt() }
-    private val body = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { typeface = assets.modernText; textSize = 44f; color = 0xFF161616.toInt() }
+    private val body = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { typeface = assets.modernText; textSize = BODY_SIZE; color = 0xFF161616.toInt() }
     private val meta = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { typeface = assets.modernBold; textSize = 33f; color = 0xFF8A8A8A.toInt() }
     private val heart = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = 4.2f; color = 0xFF8A8A8A.toInt(); strokeJoin = Paint.Join.ROUND }
     private val heartPath = Path()
     private val layouts = HashMap<String, StaticLayout>()
 
-    private fun layout(text: String, width: Int): StaticLayout = layouts.getOrPut("$width|$text") {
-        StaticLayout.Builder.obtain(text, 0, text.length, body, width)
-            .setIncludePad(false).setLineSpacing(8f, 1f).setMaxLines(5).setEllipsize(TextUtils.TruncateAt.END)
+    /** The comment's whole text at [size] (no line limit: a long comment is set smaller, see [draw]). */
+    private fun layout(text: String, width: Int, size: Float): StaticLayout = layouts.getOrPut("$size|$width|$text") {
+        val paint = TextPaint(body).apply { textSize = size }
+        StaticLayout.Builder.obtain(text, 0, text.length, paint, width)
+            .setIncludePad(false).setLineSpacing(8f * size / BODY_SIZE, 1f)
             .setAlignment(Layout.Alignment.ALIGN_NORMAL).build()
     }
 
@@ -172,10 +177,17 @@ class CommentCard(private val assets: StudioAssets, private val lang: StudioLang
         val pad = 40f
         val cw = w - 2 * margin
         val textW = (cw - 2 * pad).toInt().coerceAtLeast(1)
-        val text = layout(c.text.trim(), textW)
         val user = c.user.trim().ifBlank { "kullanici" }
-        val ch = pad + 44f + 14f + text.height + 26f + 38f + pad * 0.8f
-        val top = (centerY * h - ch / 2).coerceIn(80f, h - ch - 80f)
+        // the whole comment is shown: a long one is set smaller until the card fits the frame
+        val chrome = pad + 44f + 14f + 26f + 38f + pad * 0.8f
+        var size = BODY_SIZE
+        var text = layout(c.text.trim(), textW, size)
+        while (chrome + text.height > h - 160f && size > BODY_MIN) {
+            size = maxOf(BODY_MIN, size - 2f)
+            text = layout(c.text.trim(), textW, size)
+        }
+        val ch = chrome + text.height
+        val top = (centerY * h - ch / 2).coerceIn(80f, maxOf(80f, h - ch - 80f))
         val box = RectF(margin, top, margin + cw, top + ch)
         canvas.save()
         canvas.scale(scale, scale, box.centerX(), box.centerY())

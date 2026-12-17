@@ -86,7 +86,7 @@ private fun CommentCardEditor(i: Int, c: RealComment, st: StudioState, vm: Studi
             SmallLink("Önizle") { vm.previewComment(i) }
         }
         Field("Kullanıcı adı", c.user, { v -> vm.editComment(i) { it.copy(user = v.take(40)) } })
-        Field("Yorum", c.text, { v -> vm.editComment(i) { it.withText(v.take(COMMENT_CHARS)) } }, lines = 4)
+        Field("Yorum", c.text, { v -> vm.editComment(i) { it.withText(v) } }, lines = 4)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Column(Modifier.weight(1f)) { Field("Beğeni (ör. 5.605)", c.likes, { v -> vm.editComment(i) { it.copy(likes = v.take(12)) } }) }
             Column(Modifier.weight(1f)) { Field("Zaman (ör. 3g)", c.age, { v -> vm.editComment(i) { it.copy(age = v.take(12)) } }) }
@@ -123,7 +123,7 @@ private fun NewComment(n: Int, st: StudioState, vm: StudioViewModel) {
     ConsoleCard(Modifier.fillMaxWidth()) {
         Text("${n + 1}. yorum", style = Console.Subtitle)
         Field("Kullanıcı adı", user, { user = it.take(40) })
-        Field("Yorum", text, { text = it.take(COMMENT_CHARS) }, lines = 4)
+        Field("Yorum", text, { text = it }, lines = 4)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Column(Modifier.weight(1f)) { Field("Beğeni (ör. 5.605)", likes, { likes = it.take(12) }) }
             Column(Modifier.weight(1f)) { Field("Zaman (ör. 3g)", age, { age = it.take(12) }) }
