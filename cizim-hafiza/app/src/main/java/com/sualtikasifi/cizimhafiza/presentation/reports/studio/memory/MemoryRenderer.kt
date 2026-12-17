@@ -93,6 +93,22 @@ class MemoryRenderer(
 
     private val art = MemoryArt.get(assets)
     private val text = AccentText()
+
+    // ---- the score screen's layout: everything under the recap, whose rows depend on the count
+    private val recapPerRow = if (n <= 4) n else (n + 1) / 2
+    private val recapRows = (n + recapPerRow - 1) / recapPerRow
+    private val recapSize = if (recapRows == 1) 200f else 164f
+    private val recapStep = recapSize + 64f
+    /** The centre of the recap's first row. */
+    private val recapTop = if (recapRows == 1) RECAP_Y + 130f else RECAP_Y
+    private val ladderTop = recapTop + (recapRows - 1) * recapStep + recapSize / 2 + 84f
+    private val ladderBottom = ladderTop + 3 * ROW_H + 36f
+    private val benchY = ladderBottom + 50f
+    /** The call's centre: under the players' rate when it is shown, under the score otherwise. */
+    private val ctaY: Float by lazy {
+        val h = text.measure(plan.cta, CTA_W, CTA_SIZE, 2, assets.display, CTA_SPACING).second
+        (if (plan.rate != null) benchY + 30f else ladderBottom + 40f) + h / 2
+    }
     private val painter = TextPainter()
     private val replays = plan.cards.map { StrokeReplay(it.strokes) }
     private val blinks = MascotMotion.Blinks(totalMs, seed = plan.seed.toInt())
@@ -107,6 +123,10 @@ class MemoryRenderer(
     private val ink = StrokeReplay.inkPaint()
     private val label = Paint(Paint.ANTI_ALIAS_FLAG).apply { textAlign = Paint.Align.CENTER }
     private val cardRect = RectF(-CARD_HALF, -CARD_HALF, CARD_HALF, CARD_HALF)
+    /** A card turned about its upright axis, in perspective (see [perspective]). */
+    private val turn = android.graphics.Matrix()
+    private val flat = floatArrayOf(-CARD_HALF, -CARD_HALF, CARD_HALF, -CARD_HALF, CARD_HALF, CARD_HALF, -CARD_HALF, CARD_HALF)
+    private val turned = FloatArray(8)
 
     // ---- the whole frame
 
@@ -239,7 +259,7 @@ class MemoryRenderer(
         val breathe = 1f + 0.012f * sin(t / 620.0).toFloat()
         c.save()
         c.scale(breathe, breathe, CX, HOOK_Y)
-        text.draw(c, plan.hook, CX, HOOK_Y, 960, 76f, 2, assets.display)
+        text.draw(c, plan.hook, CX, HOOK_Y, 960, 76f, 2, assets.display, spacing = 0.84f)
         c.restore()
         phasePill(c, t, m, accent)
     }
@@ -359,8 +379,8 @@ class MemoryRenderer(
     private class Pose(val x: Float, val y: Float, val scale: Float = 1f, val rot: Float = 0f, val flip: Float = 1f, val alpha: Float = 1f)
 
     /**
-     * Draws a card at [pose]: its shadow, its back or its face (drawn by [face] in the card's own box, ±[CARD_HALF]), and
-     * the shading of a card turned edge-on. A flip is a squeeze across, the card swelling a little as it turns.
+     * Draws a card at [pose]: its shadow on the table, its back or its face (drawn by [face] in the card's own box,
+     * ±[CARD_HALF]), turned about its upright axis in perspective, the side turning away a little darker.
      */
     private fun drawCard(c: Canvas, pose: Pose, ghost: Boolean = false, sheenAt: Float = -1f, face: ((Canvas, Float) -> Unit)? = null) {
         val angle = (1f - pose.flip.coerceIn(0f, 1f)) * 180f
@@ -368,15 +388,24 @@ class MemoryRenderer(
         val sx = abs(cos(rad)).toFloat().coerceAtLeast(0.004f)
         val lift = sin(rad).toFloat()
         val up = angle < 90f
+        val a = (pose.alpha.coerceIn(0f, 1f) * 255).toInt()
         c.save()
         c.translate(pose.x, pose.y)
         c.rotate(pose.rot)
-        c.scale(pose.scale * sx, pose.scale * (1f + 0.07f * lift))
-        val a = (pose.alpha.coerceIn(0f, 1f) * 255).toInt()
+        c.scale(pose.scale, pose.scale)
         if (!ghost) {
-            shadowPaint.alpha = (a * 0.9f).toInt()
+            // the shadow stays on the table: it narrows with the card and falls away as the card lifts to turn
+            c.save()
+            c.scale(sx, 1f)
+            shadowPaint.alpha = (a * (0.9f - 0.35f * lift)).toInt()
             val pad = MemoryArt.SHADOW_PAD.toFloat()
-            c.drawBitmap(art.shadow, -CARD_HALF - pad, -CARD_HALF - pad + 26f + 34f * lift, shadowPaint)
+            c.drawBitmap(art.shadow, -CARD_HALF - pad, -CARD_HALF - pad + 26f + 60f * lift, shadowPaint)
+            c.restore()
+        }
+        if (lift > 0.004f) {
+            // edge-on there is nothing to see
+            if (!perspective(if (up) rad else rad - PI)) { c.restore(); return }
+            c.concat(turn)
         }
         bitmapPaint.alpha = a
         if (up) {
@@ -387,11 +416,34 @@ class MemoryRenderer(
             if (sheenAt in 0f..1f) sheen(c, cardRect, MemoryArt.CARD_RADIUS, sheenAt)
         }
         if (lift > 0.02f) {
-            fill.color = MemoryColors.withAlpha(0xFF000000.toInt(), 0.38f * lift * pose.alpha)
+            // light from the front: the edge turning away darkens, the near edge catches a little light
+            val dark = MemoryColors.withAlpha(0xFF000000.toInt(), 0.26f * lift * pose.alpha)
+            val light = MemoryColors.withAlpha(0xFFFFFFFF.toInt(), 0.10f * lift * pose.alpha)
+            val away = if (up) 1f else -1f
+            fill.shader = LinearGradient(-CARD_HALF * away, 0f, CARD_HALF * away, 0f, intArrayOf(light, 0x00000000, dark), floatArrayOf(0f, 0.45f, 1f), Shader.TileMode.CLAMP)
             c.drawRoundRect(cardRect, MemoryArt.CARD_RADIUS, MemoryArt.CARD_RADIUS, fill)
+            fill.shader = null
         }
         bitmapPaint.alpha = 255
         c.restore()
+    }
+
+    /**
+     * Sets [turn] to the card turned by [rad] about its upright axis and seen from [EYE] away: the side turning away
+     * shrinks towards the middle, the near side grows. False when the card is edge-on.
+     */
+    private fun perspective(rad: Double): Boolean {
+        val cos = cos(rad).toFloat()
+        if (abs(cos) < 0.01f) return false
+        val sin = sin(rad).toFloat()
+        val near = EYE / (EYE - CARD_HALF * sin)
+        val far = EYE / (EYE + CARD_HALF * sin)
+        // left edge (x = -h) comes towards the eye when the card turns this way, the right edge goes away
+        turned[0] = -CARD_HALF * cos * near; turned[1] = -CARD_HALF * near
+        turned[2] = CARD_HALF * cos * far; turned[3] = -CARD_HALF * far
+        turned[4] = CARD_HALF * cos * far; turned[5] = CARD_HALF * far
+        turned[6] = -CARD_HALF * cos * near; turned[7] = CARD_HALF * near
+        return turn.setPolyToPoly(flat, 0, turned, 0, 4)
     }
 
     /** A card's face: its category on a tab, the drawing replayed as far as [replay] with a glow at the pen. */
@@ -441,10 +493,12 @@ class MemoryRenderer(
             val top = k == n - 1
             if (top && t >= tl.encodeStart) continue
             val d = k - (n - 1) / 2f
+            // the deck fans out as wide whatever the count: a long test packs its cards closer
+            val step = 4f / max(4, n - 1)
             val pose = Pose(
-                x = CX + d * 36f * fan,
-                y = CY + abs(d) * 12f * fan + 110f * Ease.inOut(gone),
-                rot = d * 7f * fan,
+                x = CX + d * 36f * fan * step,
+                y = CY + abs(d) * 12f * fan * step + 110f * Ease.inOut(gone),
+                rot = d * 7f * fan * step,
                 flip = 0f,
                 alpha = 1f - gone
             )
@@ -862,7 +916,7 @@ class MemoryRenderer(
                 label.typeface = assets.body
                 label.textSize = 34f
                 label.color = MemoryColors.withAlpha(MemoryColors.WHITE, 0.82f * a)
-                c.drawText(MemoryCopy.benchmark(plan.lang, rate), CX, BENCH_Y, label)
+                c.drawText(MemoryCopy.benchmark(plan.lang, rate), CX, benchY, label)
             }
         }
         val ctaIn = ((u - 520L) / 260f).coerceIn(0f, 1f)
@@ -870,8 +924,8 @@ class MemoryRenderer(
             val s = Ease.backOut(ctaIn)
             val bounce = 1f + 0.03f * sin(u / 160.0).toFloat() * (if (ctaIn >= 1f) 1f else 0f)
             c.save()
-            c.scale(s * bounce, s * bounce, CX, CTA_Y)
-            text.draw(c, plan.cta, CX, CTA_Y, 980, 58f, 2, assets.display)
+            c.scale(s * bounce, s * bounce, CX, ctaY)
+            text.draw(c, plan.cta, CX, ctaY, CTA_W, CTA_SIZE, 2, assets.display, spacing = CTA_SPACING)
             c.restore()
         }
         confetti(c, u)
@@ -879,17 +933,17 @@ class MemoryRenderer(
 
     /** The cards again, small, with their words: the viewer counts their score against them. */
     private fun recap(c: Canvas, u: Long) {
-        val perRow = if (n <= 4) n else (n + 1) / 2
-        val rows = (n + perRow - 1) / perRow
-        val size = if (rows == 1) 200f else 176f
-        val gap = 26f
+        val perRow = recapPerRow
+        val rows = recapRows
+        val size = recapSize
+        val gap = RECAP_GAP
         for (i in 0 until n) {
             val row = i / perRow
             val inRow = if (row == rows - 1) n - row * perRow else perRow
             val col = i % perRow
             val rowW = inRow * size + (inRow - 1) * gap
             val x = CX - rowW / 2 + col * (size + gap) + size / 2
-            val y = (if (rows == 1) RECAP_Y + 130f else RECAP_Y) + row * (size + 66f)
+            val y = recapTop + row * recapStep
             val p = Ease.backOut(((u - 120L - 60L * i) / 260f).coerceIn(0f, 1f))
             if (p <= 0f) continue
             c.save()
@@ -908,8 +962,10 @@ class MemoryRenderer(
             label.textSize = 34f
             label.color = MemoryColors.WHITE
             val word = plan.cards[i].word.uppercase(locale)
+            // a long word shrinks to its own column: the next card's word stays clear of it
+            val room = size + gap - 12f
             val tw = label.measureText(word)
-            if (tw > size + 40f) label.textSize = 34f * (size + 40f) / tw
+            if (tw > room) label.textSize = 34f * room / tw
             c.drawText(word, 0f, size / 2 + 46f, label)
             c.restore()
         }
@@ -921,7 +977,7 @@ class MemoryRenderer(
         val colors = intArrayOf(MemoryColors.GOLD, MemoryColors.ORANGE, 0xFFE9DFD3.toInt())
         val panelIn = Ease.out(((u - 260L) / 240f).coerceIn(0f, 1f))
         if (panelIn <= 0f) return
-        val panel = RectF(120f, LADDER_Y, 960f, LADDER_Y + 3 * ROW_H + 36f)
+        val panel = RectF(120f, ladderTop, 960f, ladderBottom)
         fill.color = MemoryColors.withAlpha(0x14FFFFFF, panelIn)
         c.drawRoundRect(panel, 36f, 36f, fill)
         stroke.strokeWidth = 3f
@@ -1029,6 +1085,8 @@ class MemoryRenderer(
         const val H = MemoryArt.H
         private const val CARD = MemoryArt.CARD.toFloat()
         private const val CARD_HALF = CARD / 2f
+        /** How far the eye is from a card being turned: a gentle perspective, a full-size card stays inside the frame. */
+        private const val EYE = 1_800f
         const val CX = 540f
         const val CY = 985f
 
@@ -1042,11 +1100,13 @@ class MemoryRenderer(
         private const val DECK_SCALE = 0.5f
         private const val MASCOT_X = 230f
         private const val MASCOT_BOTTOM = 1_590f
+        /** The first row of the recap; the score, the players' rate and the call follow under its last row. */
         private const val RECAP_Y = 668f
-        private const val LADDER_Y = 1_080f
-        private const val ROW_H = 88f
-        private const val BENCH_Y = 1_420f
-        private const val CTA_Y = 1_495f
+        private const val RECAP_GAP = 26f
+        private const val ROW_H = 80f
+        private const val CTA_W = 840
+        private const val CTA_SIZE = 56f
+        private const val CTA_SPACING = 0.86f
 
         /** A card comes in this long before its time (its whip overlaps the last one's) and takes this long to land. */
         private const val IN_LEAD = 120L

@@ -115,7 +115,8 @@ fun StudioPanel(viewModel: StudioViewModel = hiltViewModel()) {
         ).forEachIndexed { row, formats ->
             if (row > 0) Spacer(Modifier.height(6.dp))
             Segmented(
-                options = formats.map { it.name to it.title },
+                // three to a row: the story format goes by its short name there
+                options = formats.map { it.name to (if (it == StudioFormat.Riddle) "Bil Bakalım" else it.title) },
                 selected = st.format.name,
                 onSelect = { viewModel.setFormat(StudioFormat.valueOf(it)) },
                 modifier = Modifier.fillMaxWidth()
