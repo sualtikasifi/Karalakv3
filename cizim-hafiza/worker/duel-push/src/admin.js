@@ -61,16 +61,51 @@ export function planBroadcast(cmd, now) {
 
 const clampInt = (v, lo, hi) => Math.min(Math.max(Number(v ?? 0) | 0, lo), hi);
 
+const COMMANDS = [{ collectionId: "adminCommands" }];
+
+/**
+ * The two counts that tell whether any command is still to be run: all of them, and the finished ones (every command the
+ * job finishes, or gives up on, is stamped with a doneAt time; a waiting one has no doneAt at all, which no query can select).
+ * A count costs one read per thousand documents; reading the commands cost one per command kept for the panel's seven-day
+ * history, every five minutes (dozens of commands came to thousands of reads a day, of Firestore's free 50,000).
+ */
+export function commandCountQueries() {
+  return [
+    { from: COMMANDS },
+    { from: COMMANDS, where: { fieldFilter: { field: { fieldPath: "doneAt" }, op: "GREATER_THAN", value: { timestampValue: "1970-01-01T00:00:00Z" } } } },
+  ];
+}
+
+/** The finished commands older than the panel's history, which the job deletes. */
+export function staleCommandsQuery(nowMs) {
+  return {
+    from: COMMANDS,
+    where: { fieldFilter: { field: { fieldPath: "doneAt" }, op: "LESS_THAN", value: { timestampValue: new Date(nowMs - KEEP_DONE_MS).toISOString() } } },
+    limit: 100,
+  };
+}
+
 export async function runProcessAdminCommands(env) {
   const g = await session(env);
   let done = 0;
 
-  // The newest 200, handled oldest first (a command that is not done has no doneAt at all, which no query can select; finished ones are pruned below instead)
-  const commands = (await g.query({
-    from: [{ collectionId: "adminCommands" }],
+  // Usually nothing is waiting: then the commands are not read at all. If counting fails they are read as before.
+  const waiting = await Promise.all(commandCountQueries().map((q) => g.count(q)))
+    .then(([all, finished]) => all - finished)
+    .catch((e) => { console.warn("Counting the admin commands failed; reading them", e); return 1; });
+
+  // The newest 200, handled oldest first (finished ones are pruned on the way, and hourly below when nothing is waiting)
+  const commands = waiting > 0 ? (await g.query({
+    from: COMMANDS,
     orderBy: [{ field: { fieldPath: "createdAt" }, direction: "DESCENDING" }],
     limit: 200,
-  })).reverse();
+  })).reverse() : [];
+  if (waiting <= 0 && new Date().getUTCMinutes() < 5) {
+    // once an hour (the job runs every five minutes): the finished commands past the panel's history
+    for (const old of await g.query(staleCommandsQuery(Date.now()))) {
+      await g.delete(`adminCommands/${old.id}`).catch((e) => console.error("prune", e));
+    }
+  }
 
   for (const cmd of commands) {
     const c = cmd.data;

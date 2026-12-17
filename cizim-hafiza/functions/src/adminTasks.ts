@@ -130,6 +130,18 @@ export function planBroadcast(cmd: {
 
 // ------------------------------------------------------------------ commands
 
+/**
+ * The Cloudflare worker (worker/duel-push) runs the commands every five minutes; this hourly job is the fallback for when
+ * the worker is down. It leaves alone a command that came due (was made, or reached its send time) less than this long
+ * ago: otherwise both could pick up the same command at the same moment and send a gift or a push twice.
+ */
+export const FALLBACK_GRACE_MS = 20 * 60_000;
+
+/** Whether this job may run a command made at [createdAtMs] (0 if unknown) and held until [sendAtMs] (0 for at once). */
+export function fallbackMayRun(createdAtMs: number, sendAtMs: number, nowMs: number): boolean {
+  return nowMs - Math.max(createdAtMs, sendAtMs) >= FALLBACK_GRACE_MS;
+}
+
 export async function runProcessAdminCommands(): Promise<void> {
   const db = admin.firestore();
   let done = 0;
@@ -139,9 +151,10 @@ export async function runProcessAdminCommands(): Promise<void> {
   const commands = await db.collection("adminCommands").orderBy("createdAt", "desc").limit(200).get();
   for (const doc of [...commands.docs].reverse()) {
     if (doc.get("doneAt")) continue;
-    // a command with a send time stays waiting until that time has come (this job runs hourly, so it goes at most an hour late)
+    // a command with a send time stays waiting until that time has come, and then for the worker's grace (see FALLBACK_GRACE_MS)
     const sendAt = Number(doc.get("sendAtMillis") ?? 0);
-    if (sendAt > Date.now()) continue;
+    const createdAt = (doc.get("createdAt") as admin.firestore.Timestamp | undefined)?.toMillis?.() ?? 0;
+    if (!fallbackMayRun(createdAt, sendAt, Date.now())) continue;
     const type = doc.get("type");
     try {
       if (type === "grant") {

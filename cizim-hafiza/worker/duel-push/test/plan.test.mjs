@@ -52,3 +52,21 @@ test("the owed-duels query tests the marker with IS_NULL, not with an EQUAL on a
   assert.deepEqual(marker, { unaryFilter: { op: "IS_NULL", field: { fieldPath: "pushedAt" } } });
   assert.ok(!JSON.stringify(q.where).includes("nullValue"));
 });
+
+import { commandCountQueries, staleCommandsQuery } from "../src/admin.js";
+
+test("the waiting commands are found by counting all of them and the finished ones", () => {
+  const [all, finished] = commandCountQueries();
+  assert.deepEqual(all, { from: [{ collectionId: "adminCommands" }] });
+  assert.equal(finished.where.fieldFilter.field.fieldPath, "doneAt");
+  assert.equal(finished.where.fieldFilter.op, "GREATER_THAN");
+  // a timestamp: doneAt is stamped as one by both this job and the hourly GitHub fallback
+  assert.equal(finished.where.fieldFilter.value.timestampValue, "1970-01-01T00:00:00Z");
+});
+test("only finished commands past the seven-day history are pruned", () => {
+  const q = staleCommandsQuery(Date.parse("2026-12-17T12:00:00Z"));
+  assert.equal(q.where.fieldFilter.field.fieldPath, "doneAt");
+  assert.equal(q.where.fieldFilter.op, "LESS_THAN");
+  assert.equal(q.where.fieldFilter.value.timestampValue, "2026-12-10T12:00:00.000Z");
+  assert.equal(q.limit, 100);
+});
