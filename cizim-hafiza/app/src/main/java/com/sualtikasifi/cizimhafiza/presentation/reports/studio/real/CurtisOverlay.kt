@@ -353,7 +353,7 @@ class CurtisOverlay(
     /** The series tag: a white label, the small "BÖLÜM #4" over the series' name; returns its bottom. */
     private fun drawTag(canvas: Canvas, left: Float, top: Float, room: Float, name: String, kicker: String): Float {
         val big = text(assets.headline, TAG_SIZE, TAG_INK, 0.04f)
-        val small = text(assets.modernHeavy, TAG_KICKER_SIZE, TAG_KICKER_INK, 0.22f)
+        val small = text(assets.modernHeavy, TAG_KICKER_SIZE, TAG_KICKER_INK, 0.12f)
         val inner = room - 2 * TAG_PAD
         val wide = maxOf(if (name.isEmpty()) 0f else big.measureText(name), if (kicker.isEmpty()) 0f else small.measureText(kicker))
         if (wide > inner) { big.textSize *= inner / wide; small.textSize *= inner / wide }
@@ -742,8 +742,8 @@ class CurtisOverlay(
         const val TAG_H = 72f
         const val TAG_SIZE = 38f
         const val TAG_INK = 0xFF111111.toInt()
-        const val TAG_KICKER_SIZE = 19f
-        const val TAG_KICKER_INK = 0xFF666666.toInt()
+        const val TAG_KICKER_SIZE = 27f
+        const val TAG_KICKER_INK = 0xFF111111.toInt()
         const val TAG_GAP = 22f
         /** The word under the card: how far below it, the pill's height and side room, the gap between "Kelime:" and the word, and their sizes. */
         const val WORD_BELOW = 18f
