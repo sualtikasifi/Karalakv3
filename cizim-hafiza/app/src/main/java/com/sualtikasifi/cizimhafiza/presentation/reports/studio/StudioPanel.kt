@@ -107,9 +107,9 @@ fun StudioPanel(viewModel: StudioViewModel = hiltViewModel()) {
 
     Column(Modifier.fillMaxSize()) {
         // the format and the page on top; what each is made of is below, one screen at a time
-        // two rows: the four titles are too long for one (the thumb shows only on the row that holds the chosen format)
+        // three rows: the titles are too long for one (the thumb shows only on the row that holds the chosen format)
         listOf(
-            listOf(StudioFormat.TomCurtis, StudioFormat.Riddle),
+            listOf(StudioFormat.Memory, StudioFormat.TomCurtis, StudioFormat.Riddle),
             listOf(StudioFormat.RealLife, StudioFormat.RealOrganic),
             listOf(StudioFormat.Forgot, StudioFormat.ForgotOrganic)
         ).forEachIndexed { row, formats ->
@@ -146,6 +146,7 @@ fun StudioPanel(viewModel: StudioViewModel = hiltViewModel()) {
                     if (st.real.curtisMulti) StepFlow(multiFlow(st, viewModel, context), st.real.multiStep - 1, { viewModel.setMultiStep(it + 1) }, onNew = { viewModel.resetReal() }, extra = "Tek video" to { viewModel.setCurtisMulti(false) })
                     else StepFlow(curtisFlow(st, viewModel, context), st.real.curtisStep - 1, { viewModel.setCurtisStep(it + 1) }, onNew = { viewModel.resetReal() }, extra = "Çoklu video" to { viewModel.setCurtisMulti(true) })
                 StudioFormat.Riddle -> PageList { riddleTab(st, viewModel, context) }
+                StudioFormat.Memory -> StepFlow(memoryFlow(st, viewModel, context), st.memory.step - 1, { viewModel.setMemoryStep(it + 1) }, onNew = viewModel::newMemory)
             }
             StudioPage.Library -> PageList { libraryTab(st, viewModel) }
             StudioPage.Saved -> PageList { savedTab(st, viewModel, context) }
@@ -216,8 +217,8 @@ internal fun forgotFlow(st: StudioState, vm: StudioViewModel, context: Context):
     return steps
 }
 
-/** Whether Karalak speaks, with which engine, and what is still to be voiced (the Düello's voice screen). */
-internal fun LazyListScope.voiceItems(st: StudioState, vm: StudioViewModel) {
+/** Whether Karalak speaks, with which engine, and what is still to be voiced; [sample] is the line "Sesi dinle" plays. */
+internal fun LazyListScope.voiceItems(st: StudioState, vm: StudioViewModel, sample: SpokenLine? = null) {
     item {
         ConsoleCard(Modifier.fillMaxWidth()) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -244,7 +245,7 @@ internal fun LazyListScope.voiceItems(st: StudioState, vm: StudioViewModel) {
                     LabeledSlider("Konuşma hızı", st.voiceRate, 0.8f..1.4f) { vm.setVoice(st.voicePitch, it) }
                 }
                 SmallLink(if (st.eleven.busy) "Seslendiriliyor…" else "Sesi dinle") {
-                    vm.listen(st.forgot.script?.hook ?: SpokenLine("Merhaba, ben Karalak! Çizimlerini tahmin etmeye geldim.", MascotEmotion.Excited))
+                    vm.listen(sample ?: st.forgot.script?.hook ?: SpokenLine("Merhaba, ben Karalak! Çizimlerini tahmin etmeye geldim.", MascotEmotion.Excited))
                 }
             }
             st.voiceError?.let { Text(it, style = Console.Small.copy(color = Console.Critical)) }
@@ -288,7 +289,7 @@ internal fun PreviewCard(st: StudioState, vm: StudioViewModel, compact: Boolean 
                     StudioFormat.RealLife, StudioFormat.RealOrganic, StudioFormat.TomCurtis -> "Önizleme için çizim seç ve Gemini videosunu yükle."
                     StudioFormat.Forgot, StudioFormat.ForgotOrganic -> "Önizleme için kendi çizimini tanıyamadığın bir çizim seç."
                     StudioFormat.Riddle -> "Bu formatın görseli kendi sayfasında."
-                    else -> "Önizleme için bir kelime seç."
+                    StudioFormat.Memory -> "Önizleme, çizimler hazır olunca burada görünür."
                 },
                 style = Console.Small
             )
@@ -324,6 +325,7 @@ internal fun PreviewCard(st: StudioState, vm: StudioViewModel, compact: Boolean 
                 val tooLong = st.format.isForgot && seconds > FORGOT_TARGET_SECONDS
                 if (!compact) Text(
                     when {
+                        st.format == StudioFormat.Memory -> "≈ $seconds sn · ezberle, mola, hatırla, skor; sonu başa bağlanır. Hedef 20–30 sn. Sesli videoda mola ve kapanış sesin uzunluğuna göre ayarlanır."
                         st.format == StudioFormat.TomCurtis && st.real.curtisMulti -> "≈ $seconds sn · videolar sırayla, aralarında hızlı geçişle oynar; her videonun kendi çizim kartı, süresi ve oyuncusu vardır. Tek müzik baştan sona çalar."
                         st.format == StudioFormat.TomCurtis -> "≈ $seconds sn · klibin ilk karesi 0,5 sn durur, sonra kendi sesiyle oynar; çizim kartı, süre ve uygulama bandı baştan sona üstündedir. Seslendirme yok."
                         st.format == StudioFormat.RealOrganic -> "≈ $seconds sn · 1,4 sn hızlı çizim, yumuşak geçişle klip (kanca altyazı, Karalak kartı) ve kapanış; tanıtım yok, sonu başa bağlanır."
@@ -375,6 +377,8 @@ internal fun LazyListScope.renderItems(st: StudioState, vm: StudioViewModel) {
 /** The finished video: to watch, share (with where it goes), save, and its post text. */
 internal fun LazyListScope.resultItems(st: StudioState, vm: StudioViewModel, context: Context) {
     val real = st.format.isReal
+    // the formats made to bring players: their post text ends with the way to the app (the profile link, or the link itself)
+    val linked = real || st.format == StudioFormat.Memory
     st.video?.let { file ->
         item { Step("✓", "Hazır") }
         item {
@@ -388,8 +392,8 @@ internal fun LazyListScope.resultItems(st: StudioState, vm: StudioViewModel, con
                 }
                 Spacer(Modifier.height(10.dp))
                 // where it is going to be posted decides what the post text ends with (a link only where it can be tapped)
-                val platform = if (real) st.real.platform else null
-                if (real) {
+                val platform = if (linked) st.real.platform else null
+                if (linked) {
                     Text("Nerede paylaşacaksın?", style = Console.Label)
                     Segmented(
                         options = SocialPlatform.entries.map { it.name to it.label },
@@ -423,7 +427,7 @@ internal fun LazyListScope.resultItems(st: StudioState, vm: StudioViewModel, con
                     "Paylaşırken açıklama panoya kopyalanır; TikTok/Instagram'da yapıştır. Arka plan müziğini orada, sesi kısık ekle.",
                     style = Console.Small, modifier = Modifier.padding(top = 6.dp)
                 )
-                if (real) {
+                if (linked) {
                     Text(
                         "TikTok ve Instagram açıklamasında link tıklanmaz: açıklama “Link profilde” der, takip kodlu Play linkini profilin biyografisine koyarsın. " +
                             "YouTube Shorts'ta takip kodlu link açıklamada tıklanır. Google Play Console'da kurulumlar kaynağa göre (utm_source) görünür.",

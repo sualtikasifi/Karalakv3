@@ -98,6 +98,11 @@ import javax.inject.Inject
 
 /** The studio's video formats. */
 enum class StudioFormat(val title: String, val blurb: String) {
+    /**
+     * "Hafıza Testi": the game played in the feed. Drawings shown with their words, a break, then the same drawings asked
+     * in another order with a 3-2-1 clock, each answer revealed, and the score ladder asking how many the viewer got.
+     */
+    Memory("Hafıza Testi", "Ezberle, mola, hatırla, skor: yorum toplar, başa sarar"),
     Forgot("Ödüllü Karalak Düellosu-Ad", "Reklam için: kupon kodu ve oyunu tanıtan bitiş kartı"),
     /** The same Düello cut for watching, not selling: it ends on the code, with no closing and no end card. */
     ForgotOrganic("Ödüllü Karalak Düellosu", "İzlenip kaydırılan video: reklamsız, kodla biter"),
@@ -128,6 +133,44 @@ data class RiddleUi(
     /** The finished story picture (a file in the cache) and a counter that changes when it is made again. */
     val image: java.io.File? = null,
     val imageVersion: Int = 0
+)
+
+/**
+ * "Hafıza Testi": where the drawings come from and how many, the deal (the drawings in the order they are shown and the
+ * order they are asked in), the pace, the lines, the episode, and the sound. The settings are kept on this phone; the
+ * deal is made again from them (the same episode and "Karıştır" count deal the same cards from the same drawings).
+ */
+data class MemoryUi(
+    val source: com.sualtikasifi.cizimhafiza.presentation.reports.studio.memory.MemorySource = com.sualtikasifi.cizimhafiza.presentation.reports.studio.memory.MemorySource.Mixed,
+    val count: Int = com.sualtikasifi.cizimhafiza.presentation.reports.studio.memory.MemoryTimeline.DEFAULT_COUNT,
+    val pace: com.sualtikasifi.cizimhafiza.presentation.reports.studio.memory.MemoryPace = com.sualtikasifi.cizimhafiza.presentation.reports.studio.memory.MemoryPace.Normal,
+    /** Each answer's first letter shown in its box while it is asked: an easier test. */
+    val firstLetter: Boolean = false,
+    val items: List<com.sualtikasifi.cizimhafiza.presentation.reports.studio.memory.MemoryItem> = emptyList(),
+    val order: List<Int> = emptyList(),
+    /** How many times "Karıştır" was pressed for this episode: part of the deal's seed. */
+    val roll: Int = 0,
+    /** How many times a single card was swapped: part of the seed that finds its replacement. */
+    val swaps: Int = 0,
+    /** The opening line picked by hand (null: the ready ones take turns by episode), or one's own (wins when written). */
+    val hook: com.sualtikasifi.cizimhafiza.presentation.reports.studio.memory.MemoryHook? = null,
+    val customHook: String = "",
+    /** The distraction picked (-1: they take turns by episode), or one's own (wins when written). */
+    val distract: Int = -1,
+    val customDistract: String = "",
+    /** This video's episode, and the last one made on this phone. */
+    val episode: Int = 1,
+    val lastEpisode: Int = 0,
+    val music: String? = null,
+    val musicVolume: Float = com.sualtikasifi.cizimhafiza.presentation.reports.studio.real.RealMix.DEFAULT_VOLUME,
+    /** How loud the sound effects are (0: none). */
+    val sfx: Float = 0.8f,
+    /** The post text written for this video, to tell it from one typed by hand (which is never overwritten). */
+    val autoCaption: String = "",
+    val wordsLoaded: Boolean = false,
+    val error: String? = null,
+    /** Which of the [MEMORY_STEPS] screens is open; kept on this phone. */
+    val step: Int = 1
 )
 
 /** Who gives Karalak its voice: the phone's own text-to-speech, or ElevenLabs. */
@@ -321,6 +364,10 @@ val StudioFormat.isReal: Boolean get() = this == StudioFormat.RealLife || this =
 /** "Tom Curtis" works on the "Gerçek Olsaydı" project too, with its own prompts, steps and video. */
 val StudioFormat.isCurtis: Boolean get() = this == StudioFormat.TomCurtis
 
+/** "Hafıza Testi": 1 drawings · 2 hook · 3 pace · 4 sound · 5 preview · 6 make and share. */
+const val MEMORY_STEPS = 6
+const val MEMORY_PREVIEW_STEP = 5
+
 /** The number of screens of the Düello and of "Gerçek Olsaydı" (see StudioPanel). */
 const val FORGOT_STEPS = 9
 const val REAL_STEPS = 16
@@ -343,7 +390,7 @@ enum class ShareTarget { ChatGpt, Gemini }
 class RealShare(val file: File, val prompt: String, val target: ShareTarget = ShareTarget.ChatGpt)
 
 data class StudioState(
-    val format: StudioFormat = StudioFormat.TomCurtis,
+    val format: StudioFormat = StudioFormat.Memory,
     /** Which page is open: the steps of the video, the library, the log of made videos, or the settings. */
     val page: StudioPage = StudioPage.Make,
     val loading: Boolean = true,
@@ -379,6 +426,7 @@ data class StudioState(
     val forgot: ForgotUi = ForgotUi(),
     val real: RealUi = RealUi(),
     val riddle: RiddleUi = RiddleUi(),
+    val memory: MemoryUi = MemoryUi(),
     /** The log of videos made on this phone, newest first (see [PublishLog]). */
     val publishLog: List<PublishEntry> = emptyList(),
     /** How many times each code of the log was used (read on the button: one document read per code), and whether that read is running. */
@@ -398,6 +446,7 @@ data class StudioState(
         StudioFormat.Forgot, StudioFormat.ForgotOrganic -> forgot.script != null
         StudioFormat.RealLife, StudioFormat.RealOrganic, StudioFormat.TomCurtis -> real.project?.shown?.isNotEmpty() == true
         StudioFormat.Riddle -> false
+        StudioFormat.Memory -> memory.items.size >= com.sualtikasifi.cizimhafiza.presentation.reports.studio.memory.MemoryTimeline.MIN_COUNT
     }
 
     /**

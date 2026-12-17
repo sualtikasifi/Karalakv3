@@ -170,6 +170,43 @@ class StrokeReplay(private val strokes: List<DrawingStroke>) {
         }
     }
 
+    /**
+     * Where the pen is once [draw] has drawn [fraction] of the ink in [box]: the end of the ink so far (a dot's own place
+     * for a dot), or null before it starts. For a glow that follows the pen as a drawing replays.
+     */
+    fun tip(box: RectF, fraction: Float): android.graphics.PointF? {
+        if (strokes.isEmpty() || fraction <= 0f) return null
+        val pad = min(box.width(), box.height()) * 0.09f
+        val cw = (maxX - minX).coerceAtLeast(1f)
+        val ch = (maxY - minY).coerceAtLeast(1f)
+        val scale = min((box.width() - pad * 2) / cw, (box.height() - pad * 2) / ch)
+        val ox = box.left + (box.width() - cw * scale) / 2f
+        val oy = box.top + (box.height() - ch * scale) / 2f
+        fun at(px: Float, py: Float) = android.graphics.PointF(ox + (px - minX) * scale, oy + (py - minY) * scale)
+        var budget = total * fraction.coerceIn(0f, 1f)
+        var last: android.graphics.PointF? = null
+        strokes.forEachIndexed { si, s ->
+            if (s.isEmpty()) return@forEachIndexed
+            if (budget <= 0f) return last
+            if (s.size == 1 || lengths[si] <= DOT) {
+                last = at(s[0].x, s[0].y)
+                budget -= lengths[si]
+                return@forEachIndexed
+            }
+            for (k in 1 until s.size) {
+                val seg = hypot(s[k].x - s[k - 1].x, s[k].y - s[k - 1].y)
+                if (seg <= budget) {
+                    budget -= seg
+                    last = at(s[k].x, s[k].y)
+                } else {
+                    val f = if (seg > 0f) budget / seg else 0f
+                    return at(s[k - 1].x + (s[k].x - s[k - 1].x) * f, s[k - 1].y + (s[k].y - s[k - 1].y) * f)
+                }
+            }
+        }
+        return last
+    }
+
     companion object {
         private const val DOT = 4f
 

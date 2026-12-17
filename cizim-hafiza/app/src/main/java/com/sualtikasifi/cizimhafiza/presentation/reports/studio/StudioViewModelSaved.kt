@@ -43,6 +43,10 @@ internal fun StudioViewModel.keepMadeVideo(s: StudioState, video: File) {
             val words = p.shown.mapNotNull { r -> p.drawing(r.sampleId)?.word }.take(3).joinToString(", ")
             keepSaved(video, "video", s.format.title, words.ifBlank { "çizimler" })
         }
+        StudioFormat.Memory -> keepSaved(
+            video, "video", MEMORY_LOG, "#${s.memory.episode}: " + memoryWordsLine(s).ifBlank { "çizimler" },
+            "${s.memory.items.size} çizim · ${s.memory.pace.title} · ${s.lang.label}"
+        )
         StudioFormat.Riddle -> Unit
     }
 }

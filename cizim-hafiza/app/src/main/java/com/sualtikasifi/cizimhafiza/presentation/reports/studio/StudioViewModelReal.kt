@@ -190,6 +190,8 @@ internal fun StudioViewModel.loadReal() {
         loadHowto(prefs.getBoolean(HOWTO_ON, true))
         // what was kept from last time is only a first look; the pool is read again right away
         ensureRecentFresh()
+        // "Hafıza Testi" deals from these drawings as soon as they are here
+        ensureMemoryDeal()
     }
 }
 
@@ -498,8 +500,12 @@ fun StudioViewModel.refreshRecent() {
         read.onSuccess { list ->
             withContext(Dispatchers.IO) { runCatching { realStore.saveRecent(list) } }
             updateReal { it.copy(recent = list, loadingRecent = false, recentSynced = true, recentError = if (list.isEmpty()) "Havuzda çizim bulunamadı." else null) }
+            ensureMemoryDeal()
+            // the players' recall rate is quoted only from a list read in this session
+            if (_state.value.format == StudioFormat.Memory) refreshPreview()
         }.onFailure { e ->
             updateReal { it.copy(loadingRecent = false, recentError = "Okunamadı: ${e.message}") }
+            ensureMemoryDeal()
         }
     }
 }

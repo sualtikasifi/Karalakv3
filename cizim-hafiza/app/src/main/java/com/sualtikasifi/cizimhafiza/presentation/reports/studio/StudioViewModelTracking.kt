@@ -12,6 +12,8 @@ import kotlinx.coroutines.launch
 private const val PUBLISH_LOG = "studio_publish_log"
 /** The log's name for a "Tom Curtis" video, and what a tap on its line opens. */
 internal const val TOM_CURTIS_LOG = "Tom Curtis"
+/** The log's name for a "Hafıza Testi" video. */
+internal const val MEMORY_LOG = "Hafıza Testi"
 
 /** Reads the log from this phone. */
 internal fun StudioViewModel.loadPublishLog() {
@@ -43,6 +45,10 @@ internal fun StudioViewModel.recordMadeVideo(s: StudioState) {
             }
             PublishEntry(id = now, format = format, label = words.ifBlank { "çizimler" }, madeAt = now)
         }
+        StudioFormat.Memory -> PublishEntry(
+            id = now, format = MEMORY_LOG, label = memoryWordsLine(s).ifBlank { "çizimler" },
+            detail = "#${s.memory.episode} · ${s.memory.items.size} çizim · ${s.memory.pace.title} · ${s.lang.label}", madeAt = now
+        )
         StudioFormat.Riddle -> null
     } ?: return
     val draftId = if (s.format.isForgot) s.forgot.draftId else null

@@ -185,6 +185,12 @@ fun StudioViewModel.setLang(lang: StudioLang) {
     listener = null
     _state.update { it.copy(video = null) }
     refreshVoicePlan()
+    // "Hafıza Testi" is written in the video's language: its cards, lines and post text follow at once
+    if (_state.value.format == StudioFormat.Memory) {
+        ensureMemoryDeal()
+        fillMemoryPost(force = true)
+        refreshPreview()
+    }
 }
 
 fun StudioViewModel.setElevenTags(on: Boolean) {

@@ -92,14 +92,19 @@ internal fun StudioViewModel.keepDraftVideo(s: StudioState, out: File) {
 
 /** Opens a draft where it was left: its drawing, every line, the choices, and (when it was made and not changed since) its video. */
 fun StudioViewModel.openForgotDraft(id: Long, announce: Boolean = true) {
+    draftRestored = true
     viewModelScope.launch {
         val d = withContext(Dispatchers.IO) { draftStore.load(id) }
         if (d == null) { _state.update { it.copy(message = "Taslak dosyası bulunamadı.") }; return@launch }
         val video = d.takeIf { it.videoIsCurrent }?.video?.let { draftStore.videoFile(it) }?.takeIf { it.exists() }
         prefs().edit().putLong(LAST_DRAFT, id).apply()
         _state.update { s ->
+            // opened by itself (the one left open last time), it never takes the screen from another format
+            val shown = announce || s.format.isForgot
             s.copy(
-                format = StudioFormat.Forgot, page = if (announce) StudioPage.Make else s.page, caption = d.caption, hashtags = d.hashtags, video = video, renderError = null, previewMs = 0L,
+                format = if (announce) StudioFormat.Forgot else s.format, page = if (announce) StudioPage.Make else s.page,
+                caption = if (shown) d.caption else s.caption, hashtags = if (shown) d.hashtags else s.hashtags,
+                video = if (shown) video else s.video, renderError = if (shown) null else s.renderError, previewMs = if (shown) 0L else s.previewMs,
                 openedDraft = if (announce) s.openedDraft + 1 else s.openedDraft,
                 forgot = s.forgot.copy(
                     drawingId = d.drawingId, draftDrawing = d.drawing(), draftId = d.id, script = d.script, done = d.done,
@@ -118,8 +123,10 @@ fun StudioViewModel.openForgotDraft(id: Long, announce: Boolean = true) {
     }
 }
 
-/** On opening the studio, the draft that was open last time is open again. */
+/** The first time the Düello is shown, the draft that was open last time is open again (once: "Yeni video" stays new). */
 internal fun StudioViewModel.restoreLastDraft() {
+    if (draftRestored) return
+    draftRestored = true
     val id = prefs().getLong(LAST_DRAFT, 0L)
     if (id != 0L) openForgotDraft(id, announce = false)
 }
@@ -138,6 +145,10 @@ fun StudioViewModel.openLogEntry(e: PublishEntry) {
             )
             val what = if (e.format == TOM_CURTIS_LOG) "Tom Curtis" else "Gerçek Olsaydı"
             _state.update { it.copy(page = StudioPage.Make, openedDraft = it.openedDraft + 1, message = "$what projesi kayıtlı; kaldığın yerden devam edebilirsin.") }
+        }
+        e.format == MEMORY_LOG -> {
+            setFormat(StudioFormat.Memory)
+            _state.update { it.copy(page = StudioPage.Make, message = "Hafıza Testi açıldı. O videonun kelimeleri: ${e.label.take(120)}") }
         }
         else -> _state.update { it.copy(message = "Bu eski kaydın taslağı tutulmamış.") }
     }

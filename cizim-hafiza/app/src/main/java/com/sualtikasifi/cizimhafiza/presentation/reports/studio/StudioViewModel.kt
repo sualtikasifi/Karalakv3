@@ -44,6 +44,8 @@ import com.sualtikasifi.cizimhafiza.presentation.reports.studio.forgot.ForgotSou
 import com.sualtikasifi.cizimhafiza.presentation.reports.studio.forgot.ForgotStyle
 import com.sualtikasifi.cizimhafiza.presentation.reports.studio.forgot.ForgotChest
 import com.sualtikasifi.cizimhafiza.presentation.reports.studio.forgot.ForgotScript
+import com.sualtikasifi.cizimhafiza.presentation.reports.studio.memory.MemoryRenderer
+import com.sualtikasifi.cizimhafiza.presentation.reports.studio.memory.MemoryWords
 import com.sualtikasifi.cizimhafiza.domain.model.Coupon
 import com.sualtikasifi.cizimhafiza.domain.model.CouponCodes
 import com.sualtikasifi.cizimhafiza.domain.model.CouponExistsException
@@ -100,8 +102,10 @@ import java.util.concurrent.ConcurrentHashMap
 import javax.inject.Inject
 
 /**
- * The video studio, in two formats:
+ * The video studio, in these formats:
  *
+ * - "Hafıza Testi": the game played in the feed: drawings with their words, a break, the same drawings asked in another
+ *   order with a clock, and the score ladder asking how many the viewer got (see the memory package).
  * - "Çizen Bile Bilemedi": a drawing its own drawer could not recognise, Karalak's guesses, a countdown for the
  *   viewer, the drawer's wrong answer and a kupon kodu.
  * - "Gerçek Olsaydı": one player's quick drawing as a real picture and clip made in ChatGPT and Gemini
@@ -141,6 +145,10 @@ class StudioViewModel @Inject constructor(
     /** The promo video, opened the same way for the preview. */
     @Volatile internal var previewPromo: ClipFrames? = null
     @Volatile internal var previewHowto: ClipFrames? = null
+    /** "Hafıza Testi": the game's words in the four languages, read from the app once. */
+    @Volatile internal var memoryWords: MemoryWords? = null
+    /** The Düello draft left open last time is opened once, when the Düello is first shown. */
+    internal var draftRestored = false
 
     init {
         // what the developer taught the assistant also guides the voice-over and captions written here
@@ -150,14 +158,18 @@ class StudioViewModel @Inject constructor(
         // the reading step used Claude Sonnet by default; the panel now uses DeepSeek V4.1 Flash everywhere, a saved Sonnet or the old Gemini default included
         prefs().takeIf { it.getString(OpenRouterClient.ANALYSIS_MODEL_PREF, null)?.trim() in listOf(OpenRouterClient.OLD_ANALYSIS_MODEL, OpenRouterClient.OLD_DEFAULT_MODEL) }
             ?.edit()?.remove(OpenRouterClient.ANALYSIS_MODEL_PREF)?.apply()
+        // the format used last time; a first start opens on "Hafıza Testi"
+        val savedFormat = prefs().getString(STUDIO_FORMAT, null)?.let { n -> StudioFormat.entries.find { it.name == n } }
+        if (savedFormat != null) _state.update { it.copy(format = savedFormat) }
         loadDrawings()
         loadMascot()
         loadReal()
+        loadMemory()
         loadVoiceSettings()
         loadPublishLog()
         loadSaved()
         startDraftAutosave()
-        restoreLastDraft()
+        if (savedFormat?.isForgot == true) restoreLastDraft()
         refreshLearned()
         _state.update { it.copy(analysisModel = analysisModel(), forgot = it.forgot.copy(step = prefs().getInt(FORGOT_STEP, 1).coerceIn(1, FORGOT_STEPS))) }
     }
@@ -193,6 +205,7 @@ class StudioViewModel @Inject constructor(
                     { s.copy(loading = false, drawingsError = "Çizimler okunamadı: ${it.message ?: "bağlantıyı kontrol et"}") }
                 )
             }
+            ensureMemoryDeal()
         }
     }
 
@@ -211,10 +224,16 @@ class StudioViewModel @Inject constructor(
     // ---- choices
 
     fun setFormat(f: StudioFormat) {
+        prefs().edit().putString(STUDIO_FORMAT, f.name).apply()
         _state.update { it.copy(format = f, video = null, renderError = null, previewMs = 0L) }
         // Karalak speaks here with the voice "Gerçek Olsaydı" uses (the settings are shared): ElevenLabs, its last chosen voice
         if (f.isForgot && _state.value.eleven.keySet && _state.value.voiceEngine != VoiceEngine.ElevenLabs) setVoiceEngine(VoiceEngine.ElevenLabs)
-        if (f.isReal || f == StudioFormat.Riddle) ensureRecentFresh()
+        if (f.isForgot) restoreLastDraft()
+        if (f.isReal || f == StudioFormat.Riddle || f == StudioFormat.Memory) ensureRecentFresh()
+        if (f == StudioFormat.Memory) {
+            ensureMemoryDeal()
+            fillMemoryPost(force = true)
+        }
         refreshPreview()
     }
 
@@ -386,6 +405,14 @@ class StudioViewModel @Inject constructor(
                 organic = organic, loop = organic && s.real.loop, watermark = organic && s.real.watermark
             )
         }
+        if (s.format == StudioFormat.Memory) {
+            val plan = memoryPlan(s) ?: return null
+            return MemoryRenderer(
+                assetsOrLoad(), sprites, plan, voice,
+                musicFile = s.memory.music?.let { RealMusic.target(context, it) },
+                musicVolume = s.memory.musicVolume, sfxVolume = s.memory.sfx
+            )
+        }
         val sp = sprites ?: return null
         return when (s.format) {
             StudioFormat.Forgot, StudioFormat.ForgotOrganic -> {
@@ -400,13 +427,14 @@ class StudioViewModel @Inject constructor(
                     musicFile = s.forgot.music?.let { RealMusic.target(context, it) }, musicVolume = s.forgot.musicVolume, promo = promo, loop = !promo
                 )
             }
-            StudioFormat.RealLife, StudioFormat.RealOrganic, StudioFormat.TomCurtis, StudioFormat.Riddle -> null
+            StudioFormat.RealLife, StudioFormat.RealOrganic, StudioFormat.TomCurtis, StudioFormat.Riddle, StudioFormat.Memory -> null
         }
     }
 
     /** The current format's spoken lines, in the order the video says them. */
     internal fun linesFor(s: StudioState): List<SpokenLine>? = when (s.format) {
         StudioFormat.Forgot, StudioFormat.ForgotOrganic -> s.forgot.script?.lines(promo = s.format == StudioFormat.Forgot)
+        StudioFormat.Memory -> memoryPlan(s)?.lines()
         // the video has no voice, no subtitles: nothing to say
         StudioFormat.RealLife, StudioFormat.RealOrganic, StudioFormat.TomCurtis, StudioFormat.Riddle -> emptyList()
     }
@@ -472,9 +500,12 @@ class StudioViewModel @Inject constructor(
                         _state.update { it.copy(renderStage = "Ses birleştiriliyor", progress = 0.17f) }
                         val placed = mutableListOf<Placed>()
                         if (s.voiceOn) placed += renderer.voiceStarts.mapNotNull { (index, start) -> voices[index]?.let { Placed(it, start) } }
+                        // the effects made on the phone (whooshes, ticks, bells): already at the track's rate
+                        placed += renderer.synth
                         // the background music is copied out of the app the first time it is used
                         if (s.format.isReal && s.real.musicOn) s.real.project?.featured?.music?.let { runCatching { RealMusic.ensure(context, it) } }
                         if (s.format.isForgot) s.forgot.music?.let { runCatching { RealMusic.ensure(context, it) } }
+                        if (s.format == StudioFormat.Memory) s.memory.music?.let { runCatching { RealMusic.ensure(context, it) } }
                         renderer.sounds.forEach { snd ->
                             runCatching { ClipAudio.decode(snd.file, (snd.durationMs * snd.speed).toLong() + 100L, snd.fromMs) }.getOrNull()?.let { raw ->
                                 val pcm = if (snd.speed != 1f) PcmOps.stretch(raw, snd.speed) else raw
@@ -515,6 +546,8 @@ class StudioViewModel @Inject constructor(
             result.onSuccess {
                 // a finished Çizen Bile Bilemedi video hands the next one the next wording (unless one is picked by hand)
                 if (s.format.isForgot) prefs().edit().putInt(FORGOT_TURN, prefs().getInt(FORGOT_TURN, 0) + 1).apply()
+                // a finished "Hafıza Testi" keeps its words away from the next episodes, and counts as the last episode made
+                if (s.format == StudioFormat.Memory) memoryMade(s)
                 // the log of made videos: which day went out with which code
                 recordMadeVideo(s)
                 keepDraftVideo(s, out)
@@ -612,6 +645,22 @@ class StudioViewModel @Inject constructor(
         const val CURTIS_ASK = "studio_curtis_ask"
         const val CURTIS_SERIES = "studio_curtis_series"
         const val CURTIS_LAST_EPISODE = "studio_curtis_last_episode"
+        /** The format open last time. */
+        const val STUDIO_FORMAT = "studio_format"
+        /** "Hafıza Testi": its settings, the episode, the deal (card keys and asking order) and the words of the last videos. */
+        const val MEMORY_SOURCE = "studio_memory_source"
+        const val MEMORY_COUNT = "studio_memory_count"
+        const val MEMORY_PACE = "studio_memory_pace"
+        const val MEMORY_FIRST_LETTER = "studio_memory_first_letter"
+        const val MEMORY_HOOK = "studio_memory_hook"
+        const val MEMORY_MUSIC = "studio_memory_music"
+        const val MEMORY_MUSIC_VOLUME = "studio_memory_music_volume"
+        const val MEMORY_SFX = "studio_memory_sfx"
+        const val MEMORY_STEP = "studio_memory_step"
+        const val MEMORY_EPISODE = "studio_memory_episode"
+        const val MEMORY_LAST_EPISODE = "studio_memory_last_episode"
+        const val MEMORY_DEAL = "studio_memory_deal"
+        const val MEMORY_USED = "studio_memory_used"
         /** No line of Karalak's runs this long; a longer decode means something went wrong. */
         const val VOICE_MAX_MS = 60_000L
         /** The voice track's sample rate: what every AAC encoder takes. */
