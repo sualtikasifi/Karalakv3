@@ -10,7 +10,8 @@ import java.security.MessageDigest
 /**
  * The pictures, fonts and the how-to video that only the studio uses. They live on karalak.com (hosting/studio/files/v1/),
  * not in the APK: every player used to download ~3.7 MB of them for a panel only the developer opens (the mascot's poses
- * moved out the same way, see MascotSprites).
+ * moved out the same way, see MascotSprites). "Hafıza Testi" draws with nothing from here (its fonts are the game's own),
+ * so it works before the files are up.
  *
  * Each file is fetched once into the app's own storage and kept there. It is used only when its size and SHA-256 are the
  * ones written below, so a half download, or a file changed on the site without a new version, is never drawn into a
@@ -36,7 +37,6 @@ object StudioFiles {
     const val INTER_DISPLAY_EXTRABOLD = "inter_display_extrabold.otf"
     const val INTER_DISPLAY_SEMIBOLD = "inter_display_semibold.otf"
     const val INTER_MEDIUM = "inter_medium.otf"
-    const val QUICKSAND_BOLD = "quicksand_bold.ttf"
 
     val ALL: List<Entry> = listOf(
         Entry(HOWTO_VIDEO, 1_150_592, "f0deea09bba1f0ef6a21c1944dd4ed4f60bf98a6cb3dc245cb51368d12094ec6"),
@@ -51,8 +51,7 @@ object StudioFiles {
         Entry(ANTON, 170_812, "a4ba3a92350ebb031da0cb47630ac49eb265082ca1bc0450442f4a83ab947cab"),
         Entry(INTER_DISPLAY_EXTRABOLD, 78_692, "1275d9b82dfa9e77dcebadddc39a2aae09266aa627e2f6da53e4aed1010a3610"),
         Entry(INTER_DISPLAY_SEMIBOLD, 78_400, "275b485375c628ccac70ef151de6703140000684d3d18a402dd5140441795f76"),
-        Entry(INTER_MEDIUM, 78_884, "b3e3e5598c2ba2cd8361db4725eb12c4e4028c61dd67238e3d6f7eae5f4cebee"),
-        Entry(QUICKSAND_BOLD, 37_660, "21132c8fe0099d608034082e64d4648d454478643c3a8d5a42b30b7f5efeb48d")
+        Entry(INTER_MEDIUM, 78_884, "b3e3e5598c2ba2cd8361db4725eb12c4e4028c61dd67238e3d6f7eae5f4cebee")
     )
 
     private val byName = ALL.associateBy { it.name }

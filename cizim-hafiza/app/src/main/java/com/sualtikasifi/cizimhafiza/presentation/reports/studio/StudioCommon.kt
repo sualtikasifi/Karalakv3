@@ -46,7 +46,7 @@ data class StudioDrawing(
  */
 class StudioAssets(context: Context) {
     val display: Typeface = runCatching { ResourcesCompat.getFont(context, R.font.baloo2_extrabold) }.getOrNull() ?: Typeface.DEFAULT_BOLD
-    val body: Typeface = font(context, StudioFiles.QUICKSAND_BOLD) ?: Typeface.DEFAULT
+    val body: Typeface = runCatching { ResourcesCompat.getFont(context, R.font.quicksand_bold) }.getOrNull() ?: Typeface.DEFAULT
 
     /** The round brand badge; its corners are transparent, so it sits on the cream without a box. */
     val logo: Bitmap? = runCatching { BitmapFactory.decodeResource(context.resources, R.drawable.brand_logo) }.getOrNull()

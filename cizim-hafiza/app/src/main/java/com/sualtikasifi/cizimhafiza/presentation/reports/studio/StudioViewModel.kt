@@ -224,11 +224,14 @@ class StudioViewModel @Inject constructor(
             // made again: the one made so far stood in for what was not on the phone yet
             assets = null
             refreshPreview()
-            if (missing.isNotEmpty()) {
+            if (missing.isNotEmpty() && needsStudioFiles(_state.value.format)) {
                 _state.update { it.copy(message = "Stüdyonun ${missing.size} dosyası karalak.com'dan indirilemedi. Video yaparken yeniden denenecek; internet bağlantını kontrol et.") }
             }
         }
     }
+
+    /** Whether a format draws with [StudioFiles]: "Hafıza Testi" uses only what is in the app. */
+    internal fun needsStudioFiles(f: StudioFormat) = f != StudioFormat.Memory
 
     internal fun loadMascot() {
         _state.update { it.copy(mascotLoading = true) }
@@ -473,10 +476,12 @@ class StudioViewModel @Inject constructor(
             val job = coroutineContext[Job]
             val result = runCatching {
                 // 0. the studio's own pictures and fonts (StudioFiles): a video is never made with their stand-ins
-                val missing = withContext(Dispatchers.IO) {
-                    if (StudioFiles.complete(context)) emptyList() else StudioFiles.fetchAll(context).also { assets = null }
+                if (needsStudioFiles(s.format)) {
+                    val missing = withContext(Dispatchers.IO) {
+                        if (StudioFiles.complete(context)) emptyList() else StudioFiles.fetchAll(context).also { assets = null }
+                    }
+                    if (missing.isNotEmpty()) error("Stüdyo dosyaları karalak.com'dan indirilemedi (${missing.joinToString()}). İnternete bağlanıp tekrar dene.")
                 }
-                if (missing.isNotEmpty()) error("Stüdyo dosyaları karalak.com'dan indirilemedi (${missing.joinToString()}). İnternete bağlanıp tekrar dene.")
                 // 1. Karalak's voice, one file per line
                 val voices = HashMap<Int, Pcm>()
                 // when each word is said, for the lines whose voice was made with timings (the subtitle comes in with them)
