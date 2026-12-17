@@ -1207,7 +1207,7 @@ private fun StudioViewModel.updateComments(saveNow: Boolean = false, change: (Li
 /** Adds a comment at the end of the list; the next one's fields open under it. */
 fun StudioViewModel.addComment(user: String, text: String, likes: String, age: String, pause: Boolean, voiceId: String, startMs: Long) {
     if (text.isBlank()) return
-    updateComments(saveNow = true) { it + RealComment(user.trim().take(40), text.trim().take(COMMENT_CHARS), likes.trim().take(12), age.trim().take(12), pause = pause, voiceId = voiceId, startMs = startMs) }
+    updateComments(saveNow = true) { it + RealComment(user.trim().take(40), text.trim(), likes.trim().take(12), age.trim().take(12), pause = pause, voiceId = voiceId, startMs = startMs) }
     previewComment(_state.value.real.project?.opening?.comments?.lastIndex ?: 0)
 }
 
@@ -1290,7 +1290,6 @@ fun StudioViewModel.listenComment(index: Int) {
     }
 }
 
-internal const val COMMENT_CHARS = 220
 internal const val COMMENT_Y_MIN = 0.12f
 internal const val COMMENT_Y_MAX = 0.88f
 
@@ -1313,7 +1312,7 @@ fun StudioViewModel.setCurtisGroupOn(group: CurtisGroup, on: Boolean, multiTarge
 /** "Tom Curtis": the hook's one line over the top of the video (the opening clip's). */
 fun StudioViewModel.setCurtisTopLine(text: String) {
     val id = _state.value.real.project?.opening?.sampleId ?: return
-    updateReveal(id) { it.copy(topLine = text.replace('\n', ' ').take(TOP_LINE_CHARS)) }
+    updateReveal(id) { it.copy(topLine = text.replace('\n', ' ')) }
     _state.update { it.copy(video = null) }
     refreshPreview()
 }
@@ -1348,7 +1347,6 @@ fun StudioViewModel.setCurtisWordLabel(text: String) {
     refreshPreview()
 }
 
-const val TOP_LINE_CHARS = 48
 const val SERIES_CHARS = 32
 const val WORD_LABEL_CHARS = 24
 
