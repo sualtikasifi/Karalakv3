@@ -163,6 +163,7 @@ class StudioViewModel @Inject constructor(
         if (savedFormat != null) _state.update { it.copy(format = savedFormat) }
         loadDrawings()
         loadMascot()
+        loadStudioFiles()
         loadReal()
         loadMemory()
         loadVoiceSettings()
@@ -210,6 +211,24 @@ class StudioViewModel @Inject constructor(
     }
 
     fun reloadMascot() = loadMascot()
+
+    /**
+     * The studio's own pictures, fonts and how-to video ([StudioFiles], on karalak.com rather than in the APK): fetched
+     * once, then the preview is drawn again with them. Making a video tries again for anything still missing.
+     */
+    internal fun loadStudioFiles() {
+        viewModelScope.launch {
+            val missing = withContext(Dispatchers.IO) {
+                if (StudioFiles.complete(context)) null else StudioFiles.fetchAll(context)
+            } ?: return@launch
+            // made again: the one made so far stood in for what was not on the phone yet
+            assets = null
+            refreshPreview()
+            if (missing.isNotEmpty()) {
+                _state.update { it.copy(message = "Stüdyonun ${missing.size} dosyası karalak.com'dan indirilemedi. Video yaparken yeniden denenecek; internet bağlantını kontrol et.") }
+            }
+        }
+    }
 
     internal fun loadMascot() {
         _state.update { it.copy(mascotLoading = true) }
@@ -453,6 +472,11 @@ class StudioViewModel @Inject constructor(
             val out = File(dir, "karalak_" + SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(Date()) + noMusic + ".mp4")
             val job = coroutineContext[Job]
             val result = runCatching {
+                // 0. the studio's own pictures and fonts (StudioFiles): a video is never made with their stand-ins
+                val missing = withContext(Dispatchers.IO) {
+                    if (StudioFiles.complete(context)) emptyList() else StudioFiles.fetchAll(context).also { assets = null }
+                }
+                if (missing.isNotEmpty()) error("Stüdyo dosyaları karalak.com'dan indirilemedi (${missing.joinToString()}). İnternete bağlanıp tekrar dene.")
                 // 1. Karalak's voice, one file per line
                 val voices = HashMap<Int, Pcm>()
                 // when each word is said, for the lines whose voice was made with timings (the subtitle comes in with them)

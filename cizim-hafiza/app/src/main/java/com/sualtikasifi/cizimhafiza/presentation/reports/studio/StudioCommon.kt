@@ -38,25 +38,38 @@ data class StudioDrawing(
     val answer: String = ""
 )
 
-/** Fonts and brand pictures, read once per studio visit rather than once per frame. */
+/**
+ * Fonts and brand pictures, read once per studio visit rather than once per frame. The studio's own fonts and pictures
+ * come from [StudioFiles] (karalak.com, not the APK): one made before they are on the phone falls back to the system's
+ * type and leaves those pictures out, so the view model makes a new one once the download is through (and a video is
+ * never made before it is).
+ */
 class StudioAssets(context: Context) {
     val display: Typeface = runCatching { ResourcesCompat.getFont(context, R.font.baloo2_extrabold) }.getOrNull() ?: Typeface.DEFAULT_BOLD
-    val body: Typeface = runCatching { ResourcesCompat.getFont(context, R.font.quicksand_bold) }.getOrNull() ?: Typeface.DEFAULT
+    val body: Typeface = font(context, StudioFiles.QUICKSAND_BOLD) ?: Typeface.DEFAULT
 
     /** The round brand badge; its corners are transparent, so it sits on the cream without a box. */
     val logo: Bitmap? = runCatching { BitmapFactory.decodeResource(context.resources, R.drawable.brand_logo) }.getOrNull()
 
     /** "Tom Curtis": a plain, grown-up type (Inter) in place of the game's rounded one, for the words over the video. */
-    val modernHeavy: Typeface = runCatching { ResourcesCompat.getFont(context, R.font.inter_display_extrabold) }.getOrNull() ?: Typeface.DEFAULT_BOLD
-    val modernBold: Typeface = runCatching { ResourcesCompat.getFont(context, R.font.inter_display_semibold) }.getOrNull() ?: Typeface.DEFAULT_BOLD
+    val modernHeavy: Typeface = font(context, StudioFiles.INTER_DISPLAY_EXTRABOLD) ?: Typeface.DEFAULT_BOLD
+    val modernBold: Typeface = font(context, StudioFiles.INTER_DISPLAY_SEMIBOLD) ?: Typeface.DEFAULT_BOLD
     /** The hook's headline over a "Tom Curtis" video: tall, narrow capitals (Anton), like a magazine's. */
-    val headline: Typeface = runCatching { ResourcesCompat.getFont(context, R.font.anton) }.getOrNull() ?: Typeface.DEFAULT_BOLD
-    val modernText: Typeface = runCatching { ResourcesCompat.getFont(context, R.font.inter_medium) }.getOrNull() ?: Typeface.DEFAULT
+    val headline: Typeface = font(context, StudioFiles.ANTON) ?: Typeface.DEFAULT_BOLD
+    val modernText: Typeface = font(context, StudioFiles.INTER_MEDIUM) ?: Typeface.DEFAULT
 
     private val appContext = context.applicationContext
     private val resources = context.resources
     private val pictures = HashMap<Int, Bitmap?>()
     private val localizedPictures = HashMap<String, Bitmap?>()
+    private val studioPictures = HashMap<String, Bitmap?>()
+
+    /** One of the studio's own pictures ([StudioFiles]), read once; null while it is not on the phone. */
+    fun picture(name: String): Bitmap? = synchronized(studioPictures) {
+        studioPictures.getOrPut(name) {
+            StudioFiles.local(appContext, name)?.let { f -> runCatching { BitmapFactory.decodeFile(f.path) }.getOrNull() }
+        }
+    }
 
     /** One of the game's own painted pictures (a scene, a frame, a sign), at its own size and read once. */
     fun picture(@androidx.annotation.DrawableRes id: Int): Bitmap? = synchronized(pictures) {
@@ -81,6 +94,10 @@ class StudioAssets(context: Context) {
         }
     }
 
+    private companion object {
+        fun font(context: Context, name: String): Typeface? =
+            StudioFiles.local(context, name)?.let { f -> runCatching { Typeface.createFromFile(f) }.getOrNull() }
+    }
 }
 
 /** The studio's colours: the game's own cream, ink and orange. */
