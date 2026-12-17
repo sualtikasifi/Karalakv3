@@ -399,17 +399,22 @@ class RealTest {
     }
 
     @Test
-    fun theFooterIsLinkInBioWhereALinkCannotBeTappedAndTheTrackedPlayLinkWhereItCan() {
+    fun theFooterIsLinkInBioOnEveryPlatformAndTheProfileLinkIsTracked() {
         val tiktok = PostLink.withFooter("Hangisi?\n\n#karalak", SocialPlatform.TikTok)
         assertTrue(tiktok.endsWith("Link profilde 👆"))
         assertFalse(tiktok.contains("http"))
         assertTrue(PostLink.footer(SocialPlatform.Instagram, StudioLang.En).startsWith("Link in bio"))
+        // YouTube has not made links in a Short's description clickable since 2023: a link there would only be text
         val shorts = PostLink.withFooter("Hangisi?", SocialPlatform.YouTube, content = "roket")
-        assertTrue(shorts.contains("https://play.google.com/store/apps/details?id=com.sualtikasifi.cizimhafiza&referrer="))
-        // the referrer carries the platform, the campaign and which video, and is itself encoded
-        val referrer = java.net.URLDecoder.decode(shorts.substringAfter("referrer=").substringBefore("\n"), "UTF-8")
+        assertTrue(shorts.endsWith("Link profilde 👆"))
+        assertFalse(shorts.contains("http"))
+        assertTrue(SocialPlatform.entries.none { it.clickableLink })
+        // the profile link: the Play page, with a referrer that carries the platform, the campaign and (when given) which video
+        val link = PostLink.url(SocialPlatform.YouTube, content = "roket")
+        assertTrue(link.startsWith("https://play.google.com/store/apps/details?id=com.sualtikasifi.cizimhafiza&referrer="))
+        val referrer = java.net.URLDecoder.decode(link.substringAfter("referrer="), "UTF-8")
         assertEquals("utm_source=youtube&utm_medium=social&utm_campaign=gercek_olsaydi&utm_content=roket", referrer)
-        assertFalse(shorts.contains("karalak.com"))
+        assertFalse(link.contains("karalak.com"))
         // once: text that already ends with it is left as it is
         assertEquals(tiktok, PostLink.withFooter(tiktok, SocialPlatform.TikTok))
         assertEquals(shorts, PostLink.withFooter(shorts, SocialPlatform.YouTube, content = "roket"))

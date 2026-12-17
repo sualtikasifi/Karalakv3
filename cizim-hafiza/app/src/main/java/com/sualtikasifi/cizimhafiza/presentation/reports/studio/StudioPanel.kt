@@ -430,8 +430,8 @@ internal fun LazyListScope.resultItems(st: StudioState, vm: StudioViewModel, con
                 )
                 if (linked) {
                     Text(
-                        "TikTok ve Instagram açıklamasında link tıklanmaz: açıklama “Link profilde” der, takip kodlu Play linkini profilin biyografisine koyarsın. " +
-                            "YouTube Shorts'ta takip kodlu link açıklamada tıklanır. Google Play Console'da kurulumlar kaynağa göre (utm_source) görünür.",
+                        "TikTok, Instagram ve YouTube Shorts açıklamasında link tıklanmaz: açıklama “Link profilde” der, takip kodlu Play linkini " +
+                            "profilin biyografisine (YouTube'da kanalın bağlantılarına) koyarsın. Google Play Console'da kurulumlar kaynağa göre (utm_source) görünür.",
                         style = Console.Small, modifier = Modifier.padding(top = 6.dp)
                     )
                     SmallLink("Profil linkini kopyala (${st.real.platform.label})") { copy(context, PostLink.url(st.real.platform)) }
