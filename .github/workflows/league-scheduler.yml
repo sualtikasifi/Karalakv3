@@ -29,7 +29,8 @@ on:
     - cron: "13 0 * * *"
     # Account deletions requested in the apps: Istanbul ~05:37.
     - cron: "37 2 * * *"
-    # What the developer panel asked for (gifts, broadcast pushes, planned XP events): hourly, at :47.
+    # What the developer panel asked for (gifts, broadcast pushes, planned XP events): hourly, at :47. With it the
+    # developer's phone alerts and, once a day from 09:00 Istanbul, the morning digest (admin-watch, see adminAlerts.ts).
     - cron: "47 * * * *"
     # Statistics roll-up for the panel: Istanbul ~03:53, after the UTC day has closed.
     - cron: "53 0 * * *"
@@ -54,6 +55,8 @@ on:
           - refresh-coupons
           - prune-coupons
           - economy-watch
+          - admin-watch
+          - admin-digest
 
 jobs:
   run-task:
@@ -96,8 +99,8 @@ jobs:
             "10 21 * * *") echo "task=finalize-league-period" >> "$GITHUB_OUTPUT" ;;
             "13 0 * * *") echo "task=grant-referral-rewards" >> "$GITHUB_OUTPUT" ;;
             "37 2 * * *") echo "task=process-deletions" >> "$GITHUB_OUTPUT" ;;
-            # with it, a push goes out when a new coupon code has appeared
-            "47 * * * *") echo "task=process-admin-commands refresh-coupons" >> "$GITHUB_OUTPUT" ;;
+            # with it, a push goes out when a new coupon code has appeared; admin-watch last, so it sees this run's results
+            "47 * * * *") echo "task=process-admin-commands refresh-coupons admin-watch" >> "$GITHUB_OUTPUT" ;;
             "53 0 * * *") echo "task=rollup-stats prune-coupons" >> "$GITHUB_OUTPUT" ;;
             "29 1 * * *") echo "task=economy-watch" >> "$GITHUB_OUTPUT" ;;
             *) echo "Unrecognized schedule: ${{ github.event.schedule }}"; exit 1 ;;

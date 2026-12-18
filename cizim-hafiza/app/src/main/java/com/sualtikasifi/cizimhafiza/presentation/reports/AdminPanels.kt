@@ -467,8 +467,8 @@ class PushViewModel @Inject constructor(
                 }
             }.onSuccess {
                 _state.update {
-                    PushState(message = "Sıraya alındı. Zamanlanmış iş her saat başı çalışır" +
-                        (if (dueAt > 0L) " ve ${stamp(dueAt)}'ten sonraki ilk çalışmada gönderir" else "") +
+                    PushState(message = "Sıraya alındı. Panel komutları beş dakikada bir işlenir" +
+                        (if (dueAt > 0L) "; ${stamp(dueAt)}'ten sonraki ilk turda gönderilir" else "") +
                         "; gönderilince aşağıda “gönderildi” yazar.")
                 }
                 loadRecent()
@@ -500,8 +500,7 @@ class PushViewModel @Inject constructor(
                 _state.update {
                     it.copy(
                         busy = false,
-                        message = "Test sıraya alındı: bu telefona bir sonraki saatlik çalışmada (en geç yaklaşık bir saat) gelir. " +
-                            "Hemen görmek için GitHub'da “League scheduled tasks” işini process-admin-commands ile elle çalıştır."
+                        message = "Test sıraya alındı: birkaç dakika içinde bu telefona gelir (panel komutları beş dakikada bir işlenir)."
                     )
                 }
             }.onFailure { _state.update { it.copy(busy = false, message = "Yazılamadı (internet ya da yetki).") } }
@@ -675,7 +674,8 @@ internal val JOBS = listOf(
     "finalize-league-period" to "Lig dönemi kapanışı (gece)",
     "grant-referral-rewards" to "Davet ödülleri (gece)",
     "process-deletions" to "Hesap silme talepleri (gece)",
-    "economy-watch" to "Ekonomi bekçisi: hile ve aktarım taraması (gece)"
+    "economy-watch" to "Ekonomi bekçisi: hile ve aktarım taraması (gece)",
+    "admin-watch" to "Telefon uyarıları ve sabah özeti (saatlik)"
 )
 
 data class JobRow(val name: String, val label: String, val lastRunMillis: Long, val ok: Boolean?, val error: String)

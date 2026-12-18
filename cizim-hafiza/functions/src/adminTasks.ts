@@ -143,6 +143,16 @@ export function fallbackMayRun(createdAtMs: number, sendAtMs: number, nowMs: num
   return nowMs - Math.max(createdAtMs, sendAtMs) >= FALLBACK_GRACE_MS;
 }
 
+/** The test alert the panel's "Telefon uyarıları" asks for (worker/duel-push/src/admin.js sends the same). */
+export const ADMIN_TEST_ALERT = {
+  type: "admin_alert",
+  key: "test",
+  title: "Test uyarısı",
+  body: "Bu telefon geliştirici uyarılarını alıyor. Dokununca panelin uyarı sayfası açılır.",
+  tab: "Alerts",
+  digest: "0",
+};
+
 export async function runProcessAdminCommands(): Promise<void> {
   const db = admin.firestore();
   let done = 0;
@@ -194,6 +204,13 @@ export async function runProcessAdminCommands(): Promise<void> {
         const token = (await db.doc(`users/${uid}/private/device`).get()).get("fcmToken") as string | undefined;
         if (!token) throw new Error("this account has no push token (notifications off, or never registered)");
         await admin.messaging().send({ token, data: { type: "broadcast", title, body }, android: { priority: "high" } });
+      } else if (type === "admin_test") {
+        // A developer alert to one signed-up phone (the panel's "Telefon uyarıları"), to see that it arrives and opens the panel.
+        const deviceId = String(doc.get("deviceId") ?? "");
+        if (!deviceId) throw new Error("admin_test without a phone");
+        const token = (await db.doc(`adminDevices/${deviceId}`).get()).get("token") as string | undefined;
+        if (!token) throw new Error("this phone is not signed up for alerts (or its token is gone)");
+        await admin.messaging().send({ token, data: ADMIN_TEST_ALERT, android: { priority: "high" } });
       } else {
         throw new Error(`unknown command type ${String(type)}`);
       }

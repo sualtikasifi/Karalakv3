@@ -6,9 +6,11 @@ compatibility_date = "2025-01-01"
 workers_dev = false
 preview_urls = false
 
-# Every 5 minutes. Cloudflare's own cron is exact (GitHub Actions' is not) and free: 288 runs a day against a 100,000-request allowance.
+# Every 5 minutes, twice: the duel pushes on the minute, the panel's commands two minutes later (src/index.js ADMIN_CRON, which must
+# match the second entry exactly). Two invocations, so each job has a free invocation's 50 subrequests to itself. Cloudflare's own
+# cron is exact (GitHub Actions' is not) and free: 576 runs a day against a 100,000-request allowance.
 [triggers]
-crons = ["*/5 * * * *"]
+crons = ["*/5 * * * *", "2,7,12,17,22,27,32,37,42,47,52,57 * * * *"]
 
 # The job's console lines ("unannounced duels: 1, to push: 1", "duel … -> 200", "no token for …") are readable in the Cloudflare dashboard
 # (Workers & Pages → karalak-duel-push → Observability). A few lines per run, far below the free 200,000 events a day.

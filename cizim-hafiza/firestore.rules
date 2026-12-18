@@ -1655,10 +1655,13 @@ service cloud.firestore {
       allow read, delete: if reviewer();
       // A push can also carry its texts in other languages, an audience, a time to wait for and whether the Turkish text goes to
       // everyone else; "test" is one push to one device (the reviewer's own) before it goes to all.
+      // "admin_test" is a developer alert to one of the phones signed up below (deviceId), to see that it arrives.
       allow create: if reviewer()
                     && request.resource.data.keys().hasOnly(['type', 'uid', 'gold', 'xp', 'note', 'title', 'body', 'by', 'createdAt',
-                                                             'texts', 'audience', 'fallback', 'sendAtMillis'])
-                    && request.resource.data.type in ['grant', 'broadcast', 'test']
+                                                             'texts', 'audience', 'fallback', 'sendAtMillis', 'deviceId'])
+                    && request.resource.data.type in ['grant', 'broadcast', 'test', 'admin_test']
+                    && (!('deviceId' in request.resource.data)
+                        || (request.resource.data.deviceId is string && request.resource.data.deviceId.size() <= 64))
                     && (!('audience' in request.resource.data) || request.resource.data.audience in ['all', 'lapsed'])
                     && (!('fallback' in request.resource.data) || request.resource.data.fallback is bool)
                     && (!('sendAtMillis' in request.resource.data) || request.resource.data.sendAtMillis is int)
@@ -1666,6 +1669,26 @@ service cloud.firestore {
                         || (request.resource.data.texts is map && request.resource.data.texts.size() <= 4))
                     && request.resource.data.createdAt == request.time;
       allow update: if false;
+    }
+
+    // The developer's phones that get the panel's alerts and the morning digest (functions/src/adminAlerts.ts sends them, from
+    // the hourly admin-watch): signed up from the panel itself. A push token reaches the phone it belongs to, so only the
+    // reviewer reads them.
+    match /adminDevices/{id} {
+      allow read, delete: if reviewer();
+      allow create, update: if reviewer()
+                            && request.resource.data.keys().hasOnly(['token', 'name', 'alerts', 'digest', 'updatedAt'])
+                            && request.resource.data.token is string
+                            && request.resource.data.token.size() > 0 && request.resource.data.token.size() <= 4096
+                            && request.resource.data.name is string && request.resource.data.name.size() <= 60
+                            && request.resource.data.alerts is bool
+                            && request.resource.data.digest is bool
+                            && request.resource.data.updatedAt is int;
+    }
+    // What went out and when (the cooldowns, and the last 50 alerts the panel lists): written by the jobs only.
+    match /adminAlerts/{docId} {
+      allow read: if reviewer();
+      allow write: if false;
     }
 
     // Who did what in the developer panel. Append-only, reviewer only.

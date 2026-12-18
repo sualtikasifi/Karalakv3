@@ -734,6 +734,29 @@ await check("a player cannot mark a report seen", assertFails(updateDoc(doc(db("
   await check("nor can its memory be written from the app", assertFails(setDoc(doc(db("u1"), "econWatchPairs", "p00"), { data: "{}" })));
 }
 
+// The developer's alert phones (functions/src/adminAlerts.ts) and the test alert asked for from the panel.
+{
+  const phone = { token: "fcm-token", name: "Pixel 8", alerts: true, digest: true, updatedAt: 1 };
+  await check("the developer signs a phone up for alerts", assertSucceeds(setDoc(doc(reviewer(), "adminDevices", "p1"), phone)));
+  await check("the developer switches the digest off", assertSucceeds(setDoc(doc(reviewer(), "adminDevices", "p1"), { ...phone, digest: false, updatedAt: 2 })));
+  await check("the developer lists the phones", assertSucceeds(getDocs(collection(reviewer(), "adminDevices"))));
+  await check("a player cannot sign their phone up", assertFails(setDoc(doc(db("u1"), "adminDevices", "x"), phone)));
+  await check("a player cannot read the developer's push tokens", assertFails(getDoc(doc(db("u1"), "adminDevices", "p1"))));
+  await check("a phone carries nothing but its token, name and switches", assertFails(setDoc(doc(reviewer(), "adminDevices", "p2"), { ...phone, uid: "u1" })));
+  await check("a phone needs a token", assertFails(setDoc(doc(reviewer(), "adminDevices", "p2"), { ...phone, token: "" })));
+  await check("the switches are true or false", assertFails(setDoc(doc(reviewer(), "adminDevices", "p2"), { ...phone, alerts: "yes" })));
+  await check("the developer removes a phone", assertSucceeds(deleteDoc(doc(reviewer(), "adminDevices", "p1"))));
+  await seed(["adminAlerts", "state"], { sent: { queue: 1 }, log: [] });
+  await check("the developer reads the alert log", assertSucceeds(getDoc(doc(reviewer(), "adminAlerts", "state"))));
+  await check("a player cannot read the alert log", assertFails(getDoc(doc(db("u1"), "adminAlerts", "state"))));
+  await check("the alert log is written by the jobs only", assertFails(setDoc(doc(reviewer(), "adminAlerts", "state"), { sent: {}, log: [] })));
+  const test = { type: "admin_test", deviceId: "p1", by: "panel", createdAt: serverTimestamp() };
+  await check("the developer asks for a test alert", assertSucceeds(setDoc(doc(reviewer(), "adminCommands", "t1"), test)));
+  await check("a player cannot ask for one", assertFails(setDoc(doc(db("u1"), "adminCommands", "t2"), test)));
+  await check("the phone's id is short text", assertFails(setDoc(doc(reviewer(), "adminCommands", "t3"), { ...test, deviceId: "x".repeat(65) })));
+  await check("an unknown command type is refused", assertFails(setDoc(doc(reviewer(), "adminCommands", "t4"), { ...test, type: "admin_wipe" })));
+}
+
 await env.cleanup();
 console.log(failures ? `\n${failures} FAILED` : "\nall passed");
 process.exit(failures ? 1 : 0);

@@ -86,6 +86,7 @@ import androidx.compose.material.icons.filled.SystemUpdate
 import androidx.compose.material.icons.filled.Today
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.filled.Shield
+import androidx.compose.material.icons.filled.NotificationsActive
 import androidx.compose.material.icons.filled.Undo
 import androidx.compose.material.icons.filled.Videocam
 import androidx.compose.material.icons.filled.Visibility
@@ -185,6 +186,15 @@ fun DrawingReportsScreen(
     viewModel: DrawingReportsViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsState()
+
+    // A tapped developer alert names the page it is about (DeveloperAlerts.pendingTab): turn to it once the panel is open.
+    LaunchedEffect(Unit) {
+        com.sualtikasifi.cizimhafiza.notifications.DeveloperAlerts.pendingTab.collect { name ->
+            if (name == null) return@collect
+            com.sualtikasifi.cizimhafiza.notifications.DeveloperAlerts.pendingTab.value = null
+            ReportsTab.entries.firstOrNull { it.name.equals(name, ignoreCase = true) }?.let { viewModel.selectTab(it) }
+        }
+    }
 
     // A drawing opened on its own, to be watched and possibly kept. Held here rather than in the ViewModel: it is a
     // local view of data the screen already has, and it must not survive the screen.
@@ -547,6 +557,7 @@ private fun PlaceContent(
         tab == ReportsTab.Announce -> AnnouncePanel()
         tab == ReportsTab.Push -> PushPanel()
         tab == ReportsTab.Jobs -> JobsPanel()
+        tab == ReportsTab.Alerts -> AlertsPanel(onOpenTab = { viewModel.selectTab(it) })
         tab == ReportsTab.Audit -> AuditPanel()
         tab == ReportsTab.ApiKeys -> com.sualtikasifi.cizimhafiza.presentation.reports.console.ApiKeysPanel()
 
@@ -1524,6 +1535,7 @@ private val TOOLS = listOf(
     ToolSpec("titleNudge", ReportsTab.TitleNudge, Icons.Filled.Tune, "Başlık ayarı", "Sayfa başlıklarını elle ortala", ToolGroup.System),
     ToolSpec("update", ReportsTab.Update, Icons.Filled.SystemUpdate, "Güncelleme ve bakım", "Eski sürümleri kilitle, bakım modunu aç", ToolGroup.System),
     ToolSpec("jobs", ReportsTab.Jobs, Icons.Filled.Schedule, "Arka plan işleri", "Zamanlanmış işlerin durumu", ToolGroup.System),
+    ToolSpec("alerts", ReportsTab.Alerts, Icons.Filled.NotificationsActive, "Telefon uyarıları", "Sorun çıkınca bildirim, her sabah özet", ToolGroup.System),
     ToolSpec("audit", ReportsTab.Audit, Icons.Filled.History, "Denetim kaydı", "Panelde yapılan işlemler", ToolGroup.System),
     ToolSpec("apiKeys", ReportsTab.ApiKeys, Icons.Filled.Key, "API anahtarları", "OpenRouter ve ElevenLabs anahtarları", ToolGroup.System)
 )

@@ -1,5 +1,12 @@
 // Shared by the worker's jobs: a Google access token from the Firebase service account, and Firestore / FCM over REST.
 
+/**
+ * A free Worker may make 50 subrequests (fetches) per invocation; past that every fetch throws, so a busy moment used to
+ * leave half the duels unstamped and the run recorded as failed. Each job runs in its own invocation (two crons, see
+ * wrangler.toml) and spends at most this many on its own work, after the access token and before the run record.
+ */
+export const SUBREQUEST_BUDGET = 40;
+
 const b64url = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 const enc = (o) => b64url(new TextEncoder().encode(JSON.stringify(o)));
 

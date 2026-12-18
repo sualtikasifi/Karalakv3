@@ -1285,6 +1285,8 @@ async function watch(db: Db, now: number, state: Record<string, unknown>): Promi
     scanned: { backups: report.backups, wagers: report.wagers, giftDocs: report.giftDocs, referrals: report.referrals, leagueRows: report.leagueRows, adRows: report.adRows },
     open,
     newAlerts: report.alerts.length,
+    // what this run found, most severe first: the hourly admin-watch pushes it to the developer's phone in the morning
+    alerts: [...report.alerts].sort((x, y) => SEVERITY_RANK[y.severity] - SEVERITY_RANK[x.severity]).slice(0, 5),
     supply: { gold: supply, accounts: balances.length, median, top: balances.slice(0, 10).map((b) => ({ uid: b.uid, gold: b.gold, name: b.name })) },
     minted, burned, staked, gifted: giftGold,
     series,

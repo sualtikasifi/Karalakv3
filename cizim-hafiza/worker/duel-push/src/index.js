@@ -1,11 +1,33 @@
 // Duel push notifications on a free Cloudflare Worker cron, replacing the GitHub Actions cron (which GitHub delays by hours).
 // Same job as functions/src/duelPush.ts: find duels nobody was told about, send a data-only FCM push, stamp the document.
 // Talks to Firestore and FCM over REST with the Firebase service account (secret FIREBASE_SERVICE_ACCOUNT); no dependencies.
-import { accessToken, decode } from "./google.js";
+import { accessToken, decode, SUBREQUEST_BUDGET } from "./google.js";
 import { runProcessAdminCommands, recordRun } from "./admin.js";
 
 /** A duel older than this when the job finally sees it is no longer news: stamped as done without a push. */
 export const DUEL_PUSH_WINDOW_MS = 6 * 3_600_000;
+
+/** Fetches one push costs: the token (the device document, then the profile), the FCM send and the stamp. */
+const PUSH_COST = 4;
+
+/** The cron that runs the panel's commands; the other one runs the duel pushes. */
+export const ADMIN_CRON = "2,7,12,17,22,27,32,37,42,47,52,57 * * * *";
+
+/**
+ * Pure: the planned pushes this run can afford, oldest first (the closest to going stale); the rest wait five minutes. A
+ * push that goes out costs [PUSH_COST] fetches, one only stamped costs one.
+ */
+export function withinBudget(planned, budget = SUBREQUEST_BUDGET - 2) {
+  const out = [];
+  let left = budget;
+  for (const p of [...planned].sort((a, b) => a.at - b.at)) {
+    const cost = p.send ? PUSH_COST : 1;
+    if (cost > left) break;
+    left -= cost;
+    out.push(p);
+  }
+  return out;
+}
 
 const text = (v) => (typeof v === "string" ? v.trim().slice(0, 40) : "");
 const num = (v) => (typeof v === "number" && Number.isFinite(v) ? v : 0);
@@ -18,7 +40,7 @@ export function planDuelPushes(waiting, played, nowMs) {
     const opponent = text(data.opponentUid);
     const name = text(data.challengerName);
     out.push({
-      duelId: id, toUid: opponent, fromNickname: name, type: "duel", stamp: "pushedAt",
+      duelId: id, toUid: opponent, fromNickname: name, type: "duel", stamp: "pushedAt", at: num(data.createdAt),
       send: !!opponent && !!name && data.status !== "COMPLETE" && num(data.createdAt) >= cutoff,
     });
   }
@@ -26,7 +48,7 @@ export function planDuelPushes(waiting, played, nowMs) {
     const challenger = text(data.challengerUid);
     const name = text(data.opponentName);
     out.push({
-      duelId: id, toUid: challenger, fromNickname: name, type: "duel_result", stamp: "resultPushedAt",
+      duelId: id, toUid: challenger, fromNickname: name, type: "duel_result", stamp: "resultPushedAt", at: num(data.completedAt),
       send: !!challenger && !!name && num(data.completedAt) >= cutoff,
     });
   }
@@ -93,8 +115,9 @@ export async function runNotifyDuels(env) {
     owedDuels(api, auth, "AWAITING_OPPONENT", "pushedAt"),
     owedDuels(api, auth, "COMPLETE", "resultPushedAt"),
   ]);
-  const owed = planDuelPushes(waiting, played, Date.now());
-  console.log(`unannounced duels: ${owed.length}, to push: ${owed.filter((p) => p.send).length}`);
+  const planned = planDuelPushes(waiting, played, Date.now());
+  const owed = withinBudget(planned);
+  console.log(`unannounced duels: ${planned.length}, to push: ${planned.filter((p) => p.send).length}, this run: ${owed.length}`);
 
   for (const push of owed) {
     if (push.send) {
@@ -129,9 +152,10 @@ async function job(env, name, fn) {
 }
 
 export default {
-  // Every five minutes: the duel pushes, and what the panel asked for (gifts, pushes, planned XP events).
-  async scheduled(_event, env, ctx) {
-    ctx.waitUntil(Promise.all([job(env, "notify-duels", runNotifyDuels), job(env, "process-admin-commands", runProcessAdminCommands)]));
+  // Every five minutes the duel pushes, and two minutes later what the panel asked for (gifts, pushes, planned XP events):
+  // two invocations, so each job has the 50 subrequests a free invocation allows to itself.
+  async scheduled(event, env, ctx) {
+    ctx.waitUntil(event.cron === ADMIN_CRON ? job(env, "process-admin-commands", runProcessAdminCommands) : job(env, "notify-duels", runNotifyDuels));
   },
   // Open the worker's URL to run it by hand and read the log; only answers with a secret in the query: ?key=<DUEL_PUSH_KEY>
   async fetch(request, env) {

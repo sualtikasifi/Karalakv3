@@ -36,6 +36,7 @@ class FriendInviteMessagingService : FirebaseMessagingService() {
 
     @Inject lateinit var friendRepository: FriendRepository
     @Inject lateinit var settingsRepository: SettingsRepository
+    @Inject lateinit var developerAlerts: DeveloperAlerts
 
     // onNewToken/onMessageReceived aren't suspend functions, and this
     // service isn't a lifecycle-owning component with its own scope — a
@@ -46,10 +47,18 @@ class FriendInviteMessagingService : FirebaseMessagingService() {
     override fun onNewToken(token: String) {
         super.onNewToken(token)
         scope.launch { runCatching { friendRepository.updateFcmToken(token) } }
+        // the developer's alert sign-up follows the token too (nothing happens on a player's phone)
+        scope.launch { developerAlerts.tokenChanged(token) }
     }
 
     override fun onMessageReceived(message: RemoteMessage) {
         super.onMessageReceived(message)
+        // A developer alert (functions/src/adminAlerts.ts) only ever reaches the phones signed up in the panel: shown even with
+        // the game's own notifications off, on its own channels (which the system settings can silence).
+        if (message.data["type"] == "admin_alert") {
+            DeveloperAlerts.show(applicationContext, message.data)
+            return
+        }
         if (!settingsRepository.notificationsEnabled.value) return
 
         // The Cloud Function sends a data-only payload (no `notification`

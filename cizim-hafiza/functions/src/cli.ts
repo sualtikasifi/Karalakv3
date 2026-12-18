@@ -27,6 +27,7 @@ import { runProcessAdminCommands, runPruneCoupons, runRefreshCoupons, runRollupS
 import { runNotifyDuels } from "./duelPush";
 import { runMigrateWebEmails, runProcessDeletions } from "./maintenance";
 import { runEconomyWatch } from "./watchdog";
+import { runAdminDigest, runAdminWatch } from "./adminAlerts";
 
 const tasks: Record<string, () => Promise<void>> = {
   "build-global-leaderboard": runBuildGlobalLeaderboard,
@@ -54,6 +55,15 @@ const tasks: Record<string, () => Promise<void>> = {
   // Nightly, after the statistics roll-up: the economy watchdog (unexplained gold, gold moved between accounts, see watchdog.ts).
   "economy-watch": async () => {
     await runEconomyWatch();
+  },
+  // Hourly, after the panel's commands: pushes to the developer's phones (a job failed or stopped, a backlog, the night's
+  // economy findings) and, once a day from 09:00 Istanbul, the morning digest (see adminAlerts.ts).
+  "admin-watch": async () => {
+    await runAdminWatch();
+  },
+  // By hand only: the morning digest right now, to see what it looks like.
+  "admin-digest": async () => {
+    await runAdminDigest();
   },
 };
 
