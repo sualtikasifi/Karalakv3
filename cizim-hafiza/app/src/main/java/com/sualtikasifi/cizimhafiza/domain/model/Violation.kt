@@ -15,7 +15,9 @@ enum class ViolationReason(val code: String, val panelLabel: String) {
     SCRIBBLE("scribble", "Anlamsız karalama"),
     EMPTY("empty", "Boş / alakasız çizim"),
     PERSONAL("personal", "Kişisel bilgi / reklam"),
-    NAME("name", "Uygunsuz kullanıcı adı");
+    NAME("name", "Uygunsuz kullanıcı adı"),
+    /** Gold or XP gained unfairly: what the economy watchdog's findings are punished with (functions/src/watchdog.ts). */
+    CHEAT("cheat", "Hile / haksız kazanç");
 
     companion object {
         fun of(code: String?): ViolationReason? = entries.firstOrNull { it.code == code }

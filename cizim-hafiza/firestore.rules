@@ -1682,6 +1682,31 @@ service cloud.firestore {
       allow read: if reviewer();
       allow write: if false;
     }
+    // The economy watchdog (functions/src/watchdog.ts, nightly with admin credentials). Its findings: the developer panel reads
+    // them and closes one (resolved or a false alarm), touching only the closing's own fields, so the evidence it was shown cannot
+    // be rewritten from a phone. Nothing is created or deleted from the app: the watchdog opens and reopens them.
+    match /econFindings/{id} {
+      allow read: if reviewer();
+      allow update: if reviewer()
+                    && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'note', 'action', 'closedAmount', 'resolvedAt', 'resolvedBy'])
+                    && request.resource.data.status in ['resolved', 'dismissed']
+                    && request.resource.data.note is string && request.resource.data.note.size() <= 300
+                    && request.resource.data.action is string && request.resource.data.action.size() <= 60
+                    && request.resource.data.closedAmount is int && request.resource.data.closedAmount >= 0
+                    && request.resource.data.resolvedAt is int
+                    && request.resource.data.resolvedBy is string && request.resource.data.resolvedBy.size() <= 120;
+      allow create, delete: if false;
+    }
+    // Its summary and run state (read in the panel) and the allow list of accounts it leaves alone (the panel's only write here).
+    // econWatchState and econWatchPairs, its memory of wallets and pairs, have no rule: admin credentials only.
+    match /econWatch/{docId} {
+      allow read: if reviewer();
+      allow create, update: if reviewer() && docId == 'config'
+                            && request.resource.data.keys().hasOnly(['allow', 'updatedAt'])
+                            && request.resource.data.allow is list && request.resource.data.allow.size() <= 200
+                            && request.resource.data.updatedAt is int;
+      allow delete: if false;
+    }
     // The developer panel assistant's saved answers (kept so a new phone has them): the reviewer's own, nobody else's.
     match /adminAssistantHistory/{id} {
       allow read, delete: if reviewer();

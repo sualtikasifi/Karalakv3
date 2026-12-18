@@ -33,6 +33,8 @@ on:
     - cron: "47 * * * *"
     # Statistics roll-up for the panel: Istanbul ~03:53, after the UTC day has closed.
     - cron: "53 0 * * *"
+    # Economy watchdog: Istanbul ~04:29, after the roll-up (it reads the day's ad outliers from it).
+    - cron: "29 1 * * *"
   workflow_dispatch:
     inputs:
       task:
@@ -51,6 +53,7 @@ on:
           - notify-duels
           - refresh-coupons
           - prune-coupons
+          - economy-watch
 
 jobs:
   run-task:
@@ -96,6 +99,7 @@ jobs:
             # with it, a push goes out when a new coupon code has appeared
             "47 * * * *") echo "task=process-admin-commands refresh-coupons" >> "$GITHUB_OUTPUT" ;;
             "53 0 * * *") echo "task=rollup-stats prune-coupons" >> "$GITHUB_OUTPUT" ;;
+            "29 1 * * *") echo "task=economy-watch" >> "$GITHUB_OUTPUT" ;;
             *) echo "Unrecognized schedule: ${{ github.event.schedule }}"; exit 1 ;;
           esac
 

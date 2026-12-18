@@ -1240,6 +1240,7 @@
     <string name="violation_reason_empty">Dejaste el dibujo vacío o dibujaste algo sin relación con la palabra.</string>
     <string name="violation_reason_personal">Compartiste datos personales, una cuenta de redes sociales o publicidad en tu dibujo.</string>
     <string name="violation_reason_name">Tu nombre de usuario infringe las normas de la comunidad. Cámbialo, por favor.</string>
+    <string name="violation_reason_cheat">Conseguiste oro o XP de forma injusta: con trampas, aprovechando un fallo o pasándolo entre cuentas.</string>
     <string name="quick_match_locked_title">Este modo está cerrado temporalmente</string>
     <string name="quick_match_locked_body">Este modo está cerrado por un tiempo debido a una infracción. Partida Rápida y Jugar con Amigos vuelven a abrir en unos %1$s.</string>
     <string name="quick_match_banned_title">Cuenta cerrada</string>

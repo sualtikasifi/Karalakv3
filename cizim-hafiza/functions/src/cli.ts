@@ -26,6 +26,7 @@ import * as admin from "firebase-admin";
 import { runProcessAdminCommands, runPruneCoupons, runRefreshCoupons, runRollupStats, runSetMaintenance } from "./adminTasks";
 import { runNotifyDuels } from "./duelPush";
 import { runMigrateWebEmails, runProcessDeletions } from "./maintenance";
+import { runEconomyWatch } from "./watchdog";
 
 const tasks: Record<string, () => Promise<void>> = {
   "build-global-leaderboard": runBuildGlobalLeaderboard,
@@ -50,6 +51,10 @@ const tasks: Record<string, () => Promise<void>> = {
   "refresh-coupons": runRefreshCoupons,
   // Nightly: deletes the codes that ended or were used up over a week ago and rewrites config/coupons.
   "prune-coupons": runPruneCoupons,
+  // Nightly, after the statistics roll-up: the economy watchdog (unexplained gold, gold moved between accounts, see watchdog.ts).
+  "economy-watch": async () => {
+    await runEconomyWatch();
+  },
 };
 
 /** Leaves the task's last run where the developer panel's "Arka plan işleri" tab can read it. */

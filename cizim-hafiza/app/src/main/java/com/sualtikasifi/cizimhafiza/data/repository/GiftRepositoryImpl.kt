@@ -99,7 +99,7 @@ class GiftRepositoryImpl @Inject constructor(
         if (friendReady(friendUid) == false) throw GiftException(GiftBlock.FRIEND_NOT_READY)
 
         // The gold leaves first; a refused write gives it back.
-        val taken = settings.revokeGold(offer.cost)
+        val taken = settings.revokeGold(offer.cost, com.sualtikasifi.cizimhafiza.domain.model.GoldSink.GIFT)
         if (taken < offer.cost) {
             if (taken > 0) settings.earnGold(taken, EarnSource.GIFT)
             throw GiftException(GiftBlock.NO_GOLD)

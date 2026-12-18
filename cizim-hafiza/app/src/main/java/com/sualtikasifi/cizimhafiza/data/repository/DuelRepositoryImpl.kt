@@ -185,7 +185,7 @@ class DuelRepositoryImpl @Inject constructor(
         batch.set(stats(uid).document(day), mapOf("gold" to used.gold + stake, "count" to used.count + 1, "lastDuel" to ref.id))
         batch.set(stats(uid).document(day + "_" + opponentUid), mapOf("gold" to used.withFriend + stake, "lastDuel" to ref.id))
         // The stake leaves the wallet first; a refused write gives it back.
-        val taken = settings.revokeGold(stake)
+        val taken = settings.revokeGold(stake, com.sualtikasifi.cizimhafiza.domain.model.GoldSink.STAKE)
         if (taken < stake) {
             if (taken > 0) settings.earnGold(taken, com.sualtikasifi.cizimhafiza.domain.model.EarnSource.GIFT)
             throw StakeException(StakeBlock.NO_GOLD)
@@ -215,7 +215,7 @@ class DuelRepositoryImpl @Inject constructor(
         batch.update(duels.document(duel.id), mapOf("status" to DuelStatus.ACCEPTED.name, "acceptedAt" to com.google.firebase.firestore.FieldValue.serverTimestamp(), "oOpen" to true))
         batch.set(stats(uid).document(day), mapOf("gold" to used.gold + duel.stake, "count" to used.count + 1, "lastDuel" to duel.id))
         batch.set(stats(uid).document(day + "_" + duel.challengerUid), mapOf("gold" to used.withFriend + duel.stake, "lastDuel" to duel.id))
-        val taken = settings.revokeGold(duel.stake)
+        val taken = settings.revokeGold(duel.stake, com.sualtikasifi.cizimhafiza.domain.model.GoldSink.STAKE)
         if (taken < duel.stake) {
             if (taken > 0) settings.earnGold(taken, com.sualtikasifi.cizimhafiza.domain.model.EarnSource.GIFT)
             throw StakeException(StakeBlock.NO_GOLD)

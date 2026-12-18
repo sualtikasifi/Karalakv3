@@ -7,6 +7,7 @@
  */
 import { logger } from "firebase-functions";
 import * as admin from "firebase-admin";
+import { adNumbers, isAdOutlier } from "./watchdog";
 
 const MAX_DEVICE_ROWS = 5000;
 const MAX_DEVICE_EVENTS = 2000;
@@ -246,16 +247,36 @@ export interface DaySummary {
   d3Return: number | null;
   d7Return: number | null;
   final: boolean;
+  /** The day's most notable ad devices (many clicks, many rewarded ads, a big share of the revenue), for the economy watchdog. */
+  adOutliers?: Array<{ uid: string } & ReturnType<typeof adNumbers>>;
+  /** The day's ad revenue, in micros of the account currency (per device capped like the counters). */
+  adRevMicros?: number;
+}
+
+/** How many notable ad devices a day keeps (adminSummary stays small). */
+export const MAX_AD_OUTLIERS = 30;
+
+/** The [max] most notable ad devices of a day, most notable first: clicks weigh most, then rewarded ads, then revenue. */
+export function topAdOutliers(rows: Array<{ uid: string } & ReturnType<typeof adNumbers>>, max = MAX_AD_OUTLIERS) {
+  const score = (r: ReturnType<typeof adNumbers>) => r.clicks * 1_000_000 + r.rewarded * 1_000 + r.revMicros / 10_000;
+  return rows.filter((r) => isAdOutlier(r)).sort((a, b) => score(b) - score(a)).slice(0, max);
 }
 
 /** Reads one day's rows and folds them (and the day's retention against earlier days) into adminSummary/{day}. */
 export async function rollupDay(db: admin.firestore.Firestore, day: string): Promise<DaySummary> {
   const counts: Record<string, number> = {};
   const rows = await db.collection(`adminStats/${day}/devices`).limit(MAX_DEVICE_ROWS).get();
+  const adRows: Array<{ uid: string } & ReturnType<typeof adNumbers>> = [];
   for (const row of rows.docs) {
     const c = row.get("counts") as Record<string, unknown> | undefined;
     if (!c) continue;
-    for (const [key, value] of Object.entries(c)) counts[key] = (counts[key] ?? 0) + capPerDevice(key, value);
+    const capped: Record<string, number> = {};
+    for (const [key, value] of Object.entries(c)) {
+      capped[key] = capPerDevice(key, value);
+      counts[key] = (counts[key] ?? 0) + capped[key];
+    }
+    // per device, for the economy watchdog: the same rows, no extra reads
+    adRows.push({ uid: (row.get("uid") as string | undefined) ?? row.id, ...adNumbers(capped) });
   }
   // Totals older app versions kept on the day document itself.
   const legacy = (await db.doc(`adminStats/${day}`).get()).get("counts") as Record<string, unknown> | undefined;
@@ -290,6 +311,8 @@ export async function rollupDay(db: admin.firestore.Firestore, day: string): Pro
     d3Return: returnRate(threeDaysAgo, today),
     d7Return: returnRate(weekAgo, today),
     final: true,
+    adOutliers: topAdOutliers(adRows),
+    adRevMicros: adRows.reduce((sum, r) => sum + r.revMicros, 0),
   };
   await db.doc(`adminSummary/${day}`).set({ ...summary, rolledAt: admin.firestore.FieldValue.serverTimestamp() });
   return summary;

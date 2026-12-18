@@ -108,6 +108,13 @@ data class ProgressSnapshot(
     val earnedPeriod: Long = -1L,
     val xpSources: Map<String, Long> = emptyMap(),
     val goldSources: Map<String, Long> = emptyMap(),
+    /** This month's gold that left the wallet, by sink (EarnLog.out). Only read by the server's economy watchdog and the panel. */
+    val goldOut: Map<String, Long> = emptyMap(),
+    /**
+     * Which copy of the wallet wrote this (EconomyLedger.walletId): a restore, another account or another phone is another copy.
+     * The economy watchdog compares two backups only when they come from the same one. Never restored.
+     */
+    val walletId: String = "",
     /** The picture inside the avatar frame (SettingsRepository.avatarSource: "AVATAR:<id>", or "" for the mascot) — without it a reinstall shows the mascot again. */
     val avatarSource: String = "",
     val backedUpAt: Long
@@ -161,6 +168,10 @@ data class ProgressSnapshot(
         "earnedPeriod" to earnedPeriod,
         "xpSources" to xpSources,
         "goldSources" to goldSources,
+        "goldOut" to goldOut,
+        "walletId" to walletId,
+        // the browser game writes the same document and marks it "web"; it keeps no earning log, so the watchdog skips its saves
+        "client" to "android",
         "avatarSource" to avatarSource,
         "backedUpAt" to backedUpAt
     )
@@ -219,6 +230,8 @@ data class ProgressSnapshot(
             earnedPeriod = data.long("earnedPeriod", absent = -1L),
             xpSources = (data["xpSources"] as? Map<*, *>)?.mapNotNull { (k, v) -> (k as? String)?.let { it to ((v as? Number)?.toLong() ?: 0L) } }?.toMap().orEmpty(),
             goldSources = (data["goldSources"] as? Map<*, *>)?.mapNotNull { (k, v) -> (k as? String)?.let { it to ((v as? Number)?.toLong() ?: 0L) } }?.toMap().orEmpty(),
+            goldOut = (data["goldOut"] as? Map<*, *>)?.mapNotNull { (k, v) -> (k as? String)?.let { it to ((v as? Number)?.toLong() ?: 0L) } }?.toMap().orEmpty(),
+            walletId = data.str("walletId"),
             avatarSource = data.str("avatarSource"),
             backedUpAt = data.long("backedUpAt")
         )

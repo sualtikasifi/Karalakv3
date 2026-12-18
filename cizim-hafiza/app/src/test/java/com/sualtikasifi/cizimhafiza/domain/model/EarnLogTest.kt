@@ -35,6 +35,41 @@ class EarnLogTest {
     }
 
     @Test
+    fun `spending adds up per sink in the same log and starts again with the month`() {
+        var log: String? = EarnLog.add(null, 100, "gold", EarnSource.GAME, 400)
+        log = EarnLog.addOut(log, 100, GoldSink.STORE, 250)
+        log = EarnLog.addOut(log, 100, GoldSink.STAKE, 100)
+        log = EarnLog.addOut(log, 100, GoldSink.STAKE, 100)
+        val t = EarnLog.parse(log)
+        // both sides of the wallet in one record: the watchdog checks balance change = earned - spent
+        assertEquals(mapOf("game" to 400L), t.gold)
+        assertEquals(mapOf("store" to 250L, "stake" to 200L), t.out)
+        assertEquals(t, EarnLog.parse(EarnLog.encode(t)))
+
+        val next = EarnLog.parse(EarnLog.add(log, 101, "gold", EarnSource.DAILY, 20))
+        assertEquals(101L, next.period)
+        assertEquals(emptyMap<String, Long>(), next.out)
+        assertEquals(mapOf("rune" to 30L), EarnLog.parse(EarnLog.addOut(log, 101, GoldSink.RUNE, 30)).out)
+    }
+
+    @Test
+    fun `a log written before spending was counted reads as no spending, and nothing spent changes nothing`() {
+        val old = """{"p":7,"xp":{"game":12},"gold":{"daily":30}}"""
+        val t = EarnLog.parse(old)
+        assertEquals(mapOf("game" to 12L), t.xp)
+        assertEquals(emptyMap<String, Long>(), t.out)
+        assertEquals(old, EarnLog.addOut(old, 7, GoldSink.GIFT, 0))
+        assertTrue(EarnLog.Totals(3, emptyMap(), emptyMap(), mapOf("gift" to 1L)).isEmpty.not())
+    }
+
+    @Test
+    fun `every sink has its own key and a label`() {
+        assertEquals(GoldSink.entries.size, GoldSink.entries.map { it.key }.toSet().size)
+        assertEquals("Bahisli düello", GoldSink.labelOf("stake"))
+        assertEquals("zzz", GoldSink.labelOf("zzz"))
+    }
+
+    @Test
     fun `every source has its own key and a label`() {
         assertEquals(EarnSource.entries.size, EarnSource.entries.map { it.key }.toSet().size)
         assertEquals("Kupon", EarnSource.labelOf("coupon"))

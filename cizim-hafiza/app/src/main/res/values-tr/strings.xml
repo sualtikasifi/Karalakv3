@@ -1252,6 +1252,7 @@
     <string name="violation_reason_empty">Çizimi boş bıraktın ya da kelimeyle alakasız bir şey çizdin.</string>
     <string name="violation_reason_personal">Çizimde kişisel bilgi, sosyal medya hesabı veya reklam paylaştın.</string>
     <string name="violation_reason_name">Kullanıcı adın topluluk kurallarına uygun değil. Lütfen değiştir.</string>
+    <string name="violation_reason_cheat">Haksız yoldan altın veya XP kazandın: hileyle, bir hatayı kullanarak ya da hesaplar arasında aktararak.</string>
     <string name="quick_match_locked_title">Bu mod geçici olarak kapalı</string>
     <string name="quick_match_locked_body">İhlal nedeniyle bu mod geçici olarak kapalı. Hızlı Eşleş ve Arkadaşınla Yarış yaklaşık %1$s sonra tekrar açılacak.</string>
     <string name="quick_match_banned_title">Hesap kapatıldı</string>

@@ -705,6 +705,35 @@ await check("a player cannot mark a report seen", assertFails(updateDoc(doc(db("
   await check("the kill switch stops new wagers", assertFails(create("k1")));
 }
 
+// ---- the economy watchdog: the panel reads and closes findings, the allow list is its one other write, its memory is server-only
+{
+  const finding = { kind: "wallet", severity: "high", title: "t", lines: ["l"], uids: ["u1"], amount: 6000, total: 6000, metric: {}, status: "open", firstSeenAt: 1, lastSeenAt: 2, seenCount: 1, lastIntervalEnd: 1 };
+  await seed(["econFindings", "wallet_u1"], finding);
+  await seed(["econFindings", "wallet_u2"], { ...finding, uids: ["u2"] });
+  await seed(["econWatch", "summary"], { lastRunAt: 1, open: { high: 1, medium: 0, low: 0 } });
+  await seed(["econWatchState", "w00"], { data: "{}" });
+  const closing = { status: "dismissed", note: "test hesabı", action: "dismissed", closedAmount: 6000, resolvedAt: 5, resolvedBy: "dev" };
+  await check("the developer reads the findings", assertSucceeds(getDocs(query(collection(reviewer(), "econFindings"), where("status", "==", "open")))));
+  await check("a player cannot read a finding about them", assertFails(getDoc(doc(db("u1"), "econFindings", "wallet_u1"))));
+  await check("the developer closes a finding as a false alarm", assertSucceeds(updateDoc(doc(reviewer(), "econFindings", "wallet_u1"), closing)));
+  await check("a closing cannot rewrite the evidence", assertFails(updateDoc(doc(reviewer(), "econFindings", "wallet_u2"), { ...closing, amount: 0 })));
+  await check("a finding is closed, not reopened, from the app", assertFails(updateDoc(doc(reviewer(), "econFindings", "wallet_u2"), { ...closing, status: "open" })));
+  await check("the closing's note is kept short", assertFails(updateDoc(doc(reviewer(), "econFindings", "wallet_u2"), { ...closing, note: "x".repeat(301) })));
+  await check("a closed amount is a whole number", assertFails(updateDoc(doc(reviewer(), "econFindings", "wallet_u2"), { ...closing, closedAmount: -1 })));
+  await check("the subject cannot close their own finding", assertFails(updateDoc(doc(db("u2"), "econFindings", "wallet_u2"), closing)));
+  await check("nobody creates a finding from the app", assertFails(setDoc(doc(reviewer(), "econFindings", "new"), finding)));
+  await check("nobody deletes a finding from the app", assertFails(deleteDoc(doc(reviewer(), "econFindings", "wallet_u2"))));
+  await check("the developer reads the watchdog's summary", assertSucceeds(getDoc(doc(reviewer(), "econWatch", "summary"))));
+  await check("a player cannot read the economy summary", assertFails(getDoc(doc(db("u1"), "econWatch", "summary"))));
+  await check("the developer allows a test account", assertSucceeds(setDoc(doc(reviewer(), "econWatch", "config"), { allow: arrayUnion("tester"), updatedAt: 5 }, { merge: true })));
+  await check("the allow list holds at most 200 accounts", assertFails(setDoc(doc(reviewer(), "econWatch", "config"), { allow: Array.from({ length: 201 }, (_, i) => `u${i}`), updatedAt: 6 })));
+  await check("the allow list carries nothing else", assertFails(setDoc(doc(reviewer(), "econWatch", "config"), { allow: [], updatedAt: 6, extra: true })));
+  await check("a player cannot put themselves on the allow list", assertFails(setDoc(doc(db("u1"), "econWatch", "config"), { allow: ["u1"], updatedAt: 6 })));
+  await check("the summary is written by the watchdog only", assertFails(setDoc(doc(reviewer(), "econWatch", "summary"), { lastRunAt: 9 })));
+  await check("the watchdog's memory of wallets is server-only", assertFails(getDoc(doc(reviewer(), "econWatchState", "w00"))));
+  await check("nor can its memory be written from the app", assertFails(setDoc(doc(db("u1"), "econWatchPairs", "p00"), { data: "{}" })));
+}
+
 await env.cleanup();
 console.log(failures ? `\n${failures} FAILED` : "\nall passed");
 process.exit(failures ? 1 : 0);

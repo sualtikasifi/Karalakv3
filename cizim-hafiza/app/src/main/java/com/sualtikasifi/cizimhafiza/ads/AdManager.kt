@@ -316,6 +316,7 @@ class AdManager @Inject constructor(
             cachedInterstitial = null
             preloaded.fullScreenContentCallback = object : FullScreenContentCallback() {
                 override fun onAdShowedFullScreenContent() = recordInterstitialShown(placement)
+                override fun onAdClicked() = recordAdClick(placement)
                 override fun onAdDismissedFullScreenContent() {
                     onDismissed()
                     preloadInterstitial()
@@ -366,6 +367,7 @@ class AdManager @Inject constructor(
                     }
                     ad.fullScreenContentCallback = object : FullScreenContentCallback() {
                         override fun onAdShowedFullScreenContent() = recordInterstitialShown(placement)
+                        override fun onAdClicked() = recordAdClick(placement)
                         override fun onAdDismissedFullScreenContent() = finish()
                         override fun onAdFailedToShowFullScreenContent(adError: AdError) = finish()
                     }
@@ -423,6 +425,15 @@ class AdManager @Inject constructor(
                 is RewardedAd -> ad.onPaidEventListener = listener
             }
         }
+    }
+
+    /**
+     * A tap on an ad, for the developer panel's counters only (never Analytics: a click is not a product event). The economy
+     * watchdog reads it: a device tapping its own ads again and again is the pattern AdMob treats as invalid traffic, and it
+     * is cheaper to see it in the panel than in a suspended ad account.
+     */
+    private fun recordAdClick(placement: String) {
+        runCatching { adminStats.get().record(com.sualtikasifi.cizimhafiza.util.AdminStats.adKey(placement, "clicked")) }
     }
 
     /** Only an ad that actually reached the screen starts the gap — a failed one must not cost the player their next chance. */
@@ -578,6 +589,8 @@ class AdManager @Inject constructor(
             var earned = false
             ad.fullScreenContentCallback = object : FullScreenContentCallback() {
                 override fun onAdShowedFullScreenContent() = recordRewardedShown()
+
+                override fun onAdClicked() = recordAdClick(placement)
 
                 override fun onAdDismissedFullScreenContent() =
                     settle(if (earned) RewardedOutcome.EARNED else RewardedOutcome.SKIPPED)

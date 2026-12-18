@@ -85,6 +85,7 @@ import androidx.compose.material.icons.filled.Style
 import androidx.compose.material.icons.filled.SystemUpdate
 import androidx.compose.material.icons.filled.Today
 import androidx.compose.material.icons.filled.Tune
+import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material.icons.filled.Undo
 import androidx.compose.material.icons.filled.Videocam
 import androidx.compose.material.icons.filled.Visibility
@@ -542,6 +543,7 @@ private fun PlaceContent(
         tab == ReportsTab.PlayerReports -> PlayerReportsPanel()
         tab == ReportsTab.Players -> PlayersPanel()
         tab == ReportsTab.Economy -> EconomyPanel()
+        tab == ReportsTab.EconWatch -> EconWatchPanel()
         tab == ReportsTab.Announce -> AnnouncePanel()
         tab == ReportsTab.Push -> PushPanel()
         tab == ReportsTab.Jobs -> JobsPanel()
@@ -1517,6 +1519,7 @@ private val TOOLS = listOf(
     ToolSpec("funnel", ReportsTab.Funnel, Icons.Filled.Insights, "Huni (oyuncu kaybı)", "Oyuncular nerede bırakıyor + yapay zekâ raporu", ToolGroup.Live),
     ToolSpec("coupons", ReportsTab.Coupons, Icons.Filled.ConfirmationNumber, "Kuponlar", "Altın / XP / kasa kodları", ToolGroup.Live),
     ToolSpec("economy", ReportsTab.Economy, Icons.Filled.Tune, "Ekonomi", "Altın ve ödül ayarları", ToolGroup.Game),
+    ToolSpec("econWatch", ReportsTab.EconWatch, Icons.Filled.Shield, "Ekonomi bekçisi", "Hile, hesaplar arası aktarım, kaynaksız altın", ToolGroup.Game),
     ToolSpec("runes", ReportsTab.Runes, Icons.Filled.Diamond, "Rünler", "Rün ayarları", ToolGroup.Game),
     ToolSpec("titleNudge", ReportsTab.TitleNudge, Icons.Filled.Tune, "Başlık ayarı", "Sayfa başlıklarını elle ortala", ToolGroup.System),
     ToolSpec("update", ReportsTab.Update, Icons.Filled.SystemUpdate, "Güncelleme ve bakım", "Eski sürümleri kilitle, bakım modunu aç", ToolGroup.System),

@@ -106,7 +106,8 @@ class RuneStore @Inject constructor(
         val reward = RuneRewards.storeItem[id]?.takeIf { RuneTree.levelOf(current, id) == 0 }
         ledger.write(
             gold = gold - cost,
-            owned = ledger.ownedStoreIds.value + listOfNotNull(reward)
+            owned = ledger.ownedStoreIds.value + listOfNotNull(reward),
+            sink = com.sualtikasifi.cizimhafiza.domain.model.GoldSink.RUNE
         ) { stageRunes(updated) }
         publish(updated)
         true

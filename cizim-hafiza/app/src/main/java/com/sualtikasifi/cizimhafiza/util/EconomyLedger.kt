@@ -3,7 +3,11 @@ package com.sualtikasifi.cizimhafiza.util
 import android.content.Context
 import android.content.SharedPreferences
 import androidx.core.content.edit
+import com.sualtikasifi.cizimhafiza.domain.model.EarnLog
+import com.sualtikasifi.cizimhafiza.domain.model.EarnSource
+import com.sualtikasifi.cizimhafiza.domain.model.GoldSink
 import com.sualtikasifi.cizimhafiza.domain.model.JokerType
+import com.sualtikasifi.cizimhafiza.domain.model.LeaguePeriod
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -23,6 +27,11 @@ import javax.inject.Singleton
  * Every change goes through [write], which puts the three values, the seal and any keys of the feature that caused the
  * change (a chest slot, a rune level) into ONE edit — so a reward and what paid for it can never land apart. The rune
  * and chest stores lock on this object too, so a purchase and a payout never interleave.
+ *
+ * The month's earning log (EarnLog) is kept here too, under the same lock: gold that leaves the wallet is logged in the
+ * very edit that lowers the balance ([GoldSink]), and earnings through [logEarned]. With both sides in the cloud backup, the
+ * server can tell gold that was earned from gold that was typed in (functions/src/watchdog.ts). [walletId] names this
+ * copy of the wallet: a restore, another account or a wiped wallet starts a new one, so two copies are never compared.
  */
 @Singleton
 class EconomyLedger @Inject constructor(@ApplicationContext context: Context) {
@@ -54,6 +63,25 @@ class EconomyLedger @Inject constructor(@ApplicationContext context: Context) {
         "$gold|" + jokers.entries.filter { it.value != 0 }.sortedBy { it.key.name }.joinToString(",") { "${it.key.name}=${it.value}" } +
             "|" + owned.sorted().joinToString(",")
 
+    /**
+     * The id of this copy of the wallet, made on first use. Removed with the rest of the account's keys when another account
+     * takes the device or a backup is restored (SettingsRepository.stageAccountScopedClear), and replaced when a tampered
+     * wallet is emptied, so the server never compares two different copies of the gold.
+     */
+    @Synchronized
+    fun walletId(): String = prefs.getString(KEY_WALLET_ID, null) ?: newWalletId().also { id -> prefs.edit { putString(KEY_WALLET_ID, id) } }
+
+    private fun newWalletId(): String = java.util.UUID.randomUUID().toString().replace("-", "").take(16)
+
+    private fun period(): Long = LeaguePeriod.periodIdFor(TurkeyTime.today())
+
+    /** Adds [amount] of [kind] ("xp" or "gold") from [source] to this month's log; see EarnLog. */
+    @Synchronized
+    fun logEarned(kind: String, source: EarnSource, amount: Int) {
+        if (amount <= 0) return
+        prefs.edit { putString(SettingsRepository.KEY_EARN_LOG, EarnLog.add(prefs.getString(SettingsRepository.KEY_EARN_LOG, null), period(), kind, source, amount)) }
+    }
+
     /** Puts the three values and their seal on [this] editor — for an edit the caller owns (an account restore). */
     fun SharedPreferences.Editor.stageEconomy(gold: Int, jokers: Map<JokerType, Int>, owned: Set<String>) {
         putInt(SettingsRepository.KEY_GOLD_BALANCE, gold)
@@ -71,7 +99,8 @@ class EconomyLedger @Inject constructor(@ApplicationContext context: Context) {
 
     /**
      * The one way the wallet changes: new values, sealed, together with [extra] keys of the same change, in a single
-     * edit ([commit] when it must be on disk before the call returns).
+     * edit ([commit] when it must be on disk before the call returns). Gold that leaves is logged under [sink] in the same
+     * edit; null only for a wallet that is emptied because it was tampered with (that is not spending).
      */
     @Synchronized
     fun write(
@@ -79,10 +108,15 @@ class EconomyLedger @Inject constructor(@ApplicationContext context: Context) {
         jokers: Map<JokerType, Int> = _jokerCounts.value,
         owned: Set<String> = _ownedStoreIds.value,
         commit: Boolean = false,
+        sink: GoldSink? = GoldSink.OTHER,
         extra: SharedPreferences.Editor.() -> Unit = {}
     ) {
+        val spent = _goldBalance.value - gold
         prefs.edit(commit = commit) {
             stageEconomy(gold, jokers, owned)
+            if (spent > 0 && sink != null) {
+                putString(SettingsRepository.KEY_EARN_LOG, EarnLog.addOut(prefs.getString(SettingsRepository.KEY_EARN_LOG, null), period(), sink, spent))
+            }
             extra()
         }
         publish(gold, jokers, owned)
@@ -101,7 +135,8 @@ class EconomyLedger @Inject constructor(@ApplicationContext context: Context) {
             seal != null && EconomyGuard.verify(payload(_goldBalance.value, _jokerCounts.value, _ownedStoreIds.value), seal) -> Unit
             else -> {
                 android.util.Log.w("EconomyLedger", "Economy seal mismatch — resetting gold, jokers and store items")
-                write(0, emptyMap(), emptySet())
+                // a new copy of the wallet: the emptied one is not compared with what was there before
+                write(0, emptyMap(), emptySet(), sink = null) { putString(KEY_WALLET_ID, newWalletId()) }
             }
         }
     }
@@ -114,12 +149,12 @@ class EconomyLedger @Inject constructor(@ApplicationContext context: Context) {
         HomeShownStats.pendingGold += amount
     }
 
-    /** Takes gold back after a moderation penalty, never below zero. Returns what was actually taken. */
+    /** Takes gold out of the wallet (a penalty, a stake, a gift), never below zero. Returns what was actually taken. */
     @Synchronized
-    fun revokeGold(amount: Int): Int {
+    fun revokeGold(amount: Int, sink: GoldSink = GoldSink.PENALTY): Int {
         if (amount <= 0) return 0
         val lost = minOf(amount, _goldBalance.value)
-        write(gold = _goldBalance.value - lost, commit = true)
+        write(gold = _goldBalance.value - lost, commit = true, sink = sink)
         return lost
     }
 
@@ -127,7 +162,7 @@ class EconomyLedger @Inject constructor(@ApplicationContext context: Context) {
     @Synchronized
     fun purchaseStoreItem(id: String, price: Int): Boolean {
         if (price <= 0 || id in _ownedStoreIds.value || _goldBalance.value < price) return false
-        write(gold = _goldBalance.value - price, owned = _ownedStoreIds.value + id)
+        write(gold = _goldBalance.value - price, owned = _ownedStoreIds.value + id, sink = GoldSink.STORE)
         return true
     }
 
@@ -159,8 +194,14 @@ class EconomyLedger @Inject constructor(@ApplicationContext context: Context) {
         if (quantity <= 0 || _goldBalance.value < price) return false
         write(
             gold = _goldBalance.value - price,
-            jokers = _jokerCounts.value + (type to ((_jokerCounts.value[type] ?: 0) + quantity))
+            jokers = _jokerCounts.value + (type to ((_jokerCounts.value[type] ?: 0) + quantity)),
+            sink = GoldSink.JOKER
         )
         return true
+    }
+
+    companion object {
+        /** This copy of the wallet (see [walletId]); account-scoped, removed by SettingsRepository.stageAccountScopedClear. */
+        const val KEY_WALLET_ID = "wallet_id"
     }
 }

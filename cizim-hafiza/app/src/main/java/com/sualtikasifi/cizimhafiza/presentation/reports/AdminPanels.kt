@@ -674,7 +674,8 @@ internal val JOBS = listOf(
     "cleanup-abandoned-rooms" to "Oda ve 30 günlük düello temizliği (gece)",
     "finalize-league-period" to "Lig dönemi kapanışı (gece)",
     "grant-referral-rewards" to "Davet ödülleri (gece)",
-    "process-deletions" to "Hesap silme talepleri (gece)"
+    "process-deletions" to "Hesap silme talepleri (gece)",
+    "economy-watch" to "Ekonomi bekçisi: hile ve aktarım taraması (gece)"
 )
 
 data class JobRow(val name: String, val label: String, val lastRunMillis: Long, val ok: Boolean?, val error: String)
