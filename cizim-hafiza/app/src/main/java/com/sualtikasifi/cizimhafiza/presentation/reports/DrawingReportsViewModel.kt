@@ -565,6 +565,33 @@ class DrawingReportsViewModel @Inject constructor(
         }
     }
 
+    /** Picks or drops a whole card of the inbox (a report and its look-alikes) with one long press. */
+    fun toggleFeedbackGroup(ids: Set<String>) {
+        val sel = _uiState.value.feedbackSelection
+        _uiState.value = _uiState.value.copy(feedbackSelection = if (sel.containsAll(ids)) sel - ids else sel + ids)
+    }
+
+    /** Marks a card's reports seen: those not seen yet, in one write. */
+    fun markFeedbackSeen(ids: Set<String>) {
+        val unseen = _uiState.value.feedback.filter { it.report.id in ids && !it.report.isSeen }.map { it.report.id }
+        if (unseen.isEmpty()) return
+        viewModelScope.launch {
+            bugReportRepository.markSeenMany(unseen)
+                .onSuccess { markSeenLocally(unseen.toSet()) }
+                .onFailure { e -> failDecision(e) }
+        }
+    }
+
+    /** Deletes a card's reports, a report and its look-alikes (the screen asks first), audited in the same write. */
+    fun deleteFeedback(ids: Set<String>) {
+        if (ids.isEmpty()) return
+        viewModelScope.launch {
+            bugReportRepository.deleteReportsAudited(ids.toList())
+                .onSuccess { removeFeedbackLocally(ids) }
+                .onFailure { e -> failDecision(e) }
+        }
+    }
+
     // ---- picking several drawing reports
 
     fun toggleReportSelect(id: String) {
@@ -1064,14 +1091,17 @@ class DrawingReportsViewModel @Inject constructor(
         if (raw.isBlank()) emptyList() else json.decodeFromString<List<List<DrawingPoint>>>(raw)
     }.getOrDefault(emptyList())
 
-    private companion object {
+    companion object {
         /** Enough to see a pattern, few enough to stay one cheap read. */
-        const val REPORTS_SHOWN = 60
+        private const val REPORTS_SHOWN = 60
 
         /** One attempt per player per day — this is never going to be a deep backlog. */
-        const val DAILY_CHALLENGE_SHOWN = 100
+        private const val DAILY_CHALLENGE_SHOWN = 100
 
-        /** Plain text, no drawings — a page of these is cheap. */
-        const val FEEDBACK_SHOWN = 50
+        /**
+         * Plain text, no drawings — a page of these is cheap. Enough for a week's inbox, so the panel's sorting (look-alikes
+         * folded together, the week's top subjects: FeedbackTriage) sees the whole week rather than its last day.
+         */
+        const val FEEDBACK_SHOWN = 150
     }
 }
