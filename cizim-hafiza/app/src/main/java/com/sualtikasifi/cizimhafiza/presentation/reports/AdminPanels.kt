@@ -671,7 +671,7 @@ internal val JOBS = listOf(
     "refresh-coupons" to "Yeni kupon kodu bildirimi (saatlik)",
     "prune-coupons" to "Eski kuponların silinmesi (gece)",
     "rollup-stats" to "Günlük istatistik özeti (gece)",
-    "cleanup-abandoned-rooms" to "Terk edilmiş oda temizliği (gece)",
+    "cleanup-abandoned-rooms" to "Oda ve 30 günlük düello temizliği (gece)",
     "finalize-league-period" to "Lig dönemi kapanışı (gece)",
     "grant-referral-rewards" to "Davet ödülleri (gece)",
     "process-deletions" to "Hesap silme talepleri (gece)"

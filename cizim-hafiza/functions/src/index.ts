@@ -3,6 +3,7 @@ import { onDocumentCreated, onDocumentWritten } from "firebase-functions/v2/fire
 import { onSchedule } from "firebase-functions/v2/scheduler";
 import { logger } from "firebase-functions";
 import * as admin from "firebase-admin";
+import { runCleanupOldDuels } from "./maintenance";
 
 admin.initializeApp();
 
@@ -191,6 +192,9 @@ export async function runCleanupAbandonedRooms(): Promise<void> {
   const streaks = await db.collection("friendStreaks").where("lastDay", "<", today - 60).limit(400).get();
   for (const streak of streaks.docs) await streak.ref.delete();
   logger.info(`Cleanup: removed ${links.size} expired guess link(s) and ${streaks.size} dormant friend streak(s)`);
+
+  // And duels nothing has happened to for 30 days; a wager that still owes gold stays (see maintenance.ts).
+  await runCleanupOldDuels(db);
 }
 
 // Not currently deployed — see functions/DEPLOY.md. Cloud Functions require

@@ -30,6 +30,7 @@ import { runMigrateWebEmails, runProcessDeletions } from "./maintenance";
 const tasks: Record<string, () => Promise<void>> = {
   "build-global-leaderboard": runBuildGlobalLeaderboard,
   "finalize-league-period": runFinalizeLeaguePeriod,
+  // Nightly: abandoned rooms, expired guess links, dormant friend streaks and duels idle for 30 days (see maintenance.ts).
   "cleanup-abandoned-rooms": runCleanupAbandonedRooms,
   "grant-referral-rewards": runGrantReferralRewards,
   // Daily: removes the accounts that asked to be deleted (see maintenance.ts).

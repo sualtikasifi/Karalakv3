@@ -30,6 +30,10 @@ import javax.inject.Inject
  * nested under a user, since a duel has two participants — see
  * firestore.rules for the actual create/update/read enforcement, which
  * this repository's writes are shaped to match exactly, key for key).
+ *
+ * The nightly cleanup (functions/src/maintenance.ts, runCleanupOldDuels) deletes a duel 30 days after it was
+ * last sent or played, unless a wager still owes gold (cOpen/oOpen). Finished results live on in
+ * DuelHistoryStore, so nothing here may count on an old document still being there.
  */
 class DuelRepositoryImpl @Inject constructor(
     private val firestore: FirebaseFirestore,

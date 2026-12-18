@@ -17,7 +17,8 @@ on:
   schedule:
     # Global leaderboard digest: every hour, at :17 — GitHub delays or drops runs scheduled at the top of the hour.
     - cron: "17 * * * *"
-    # Abandoned-room cleanup: Istanbul ~04:07. Never on the hour: GitHub delays or drops runs scheduled at :00.
+    # Nightly cleanup (abandoned rooms, expired links, dormant streaks, duels idle for 30 days): Istanbul ~04:07.
+    # Never on the hour: GitHub delays or drops runs scheduled at :00.
     - cron: "7 1 * * *"
     # League period finalize: runs daily and no-ops unless the month just
     # rolled over (see runFinalizeLeaguePeriod's idempotency guard), so an
