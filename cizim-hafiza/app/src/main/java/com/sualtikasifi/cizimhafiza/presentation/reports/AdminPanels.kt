@@ -675,7 +675,10 @@ internal val JOBS = listOf(
     "grant-referral-rewards" to "Davet ödülleri (gece)",
     "process-deletions" to "Hesap silme talepleri (gece)",
     "economy-watch" to "Ekonomi bekçisi: hile ve aktarım taraması (gece)",
-    "admin-watch" to "Telefon uyarıları ve sabah özeti (saatlik)"
+    "admin-watch" to "Telefon uyarıları ve sabah özeti (saatlik)",
+    "play-reviews" to "Play yorumları ve yanıtlar (saatlik)",
+    "play-vitals" to "Play çökme ve ANR verisi (gece)",
+    "play-growth" to "Büyüme: Play raporları ve Analytics (gece)"
 )
 
 data class JobRow(val name: String, val label: String, val lastRunMillis: Long, val ok: Boolean?, val error: String)

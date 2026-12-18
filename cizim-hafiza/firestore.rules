@@ -1762,6 +1762,53 @@ service cloud.firestore {
       allow write: if false;
     }
 
+    // Google Play's reviews (functions/src/playReviews.ts, hourly with admin credentials). The developer panel reads them and
+    // decides on one: approves a reply (the next run posts it to Play, or replaces the one there), skips it, or puts it back to
+    // waiting. Only the decision's own fields: the review and what Play said stay the job's.
+    match /playReviews/{id} {
+      allow read: if reviewer();
+      allow update: if reviewer()
+                    && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'replyText', 'decidedBy', 'decidedAt'])
+                    && request.resource.data.status in ['approved', 'skipped', 'pending']
+                    && (request.resource.data.status != 'approved'
+                        || (request.resource.data.replyText is string && request.resource.data.replyText.size() >= 1))
+                    && (!('replyText' in request.resource.data)
+                        || (request.resource.data.replyText is string && request.resource.data.replyText.size() <= 350))
+                    && request.resource.data.decidedBy is string && request.resource.data.decidedBy.size() <= 120
+                    && request.resource.data.decidedAt is int;
+      allow create, delete: if false;
+    }
+    // The reviews' summary (playMeta/reviews, the job's) and the panel's two switches (playMeta/settings): the automatic
+    // thank-yous, and the GitHub issues the vitals job opens for crashes.
+    match /playMeta/{docId} {
+      allow read: if reviewer();
+      allow create, update: if reviewer() && docId == 'settings'
+                            && request.resource.data.keys().hasOnly(['autoReply', 'fileIssues', 'updatedAt'])
+                            && (!('autoReply' in request.resource.data) || request.resource.data.autoReply is bool)
+                            && (!('fileIssues' in request.resource.data) || request.resource.data.fileIssues is bool)
+                            && request.resource.data.updatedAt is int;
+      allow delete: if false;
+    }
+    // Android vitals from Play (functions/src/playVitals.ts, nightly): read in the panel, written by the job only.
+    match /vitals/{docId} {
+      allow read: if reviewer();
+      allow write: if false;
+    }
+    // The growth page (functions/src/playGrowth.ts, nightly): the job's summary, and where it reads from (growth/config:
+    // Play's report bucket and the Analytics property), set in the panel.
+    match /growth/{docId} {
+      allow read: if reviewer();
+      allow create, update: if reviewer() && docId == 'config'
+                            && request.resource.data.keys().hasOnly(['playBucket', 'ga4Property', 'updatedAt'])
+                            && request.resource.data.playBucket is string
+                            && (request.resource.data.playBucket == ''
+                                || request.resource.data.playBucket.matches('pubsite_prod_[A-Za-z0-9_]{1,80}'))
+                            && request.resource.data.ga4Property is string
+                            && (request.resource.data.ga4Property == '' || request.resource.data.ga4Property.matches('[0-9]{4,15}'))
+                            && request.resource.data.updatedAt is int;
+      allow delete: if false;
+    }
+
     // A banner on the home screen, set from the developer panel.
     match /config/announcement {
       allow read: if signedIn();

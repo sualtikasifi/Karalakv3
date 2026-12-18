@@ -48,6 +48,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.List
+import androidx.compose.material.icons.automirrored.filled.TrendingUp
 import androidx.compose.material.icons.filled.Apps
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Badge
@@ -87,6 +88,8 @@ import androidx.compose.material.icons.filled.Today
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material.icons.filled.NotificationsActive
+import androidx.compose.material.icons.filled.BugReport
+import androidx.compose.material.icons.filled.RateReview
 import androidx.compose.material.icons.filled.Undo
 import androidx.compose.material.icons.filled.Videocam
 import androidx.compose.material.icons.filled.Visibility
@@ -558,6 +561,9 @@ private fun PlaceContent(
         tab == ReportsTab.Push -> PushPanel()
         tab == ReportsTab.Jobs -> JobsPanel()
         tab == ReportsTab.Alerts -> AlertsPanel(onOpenTab = { viewModel.selectTab(it) })
+        tab == ReportsTab.PlayReviews -> PlayReviewsPanel()
+        tab == ReportsTab.Vitals -> VitalsPanel()
+        tab == ReportsTab.Growth -> GrowthPanel()
         tab == ReportsTab.Audit -> AuditPanel()
         tab == ReportsTab.ApiKeys -> com.sualtikasifi.cizimhafiza.presentation.reports.console.ApiKeysPanel()
 
@@ -1508,6 +1514,7 @@ private enum class ToolGroup(val title: String, val tint: Color, val soft: Color
     People("Oyuncular", Console.Blue, Console.BlueSoft),
     Live("Canlı operasyon", Console.Violet, Console.VioletSoft),
     Game("Ekonomi ve oyun", Console.Teal, Console.TealSoft),
+    Store("Play ve büyüme", Console.GoodText, Console.GoodSoft),
     System("Sistem", Console.InkSecondary, Console.Grid)
 }
 
@@ -1532,6 +1539,9 @@ private val TOOLS = listOf(
     ToolSpec("economy", ReportsTab.Economy, Icons.Filled.Tune, "Ekonomi", "Altın ve ödül ayarları", ToolGroup.Game),
     ToolSpec("econWatch", ReportsTab.EconWatch, Icons.Filled.Shield, "Ekonomi bekçisi", "Hile, hesaplar arası aktarım, kaynaksız altın", ToolGroup.Game),
     ToolSpec("runes", ReportsTab.Runes, Icons.Filled.Diamond, "Rünler", "Rün ayarları", ToolGroup.Game),
+    ToolSpec("playReviews", ReportsTab.PlayReviews, Icons.Filled.RateReview, "Play yorumları", "Yanıt bekleyenler, otomatik teşekkürler", ToolGroup.Store),
+    ToolSpec("vitals", ReportsTab.Vitals, Icons.Filled.BugReport, "Çökme ve ANR", "Google'ın sınırları, en çok etkileyen hatalar", ToolGroup.Store),
+    ToolSpec("growth", ReportsTab.Growth, Icons.AutoMirrored.Filled.TrendingUp, "Büyüme", "Yüklemeler, kampanyalar, Analytics", ToolGroup.Store),
     ToolSpec("titleNudge", ReportsTab.TitleNudge, Icons.Filled.Tune, "Başlık ayarı", "Sayfa başlıklarını elle ortala", ToolGroup.System),
     ToolSpec("update", ReportsTab.Update, Icons.Filled.SystemUpdate, "Güncelleme ve bakım", "Eski sürümleri kilitle, bakım modunu aç", ToolGroup.System),
     ToolSpec("jobs", ReportsTab.Jobs, Icons.Filled.Schedule, "Arka plan işleri", "Zamanlanmış işlerin durumu", ToolGroup.System),

@@ -16,6 +16,9 @@
  */
 import { logger } from "firebase-functions";
 import * as admin from "firebase-admin";
+import { ANR_LIMIT, CRASH_LIMIT, VITALS } from "./playVitals";
+import { SUMMARY as REVIEWS_SUMMARY } from "./playReviews";
+import { GROWTH } from "./playGrowth";
 
 type Db = admin.firestore.Firestore;
 
@@ -39,6 +42,9 @@ export const DROP_WARN = 0.3;
 export const DIGEST_HOUR = 9;
 /** An economy watch older than this is not news any more. */
 const ECON_FRESH_MS = 26 * HOUR;
+/** The hourly review run, and the nightly vitals, older than this are not news either. */
+const REVIEWS_FRESH_MS = 3 * HOUR;
+const VITALS_FRESH_MS = 30 * HOUR;
 
 export interface AdminAlert {
   /** Same key, same problem: it goes out once per cooldown however often it is found. */
@@ -230,6 +236,9 @@ export const JOBS: Record<string, { label: string; maxQuietHours: number }> = {
   "grant-referral-rewards": { label: "Davet ödülleri", maxQuietHours: 36 },
   "process-deletions": { label: "Hesap silme talepleri", maxQuietHours: 36 },
   "economy-watch": { label: "Ekonomi bekçisi", maxQuietHours: 36 },
+  "play-reviews": { label: "Play yorumları", maxQuietHours: 4 },
+  "play-vitals": { label: "Play çökme ve ANR verisi", maxQuietHours: 36 },
+  "play-growth": { label: "Büyüme verileri", maxQuietHours: 36 },
 };
 
 export interface JobRecord { name: string; lastRunAt: number; ok: boolean | null; error: string }
@@ -286,6 +295,63 @@ export function economyAlert(summary: Record<string, unknown> | undefined, now: 
   };
 }
 
+/** 0.0109 → "%1,09". */
+export const rate = (x: number): string => `%${(x * 100).toFixed(2).replace(".", ",")}`;
+
+/**
+ * Pure: Play reviews that wait for the developer's reply (playMeta/reviews, left by the play-reviews run just before):
+ * the newest ones, once per new review at the top (and again two days on, while they still wait).
+ */
+export function reviewsAlert(summary: Record<string, unknown> | undefined, now: number): AdminAlert | null {
+  const at = num(summary?.lastRunAt);
+  if (!at || now - at > REVIEWS_FRESH_MS) return null;
+  const pending = num(summary?.pending);
+  const newest = (Array.isArray(summary?.newest) ? summary?.newest : []) as Array<Record<string, unknown>>;
+  if (pending <= 0 || newest.length === 0 || !str(newest[0]?.id)) return null;
+  const lines = newest.slice(0, 3).map((r) => `${"★".repeat(Math.max(1, Math.min(5, num(r.stars))))} ${clip(str(r.text).replace(/\s+/g, " "), 110)}`);
+  if (pending > lines.length) lines.push(`Toplam ${fmt(pending)} yorum bekliyor.`);
+  return {
+    key: `reviews-${str(newest[0].id)}`,
+    title: pending === 1 ? "Play: bir yorum yanıt bekliyor" : `Play: ${fmt(pending)} yorum yanıt bekliyor`,
+    body: lines.join("\n"),
+    tab: "PlayReviews",
+    cooldownHours: 48,
+  };
+}
+
+/** Pure: the night's vitals: a rate over Google's limit (every three days while it lasts), and each GitHub issue opened. */
+export function vitalsAlerts(summary: Record<string, unknown> | undefined, now: number): AdminAlert[] {
+  const at = num(summary?.lastRunAt);
+  if (!at || now - at > VITALS_FRESH_MS) return [];
+  const out: AdminAlert[] = [];
+  const latest = (part: unknown): number | null => {
+    const v = (part as { latest?: unknown } | null)?.latest;
+    return typeof v === "number" && Number.isFinite(v) ? v : null;
+  };
+  const crash = latest(summary?.crash);
+  if (crash !== null && crash > CRASH_LIMIT) {
+    out.push({
+      key: "vitals-crash", title: "Play: çökme oranı sınırın üstünde", tab: "Vitals", cooldownHours: 72,
+      body: `Oyuncuların gördüğü çökme oranı (28 gün) ${rate(crash)}; Google'ın sınırı ${rate(CRASH_LIMIT)}. Sürerse Play mağazada uyarı gösterir ve uygulamayı geri plana atabilir.`,
+    });
+  }
+  const anr = latest(summary?.anr);
+  if (anr !== null && anr > ANR_LIMIT) {
+    out.push({
+      key: "vitals-anr", title: "Play: donma (ANR) oranı sınırın üstünde", tab: "Vitals", cooldownHours: 72,
+      body: `Oyuncuların gördüğü ANR oranı (28 gün) ${rate(anr)}; Google'ın sınırı ${rate(ANR_LIMIT)}. Sürerse Play mağazada uyarı gösterir ve uygulamayı geri plana atabilir.`,
+    });
+  }
+  for (const f of (Array.isArray(summary?.newFiled) ? summary?.newFiled : []) as Array<Record<string, unknown>>) {
+    if (!num(f?.number)) continue;
+    out.push({
+      key: `vitals-filed-${num(f.number)}`, title: "Yeni çökme kaydı açıldı", tab: "Vitals", cooldownHours: 24 * 7,
+      body: clip(`#${num(f.number)} ${str(f.title)}`, 300),
+    });
+  }
+  return out;
+}
+
 // ---------------------------------------------------------------- the morning digest
 
 export interface DayFigures {
@@ -330,6 +396,12 @@ export interface DigestInput {
   econOpen: { high: number; medium: number; low: number } | null;
   /** The jobs that failed or stopped (jobAlerts' texts). */
   problems: string[];
+  /** Play reviews: waiting for a reply, and the week's count and average. */
+  reviews?: { pending: number; count: number; avg: number } | null;
+  /** Play's 28-day perceived crash and ANR rates. */
+  vitals?: { crash: number | null; anr: number | null } | null;
+  /** The latest day of Play's install report (it comes a few days late) and of Google Analytics (yesterday, as a rule). */
+  growth?: { play: { d: string; installs: number; uninstalls: number } | null; ga4: { d: string; active: number; newUsers: number } | null } | null;
 }
 
 /** Pure: the morning digest: yesterday in figures, what is waiting, what is wrong. */
@@ -362,14 +434,29 @@ export function digestAlert(input: DigestInput, now: number): AdminAlert {
   } else {
     lines.push("Dünün istatistik özeti yok: gece istatistik işi çalışmamış olabilir.");
   }
+  const g = input.growth;
+  const growth = [
+    g?.play ? `Play ${trDay(g.play.d)}: ${fmt(g.play.installs)} yükleme, ${fmt(g.play.uninstalls)} kaldırma` : "",
+    g?.ga4 ? `Analytics ${trDay(g.ga4.d)}: ${fmt(g.ga4.active)} aktif, ${fmt(g.ga4.newUsers)} yeni kullanıcı` : "",
+  ].filter(Boolean);
+  if (growth.length > 0) lines.push(growth.join(" · "));
   const p = input.pending;
   const waiting = [
     p.queue ? `${fmt(p.queue)} tur` : "",
     p.daily ? `${fmt(p.daily)} günlük meydan okuma` : "",
     p.reports ? `${fmt(p.reports)} şikayet` : "",
     p.feedback ? `${fmt(p.feedback)} geri bildirim` : "",
+    input.reviews?.pending ? `${fmt(input.reviews.pending)} Play yorumu` : "",
   ].filter(Boolean);
   lines.push(waiting.length > 0 ? `Bekleyen: ${waiting.join(" · ")}` : "Bekleyen iş yok.");
+  if (input.reviews && input.reviews.count > 0) {
+    lines.push(`Play yorumları (7 gün): ${fmt(input.reviews.count)} yorum, ortalama ${input.reviews.avg.toFixed(1).replace(".", ",")} yıldız`);
+  }
+  const v = input.vitals;
+  if (v && (v.crash !== null || v.anr !== null)) {
+    const over = (v.crash ?? 0) > CRASH_LIMIT || (v.anr ?? 0) > ANR_LIMIT;
+    lines.push(`${over ? "Dikkat, " : ""}Çökme ${v.crash !== null ? rate(v.crash) : "?"} · ANR ${v.anr !== null ? rate(v.anr) : "?"} (28 gün; sınır ${rate(CRASH_LIMIT)} / ${rate(ANR_LIMIT)})`);
+  }
   const e = input.econOpen;
   if (e && e.high + e.medium + e.low > 0) {
     const parts = [e.high ? `${e.high} yüksek` : "", e.medium ? `${e.medium} orta` : "", e.low ? `${e.low} düşük` : ""].filter(Boolean);
@@ -403,15 +490,19 @@ interface Watched {
   econ: Record<string, unknown> | undefined;
   queue: number | null;
   reports: number | null;
+  reviews: Record<string, unknown> | undefined;
+  vitals: Record<string, unknown> | undefined;
 }
 
-/** What every run looks at: the jobs' records, the economy watch's summary and the two backlogs (about 15 reads). */
+/** What every run looks at: the jobs' records, the economy watch's, reviews' and vitals' summaries and the two backlogs (about 20 reads). */
 async function look(db: Db): Promise<Watched> {
-  const [jobs, econ, queue, reports] = await Promise.all([
+  const [jobs, econ, queue, reports, reviews, vitals] = await Promise.all([
     db.collection("adminJobs").get(),
     db.doc("econWatch/summary").get(),
     countOf(db, "pendingRuns"),
     countOf(db, "drawingReports"),
+    db.doc(REVIEWS_SUMMARY).get(),
+    db.doc(VITALS).get(),
   ]);
   return {
     jobs: jobs.docs.map((d) => ({
@@ -423,18 +514,55 @@ async function look(db: Db): Promise<Watched> {
     econ: econ.data() as Record<string, unknown> | undefined,
     queue,
     reports,
+    reviews: reviews.data() as Record<string, unknown> | undefined,
+    vitals: vitals.data() as Record<string, unknown> | undefined,
+  };
+}
+
+/** Pure: the digest's Play lines from the three summaries; a summary from before yesterday says nothing. */
+export function playDigest(
+  reviews: Record<string, unknown> | undefined,
+  vitals: Record<string, unknown> | undefined,
+  growth: Record<string, unknown> | undefined,
+  now: number,
+): Pick<DigestInput, "reviews" | "vitals" | "growth"> {
+  const fresh = (d: Record<string, unknown> | undefined, ms: number) => !!d && now - num(d.lastRunAt) <= ms;
+  const week = (reviews?.week ?? {}) as Record<string, unknown>;
+  const latest = (part: unknown): number | null => {
+    const x = (part as { latest?: unknown } | null)?.latest;
+    return typeof x === "number" && Number.isFinite(x) ? x : null;
+  };
+  const lastOf = (part: unknown): Record<string, unknown> | null => {
+    const days = ((part ?? {}) as { days?: unknown }).days;
+    return Array.isArray(days) && days.length > 0 ? (days[days.length - 1] as Record<string, unknown>) : null;
+  };
+  const play = fresh(growth, 2 * DAY) ? lastOf(growth?.play) : null;
+  const ga4 = fresh(growth, 2 * DAY) ? lastOf(growth?.ga4) : null;
+  return {
+    reviews: fresh(reviews, DAY) && !(reviews?.setup as { needed?: boolean } | null)?.needed
+      ? { pending: num(reviews?.pending), count: num(week.count), avg: num(week.avg) }
+      : null,
+    vitals: fresh(vitals, 2 * DAY) ? { crash: latest(vitals?.crash), anr: latest(vitals?.anr) } : null,
+    growth: play || ga4 ? {
+      play: play ? { d: str(play.d), installs: num(play.installs), uninstalls: num(play.uninstalls) } : null,
+      // the property's own day: yesterday, or the day before in a time zone behind ours; older is not news
+      ga4: ga4 && str(ga4.d) >= new Date(now - 3 * DAY).toISOString().slice(0, 10)
+        ? { d: str(ga4.d), active: num(ga4.active), newUsers: num(ga4.newUsers) }
+        : null,
+    } : null,
   };
 }
 
 /** The digest for the morning of [now]: yesterday's roll-up with the week before it, and what waits (about 15 reads more). */
 async function buildDigest(db: Db, now: number, w: Watched): Promise<AdminAlert> {
   const day = new Date(now - DAY).toISOString().slice(0, 10);
-  const [summaries, daily, feedbackAll, feedbackSeen] = await Promise.all([
+  const [summaries, daily, feedbackAll, feedbackSeen, growth] = await Promise.all([
     db.collection("adminSummary").where("day", ">=", shiftDay(day, -7)).where("day", "<=", day).get(),
     countOf(db, "pendingDailyChallenges"),
     countOf(db, "bugReports"),
     // an unseen report has no seenAtMillis at all: all of them, minus those that have one (BugReportRepositoryImpl.unseenCount)
     countOf(db, "bugReports", ["seenAtMillis", ">", 0]),
+    db.doc(GROWTH).get(),
   ]);
   const open = w.econ?.open as Record<string, unknown> | undefined;
   return digestAlert({
@@ -448,6 +576,7 @@ async function buildDigest(db: Db, now: number, w: Watched): Promise<AdminAlert>
     },
     econOpen: open ? { high: num(open.high), medium: num(open.medium), low: num(open.low) } : null,
     problems: jobAlerts(w.jobs, now).map((a) => a.body),
+    ...playDigest(w.reviews, w.vitals, growth.data() as Record<string, unknown> | undefined, now),
   }, now);
 }
 
@@ -457,9 +586,11 @@ async function buildDigest(db: Db, now: number, w: Watched): Promise<AdminAlert>
  */
 export async function runAdminWatch(db: Db = admin.firestore(), now = Date.now(), send?: Sender): Promise<{ due: number; sent: number }> {
   const w = await look(db);
-  const alerts: AdminAlert[] = [...jobAlerts(w.jobs, now), ...backlogAlerts(w.queue, w.reports)];
+  const alerts: AdminAlert[] = [...jobAlerts(w.jobs, now), ...backlogAlerts(w.queue, w.reports), ...vitalsAlerts(w.vitals, now)];
   const econ = economyAlert(w.econ, now);
   if (econ) alerts.push(econ);
+  const reviews = reviewsAlert(w.reviews, now);
+  if (reviews) alerts.push(reviews);
   if (istanbulHour(now) >= DIGEST_HOUR) {
     const sent = (await db.doc(STATE).get()).get("sent") as Record<string, unknown> | undefined;
     if (!num(sent?.[`digest-${istanbulDay(now)}`])) alerts.push(await buildDigest(db, now, w));

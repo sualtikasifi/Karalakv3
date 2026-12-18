@@ -28,6 +28,9 @@ import { runNotifyDuels } from "./duelPush";
 import { runMigrateWebEmails, runProcessDeletions } from "./maintenance";
 import { runEconomyWatch } from "./watchdog";
 import { runAdminDigest, runAdminWatch } from "./adminAlerts";
+import { runPlayReviews } from "./playReviews";
+import { runPlayVitals } from "./playVitals";
+import { runPlayGrowth } from "./playGrowth";
 
 const tasks: Record<string, () => Promise<void>> = {
   "build-global-leaderboard": runBuildGlobalLeaderboard,
@@ -64,6 +67,19 @@ const tasks: Record<string, () => Promise<void>> = {
   // By hand only: the morning digest right now, to see what it looks like.
   "admin-digest": async () => {
     await runAdminDigest();
+  },
+  // Hourly, before admin-watch: Google Play's reviews of the week; thank-yous for the happy ones, the rest wait in the
+  // panel, and the replies approved there go out (see playReviews.ts).
+  "play-reviews": async () => {
+    await runPlayReviews();
+  },
+  // Nightly: Play's crash and ANR rates and the worst crashes, which become GitHub issues (see playVitals.ts).
+  "play-vitals": async () => {
+    await runPlayVitals();
+  },
+  // Nightly: Play's install reports and Google Analytics' users for the panel's growth page (see playGrowth.ts).
+  "play-growth": async () => {
+    await runPlayGrowth();
   },
 };
 

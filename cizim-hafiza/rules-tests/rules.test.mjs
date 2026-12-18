@@ -757,6 +757,41 @@ await check("a player cannot mark a report seen", assertFails(updateDoc(doc(db("
   await check("an unknown command type is refused", assertFails(setDoc(doc(reviewer(), "adminCommands", "t4"), { ...test, type: "admin_wipe" })));
 }
 
+// Google Play's reviews, vitals and growth figures (functions/src/playReviews.ts, playVitals.ts, playGrowth.ts).
+{
+  await seed(["playReviews", "gp:1"], { author: "A", stars: 2, text: "Çöküyor", status: "pending", draft: "Üzgünüz", updatedAt: 1 });
+  const approve = { status: "approved", replyText: "Çok üzgünüz, düzelttik.", decidedBy: "dev@example.com", decidedAt: 5 };
+  await check("the developer reads the reviews", assertSucceeds(getDoc(doc(reviewer(), "playReviews", "gp:1"))));
+  await check("a player cannot read the reviews' desk", assertFails(getDoc(doc(db("u1"), "playReviews", "gp:1"))));
+  await check("the developer approves a reply", assertSucceeds(updateDoc(doc(reviewer(), "playReviews", "gp:1"), approve)));
+  await check("an approved reply has text", assertFails(updateDoc(doc(reviewer(), "playReviews", "gp:1"), { ...approve, replyText: "", decidedAt: 6 })));
+  await check("a reply fits Play's 350 characters", assertFails(updateDoc(doc(reviewer(), "playReviews", "gp:1"), { ...approve, replyText: "x".repeat(351), decidedAt: 6 })));
+  await check("the developer skips a review", assertSucceeds(updateDoc(doc(reviewer(), "playReviews", "gp:1"), { status: "skipped", decidedBy: "dev@example.com", decidedAt: 7 })));
+  await check("and puts it back", assertSucceeds(updateDoc(doc(reviewer(), "playReviews", "gp:1"), { status: "pending", decidedBy: "dev@example.com", decidedAt: 8 })));
+  await check("the app cannot mark a review answered", assertFails(updateDoc(doc(reviewer(), "playReviews", "gp:1"), { status: "replied", decidedBy: "d", decidedAt: 9 })));
+  await check("the review itself stays as Play gave it", assertFails(updateDoc(doc(reviewer(), "playReviews", "gp:1"), { ...approve, stars: 5, decidedAt: 9 })));
+  await check("a player cannot approve a reply", assertFails(updateDoc(doc(db("u1"), "playReviews", "gp:1"), approve)));
+  await check("reviews come from Play only", assertFails(setDoc(doc(reviewer(), "playReviews", "gp:2"), { stars: 5, status: "pending" })));
+  await check("nor are they deleted from the app", assertFails(deleteDoc(doc(reviewer(), "playReviews", "gp:1"))));
+  await check("the developer switches automatic thank-yous off", assertSucceeds(setDoc(doc(reviewer(), "playMeta", "settings"), { autoReply: false, updatedAt: 1 }, { merge: true })));
+  await check("and the crash issues", assertSucceeds(setDoc(doc(reviewer(), "playMeta", "settings"), { fileIssues: false, updatedAt: 2 }, { merge: true })));
+  await check("the switches are true or false", assertFails(setDoc(doc(reviewer(), "playMeta", "settings"), { autoReply: "no", updatedAt: 3 })));
+  await check("the settings carry nothing else", assertFails(setDoc(doc(reviewer(), "playMeta", "settings"), { autoReply: true, updatedAt: 3, extra: 1 })));
+  await check("the reviews' summary is the job's", assertFails(setDoc(doc(reviewer(), "playMeta", "reviews"), { pending: 0 })));
+  await check("a player cannot switch the replies", assertFails(setDoc(doc(db("u1"), "playMeta", "settings"), { autoReply: true, updatedAt: 1 })));
+  await seed(["vitals", "summary"], { lastRunAt: 1 });
+  await check("the developer reads the vitals", assertSucceeds(getDoc(doc(reviewer(), "vitals", "summary"))));
+  await check("a player cannot read them", assertFails(getDoc(doc(db("u1"), "vitals", "summary"))));
+  await check("the vitals are written by the job only", assertFails(setDoc(doc(reviewer(), "vitals", "summary"), { lastRunAt: 2 })));
+  const config = { playBucket: "pubsite_prod_rev_01234567890987654321", ga4Property: "123456789", updatedAt: 1 };
+  await check("the developer sets where the growth figures come from", assertSucceeds(setDoc(doc(reviewer(), "growth", "config"), config)));
+  await check("either may be left empty", assertSucceeds(setDoc(doc(reviewer(), "growth", "config"), { ...config, playBucket: "", updatedAt: 2 })));
+  await check("only one of Play's report buckets", assertFails(setDoc(doc(reviewer(), "growth", "config"), { ...config, playBucket: "someone-elses-bucket" })));
+  await check("the property is its number", assertFails(setDoc(doc(reviewer(), "growth", "config"), { ...config, ga4Property: "G-ABC123" })));
+  await check("the growth summary is the job's", assertFails(setDoc(doc(reviewer(), "growth", "summary"), { lastRunAt: 1 })));
+  await check("a player cannot read the growth figures", assertFails(getDoc(doc(db("u1"), "growth", "config"))));
+}
+
 await env.cleanup();
 console.log(failures ? `\n${failures} FAILED` : "\nall passed");
 process.exit(failures ? 1 : 0);

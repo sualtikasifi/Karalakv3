@@ -241,6 +241,20 @@
           "order": "DESCENDING"
         }
       ]
+    },
+    {
+      "collectionGroup": "playReviews",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "status",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "modified",
+          "order": "DESCENDING"
+        }
+      ]
     }
   ],
   "fieldOverrides": [
