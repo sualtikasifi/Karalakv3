@@ -64,7 +64,9 @@ data class PlayerDetails(
     /** This month's XP and gold by source, from the cloud save (null when that save carries none: a player who has not updated or is not signed in). */
     val earnedPeriod: Long? = null,
     val xpSources: Map<String, Long>? = null,
-    val goldSources: Map<String, Long>? = null
+    val goldSources: Map<String, Long>? = null,
+    /** This month's gold spent by sink (EarnLog.out), from app versions that count it. */
+    val goldOut: Map<String, Long>? = null
 )
 
 /** A coupon this account redeemed. */
@@ -195,7 +197,12 @@ class PlayerAdmin @Inject constructor(
      * rejected round writes, see PenaltyRepositoryImpl): [xp] and [gold] taken back, and by [action] no lock, the next lockout or a
      * permanent one. Audited in the same write. Nothing is taken beyond what the account holds: the app floors at zero.
      */
-    suspend fun penalize(uid: String, action: Action, xp: Int, gold: Int, reason: String, notice: com.sualtikasifi.cizimhafiza.domain.model.ViolationNotice? = null): Result<Unit> = runCatching {
+    suspend fun penalize(
+        uid: String, action: Action, xp: Int, gold: Int, reason: String,
+        notice: com.sualtikasifi.cizimhafiza.domain.model.ViolationNotice? = null,
+        /** More writes for the same batch (the economy watchdog closes its finding with the penalty: both land or neither). */
+        also: ((WriteBatch) -> Unit)? = null
+    ): Result<Unit> = runCatching {
         require(xp in 0..MAX_REVOKE && gold in 0..MAX_REVOKE) { "Miktar geçersiz" }
         // a reason alone is a warning: nothing taken, no strike, but the player is told why
         require(action != Action.REVOKE || xp + gold > 0 || notice != null) { "Geri alınacak bir miktar yaz ya da bir sebep seç" }
@@ -224,7 +231,23 @@ class PlayerAdmin @Inject constructor(
             Action.BAN -> "kalıcı ban"
         }
         AdminAudit.add(firestore, batch, auth.currentUser?.email, "penalty-$what".take(40), uid, "$what: XP $xp, altın $gold — ${reason.take(60)}")
+        also?.invoke(batch)
         batch.commit().await()
+    }
+
+    /** The signed-in reviewer's address, as the audit log and the economy watchdog's closings record it. */
+    val reviewer: String get() = auth.currentUser?.email.orEmpty()
+
+    /** Whether [uid] may play gold wagers (users/{uid}.stakeBan, which the rules let only the reviewer change); null when unreadable. */
+    suspend fun stakeBanned(uid: String): Boolean? =
+        runCatching { firestore.collection("users").document(uid).get().await().getBoolean("stakeBan") == true }.getOrNull()
+
+    /** Switches [uid]'s gold wagers off ([banned]) or back on, audited; [also] adds writes to the same batch. */
+    suspend fun setStakeBan(uid: String, banned: Boolean, detail: String, also: ((WriteBatch) -> Unit)? = null): Result<Unit> = runCatching {
+        audited(if (banned) "stake-ban" else "stake-unban", uid, detail) { batch ->
+            batch.update(firestore.collection("users").document(uid), "stakeBan", banned)
+            also?.invoke(batch)
+        }
     }
 
     /** Lifts every lock still running on the account and takes one strike back for each. */
@@ -384,7 +407,8 @@ class PlayerAdmin @Inject constructor(
             queueRuns = queue.await(),
             earnedPeriod = save?.getLong("earnedPeriod"),
             xpSources = save?.let { sourcesOf(it.get("xpSources")) },
-            goldSources = save?.let { sourcesOf(it.get("goldSources")) }
+            goldSources = save?.let { sourcesOf(it.get("goldSources")) },
+            goldOut = save?.let { sourcesOf(it.get("goldOut")) }
         )
     }
 

@@ -8,7 +8,6 @@ import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.RectF
-import com.sualtikasifi.cizimhafiza.R
 import com.sualtikasifi.cizimhafiza.domain.model.DrawingStroke
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.contentOrNull
@@ -89,12 +88,12 @@ object RiddleStory {
     fun render(context: Context, assets: StudioAssets, strokes: List<DrawingStroke>): Bitmap {
         val out = Bitmap.createBitmap(W, H, Bitmap.Config.ARGB_8888)
         val c = Canvas(out)
-        val template = BitmapFactory.decodeResource(context.resources, R.drawable.story_bilbakalim)
-        if (template != null) {
-            // 1 : 1, the template is the story's size
-            c.drawBitmap(template, 0f, 0f, null)
-            template.recycle()
-        } else c.drawColor(Color.rgb(0xF4, 0xD4, 0x9A))
+        // one of the studio's own files on karalak.com (StudioFiles): a story without its board is no use, so no fallback
+        val template = StudioFiles.get(context, StudioFiles.STORY_BILBAKALIM)?.let { BitmapFactory.decodeFile(it.path) }
+            ?: error("Bil Bakalım şablonu indirilemedi; internete bağlanıp tekrar dene")
+        // 1 : 1, the template is the story's size
+        c.drawBitmap(template, 0f, 0f, null)
+        template.recycle()
         drawStrokes(c, strokes, PAPER)
         return out
     }

@@ -64,11 +64,17 @@ class MainActivity : AppCompatActivity() {
     /** A duel notification was tapped and the duels page has not been opened for it yet (see [DUEL_NOTIFICATION_EXTRA]). */
     private val openDuelsRequested = kotlinx.coroutines.flow.MutableStateFlow(false)
 
+    /** A developer alert was tapped and the panel has not been opened for it yet (see [ADMIN_TAB_EXTRA]). */
+    private val openPanelRequested = kotlinx.coroutines.flow.MutableStateFlow(false)
+
     companion object {
         private const val TAG = "MainActivity"
 
         /** Put on the intent of a duel notification (see FriendInviteMessagingService): the tap should land on the duels page. */
         const val DUEL_NOTIFICATION_EXTRA = "open_duels"
+
+        /** Put on the intent of a developer alert (see DeveloperAlerts): the developer panel page it opens, a ReportsTab name. */
+        const val ADMIN_TAB_EXTRA = "open_panel_tab"
 
         /** The system splash rising off the opening scene. */
         const val SPLASH_CURTAIN_MILLIS = 160L
@@ -209,6 +215,23 @@ class MainActivity : AppCompatActivity() {
                                 kotlinx.coroutines.delay(1_000)
                             }
                             openDuelsRequested.value = false
+                        }
+                    }
+                    // A tapped developer alert opens the developer panel (behind its own passcode), which then turns to the page
+                    // the alert named (DeveloperAlerts.pendingTab, taken by DrawingReportsScreen).
+                    if (appReady) LaunchedEffect(Unit) {
+                        openPanelRequested.collect { requested ->
+                            if (!requested) return@collect
+                            repeat(60) {
+                                val nav = navController
+                                if (nav != null && settingsRepository.tutorialCompleted && !legalConsentStore.needsPrompt) {
+                                    openPanelRequested.value = false
+                                    nav.navigate(com.sualtikasifi.cizimhafiza.presentation.navigation.Screen.DrawingReports) { launchSingleTop = true }
+                                    return@collect
+                                }
+                                kotlinx.coroutines.delay(1_000)
+                            }
+                            openPanelRequested.value = false
                         }
                     }
                     com.sualtikasifi.cizimhafiza.presentation.common.XpFlyOverlay()
@@ -368,6 +391,12 @@ class MainActivity : AppCompatActivity() {
             // Taken off, so the same intent is not read again (a recreate, or the next return to the app).
             intent.removeExtra(DUEL_NOTIFICATION_EXTRA)
             openDuelsRequested.value = true
+        }
+        // A developer alert's tap asks for a page of the developer panel, the same way.
+        intent?.getStringExtra(ADMIN_TAB_EXTRA)?.let { tab ->
+            intent.removeExtra(ADMIN_TAB_EXTRA)
+            com.sualtikasifi.cizimhafiza.notifications.DeveloperAlerts.pendingTab.value = tab
+            openPanelRequested.value = true
         }
     }
 }

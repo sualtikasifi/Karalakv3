@@ -69,6 +69,7 @@ fun violationReasonText(reason: ViolationReason): Int = when (reason) {
     ViolationReason.EMPTY -> R.string.violation_reason_empty
     ViolationReason.PERSONAL -> R.string.violation_reason_personal
     ViolationReason.NAME -> R.string.violation_reason_name
+    ViolationReason.CHEAT -> R.string.violation_reason_cheat
 }
 
 /**

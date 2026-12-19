@@ -44,6 +44,11 @@ class ProgressSnapshotTest {
         goldBalance = 640,
         ownedStoreIds = listOf("pen:COPPER"),
         jokerCounts = listOf("FIRST_LETTER:3", "EXTRA_TIME:1"),
+        // what the economy watchdog reads: this month's earning and spending, and which copy of the wallet wrote it
+        earnedPeriod = 24_323L,
+        goldSources = mapOf("game" to 410L, "daily" to 60L),
+        goldOut = mapOf("store" to 250L, "stake" to 100L),
+        walletId = "k3v9q2m8x1p4z7w0",
         backedUpAt = 1_757_000_000_000L
     )
 

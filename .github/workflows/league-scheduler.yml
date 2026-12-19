@@ -17,7 +17,8 @@ on:
   schedule:
     # Global leaderboard digest: every hour, at :17 — GitHub delays or drops runs scheduled at the top of the hour.
     - cron: "17 * * * *"
-    # Abandoned-room cleanup: Istanbul ~04:07. Never on the hour: GitHub delays or drops runs scheduled at :00.
+    # Nightly cleanup (abandoned rooms, expired links, dormant streaks, duels idle for 30 days): Istanbul ~04:07.
+    # Never on the hour: GitHub delays or drops runs scheduled at :00.
     - cron: "7 1 * * *"
     # League period finalize: runs daily and no-ops unless the month just
     # rolled over (see runFinalizeLeaguePeriod's idempotency guard), so an
@@ -28,10 +29,15 @@ on:
     - cron: "13 0 * * *"
     # Account deletions requested in the apps: Istanbul ~05:37.
     - cron: "37 2 * * *"
-    # What the developer panel asked for (gifts, broadcast pushes, planned XP events): hourly, at :47.
+    # What the developer panel asked for (gifts, broadcast pushes, planned XP events): hourly, at :47. With it Google
+    # Play's reviews (play-reviews), then the developer's phone alerts and, once a day from 09:00 Istanbul, the morning
+    # digest (admin-watch, see adminAlerts.ts).
     - cron: "47 * * * *"
-    # Statistics roll-up for the panel: Istanbul ~03:53, after the UTC day has closed.
+    # Statistics roll-up for the panel: Istanbul ~03:53, after the UTC day has closed. With it Play's crash and ANR
+    # figures (play-vitals) and the growth reports (play-growth), so the morning digest has them.
     - cron: "53 0 * * *"
+    # Economy watchdog: Istanbul ~04:29, after the roll-up (it reads the day's ad outliers from it).
+    - cron: "29 1 * * *"
   workflow_dispatch:
     inputs:
       task:
@@ -50,10 +56,20 @@ on:
           - notify-duels
           - refresh-coupons
           - prune-coupons
+          - economy-watch
+          - admin-watch
+          - admin-digest
+          - play-reviews
+          - play-vitals
+          - play-growth
 
 jobs:
   run-task:
     runs-on: ubuntu-latest
+    # play-vitals opens a GitHub issue for a crash that hits several players (functions/src/playVitals.ts).
+    permissions:
+      contents: read
+      issues: write
     defaults:
       run:
         working-directory: cizim-hafiza/functions
@@ -92,9 +108,10 @@ jobs:
             "10 21 * * *") echo "task=finalize-league-period" >> "$GITHUB_OUTPUT" ;;
             "13 0 * * *") echo "task=grant-referral-rewards" >> "$GITHUB_OUTPUT" ;;
             "37 2 * * *") echo "task=process-deletions" >> "$GITHUB_OUTPUT" ;;
-            # with it, a push goes out when a new coupon code has appeared
-            "47 * * * *") echo "task=process-admin-commands refresh-coupons" >> "$GITHUB_OUTPUT" ;;
-            "53 0 * * *") echo "task=rollup-stats prune-coupons" >> "$GITHUB_OUTPUT" ;;
+            # with it, a push goes out when a new coupon code has appeared; admin-watch last, so it sees this run's results
+            "47 * * * *") echo "task=process-admin-commands refresh-coupons play-reviews admin-watch" >> "$GITHUB_OUTPUT" ;;
+            "53 0 * * *") echo "task=rollup-stats prune-coupons play-vitals play-growth" >> "$GITHUB_OUTPUT" ;;
+            "29 1 * * *") echo "task=economy-watch" >> "$GITHUB_OUTPUT" ;;
             *) echo "Unrecognized schedule: ${{ github.event.schedule }}"; exit 1 ;;
           esac
 
@@ -108,3 +125,4 @@ jobs:
           exit $failed
         env:
           GOOGLE_APPLICATION_CREDENTIALS: ${{ github.workspace }}/service-account.json
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

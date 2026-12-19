@@ -190,6 +190,8 @@ internal fun StudioViewModel.loadReal() {
         loadHowto(prefs.getBoolean(HOWTO_ON, true))
         // what was kept from last time is only a first look; the pool is read again right away
         ensureRecentFresh()
+        // "Hafıza Testi" deals from these drawings as soon as they are here
+        ensureMemoryDeal()
     }
 }
 
@@ -498,8 +500,12 @@ fun StudioViewModel.refreshRecent() {
         read.onSuccess { list ->
             withContext(Dispatchers.IO) { runCatching { realStore.saveRecent(list) } }
             updateReal { it.copy(recent = list, loadingRecent = false, recentSynced = true, recentError = if (list.isEmpty()) "Havuzda çizim bulunamadı." else null) }
+            ensureMemoryDeal()
+            // the players' recall rate is quoted only from a list read in this session
+            if (_state.value.format == StudioFormat.Memory) refreshPreview()
         }.onFailure { e ->
             updateReal { it.copy(loadingRecent = false, recentError = "Okunamadı: ${e.message}") }
+            ensureMemoryDeal()
         }
     }
 }
@@ -1173,7 +1179,8 @@ fun StudioViewModel.logPost() {
     val item = r.library.find { it.id == f.sampleId } ?: return
     val now = System.currentTimeMillis()
     if (item.posts.any { it.platform == r.platform.name && now - it.postedAt < POST_SAME_MS }) return
-    val post = VideoPost(java.util.UUID.randomUUID().toString(), r.platform.name, now, f.hook.text.trim(), f.opening.name)
+    // "Tom Curtis" says no hook: its line over the top is what the viewer reads first, so it stands for the hook
+    val post = VideoPost(java.util.UUID.randomUUID().toString(), r.platform.name, now, f.hook.text.trim().ifBlank { f.topLine.trim() }, f.opening.name)
     updateLibraryItem(item.id) { it.copy(posts = listOf(post) + it.posts) }
 }
 

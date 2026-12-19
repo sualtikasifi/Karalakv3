@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { capPerDevice, returnRate, planBroadcast, weekTopic, staleStatDays } from "../lib/adminTasks.js";
+import { capPerDevice, returnRate, planBroadcast, weekTopic, staleStatDays, fallbackMayRun, FALLBACK_GRACE_MS } from "../lib/adminTasks.js";
 
 test("a device's counters are held to what one phone can produce in a day", () => {
   assert.equal(capPerDevice("app__open__count", 5), 5);
@@ -132,4 +132,18 @@ test("a code is due for deletion a week after it ended, or after it was made and
   assert.equal(couponDue({ expiresAt: 0, maxUses: 5, usedCount: 5, createdAt: now - 1000 }, now), false);
   // a code with no end and uses left is never deleted
   assert.equal(couponDue({ expiresAt: 0, maxUses: 5, usedCount: 4, createdAt: 1 }, now), false);
+});
+
+test("the hourly fallback leaves a command to the worker until it has been due for the grace", () => {
+  const now = Date.parse("2026-12-17T12:00:00Z");
+  // made a minute ago: the worker's (it runs every five minutes)
+  assert.equal(fallbackMayRun(now - 60_000, 0, now), false);
+  // made long ago and still waiting: the worker is down, so this job runs it
+  assert.equal(fallbackMayRun(now - FALLBACK_GRACE_MS, 0, now), true);
+  // held for a send time: counted from that time, not from when it was made
+  assert.equal(fallbackMayRun(now - 86_400_000, now - 60_000, now), false);
+  assert.equal(fallbackMayRun(now - 86_400_000, now + 60_000, now), false);
+  assert.equal(fallbackMayRun(now - 86_400_000, now - FALLBACK_GRACE_MS, now), true);
+  // no creation time known: only the send time decides
+  assert.equal(fallbackMayRun(0, 0, now), true);
 });

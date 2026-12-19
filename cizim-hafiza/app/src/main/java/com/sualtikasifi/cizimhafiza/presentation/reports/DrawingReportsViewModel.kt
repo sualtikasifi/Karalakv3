@@ -71,7 +71,7 @@ data class RefusedRound(
 /** What a swipe on the review card means (see SwipeQueue). */
 enum class SwipeAction { Approve, Dismiss, Reject }
 
-enum class ReportsTab { Dashboard, Assistant, Tools, Studio, Queue, Pool, Feedback, Reports, Detector, League, XpEvent, DailyChallenge, Stats, Funnel, Coupons, Locks, Runes, TitleNudge, Update, PlayerReports, Players, Economy, Announce, Push, Jobs, Audit, ApiKeys }
+enum class ReportsTab { Dashboard, Assistant, Tools, Studio, Queue, Pool, Feedback, Reports, Detector, League, XpEvent, DailyChallenge, Stats, Funnel, Coupons, Locks, Runes, TitleNudge, Update, PlayerReports, Players, Economy, EconWatch, Announce, Push, Jobs, Alerts, Audit, ApiKeys, PlayReviews, Vitals, Growth }
 
 /**
  * One scrolling list of runs — the queue or the pool — and where it is up to.
@@ -283,7 +283,8 @@ class DrawingReportsViewModel @Inject constructor(
             ReportsTab.League -> if (!_uiState.value.leagueLoaded) loadLeagueConfig()
             ReportsTab.XpEvent -> loadXpEvent()
             ReportsTab.Stats, ReportsTab.Funnel, ReportsTab.Coupons, ReportsTab.Locks, ReportsTab.Runes, ReportsTab.TitleNudge, ReportsTab.Update,
-            ReportsTab.PlayerReports, ReportsTab.Players, ReportsTab.Economy, ReportsTab.Announce, ReportsTab.Push, ReportsTab.Jobs, ReportsTab.Audit, ReportsTab.ApiKeys,
+            ReportsTab.PlayerReports, ReportsTab.Players, ReportsTab.Economy, ReportsTab.EconWatch, ReportsTab.Announce, ReportsTab.Push, ReportsTab.Jobs, ReportsTab.Alerts, ReportsTab.Audit, ReportsTab.ApiKeys,
+            ReportsTab.PlayReviews, ReportsTab.Vitals, ReportsTab.Growth,
             ReportsTab.Dashboard, ReportsTab.Assistant, ReportsTab.Tools, ReportsTab.Studio -> Unit // these panels load themselves
             ReportsTab.DailyChallenge -> if (!_uiState.value.dailyChallengeLoaded) loadDailyChallengeQueue()
             else -> if (!_uiState.value.evidenceLoaded) loadEvidence()
@@ -556,6 +557,33 @@ class DrawingReportsViewModel @Inject constructor(
     /** Deletes every picked report (the screen asks first), audited in the same write. */
     fun deleteSelectedFeedback() {
         val ids = _uiState.value.feedbackSelection
+        if (ids.isEmpty()) return
+        viewModelScope.launch {
+            bugReportRepository.deleteReportsAudited(ids.toList())
+                .onSuccess { removeFeedbackLocally(ids) }
+                .onFailure { e -> failDecision(e) }
+        }
+    }
+
+    /** Picks or drops a whole card of the inbox (a report and its look-alikes) with one long press. */
+    fun toggleFeedbackGroup(ids: Set<String>) {
+        val sel = _uiState.value.feedbackSelection
+        _uiState.value = _uiState.value.copy(feedbackSelection = if (sel.containsAll(ids)) sel - ids else sel + ids)
+    }
+
+    /** Marks a card's reports seen: those not seen yet, in one write. */
+    fun markFeedbackSeen(ids: Set<String>) {
+        val unseen = _uiState.value.feedback.filter { it.report.id in ids && !it.report.isSeen }.map { it.report.id }
+        if (unseen.isEmpty()) return
+        viewModelScope.launch {
+            bugReportRepository.markSeenMany(unseen)
+                .onSuccess { markSeenLocally(unseen.toSet()) }
+                .onFailure { e -> failDecision(e) }
+        }
+    }
+
+    /** Deletes a card's reports, a report and its look-alikes (the screen asks first), audited in the same write. */
+    fun deleteFeedback(ids: Set<String>) {
         if (ids.isEmpty()) return
         viewModelScope.launch {
             bugReportRepository.deleteReportsAudited(ids.toList())
@@ -1063,14 +1091,17 @@ class DrawingReportsViewModel @Inject constructor(
         if (raw.isBlank()) emptyList() else json.decodeFromString<List<List<DrawingPoint>>>(raw)
     }.getOrDefault(emptyList())
 
-    private companion object {
+    companion object {
         /** Enough to see a pattern, few enough to stay one cheap read. */
-        const val REPORTS_SHOWN = 60
+        private const val REPORTS_SHOWN = 60
 
         /** One attempt per player per day — this is never going to be a deep backlog. */
-        const val DAILY_CHALLENGE_SHOWN = 100
+        private const val DAILY_CHALLENGE_SHOWN = 100
 
-        /** Plain text, no drawings — a page of these is cheap. */
-        const val FEEDBACK_SHOWN = 50
+        /**
+         * Plain text, no drawings — a page of these is cheap. Enough for a week's inbox, so the panel's sorting (look-alikes
+         * folded together, the week's top subjects: FeedbackTriage) sees the whole week rather than its last day.
+         */
+        const val FEEDBACK_SHOWN = 150
     }
 }

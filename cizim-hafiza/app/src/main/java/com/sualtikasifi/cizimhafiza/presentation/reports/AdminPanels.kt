@@ -15,6 +15,7 @@ import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.Campaign
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Undo
+import androidx.compose.material.icons.filled.Translate
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.CloudOff
 import androidx.compose.material.icons.filled.Refresh
@@ -74,6 +75,8 @@ import com.sualtikasifi.cizimhafiza.presentation.reports.console.ConsoleChip
 import com.sualtikasifi.cizimhafiza.util.EconomyConfig
 import com.sualtikasifi.cizimhafiza.util.PlayerAdmin
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dagger.hilt.android.qualifiers.ApplicationContext
+import android.content.Context
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -269,6 +272,8 @@ internal fun SaveBar(text: String, enabled: Boolean, busy: Boolean, onClick: () 
 // ---------------------------------------------------------------- announcement
 
 private val LANGS = listOf("tr" to "Türkçe", "en" to "English", "pt" to "Português", "es" to "Español")
+private const val ANNOUNCE_TITLE = 60
+private const val ANNOUNCE_BODY = 400
 
 data class AnnounceState(
     val lang: String = "tr",
@@ -277,11 +282,16 @@ data class AnnounceState(
     val active: Boolean = false,
     val days: String = "7",
     val busy: Boolean = false,
-    val message: String? = null
+    val message: String? = null,
+    /** "4 dile çevir" is writing the other languages. */
+    val translating: Boolean = false,
+    /** The titles and texts as they were before the last translation, for its undo. */
+    val beforeTranslate: Pair<Map<String, String>, Map<String, String>>? = null
 )
 
 @HiltViewModel
 class AnnounceViewModel @Inject constructor(
+    @ApplicationContext private val context: Context,
     private val firestore: FirebaseFirestore,
     private val admin: PlayerAdmin
 ) : ViewModel() {
@@ -300,6 +310,35 @@ class AnnounceViewModel @Inject constructor(
 
     fun edit(block: AnnounceState.() -> AnnounceState) = _state.update { it.block().copy(message = null) }
 
+    /** Fills the other three languages from the one being edited, with the developer's own AI key; the old texts stay one tap away. */
+    fun translate() {
+        val s = _state.value
+        if (s.translating || s.busy) return
+        val from = s.lang
+        val source = PushText(s.titles[from].orEmpty(), s.bodies[from].orEmpty())
+        _state.update { it.copy(translating = true, message = null) }
+        viewModelScope.launch {
+            PanelTranslate.run(context, from, source, ANNOUNCE_TITLE, ANNOUNCE_BODY)
+                .onSuccess { t ->
+                    _state.update {
+                        it.copy(
+                            translating = false,
+                            beforeTranslate = it.titles to it.bodies,
+                            titles = it.titles + t.texts.mapValues { (_, v) -> v.title },
+                            bodies = it.bodies + t.texts.mapValues { (_, v) -> v.body },
+                            message = PanelTranslate.doneMessage(from, t)
+                        )
+                    }
+                }
+                .onFailure { e -> _state.update { it.copy(translating = false, message = "Çevrilemedi: ${e.message ?: "bilinmeyen hata"}") } }
+        }
+    }
+
+    fun undoTranslate() = _state.update { s ->
+        val before = s.beforeTranslate ?: return@update s
+        s.copy(titles = before.first, bodies = before.second, beforeTranslate = null, message = "Çeviriden önceki metinler geri geldi.")
+    }
+
     fun publish(active: Boolean) {
         val s = _state.value
         if (s.busy) return
@@ -307,12 +346,19 @@ class AnnounceViewModel @Inject constructor(
             _state.update { it.copy(message = "Türkçe metin zorunlu (diğer diller boşsa Türkçe gösterilir).") }
             return
         }
+        val long = PanelTranslate.tooLong(
+            LANGS.associate { (l, _) -> l to PushText(s.titles[l].orEmpty().trim(), s.bodies[l].orEmpty().trim()) }, ANNOUNCE_TITLE, ANNOUNCE_BODY
+        )
+        if (active && long.isNotEmpty()) {
+            _state.update { it.copy(message = "Sınırı aşıyor: ${long.joinToString(", ")}. Kısalt, sonra yayınla.") }
+            return
+        }
         val days = s.days.toIntOrNull() ?: 0
         val now = System.currentTimeMillis()
         val texts = LANGS.mapNotNull { (l, _) ->
             val t = s.titles[l].orEmpty().trim()
             val b = s.bodies[l].orEmpty().trim()
-            if (t.isEmpty() && b.isEmpty()) null else l to mapOf("title" to t.take(60), "body" to b.take(400))
+            if (t.isEmpty() && b.isEmpty()) null else l to mapOf("title" to t.take(ANNOUNCE_TITLE), "body" to b.take(ANNOUNCE_BODY))
         }.toMap()
         _state.update { it.copy(busy = true, message = null) }
         viewModelScope.launch {
@@ -364,17 +410,23 @@ internal fun AnnouncePanel(viewModel: AnnounceViewModel = hiltViewModel()) {
                 onSelect = { l -> viewModel.edit { copy(lang = l) } },
                 modifier = Modifier.fillMaxWidth()
             )
+            Spacer(Modifier.height(10.dp))
+            TranslateRow(
+                from = state.lang, busy = state.translating, enabled = !state.busy, canUndo = state.beforeTranslate != null,
+                onTranslate = viewModel::translate, onUndo = viewModel::undoTranslate
+            )
             Spacer(Modifier.height(12.dp))
+            // a translation may come back longer than the limit: the field lets it stay, says so, and publishing waits
             ConsoleTextField(
                 value = state.titles[state.lang].orEmpty(),
-                onValueChange = { v -> viewModel.edit { copy(titles = titles + (lang to v.take(60))) } },
-                label = "Başlık", supporting = "${state.titles[state.lang].orEmpty().length}/60", modifier = Modifier.fillMaxWidth()
+                onValueChange = { v -> viewModel.edit { copy(titles = titles + (lang to v.take(ANNOUNCE_TITLE * 2))) } },
+                label = "Başlık", supporting = PushForm.counter(state.titles[state.lang].orEmpty().length, ANNOUNCE_TITLE), modifier = Modifier.fillMaxWidth()
             )
             Spacer(Modifier.height(10.dp))
             ConsoleTextField(
                 value = state.bodies[state.lang].orEmpty(),
-                onValueChange = { v -> viewModel.edit { copy(bodies = bodies + (lang to v.take(400))) } },
-                label = "Metin", singleLine = false, minLines = 4, supporting = "${state.bodies[state.lang].orEmpty().length}/400",
+                onValueChange = { v -> viewModel.edit { copy(bodies = bodies + (lang to v.take(ANNOUNCE_BODY * 2))) } },
+                label = "Metin", singleLine = false, minLines = 4, supporting = PushForm.counter(state.bodies[state.lang].orEmpty().length, ANNOUNCE_BODY),
                 modifier = Modifier.fillMaxWidth()
             )
             Spacer(Modifier.height(10.dp))
@@ -385,7 +437,7 @@ internal fun AnnouncePanel(viewModel: AnnounceViewModel = hiltViewModel()) {
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), modifier = Modifier.fillMaxWidth()
             )
             Spacer(Modifier.height(14.dp))
-            ConsoleButton("Yayınla", { viewModel.publish(true) }, Modifier.fillMaxWidth(), enabled = !state.busy, loading = state.busy, icon = Icons.Filled.Campaign)
+            ConsoleButton("Yayınla", { viewModel.publish(true) }, Modifier.fillMaxWidth(), enabled = !state.busy && !state.translating, loading = state.busy, icon = Icons.Filled.Campaign)
         }
         state.message?.let { ConsoleNotice(it, kind = noticeKindOf(it)) }
     }
@@ -407,7 +459,11 @@ data class PushState(
     val whenSend: PushWhen = PushWhen.Now,
     val busy: Boolean = false,
     val message: String? = null,
-    val recent: List<String> = emptyList()
+    val recent: List<String> = emptyList(),
+    /** "4 dile çevir" is writing the other languages. */
+    val translating: Boolean = false,
+    /** The Turkish title and text and the other languages as they were before the last translation, for its undo. */
+    val beforeTranslate: Triple<String, String, Map<String, PushText>>? = null
 ) {
     /** The title and text being edited, whichever language that is. */
     val shown: PushText get() = if (lang == "tr") PushText(title, body) else extra[lang] ?: PushText()
@@ -415,6 +471,7 @@ data class PushState(
 
 @HiltViewModel
 class PushViewModel @Inject constructor(
+    @ApplicationContext private val context: Context,
     private val firestore: FirebaseFirestore,
     private val auth: FirebaseAuth,
     private val admin: PlayerAdmin
@@ -431,6 +488,36 @@ class PushViewModel @Inject constructor(
             val now = extra[lang] ?: PushText()
             copy(extra = extra + (lang to PushText(title ?: now.title, body ?: now.body)))
         }
+    }
+
+    /** Fills the other three languages from the one being edited, with the developer's own AI key; the old texts stay one tap away. */
+    fun translate() {
+        val s = _state.value
+        if (s.translating || s.busy) return
+        val from = s.lang
+        _state.update { it.copy(translating = true, message = null) }
+        viewModelScope.launch {
+            PanelTranslate.run(context, from, s.shown, PushForm.MAX_TITLE, PushForm.MAX_BODY)
+                .onSuccess { t ->
+                    _state.update {
+                        val tr = t.texts["tr"]
+                        it.copy(
+                            translating = false,
+                            beforeTranslate = Triple(it.title, it.body, it.extra),
+                            title = tr?.title ?: it.title,
+                            body = tr?.body ?: it.body,
+                            extra = it.extra + t.texts.filterKeys { k -> k != "tr" },
+                            message = PanelTranslate.doneMessage(from, t)
+                        )
+                    }
+                }
+                .onFailure { e -> _state.update { it.copy(translating = false, message = "Çevrilemedi: ${e.message ?: "bilinmeyen hata"}") } }
+        }
+    }
+
+    fun undoTranslate() = _state.update { s ->
+        val before = s.beforeTranslate ?: return@update s
+        s.copy(title = before.first, body = before.second, extra = before.third, beforeTranslate = null, message = "Çeviriden önceki metinler geri geldi.")
     }
 
     fun loadRecent() {
@@ -467,8 +554,8 @@ class PushViewModel @Inject constructor(
                 }
             }.onSuccess {
                 _state.update {
-                    PushState(message = "Sıraya alındı. Zamanlanmış iş her saat başı çalışır" +
-                        (if (dueAt > 0L) " ve ${stamp(dueAt)}'ten sonraki ilk çalışmada gönderir" else "") +
+                    PushState(message = "Sıraya alındı. Panel komutları beş dakikada bir işlenir" +
+                        (if (dueAt > 0L) "; ${stamp(dueAt)}'ten sonraki ilk turda gönderilir" else "") +
                         "; gönderilince aşağıda “gönderildi” yazar.")
                 }
                 loadRecent()
@@ -500,12 +587,34 @@ class PushViewModel @Inject constructor(
                 _state.update {
                     it.copy(
                         busy = false,
-                        message = "Test sıraya alındı: bu telefona bir sonraki saatlik çalışmada (en geç yaklaşık bir saat) gelir. " +
-                            "Hemen görmek için GitHub'da “League scheduled tasks” işini process-admin-commands ile elle çalıştır."
+                        message = "Test sıraya alındı: birkaç dakika içinde bu telefona gelir (panel komutları beş dakikada bir işlenir)."
                     )
                 }
             }.onFailure { _state.update { it.copy(busy = false, message = "Yazılamadı (internet ya da yetki).") } }
         }
+    }
+}
+
+/**
+ * "4 dile çevir" under a form's language picker: from the language being edited into the game's other three, in its own
+ * words (PanelTranslate). Nothing is sent: the texts land in their fields to be read, and the undo puts the old ones back.
+ */
+@Composable
+internal fun TranslateRow(from: String, busy: Boolean, enabled: Boolean, canUndo: Boolean, onTranslate: () -> Unit, onUndo: () -> Unit) {
+    Column(Modifier.fillMaxWidth()) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            ConsoleButton(
+                "4 dile çevir", onTranslate, enabled = enabled && !busy, loading = busy, icon = Icons.Filled.Translate,
+                height = 36.dp, style = ConsoleButtonStyle.Tonal
+            )
+            if (canUndo) {
+                ConsoleButton("Çeviriyi geri al", onUndo, enabled = !busy, icon = Icons.Filled.Undo, height = 36.dp, style = ConsoleButtonStyle.Ghost)
+            }
+        }
+        Text(
+            "${PanelTranslate.name(from)} metinden öbür üç dili yazar (oyunun kendi terimleriyle). Telefondaki yapay zekâ anahtarı kullanılır, yalnız basınca.",
+            style = Console.Small, modifier = Modifier.padding(top = 4.dp)
+        )
     }
 }
 
@@ -551,14 +660,20 @@ internal fun PushPanel(viewModel: PushViewModel = hiltViewModel()) {
                 }
             }
             Spacer(Modifier.height(10.dp))
+            TranslateRow(
+                from = state.lang, busy = state.translating, enabled = !state.busy, canUndo = state.beforeTranslate != null,
+                onTranslate = viewModel::translate, onUndo = viewModel::undoTranslate
+            )
+            Spacer(Modifier.height(10.dp))
+            // a translation may come back longer than the limit: the field lets it stay, says so, and sending waits (PushForm.problem)
             ConsoleTextField(
-                value = state.shown.title, onValueChange = { v -> viewModel.type(title = v.take(PushForm.MAX_TITLE)) },
-                label = "Başlık", supporting = "${state.shown.title.length}/${PushForm.MAX_TITLE}", modifier = Modifier.fillMaxWidth()
+                value = state.shown.title, onValueChange = { v -> viewModel.type(title = v.take(PushForm.MAX_TITLE * 2)) },
+                label = "Başlık", supporting = PushForm.counter(state.shown.title.length, PushForm.MAX_TITLE), modifier = Modifier.fillMaxWidth()
             )
             Spacer(Modifier.height(10.dp))
             ConsoleTextField(
-                value = state.shown.body, onValueChange = { v -> viewModel.type(body = v.take(PushForm.MAX_BODY)) },
-                label = "Metin", singleLine = false, minLines = 3, supporting = "${state.shown.body.length}/${PushForm.MAX_BODY}", modifier = Modifier.fillMaxWidth()
+                value = state.shown.body, onValueChange = { v -> viewModel.type(body = v.take(PushForm.MAX_BODY * 2)) },
+                label = "Metin", singleLine = false, minLines = 3, supporting = PushForm.counter(state.shown.body.length, PushForm.MAX_BODY), modifier = Modifier.fillMaxWidth()
             )
             if (state.shown.title.isNotBlank() || state.shown.body.isNotBlank()) {
                 Spacer(Modifier.height(12.dp))
@@ -610,7 +725,7 @@ internal fun PushPanel(viewModel: PushViewModel = hiltViewModel()) {
                 )
                 ConsoleButton(
                     if (state.whenSend == PushWhen.Now) "Gönder" else "Planla", { confirm = true }, Modifier.weight(1f),
-                    enabled = !state.busy && problem == null, loading = state.busy, icon = Icons.AutoMirrored.Filled.Send
+                    enabled = !state.busy && !state.translating && problem == null, loading = state.busy, icon = Icons.AutoMirrored.Filled.Send
                 )
             }
         }
@@ -671,10 +786,15 @@ internal val JOBS = listOf(
     "refresh-coupons" to "Yeni kupon kodu bildirimi (saatlik)",
     "prune-coupons" to "Eski kuponların silinmesi (gece)",
     "rollup-stats" to "Günlük istatistik özeti (gece)",
-    "cleanup-abandoned-rooms" to "Terk edilmiş oda temizliği (gece)",
+    "cleanup-abandoned-rooms" to "Oda ve 30 günlük düello temizliği (gece)",
     "finalize-league-period" to "Lig dönemi kapanışı (gece)",
     "grant-referral-rewards" to "Davet ödülleri (gece)",
-    "process-deletions" to "Hesap silme talepleri (gece)"
+    "process-deletions" to "Hesap silme talepleri (gece)",
+    "economy-watch" to "Ekonomi bekçisi: hile ve aktarım taraması (gece)",
+    "admin-watch" to "Telefon uyarıları ve sabah özeti (saatlik)",
+    "play-reviews" to "Play yorumları ve yanıtlar (saatlik)",
+    "play-vitals" to "Play çökme ve ANR verisi (gece)",
+    "play-growth" to "Büyüme: Play raporları ve Analytics (gece)"
 )
 
 data class JobRow(val name: String, val label: String, val lastRunMillis: Long, val ok: Boolean?, val error: String)

@@ -1,5 +1,12 @@
 // Shared by the worker's jobs: a Google access token from the Firebase service account, and Firestore / FCM over REST.
 
+/**
+ * A free Worker may make 50 subrequests (fetches) per invocation; past that every fetch throws, so a busy moment used to
+ * leave half the duels unstamped and the run recorded as failed. Each job runs in its own invocation (two crons, see
+ * wrangler.toml) and spends at most this many on its own work, after the access token and before the run record.
+ */
+export const SUBREQUEST_BUDGET = 40;
+
 const b64url = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 const enc = (o) => b64url(new TextEncoder().encode(JSON.stringify(o)));
 
@@ -63,6 +70,18 @@ export async function session(env) {
         id: r.document.name.split("/").pop(),
         data: Object.fromEntries(Object.entries(r.document.fields ?? {}).map(([k, v]) => [k, decode(v)])),
       }));
+    },
+    /** How many documents a structured query matches: one read per thousand of them, however many there are. */
+    async count(structuredQuery) {
+      const res = await fetch(`${api}:runAggregationQuery`, {
+        method: "POST", headers: auth,
+        body: JSON.stringify({ structuredAggregationQuery: { structuredQuery, aggregations: [{ alias: "n", count: {} }] } }),
+      });
+      if (!res.ok) throw new Error(`count ${structuredQuery.from?.[0]?.collectionId} ${res.status}: ${await res.text()}`);
+      const row = (await res.json()).find((r) => r.result);
+      const n = Number(row?.result?.aggregateFields?.n?.integerValue);
+      if (!Number.isFinite(n)) throw new Error(`count ${structuredQuery.from?.[0]?.collectionId}: no result`);
+      return n;
     },
     /** One document's plain fields, or null when it does not exist. */
     async get(path) {

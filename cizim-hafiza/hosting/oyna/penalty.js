@@ -61,7 +61,7 @@ export function penaltyDialog(c, list) {
   return card;
 }
 
-const REASONS = ["written", "letters", "sexual", "profanity", "hate", "violence", "scribble", "empty", "personal", "name"];
+const REASONS = ["written", "letters", "sexual", "profanity", "hate", "violence", "scribble", "empty", "personal", "name", "cheat"];
 
 /** One drawing as the panel stores it (GuessCodec: {"v":1,"s":[[x0,y0,x1,y1,…],…]}), fitted into a square canvas. */
 function evidenceCanvas(json) {

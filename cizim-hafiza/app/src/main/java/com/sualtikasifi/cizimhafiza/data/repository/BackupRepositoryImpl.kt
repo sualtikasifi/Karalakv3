@@ -96,6 +96,8 @@ class BackupRepositoryImpl @Inject constructor(
      */
     private suspend fun buildSnapshot(): ProgressSnapshot {
         val daily = dailyChallengeRepository.state.value
+        // read once: the four fields must describe the same month even when the snapshot is built across midnight
+        val earned = settingsRepository.earnedThisMonth()
         return ProgressSnapshot(
             lifetimeScore = settingsRepository.lifetimeScore.value,
             lifetimeXp = settingsRepository.lifetimeXp.value,
@@ -155,9 +157,11 @@ class BackupRepositoryImpl @Inject constructor(
             }.orEmpty(),
             ratingPromptShown = if (settingsRepository.ratingPromptShown) 1 else 0,
             quickMatchGames = settingsRepository.quickMatchGamesFinished,
-            earnedPeriod = settingsRepository.earnedThisMonth().period,
-            xpSources = settingsRepository.earnedThisMonth().xp,
-            goldSources = settingsRepository.earnedThisMonth().gold,
+            earnedPeriod = earned.period,
+            xpSources = earned.xp,
+            goldSources = earned.gold,
+            goldOut = earned.out,
+            walletId = settingsRepository.walletId(),
             backedUpAt = System.currentTimeMillis()
         )
     }

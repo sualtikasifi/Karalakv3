@@ -38,6 +38,9 @@ export function toSnapshot(P, remote) {
     periodXp: P.periodId === periodId() ? P.periodXp || 0 : 0, periodId: periodId(), periodXpVersion: 2,
     loginStreak: lg.streak || 0, loginLastClaimDay: lg.last ?? -1, runeLevels: { ...(P.runes || {}) }, claimedAchievementIds: [...(P.claimed || [])], claimsSaved: true, earnedLeagueRewardIds: [...(P.leagueEarned || [])],
     dailyResult: d.result ? [d.result.day, (d.result.flags || []).map((f) => (f ? "1" : "0")).join(","), d.result.score, d.result.xp, d.result.streak].join("|") : "",
+    // The browser keeps no earning log, so the server's economy watchdog must not read a balance change it wrote as unearned gold.
+    // Written on every save: the merge would otherwise keep the phone's "android" mark under the browser's balance.
+    client: "web",
     backedUpAt: Date.now(),
   };
   if (C) { snap.chestSlots = (C.slots || []).map(encodeChest); snap.chestCycleSeed = C.seed || 0; snap.chestCycleIndex = C.idx || 0; }

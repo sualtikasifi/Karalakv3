@@ -6,7 +6,6 @@ import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.Rect
 import android.graphics.RectF
-import com.sualtikasifi.cizimhafiza.R
 import com.sualtikasifi.cizimhafiza.presentation.reports.studio.EndCardPhone
 import com.sualtikasifi.cizimhafiza.presentation.reports.studio.real.ClipFrames
 import com.sualtikasifi.cizimhafiza.presentation.reports.studio.real.RealTimeline
@@ -16,6 +15,7 @@ import com.sualtikasifi.cizimhafiza.presentation.reports.studio.Ease
 import com.sualtikasifi.cizimhafiza.presentation.reports.studio.Lettering
 import com.sualtikasifi.cizimhafiza.presentation.reports.studio.StrokeReplay
 import com.sualtikasifi.cizimhafiza.presentation.reports.studio.StudioAssets
+import com.sualtikasifi.cizimhafiza.presentation.reports.studio.StudioFiles
 import com.sualtikasifi.cizimhafiza.presentation.reports.studio.StudioColors as C
 import com.sualtikasifi.cizimhafiza.presentation.reports.studio.StudioDrawing
 import com.sualtikasifi.cizimhafiza.presentation.reports.studio.TextPainter
@@ -89,11 +89,11 @@ class ForgotRenderer(
     private val circle = Path()
 
     /** The end card with the phone, when there is a how-to video to play in it; otherwise the closing keeps its own plain card. */
-    private val phoneCard = if (howto != null && howtoMs > 0) assets.picture(R.drawable.real_end_card_phone) else null
+    private val phoneCard = if (howto != null && howtoMs > 0) assets.picture(StudioFiles.REAL_END_CARD_PHONE) else null
 
     /** The template picture, 841 × 1870; the places below are its panels' insides, measured on it and scaled to the video. */
-    private val template = assets.picture(R.drawable.forgot_template)
-    private val rewardFrame = assets.picture(R.drawable.reward_frame)
+    private val template = assets.picture(StudioFiles.FORGOT_TEMPLATE)
+    private val rewardFrame = assets.picture(StudioFiles.REWARD_FRAME)
 
     /**
      * The title banner's free inside, measured on the template (its pencil and blue line take the right end, so the empty

@@ -7,6 +7,7 @@
  */
 import { logger } from "firebase-functions";
 import * as admin from "firebase-admin";
+import { adNumbers, isAdOutlier } from "./watchdog";
 
 const MAX_DEVICE_ROWS = 5000;
 const MAX_DEVICE_EVENTS = 2000;
@@ -130,6 +131,28 @@ export function planBroadcast(cmd: {
 
 // ------------------------------------------------------------------ commands
 
+/**
+ * The Cloudflare worker (worker/duel-push) runs the commands every five minutes; this hourly job is the fallback for when
+ * the worker is down. It leaves alone a command that came due (was made, or reached its send time) less than this long
+ * ago: otherwise both could pick up the same command at the same moment and send a gift or a push twice.
+ */
+export const FALLBACK_GRACE_MS = 20 * 60_000;
+
+/** Whether this job may run a command made at [createdAtMs] (0 if unknown) and held until [sendAtMs] (0 for at once). */
+export function fallbackMayRun(createdAtMs: number, sendAtMs: number, nowMs: number): boolean {
+  return nowMs - Math.max(createdAtMs, sendAtMs) >= FALLBACK_GRACE_MS;
+}
+
+/** The test alert the panel's "Telefon uyarıları" asks for (worker/duel-push/src/admin.js sends the same). */
+export const ADMIN_TEST_ALERT = {
+  type: "admin_alert",
+  key: "test",
+  title: "Test uyarısı",
+  body: "Bu telefon geliştirici uyarılarını alıyor. Dokununca panelin uyarı sayfası açılır.",
+  tab: "Alerts",
+  digest: "0",
+};
+
 export async function runProcessAdminCommands(): Promise<void> {
   const db = admin.firestore();
   let done = 0;
@@ -139,9 +162,10 @@ export async function runProcessAdminCommands(): Promise<void> {
   const commands = await db.collection("adminCommands").orderBy("createdAt", "desc").limit(200).get();
   for (const doc of [...commands.docs].reverse()) {
     if (doc.get("doneAt")) continue;
-    // a command with a send time stays waiting until that time has come (this job runs hourly, so it goes at most an hour late)
+    // a command with a send time stays waiting until that time has come, and then for the worker's grace (see FALLBACK_GRACE_MS)
     const sendAt = Number(doc.get("sendAtMillis") ?? 0);
-    if (sendAt > Date.now()) continue;
+    const createdAt = (doc.get("createdAt") as admin.firestore.Timestamp | undefined)?.toMillis?.() ?? 0;
+    if (!fallbackMayRun(createdAt, sendAt, Date.now())) continue;
     const type = doc.get("type");
     try {
       if (type === "grant") {
@@ -180,6 +204,13 @@ export async function runProcessAdminCommands(): Promise<void> {
         const token = (await db.doc(`users/${uid}/private/device`).get()).get("fcmToken") as string | undefined;
         if (!token) throw new Error("this account has no push token (notifications off, or never registered)");
         await admin.messaging().send({ token, data: { type: "broadcast", title, body }, android: { priority: "high" } });
+      } else if (type === "admin_test") {
+        // A developer alert to one signed-up phone (the panel's "Telefon uyarıları"), to see that it arrives and opens the panel.
+        const deviceId = String(doc.get("deviceId") ?? "");
+        if (!deviceId) throw new Error("admin_test without a phone");
+        const token = (await db.doc(`adminDevices/${deviceId}`).get()).get("token") as string | undefined;
+        if (!token) throw new Error("this phone is not signed up for alerts (or its token is gone)");
+        await admin.messaging().send({ token, data: ADMIN_TEST_ALERT, android: { priority: "high" } });
       } else {
         throw new Error(`unknown command type ${String(type)}`);
       }
@@ -233,16 +264,36 @@ export interface DaySummary {
   d3Return: number | null;
   d7Return: number | null;
   final: boolean;
+  /** The day's most notable ad devices (many clicks, many rewarded ads, a big share of the revenue), for the economy watchdog. */
+  adOutliers?: Array<{ uid: string } & ReturnType<typeof adNumbers>>;
+  /** The day's ad revenue, in micros of the account currency (per device capped like the counters). */
+  adRevMicros?: number;
+}
+
+/** How many notable ad devices a day keeps (adminSummary stays small). */
+export const MAX_AD_OUTLIERS = 30;
+
+/** The [max] most notable ad devices of a day, most notable first: clicks weigh most, then rewarded ads, then revenue. */
+export function topAdOutliers(rows: Array<{ uid: string } & ReturnType<typeof adNumbers>>, max = MAX_AD_OUTLIERS) {
+  const score = (r: ReturnType<typeof adNumbers>) => r.clicks * 1_000_000 + r.rewarded * 1_000 + r.revMicros / 10_000;
+  return rows.filter((r) => isAdOutlier(r)).sort((a, b) => score(b) - score(a)).slice(0, max);
 }
 
 /** Reads one day's rows and folds them (and the day's retention against earlier days) into adminSummary/{day}. */
 export async function rollupDay(db: admin.firestore.Firestore, day: string): Promise<DaySummary> {
   const counts: Record<string, number> = {};
   const rows = await db.collection(`adminStats/${day}/devices`).limit(MAX_DEVICE_ROWS).get();
+  const adRows: Array<{ uid: string } & ReturnType<typeof adNumbers>> = [];
   for (const row of rows.docs) {
     const c = row.get("counts") as Record<string, unknown> | undefined;
     if (!c) continue;
-    for (const [key, value] of Object.entries(c)) counts[key] = (counts[key] ?? 0) + capPerDevice(key, value);
+    const capped: Record<string, number> = {};
+    for (const [key, value] of Object.entries(c)) {
+      capped[key] = capPerDevice(key, value);
+      counts[key] = (counts[key] ?? 0) + capped[key];
+    }
+    // per device, for the economy watchdog: the same rows, no extra reads
+    adRows.push({ uid: (row.get("uid") as string | undefined) ?? row.id, ...adNumbers(capped) });
   }
   // Totals older app versions kept on the day document itself.
   const legacy = (await db.doc(`adminStats/${day}`).get()).get("counts") as Record<string, unknown> | undefined;
@@ -277,6 +328,8 @@ export async function rollupDay(db: admin.firestore.Firestore, day: string): Pro
     d3Return: returnRate(threeDaysAgo, today),
     d7Return: returnRate(weekAgo, today),
     final: true,
+    adOutliers: topAdOutliers(adRows),
+    adRevMicros: adRows.reduce((sum, r) => sum + r.revMicros, 0),
   };
   await db.doc(`adminSummary/${day}`).set({ ...summary, rolledAt: admin.firestore.FieldValue.serverTimestamp() });
   return summary;

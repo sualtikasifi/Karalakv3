@@ -38,7 +38,12 @@ data class StudioDrawing(
     val answer: String = ""
 )
 
-/** Fonts and brand pictures, read once per studio visit rather than once per frame. */
+/**
+ * Fonts and brand pictures, read once per studio visit rather than once per frame. The studio's own fonts and pictures
+ * come from [StudioFiles] (karalak.com, not the APK): one made before they are on the phone falls back to the system's
+ * type and leaves those pictures out, so the view model makes a new one once the download is through (and a video is
+ * never made before it is).
+ */
 class StudioAssets(context: Context) {
     val display: Typeface = runCatching { ResourcesCompat.getFont(context, R.font.baloo2_extrabold) }.getOrNull() ?: Typeface.DEFAULT_BOLD
     val body: Typeface = runCatching { ResourcesCompat.getFont(context, R.font.quicksand_bold) }.getOrNull() ?: Typeface.DEFAULT
@@ -47,16 +52,24 @@ class StudioAssets(context: Context) {
     val logo: Bitmap? = runCatching { BitmapFactory.decodeResource(context.resources, R.drawable.brand_logo) }.getOrNull()
 
     /** "Tom Curtis": a plain, grown-up type (Inter) in place of the game's rounded one, for the words over the video. */
-    val modernHeavy: Typeface = runCatching { ResourcesCompat.getFont(context, R.font.inter_display_extrabold) }.getOrNull() ?: Typeface.DEFAULT_BOLD
-    val modernBold: Typeface = runCatching { ResourcesCompat.getFont(context, R.font.inter_display_semibold) }.getOrNull() ?: Typeface.DEFAULT_BOLD
+    val modernHeavy: Typeface = font(context, StudioFiles.INTER_DISPLAY_EXTRABOLD) ?: Typeface.DEFAULT_BOLD
+    val modernBold: Typeface = font(context, StudioFiles.INTER_DISPLAY_SEMIBOLD) ?: Typeface.DEFAULT_BOLD
     /** The hook's headline over a "Tom Curtis" video: tall, narrow capitals (Anton), like a magazine's. */
-    val headline: Typeface = runCatching { ResourcesCompat.getFont(context, R.font.anton) }.getOrNull() ?: Typeface.DEFAULT_BOLD
-    val modernText: Typeface = runCatching { ResourcesCompat.getFont(context, R.font.inter_medium) }.getOrNull() ?: Typeface.DEFAULT
+    val headline: Typeface = font(context, StudioFiles.ANTON) ?: Typeface.DEFAULT_BOLD
+    val modernText: Typeface = font(context, StudioFiles.INTER_MEDIUM) ?: Typeface.DEFAULT
 
     private val appContext = context.applicationContext
     private val resources = context.resources
     private val pictures = HashMap<Int, Bitmap?>()
     private val localizedPictures = HashMap<String, Bitmap?>()
+    private val studioPictures = HashMap<String, Bitmap?>()
+
+    /** One of the studio's own pictures ([StudioFiles]), read once; null while it is not on the phone. */
+    fun picture(name: String): Bitmap? = synchronized(studioPictures) {
+        studioPictures.getOrPut(name) {
+            StudioFiles.local(appContext, name)?.let { f -> runCatching { BitmapFactory.decodeFile(f.path) }.getOrNull() }
+        }
+    }
 
     /** One of the game's own painted pictures (a scene, a frame, a sign), at its own size and read once. */
     fun picture(@androidx.annotation.DrawableRes id: Int): Bitmap? = synchronized(pictures) {
@@ -81,6 +94,10 @@ class StudioAssets(context: Context) {
         }
     }
 
+    private companion object {
+        fun font(context: Context, name: String): Typeface? =
+            StudioFiles.local(context, name)?.let { f -> runCatching { Typeface.createFromFile(f) }.getOrNull() }
+    }
 }
 
 /** The studio's colours: the game's own cream, ink and orange. */
@@ -168,6 +185,43 @@ class StrokeReplay(private val strokes: List<DrawingStroke>) {
             }
             canvas.drawPath(path, paint)
         }
+    }
+
+    /**
+     * Where the pen is once [draw] has drawn [fraction] of the ink in [box]: the end of the ink so far (a dot's own place
+     * for a dot), or null before it starts. For a glow that follows the pen as a drawing replays.
+     */
+    fun tip(box: RectF, fraction: Float): android.graphics.PointF? {
+        if (strokes.isEmpty() || fraction <= 0f) return null
+        val pad = min(box.width(), box.height()) * 0.09f
+        val cw = (maxX - minX).coerceAtLeast(1f)
+        val ch = (maxY - minY).coerceAtLeast(1f)
+        val scale = min((box.width() - pad * 2) / cw, (box.height() - pad * 2) / ch)
+        val ox = box.left + (box.width() - cw * scale) / 2f
+        val oy = box.top + (box.height() - ch * scale) / 2f
+        fun at(px: Float, py: Float) = android.graphics.PointF(ox + (px - minX) * scale, oy + (py - minY) * scale)
+        var budget = total * fraction.coerceIn(0f, 1f)
+        var last: android.graphics.PointF? = null
+        strokes.forEachIndexed { si, s ->
+            if (s.isEmpty()) return@forEachIndexed
+            if (budget <= 0f) return last
+            if (s.size == 1 || lengths[si] <= DOT) {
+                last = at(s[0].x, s[0].y)
+                budget -= lengths[si]
+                return@forEachIndexed
+            }
+            for (k in 1 until s.size) {
+                val seg = hypot(s[k].x - s[k - 1].x, s[k].y - s[k - 1].y)
+                if (seg <= budget) {
+                    budget -= seg
+                    last = at(s[k].x, s[k].y)
+                } else {
+                    val f = if (seg > 0f) budget / seg else 0f
+                    return at(s[k - 1].x + (s[k].x - s[k - 1].x) * f, s[k - 1].y + (s[k].y - s[k - 1].y) * f)
+                }
+            }
+        }
+        return last
     }
 
     companion object {

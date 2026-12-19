@@ -368,20 +368,23 @@ class SettingsRepository @Inject constructor(
         logEarned("gold", source, amount)
     }
 
-    /** Adds [amount] to this month's running total of what [source] paid ([kind] is "xp" or "gold"); see EarnLog. */
-    @Synchronized
-    private fun logEarned(kind: String, source: com.sualtikasifi.cizimhafiza.domain.model.EarnSource, amount: Int) {
-        if (amount <= 0) return
-        val period = LeaguePeriod.periodIdFor(com.sualtikasifi.cizimhafiza.util.TurkeyTime.today())
-        prefs.edit { putString(KEY_EARN_LOG, com.sualtikasifi.cizimhafiza.domain.model.EarnLog.add(prefs.getString(KEY_EARN_LOG, null), period, kind, source, amount)) }
-    }
+    /**
+     * Adds [amount] to this month's running total of what [source] paid ([kind] is "xp" or "gold"); see EarnLog. Kept by the
+     * wallet, under its lock, because the wallet logs the gold that leaves it into the same record.
+     */
+    private fun logEarned(kind: String, source: com.sualtikasifi.cizimhafiza.domain.model.EarnSource, amount: Int) =
+        ledger.logEarned(kind, source, amount)
+
+    /** The id of this copy of the wallet, for the cloud backup (see EconomyLedger.walletId). */
+    fun walletId(): String = ledger.walletId()
 
     /** What this account earned this league month, by source (empty until it earns something). */
     fun earnedThisMonth(): com.sualtikasifi.cizimhafiza.domain.model.EarnLog.Totals =
         com.sualtikasifi.cizimhafiza.domain.model.EarnLog.parse(prefs.getString(KEY_EARN_LOG, null))
 
-    /** Takes gold back after a moderation penalty. Never below zero; sealed like every other economy write. */
-    fun revokeGold(amount: Int): Int = ledger.revokeGold(amount)
+    /** Takes gold out of the wallet — a moderation penalty unless [sink] says otherwise. Never below zero; sealed and logged. */
+    fun revokeGold(amount: Int, sink: com.sualtikasifi.cizimhafiza.domain.model.GoldSink = com.sualtikasifi.cizimhafiza.domain.model.GoldSink.PENALTY): Int =
+        ledger.revokeGold(amount, sink)
 
     /** Buys [id] for [price] gold. False if already owned or the balance is too low. */
     fun purchaseStoreItem(id: String, price: Int): Boolean = ledger.purchaseStoreItem(id, price)
@@ -888,6 +891,8 @@ class SettingsRepository @Inject constructor(
         putInt(KEY_PENALTIES_APPLIED, 0)
         remove(KEY_LEAGUE_BANNED)
         remove(KEY_EARN_LOG)
+        // a new account (or a restored one) is a new copy of the wallet for the server's comparisons
+        remove(EconomyLedger.KEY_WALLET_ID)
         putInt(KEY_LIFETIME_WORDS_DRAWN, 0)
         putInt(KEY_LIFETIME_GAMES_PLAYED, 0)
         putInt(KEY_LIFETIME_PERFECT_ROUNDS, 0)

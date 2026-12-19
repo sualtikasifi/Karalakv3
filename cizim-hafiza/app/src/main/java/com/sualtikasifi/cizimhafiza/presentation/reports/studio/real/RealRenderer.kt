@@ -20,6 +20,7 @@ import com.sualtikasifi.cizimhafiza.presentation.reports.studio.EndCardPhone
 import com.sualtikasifi.cizimhafiza.presentation.reports.studio.Lettering
 import com.sualtikasifi.cizimhafiza.presentation.reports.studio.StrokeReplay
 import com.sualtikasifi.cizimhafiza.presentation.reports.studio.StudioAssets
+import com.sualtikasifi.cizimhafiza.presentation.reports.studio.StudioFiles
 import com.sualtikasifi.cizimhafiza.presentation.reports.studio.StudioColors as C
 import com.sualtikasifi.cizimhafiza.presentation.reports.studio.TextPainter
 import com.sualtikasifi.cizimhafiza.presentation.reports.studio.VoicedVideo
@@ -207,7 +208,7 @@ class RealRenderer(
     private val ink = StrokeReplay.inkPaint(0xFF1B1B22.toInt())
     private val replays = HashMap<String, StrokeReplay>()
     private val src = Rect()
-    private val card = assets.picture(R.drawable.real_card)
+    private val card = assets.picture(StudioFiles.REAL_CARD)
     private val dino = assets.picture(R.drawable.avatar_dino)
     private val scene: Bitmap? =
         if ((curtis == null && events.firstOrNull()?.phase == RealPhase.Hook) || (curtis != null && openMs > 0L)) assets.picture(R.drawable.bg_draw) else null
@@ -740,8 +741,8 @@ class RealRenderer(
         // what the circle opens over: the clip's last frame, with the closing
         if (open < 1f && e.startMs > 0) draw(canvas, e.startMs - 1) else canvas.drawColor(C.CREAM)
         // with the how-to video: the card whose phone screen is cut out, over the video; without it, the plain card
-        val phoneCard = if (howto != null && howtoMs > 0) assets.picture(R.drawable.real_end_card_phone) else null
-        val picture = (phoneCard ?: assets.picture(R.drawable.real_end_card)) ?: return
+        val phoneCard = if (howto != null && howtoMs > 0) assets.picture(StudioFiles.REAL_END_CARD_PHONE) else null
+        val picture = (phoneCard ?: assets.picture(StudioFiles.REAL_END_CARD)) ?: return
         val cx = W / 2f
         val cy = H / 2f
         val r = open * hypot(cx, cy)

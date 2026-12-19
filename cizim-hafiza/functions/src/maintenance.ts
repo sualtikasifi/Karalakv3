@@ -159,3 +159,62 @@ export async function runProcessDeletions(): Promise<void> {
   }
   logger.info(`Deletions: ${done} of ${requests.size} account(s) removed`);
 }
+
+/** A duel nothing has happened to for this long (not sent, not played) is deleted by the nightly cleanup. */
+export const DUEL_KEEP_MS = 30 * 86_400_000;
+/** At most this many duels go a night: a small share of the 20,000 deletes a day the Spark plan allows. A backlog takes a few nights. */
+export const DUEL_DELETES_PER_RUN = 3000;
+const DUEL_PAGE = 300;
+
+export interface DuelAge { createdAt?: unknown; completedAt?: unknown; cOpen?: unknown; oOpen?: unknown }
+
+const millis = (v: unknown): number => (typeof v === "number" && Number.isFinite(v) ? v : 0);
+
+/**
+ * Whether the nightly cleanup deletes a duel: nothing has happened to it for [DUEL_KEEP_MS] and it owes nobody gold. A played duel
+ * counts from when it was played, so a late answer still reaches the challenger. A wager with cOpen or oOpen still set holds gold
+ * one side has not taken yet (the phones pay it out from this document, see StakeRules.kt): it stays until both flags are cleared,
+ * however old it is. A completedAt more than a day ahead of the clock (a phone with a wrong date, or a forged value) counts for nothing.
+ */
+export function duelIsStale(d: DuelAge, nowMs: number): boolean {
+  if (d.cOpen === true || d.oOpen === true) return false;
+  const played = millis(d.completedAt);
+  const last = Math.max(millis(d.createdAt), played <= nowMs + 86_400_000 ? played : 0);
+  return nowMs - last >= DUEL_KEEP_MS;
+}
+
+/**
+ * Deletes the duels [duelIsStale] lets go, oldest first, and returns how many. Both players keep every result on their own phone
+ * (DuelHistoryStore on Android, duel.js on the web), so their past results stay; what goes is the drawings each document carries
+ * (up to 400 KB, the bulk of the database) and the reads a "sent duels" listener spends on all of a player's duels when it starts.
+ * Only createdAt is queried (its single-field index, no composite one needed) and select() leaves the drawings on the server.
+ * Pages go on past the duels that stay, so a pile of unsettled wagers cannot hold the rest back.
+ */
+export async function runCleanupOldDuels(db: FirebaseFirestore.Firestore = admin.firestore(), nowMs = Date.now()): Promise<number> {
+  const old = db.collection("duels").where("createdAt", "<", nowMs - DUEL_KEEP_MS).orderBy("createdAt")
+    .select("createdAt", "completedAt", "cOpen", "oOpen");
+  let deleted = 0;
+  let kept = 0;
+  let after: FirebaseFirestore.QueryDocumentSnapshot | undefined;
+  while (deleted < DUEL_DELETES_PER_RUN) {
+    const page = await (after ? old.startAfter(after) : old).limit(DUEL_PAGE).get();
+    if (page.empty) break;
+    const batch = db.batch();
+    let n = 0;
+    for (const doc of page.docs) {
+      if (deleted + n >= DUEL_DELETES_PER_RUN) break;
+      if (duelIsStale(doc.data(), nowMs)) {
+        batch.delete(doc.ref);
+        n++;
+      } else {
+        kept++;
+      }
+    }
+    if (n > 0) await batch.commit();
+    deleted += n;
+    after = page.docs[page.docs.length - 1];
+    if (page.size < DUEL_PAGE) break;
+  }
+  logger.info(`Cleanup: removed ${deleted} duel(s) idle for 30 days, kept ${kept} that still owe gold or were played since`);
+  return deleted;
+}

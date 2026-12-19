@@ -544,10 +544,19 @@ private fun EarnedBySource(p: PlayerInfo, d: PlayerDetails) {
     SourceLines("XP", xp.orEmpty(), p.periodXp)
     Spacer(Modifier.height(6.dp))
     SourceLines("Altın", gold.orEmpty(), null)
+    d.goldOut?.let { out ->
+        Spacer(Modifier.height(6.dp))
+        SourceLines("Harcanan altın", out, null, labelOf = { com.sualtikasifi.cizimhafiza.domain.model.GoldSink.labelOf(it) }, flagOdd = false)
+    }
 }
 
+/** A month's amounts by key, biggest first, each with its share; [flagOdd] marks a non-play source that makes up half of it. */
 @Composable
-private fun SourceLines(title: String, sources: Map<String, Long>, publishedXp: Long?) {
+internal fun SourceLines(
+    title: String, sources: Map<String, Long>, publishedXp: Long?,
+    labelOf: (String) -> String = { com.sualtikasifi.cizimhafiza.domain.model.EarnSource.labelOf(it) },
+    flagOdd: Boolean = true
+) {
     val total = sources.values.sum().coerceAtLeast(1L)
     Text(
         "$title: toplam ${Console.compact(sources.values.sum().toDouble())}" + (publishedXp?.let { " (ligde ${Console.compact(it.toDouble())})" } ?: ""),
@@ -557,9 +566,9 @@ private fun SourceLines(title: String, sources: Map<String, Long>, publishedXp: 
     sources.entries.sortedByDescending { it.value }.forEach { (key, amount) ->
         val share = (amount * 100 / total).toInt()
         // play is expected to be most of a month; a reward or coupon doing that is what to look at
-        val odd = share >= 50 && key !in setOf("game", "online", "daily")
+        val odd = flagOdd && share >= 50 && key !in setOf("game", "online", "daily")
         Row(Modifier.fillMaxWidth().padding(top = 2.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(com.sualtikasifi.cizimhafiza.domain.model.EarnSource.labelOf(key), style = Console.Small, modifier = Modifier.weight(1f))
+            Text(labelOf(key), style = Console.Small, modifier = Modifier.weight(1f))
             Text("${Console.compact(amount.toDouble())} · %$share", style = Console.Small.copy(color = if (odd) Console.Critical else Console.Ink))
         }
     }

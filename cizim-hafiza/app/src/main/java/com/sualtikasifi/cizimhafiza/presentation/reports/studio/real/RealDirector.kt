@@ -21,25 +21,7 @@ class RealDirector(private val client: OpenRouterClient, private val model: Stri
         val shown = candidates.take(MAX_CANDIDATES)
         require(shown.isNotEmpty()) { "Önce çizim seç" }
         val images = withContext(Dispatchers.Default) { shown.map { StrokeReplay.png(it.strokes, 1f, 768) } }
-        val list = shown.mapIndexed { i, d -> "${i + 1}) ${d.word.ifBlank { "?" }}" + if (d.seconds > 0) " (${d.seconds} sn)" else "" }.joinToString("\n")
-        val sceneRule = if (curtis) CURTIS_SCENE else SCENE
-        val prompt = """
-            Sana oyuncuların farklı kelimeler için birkaç saniyede yaptığı ${shown.size} çizimi gösteriyorum, sırayla 1'den ${shown.size}'e kadar numaralı. Çizimlerin kelimeleri:
-            $list
-
-            Her çizim için ("reveals"), çizim gerçek bir fotoğrafa ve sonra kısa bir videoya dönüşecek. Her şeyi TÜRKÇE yaz:
-            - "kind": çizimin kelimesi hangisi: "nesne" (şırınga, mikrodalga, saz gibi cansız şeyler), "canlı" (hayvan, insan, yaratık), "yiyecek" (nar, pizza, çay gibi yenen ya da içilen) ya da "bitki" (ağaç, çiçek). Yalnızca bu dört sözcükten birini yaz. Nesnenin, yiyeceğin ve bitkinin gözü, yüzü, ağzı, kolu, bacağı OLMAZ; bunlara canlı gibi davranma;
-            - "parts": çizimin her ana parçasını kelimenin GERÇEK bir parçasına bağlayan 3–6 kısa satır, "çizilen parça → gerçek parça" biçiminde (ör. şırınga için: "uzun dikey dikdörtgen gövde → şeffaf plastik silindir", "üstten çıkan ince düz çizgi → pistonun ince kolu", "alttaki yatay T → piston başı"). Satırın sağ tarafına türün teknik ya da bilimsel parça adını (karapaks, plastron, ön/arka yüzgeç, tarsus gibi) YAZMA; yalnızca o çizilmiş parçanın malzemesini ve dokusunu yaz (ör. "geniş kubbe → sert, kemikli, pürüzlü kabuk yüzeyi", "uzun oval çıkıntı → esnek, pullu deri kaplı uzun bir uzuv"). Parçayı çizimdeki adıyla (kubbe, çıkıntı, çubuk, halka) an, türün bildiğin hâline çevirme. Çizimde olmayan parçayı yazma;
-            - "material": o şeyin gerçekte yapıldığı malzemeler, tek kısa cümle (ör. "şeffaf plastik silindir, siyah kauçuk piston, ince metal uç"; canlıysa tüy, deri, pul ya da kabuk türü);
-            - "size": o şeyin GERÇEK boyutu, kısa ve somut (ör. "yaklaşık 15 cm, avuca sığar"; mikrodalga için "tezgâha sığan, yaklaşık 45 cm genişlikte"). "scale_hint": fotoğrafta yanında durup boyutunu belli edecek küçük, tanıdık bir şey (ör. "yanında bir tükenmez kalem");
-            - "fixed": bu şeyin ASLA değişmeyen özellikleri, tek cümle (ör. "sert plastik ve metal: bükülmez, esnemez, kendiliğinden hareket etmez"). Canlıysa gerçek bedeni çizimdeki beden olsun;
-            $sceneRule
-            - "describe": çizimin ENVANTERİ: çizimdeki her parçayı tek tek, çizildiği gibi say; yorum yapma, düzeltme yapma. Sırayla yaz: (1) gövde/kabuk: şekli, en yüksek noktasının neresinde olduğu (sol/orta/sağ), eğimleri, düz mü eğri mi; (2) baş: var mı, nerede (alt/üst, sol/sağ), ne kadar büyük, gövdeye göre, göz ya da ağız çizilmiş mi; (3) her uzuv ayrı ayrı: kaç tane olduğunu SAY (iki kez say), her birinin yeri (sol/orta/sağ, alt/üst), yönü ve biçimi (uzun yaprak, sivri uçlu, yuvarlak uçlu), boyu gövdeye göre; (4) kuyruk ve diğer parçalar; (5) çizimde OLMAYANLAR: göz, ağız, boyun, desen, plaka, benek, kuyruk gibi çizilmemiş şeyleri açıkça yaz ("gözü yok", "kabuğunda desen yok"). "düzgün", "güzel", "simetrik", "normal", "klasik" gibi değerlendirme sözcükleri YASAK; asimetri, eğrilik ve tuhaflıkları olduğu gibi yaz. Örnek biçim (başka bir çizim için): "uzun düz dikdörtgen bir gövde; sol altta iki ince bacak, sağ altta tek bacak, toplam üç; küçük yuvarlak bir baş, sağ üstte, gözü yok; kuyruğu yok". Gerçeğe dönüştürülürken bu envanter korunacak.
-            Ayrıca üç videoyu birlikte anlatan TikTok/Reels açıklaması (1–2 cümle, soruyla bitsin) ve 5–6 Türkçe ağırlıklı etiket yaz.
-
-            Yalnızca şu JSON'u yaz:
-            {"reveals":[{"index":1,"kind":"…","describe":"…","parts":["…","…"],"material":"…","size":"…","scale_hint":"…","fixed":"…","scene":"…"}],"caption":"…","hashtags":"…"}
-        """.trimIndent()
+        val prompt = describePrompt(shown, curtis)
         // the picture and video prompts stay Turkish (they are pasted into ChatGPT and Gemini and corrected by hand); only the post text follows the language
         val note = if (lang == StudioLang.Tr) "" else "\n\nÖNEMLİ: \"caption\" ve \"hashtags\" alanlarını ${lang.named} yaz; \"describe\" Türkçe kalsın."
         val answer = Backoff.retrying { client.generate(SYSTEM, prompt + note, model, webSearch = false, images = images, json = true, temperature = 0.7, maxTokens = 4000) }.getOrThrow()
@@ -51,6 +33,23 @@ class RealDirector(private val client: OpenRouterClient, private val model: Stri
             costUsd = answer.costUsd,
             model = answer.model
         )
+    }
+
+    /** What the "Tarif" step asks about the [shown] drawings (numbered as the pictures go along). */
+    internal fun describePrompt(shown: List<RealDrawing>, curtis: Boolean): String {
+        val list = shown.mapIndexed { i, d -> "${i + 1}) ${d.word.ifBlank { "?" }}" + if (d.seconds > 0) " (${d.seconds} sn)" else "" }.joinToString("\n")
+        val sceneRule = if (curtis) RealRules.CURTIS_SCENE else RealRules.SCENE
+        return """
+            Sana oyuncuların farklı kelimeler için birkaç saniyede yaptığı ${shown.size} çizimi gösteriyorum, sırayla 1'den ${shown.size}'e kadar numaralı. Çizimlerin kelimeleri:
+            $list
+
+            Her çizim için ("reveals"), çizim gerçek bir fotoğrafa ve sonra kısa bir videoya dönüşecek. Her şeyi TÜRKÇE yaz:
+            ${RealRules.reveals(sceneRule).replace("\n", "\n            ")}
+            Ayrıca üç videoyu birlikte anlatan TikTok/Reels açıklaması (1–2 cümle, soruyla bitsin) ve 5–6 Türkçe ağırlıklı etiket yaz.
+
+            Yalnızca şu JSON'u yaz:
+            {"reveals":[{"index":1,"kind":"…","describe":"…","parts":["…","…"],"material":"…","size":"…","scale_hint":"…","fixed":"…","scene":"…"}],"caption":"…","hashtags":"…"}
+        """.trimIndent()
     }
 
     class Pitches(val pitches: List<ScenePitch>, val costUsd: Double?, val model: String?)
@@ -94,26 +93,7 @@ class RealDirector(private val client: OpenRouterClient, private val model: Stri
     }
 
     /** What every spoken line is judged by: a professional's bar, and what makes a line sound written by a machine. */
-    private val CRAFT = """
-        Bir metin yazarı gibi çalış: önce çok aday yaz, sonra yalnızca en iyilerini bırak. Seçerken şu testi uygula: "Bunu kaydırırken durup bir kez daha bakar mıyım?"
-        İyi satırın özellikleri:
-        - Somut: GERÇEK nesnenin ya da olayın kendisine dair bir ayrıntı taşır (golf sopası, çaresiz top, iki santim kala vazgeçen delik gibi); her videoya uyabilecek genel cümle yazma.
-        - Çizimin ÇİZGİLERİNDEN, şeklinden, kaç parça ya da bacak olduğundan, "oval", "hat", "hız çizgisi" gibi geometriden ASLA söz etme: izleyici çizimi değil gerçek nesneyi ve olanı görüyor. Çizim bir karalama; ona bakıp teknik yorum yapmak sıkıcı ve yanlış çıkar.
-        - Cevapsız bir soru ya da tamamlanmamış bir tespit bırakır; izleyici cevabı görmek için kalır. Ama cevabı vermez.
-        - Bir bakış açısı vardır: etiket koymaz, hüküm verir, şüphelenir, ciddiyetle yanlış bir şey iddia eder ya da bir iddiada bulunur.
-        - İnsan konuşması gibi akar: kısa cümleler, doğal ritim, günlük söyleyiş; yazı dili ya da reklam dili değil.
-        Yapay zeka gibi durmasının ve amatörce görünmesinin işaretleri; bunlardan KAÇIN:
-        - "inanılmaz", "muhteşem", "harika", "şok", "efsane", "bunu görmelisin", "hazır mısın", "şaşıracaksın", "sen de dene", "bakalım", "işte", "gerçekten", "kesinlikle"
-        - Ünlem işareti yığmak, her cümleyi soruyla bitirmek, "Gerçek olsaydı nasıl olurdu?" gibi bilinen kalıplar, "bu çizim" diye başlamak
-        - Her aday aynı yapıda olmasın: soru, hüküm, itiraf, şüphe, mini hikâye, rakam, karşılaştırma gibi farklı mekanizmaları karıştır.
-        ÖZGÜN ve komik ol; kalıp, formül ya da bilinen espri yapısı kullanma (hazır cümle örneği verilmedi, çünkü kopyalanır):
-        - Her aday için önce aklına İLK gelen espriyi yaz, sonra onu ve ona benzeyen her şeyi at; ikinci ya da üçüncü akla gelen, daha tuhaf ve daha doğru olanı bırak.
-        - Komiklik, bu nesneye ya da bu olaya özgü, daha önce duymadığımız ama "evet, tam öyle" dedirten bir gözlemden gelir; her nesneye uyabilecek bir kalıp (bilinmezlik, "kimse sormaz", "bilim insanları", rakam yığmak) değil.
-        - Açıklama yapma, espri yaptığını belli etme, sesini yükseltme; ciddi ve sakin dur, tuhaflığı sadece bırak.
-        - Her aday farklı bir açıdan gelsin (nesnenin huyu, olaya şahit olanın hâli, küçük bir saçma kural, yanlış ama kendinden emin bir yorum); aynı yapıyı iki kez kullanma.
-        Her aday için sor: "Bunu bir arkadaşıma okusam güler mi, yoksa sadece 'ha, tamam' mı der? Bunu daha önce başka bir videoda duydum mu?" Güldürmeyeni ve tanıdık geleni at; sırf bitsin diye sıradan bir cümle bırakma, sade ve kısa olanı tercih et.
-        Kötü (SAKIN böyle yazma): "Tek hat, iki oval. Denge şaşırtıcı." / "Hız çizgileri sadece solda. Neden?" / "Bacaklar biraz fazla iç içe." Bunlar çizimin çizgilerini sayıyor; kimse gülmez, üstelik çoğu zaman gerçek nesneyi yanlış anlamış.
-    """.trimIndent()
+    private val CRAFT = RealRules.CRAFT
 
     /**
      * Ten hooks, to pick one from: the line over the opening, in which the drawing is drawn again on the game's screen.
@@ -232,17 +212,54 @@ class RealDirector(private val client: OpenRouterClient, private val model: Stri
         const val OUTRO_COUNT = RealCopy.OUTRO_COUNT
         const val MAX_CANDIDATES = 6
 
-        /** Where the photo is taken: one real, ordinary place that suits the drawing. */
-        const val SCENE = "- \"scene\": fotoğrafın çekildiği TEK, gerçek, sıradan mekân ve yüzey, tek kısa cümle (ör. \"bir muayene masasının paslanmaz çelik yüzeyinin üstü\"; hayvansa doğal yaşam alanı). Çizime ya da kelimeye uygun, abartısız olsun;"
-
-
-        /** "Tom Curtis": the place where the real thing naturally lives or works, since the video shows it doing just that there. */
-        const val CURTIS_SCENE = "- \"scene\": fotoğrafın çekildiği TEK, gerçek mekân: bu şeyin gerçek karşılığının doğal olarak bulunduğu ve yaşadığı ya da iş gördüğü yer ve yüzey, tek kısa cümle. Videoda bu şey orada, gerçeği gibi doğal davranışını yapacak; bu yüzden mekân o davranışa yer verecek kadar açık olsun, abartısız ve sıradan;"
-
-
         val SYSTEM = """
             Sen Karalak çizim oyununun sosyal medya editörüsün. Çocuk çizimlerinin "gerçek olsaydı" hâlini gösteren kısa videolar için hazırlık yapıyorsun.
             Çizimleri olduğu gibi, süslemeden ve düzeltmeden anlatırsın. Çizen kişiyi asla küçümsemezsin.
         """.trimIndent()
     }
+}
+
+/**
+ * What the "Tarif" step and the studio's ready packs (see packs.PackDirector) ask of a drawing before its picture is made,
+ * and what every spoken or written line is judged by: written once so both stay the same.
+ */
+internal object RealRules {
+    /** Where the photo is taken: one real, ordinary place that suits the drawing. */
+    const val SCENE = "- \"scene\": fotoğrafın çekildiği TEK, gerçek, sıradan mekân ve yüzey, tek kısa cümle (ör. \"bir muayene masasının paslanmaz çelik yüzeyinin üstü\"; hayvansa doğal yaşam alanı). Çizime ya da kelimeye uygun, abartısız olsun;"
+
+    /** "Tom Curtis": the place where the real thing naturally lives or works, since the video shows it doing just that there. */
+    const val CURTIS_SCENE = "- \"scene\": fotoğrafın çekildiği TEK, gerçek mekân: bu şeyin gerçek karşılığının doğal olarak bulunduğu ve yaşadığı ya da iş gördüğü yer ve yüzey, tek kısa cümle. Videoda bu şey orada, gerçeği gibi doğal davranışını yapacak; bu yüzden mekân o davranışa yer verecek kadar açık olsun, abartısız ve sıradan;"
+
+    /** The notes each drawing gets before its picture is made, one bullet a line; [sceneRule] is [SCENE] or [CURTIS_SCENE]. */
+    fun reveals(sceneRule: String): String = """
+        - "kind": çizimin kelimesi hangisi: "nesne" (şırınga, mikrodalga, saz gibi cansız şeyler), "canlı" (hayvan, insan, yaratık), "yiyecek" (nar, pizza, çay gibi yenen ya da içilen) ya da "bitki" (ağaç, çiçek). Yalnızca bu dört sözcükten birini yaz. Nesnenin, yiyeceğin ve bitkinin gözü, yüzü, ağzı, kolu, bacağı OLMAZ; bunlara canlı gibi davranma;
+        - "parts": çizimin her ana parçasını kelimenin GERÇEK bir parçasına bağlayan 3–6 kısa satır, "çizilen parça → gerçek parça" biçiminde (ör. şırınga için: "uzun dikey dikdörtgen gövde → şeffaf plastik silindir", "üstten çıkan ince düz çizgi → pistonun ince kolu", "alttaki yatay T → piston başı"). Satırın sağ tarafına türün teknik ya da bilimsel parça adını (karapaks, plastron, ön/arka yüzgeç, tarsus gibi) YAZMA; yalnızca o çizilmiş parçanın malzemesini ve dokusunu yaz (ör. "geniş kubbe → sert, kemikli, pürüzlü kabuk yüzeyi", "uzun oval çıkıntı → esnek, pullu deri kaplı uzun bir uzuv"). Parçayı çizimdeki adıyla (kubbe, çıkıntı, çubuk, halka) an, türün bildiğin hâline çevirme. Çizimde olmayan parçayı yazma;
+        - "material": o şeyin gerçekte yapıldığı malzemeler, tek kısa cümle (ör. "şeffaf plastik silindir, siyah kauçuk piston, ince metal uç"; canlıysa tüy, deri, pul ya da kabuk türü);
+        - "size": o şeyin GERÇEK boyutu, kısa ve somut (ör. "yaklaşık 15 cm, avuca sığar"; mikrodalga için "tezgâha sığan, yaklaşık 45 cm genişlikte"). "scale_hint": fotoğrafta yanında durup boyutunu belli edecek küçük, tanıdık bir şey (ör. "yanında bir tükenmez kalem");
+        - "fixed": bu şeyin ASLA değişmeyen özellikleri, tek cümle (ör. "sert plastik ve metal: bükülmez, esnemez, kendiliğinden hareket etmez"). Canlıysa gerçek bedeni çizimdeki beden olsun;
+        $sceneRule
+        - "describe": çizimin ENVANTERİ: çizimdeki her parçayı tek tek, çizildiği gibi say; yorum yapma, düzeltme yapma. Sırayla yaz: (1) gövde/kabuk: şekli, en yüksek noktasının neresinde olduğu (sol/orta/sağ), eğimleri, düz mü eğri mi; (2) baş: var mı, nerede (alt/üst, sol/sağ), ne kadar büyük, gövdeye göre, göz ya da ağız çizilmiş mi; (3) her uzuv ayrı ayrı: kaç tane olduğunu SAY (iki kez say), her birinin yeri (sol/orta/sağ, alt/üst), yönü ve biçimi (uzun yaprak, sivri uçlu, yuvarlak uçlu), boyu gövdeye göre; (4) kuyruk ve diğer parçalar; (5) çizimde OLMAYANLAR: göz, ağız, boyun, desen, plaka, benek, kuyruk gibi çizilmemiş şeyleri açıkça yaz ("gözü yok", "kabuğunda desen yok"). "düzgün", "güzel", "simetrik", "normal", "klasik" gibi değerlendirme sözcükleri YASAK; asimetri, eğrilik ve tuhaflıkları olduğu gibi yaz. Örnek biçim (başka bir çizim için): "uzun düz dikdörtgen bir gövde; sol altta iki ince bacak, sağ altta tek bacak, toplam üç; küçük yuvarlak bir baş, sağ üstte, gözü yok; kuyruğu yok". Gerçeğe dönüştürülürken bu envanter korunacak.
+    """.trimIndent()
+
+    /** What every spoken line is judged by: a professional's bar, and what makes a line sound written by a machine. */
+    val CRAFT = """
+        Bir metin yazarı gibi çalış: önce çok aday yaz, sonra yalnızca en iyilerini bırak. Seçerken şu testi uygula: "Bunu kaydırırken durup bir kez daha bakar mıyım?"
+        İyi satırın özellikleri:
+        - Somut: GERÇEK nesnenin ya da olayın kendisine dair bir ayrıntı taşır (golf sopası, çaresiz top, iki santim kala vazgeçen delik gibi); her videoya uyabilecek genel cümle yazma.
+        - Çizimin ÇİZGİLERİNDEN, şeklinden, kaç parça ya da bacak olduğundan, "oval", "hat", "hız çizgisi" gibi geometriden ASLA söz etme: izleyici çizimi değil gerçek nesneyi ve olanı görüyor. Çizim bir karalama; ona bakıp teknik yorum yapmak sıkıcı ve yanlış çıkar.
+        - Cevapsız bir soru ya da tamamlanmamış bir tespit bırakır; izleyici cevabı görmek için kalır. Ama cevabı vermez.
+        - Bir bakış açısı vardır: etiket koymaz, hüküm verir, şüphelenir, ciddiyetle yanlış bir şey iddia eder ya da bir iddiada bulunur.
+        - İnsan konuşması gibi akar: kısa cümleler, doğal ritim, günlük söyleyiş; yazı dili ya da reklam dili değil.
+        Yapay zeka gibi durmasının ve amatörce görünmesinin işaretleri; bunlardan KAÇIN:
+        - "inanılmaz", "muhteşem", "harika", "şok", "efsane", "bunu görmelisin", "hazır mısın", "şaşıracaksın", "sen de dene", "bakalım", "işte", "gerçekten", "kesinlikle"
+        - Ünlem işareti yığmak, her cümleyi soruyla bitirmek, "Gerçek olsaydı nasıl olurdu?" gibi bilinen kalıplar, "bu çizim" diye başlamak
+        - Her aday aynı yapıda olmasın: soru, hüküm, itiraf, şüphe, mini hikâye, rakam, karşılaştırma gibi farklı mekanizmaları karıştır.
+        ÖZGÜN ve komik ol; kalıp, formül ya da bilinen espri yapısı kullanma (hazır cümle örneği verilmedi, çünkü kopyalanır):
+        - Her aday için önce aklına İLK gelen espriyi yaz, sonra onu ve ona benzeyen her şeyi at; ikinci ya da üçüncü akla gelen, daha tuhaf ve daha doğru olanı bırak.
+        - Komiklik, bu nesneye ya da bu olaya özgü, daha önce duymadığımız ama "evet, tam öyle" dedirten bir gözlemden gelir; her nesneye uyabilecek bir kalıp (bilinmezlik, "kimse sormaz", "bilim insanları", rakam yığmak) değil.
+        - Açıklama yapma, espri yaptığını belli etme, sesini yükseltme; ciddi ve sakin dur, tuhaflığı sadece bırak.
+        - Her aday farklı bir açıdan gelsin (nesnenin huyu, olaya şahit olanın hâli, küçük bir saçma kural, yanlış ama kendinden emin bir yorum); aynı yapıyı iki kez kullanma.
+        Her aday için sor: "Bunu bir arkadaşıma okusam güler mi, yoksa sadece 'ha, tamam' mı der? Bunu daha önce başka bir videoda duydum mu?" Güldürmeyeni ve tanıdık geleni at; sırf bitsin diye sıradan bir cümle bırakma, sade ve kısa olanı tercih et.
+        Kötü (SAKIN böyle yazma): "Tek hat, iki oval. Denge şaşırtıcı." / "Hız çizgileri sadece solda. Neden?" / "Bacaklar biraz fazla iç içe." Bunlar çizimin çizgilerini sayıyor; kimse gülmez, üstelik çoğu zaman gerçek nesneyi yanlış anlamış.
+    """.trimIndent()
 }

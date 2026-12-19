@@ -26,10 +26,16 @@ import * as admin from "firebase-admin";
 import { runProcessAdminCommands, runPruneCoupons, runRefreshCoupons, runRollupStats, runSetMaintenance } from "./adminTasks";
 import { runNotifyDuels } from "./duelPush";
 import { runMigrateWebEmails, runProcessDeletions } from "./maintenance";
+import { runEconomyWatch } from "./watchdog";
+import { runAdminDigest, runAdminWatch } from "./adminAlerts";
+import { runPlayReviews } from "./playReviews";
+import { runPlayVitals } from "./playVitals";
+import { runPlayGrowth } from "./playGrowth";
 
 const tasks: Record<string, () => Promise<void>> = {
   "build-global-leaderboard": runBuildGlobalLeaderboard,
   "finalize-league-period": runFinalizeLeaguePeriod,
+  // Nightly: abandoned rooms, expired guess links, dormant friend streaks and duels idle for 30 days (see maintenance.ts).
   "cleanup-abandoned-rooms": runCleanupAbandonedRooms,
   "grant-referral-rewards": runGrantReferralRewards,
   // Daily: removes the accounts that asked to be deleted (see maintenance.ts).
@@ -49,6 +55,32 @@ const tasks: Record<string, () => Promise<void>> = {
   "refresh-coupons": runRefreshCoupons,
   // Nightly: deletes the codes that ended or were used up over a week ago and rewrites config/coupons.
   "prune-coupons": runPruneCoupons,
+  // Nightly, after the statistics roll-up: the economy watchdog (unexplained gold, gold moved between accounts, see watchdog.ts).
+  "economy-watch": async () => {
+    await runEconomyWatch();
+  },
+  // Hourly, after the panel's commands: pushes to the developer's phones (a job failed or stopped, a backlog, the night's
+  // economy findings) and, once a day from 09:00 Istanbul, the morning digest (see adminAlerts.ts).
+  "admin-watch": async () => {
+    await runAdminWatch();
+  },
+  // By hand only: the morning digest right now, to see what it looks like.
+  "admin-digest": async () => {
+    await runAdminDigest();
+  },
+  // Hourly, before admin-watch: Google Play's reviews of the week; thank-yous for the happy ones, the rest wait in the
+  // panel, and the replies approved there go out (see playReviews.ts).
+  "play-reviews": async () => {
+    await runPlayReviews();
+  },
+  // Nightly: Play's crash and ANR rates and the worst crashes, which become GitHub issues (see playVitals.ts).
+  "play-vitals": async () => {
+    await runPlayVitals();
+  },
+  // Nightly: Play's install reports and Google Analytics' users for the panel's growth page (see playGrowth.ts).
+  "play-growth": async () => {
+    await runPlayGrowth();
+  },
 };
 
 /** Leaves the task's last run where the developer panel's "Arka plan işleri" tab can read it. */

@@ -19,6 +19,7 @@ import com.sualtikasifi.cizimhafiza.R
 import com.sualtikasifi.cizimhafiza.domain.model.AvatarFrame
 import com.sualtikasifi.cizimhafiza.presentation.reports.studio.StrokeReplay
 import com.sualtikasifi.cizimhafiza.presentation.reports.studio.StudioAssets
+import com.sualtikasifi.cizimhafiza.presentation.reports.studio.StudioFiles
 import com.sualtikasifi.cizimhafiza.presentation.reports.studio.StudioLang
 import kotlinx.serialization.Serializable
 import kotlin.math.max
@@ -271,8 +272,8 @@ class CurtisOverlay(
     /** The layout of the picture being drawn: a joined video gives each clip its own ([draw]'s `layout`), the shared one otherwise. */
     private var lay = base
     private val askText = CurtisCopy.ask(ask, lang)
-    private val paper: Bitmap? = assets.picture(R.drawable.curtis_paper)
-    private val icon: Bitmap? = assets.picture(R.drawable.curtis_app_icon)
+    private val paper: Bitmap? = assets.picture(StudioFiles.CURTIS_PAPER)
+    private val icon: Bitmap? = assets.picture(StudioFiles.CURTIS_APP_ICON)
     private val badge: Bitmap? = assets.picture(R.drawable.share_play_badge, lang.locale)
     /** The game's own default picture, for a player without one picked by hand (as the game shows them). */
     private val dino: Bitmap? = assets.picture(R.drawable.avatar_dino)

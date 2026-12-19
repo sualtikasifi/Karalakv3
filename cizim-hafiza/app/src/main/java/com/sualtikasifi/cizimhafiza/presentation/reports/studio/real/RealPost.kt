@@ -5,13 +5,14 @@ import kotlinx.serialization.Serializable
 import java.net.URLEncoder
 
 /**
- * Where a video is posted, and what that place does with a link in the post text: TikTok and Instagram do not make
- * one clickable (people tap the link in the profile), YouTube Shorts does.
+ * Where a video is posted, and what that place does with a link in the post text. None of the three makes one
+ * clickable, so people tap the link in the profile: TikTok and Instagram never did, and YouTube stopped for Shorts on
+ * 31 August 2023 (links in a Short's description and comments are plain text; the channel's own links still work).
  */
 enum class SocialPlatform(val label: String, val clickableLink: Boolean) {
     TikTok("TikTok", false),
     Instagram("Instagram", false),
-    YouTube("YouTube Shorts", true);
+    YouTube("YouTube Shorts", false);
 
     companion object {
         fun of(name: String?): SocialPlatform = entries.find { it.name == name } ?: TikTok
@@ -26,7 +27,7 @@ object PostLink {
     /**
      * The Play page with a `referrer` that Google Play Console reports as the install's source (Acquisition → UTM): the
      * platform it was posted on, and the campaign. [content], when given, tells one video from another (only a link in
-     * the post text can carry it, so it is for YouTube; a profile link is per account).
+     * the post text can carry it, and no platform here makes one tappable: a profile link is per account).
      */
     fun url(platform: SocialPlatform, content: String? = null): String {
         val params = buildList {

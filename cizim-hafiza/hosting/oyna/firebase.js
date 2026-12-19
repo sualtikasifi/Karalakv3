@@ -190,14 +190,14 @@ export async function getGlobalLeague() {
 export async function friendsLeague(pid) {
   const { fs, db, auth } = await init(), uid = auth.currentUser.uid;
   const ids = (await fs.getDocs(fs.collection(db, "users", uid, "friends"))).docs.map((d) => d.id);
-  const out = [];
-  for (const id of [uid, ...ids]) {
+  // every profile at once (the same reads): one after another, a long friend list kept the table empty for seconds
+  const rows = await Promise.all([uid, ...ids].map(async (id) => {
     try {
-      const s = await fs.getDoc(fs.doc(db, "users", id)); if (!s.exists()) continue; const d = s.data();
-      out.push({ uid: id, me: id === uid, nickname: d.nickname || "?", periodXp: d.periodId === pid ? d.periodXp || 0 : 0, totalXp: d.totalXp || 0, level: d.level || 1, frameId: d.frameId });
-    } catch {}
-  }
-  return out.sort((a, b) => b.totalXp - a.totalXp);
+      const s = await fs.getDoc(fs.doc(db, "users", id)); if (!s.exists()) return null; const d = s.data();
+      return { uid: id, me: id === uid, nickname: d.nickname || "?", periodXp: d.periodId === pid ? d.periodXp || 0 : 0, totalXp: d.totalXp || 0, level: d.level || 1, frameId: d.frameId };
+    } catch { return null; }
+  }));
+  return rows.filter(Boolean).sort((a, b) => b.totalXp - a.totalXp);
 }
 
 // Same fields as FriendRepositoryImpl.publishLeagueScore. A guest's web account is its own uid, so it never
@@ -532,9 +532,10 @@ export async function deleteReport(id) { const { fs, db } = await init(); await 
 
 // ================= Duels: duels/{duelId} (same documents as DuelRepositoryImpl) =================
 const toDuel = (d) => { const x = d.data(); if (!x.challengerUid || !x.opponentUid || typeof x.itemsJson !== "string") return null; let items = []; try { items = JSON.parse(x.itemsJson); } catch {} return { id: d.id, ...x, items, wordIds: x.wordIds || [], challengerScore: x.challengerScore || 0, challengerCorrectCount: x.challengerCorrectCount || 0, status: x.status || "AWAITING_OPPONENT", createdAt: x.createdAt || 0, seenByChallenger: x.seenByChallenger !== false }; };
+// pushedAt / resultPushedAt: null = "not announced yet", the markers the push job looks for (worker/duel-push, like DuelRepositoryImpl).
 export async function createDuel({ opponentUid, opponentName, items, challengerScore, challengerCorrectCount, wordIds, myName }) {
   const { fs, db, auth } = await init();
-  await fs.addDoc(fs.collection(db, "duels"), { challengerUid: auth.currentUser.uid, challengerName: myName, opponentUid, opponentName, itemsJson: JSON.stringify(items), wordIds, challengerScore, challengerCorrectCount, opponentScore: null, opponentCorrectCount: null, status: "AWAITING_OPPONENT", createdAt: Date.now(), completedAt: null, seenByChallenger: true });
+  await fs.addDoc(fs.collection(db, "duels"), { challengerUid: auth.currentUser.uid, challengerName: myName, opponentUid, opponentName, itemsJson: JSON.stringify(items), wordIds, challengerScore, challengerCorrectCount, opponentScore: null, opponentCorrectCount: null, status: "AWAITING_OPPONENT", createdAt: Date.now(), completedAt: null, seenByChallenger: true, pushedAt: null, resultPushedAt: null });
 }
 export async function getDuel(id) { const { fs, db } = await init(), s = await fs.getDoc(fs.doc(db, "duels", id)); return s.exists() ? toDuel(s) : null; }
 /** Live lists: incoming (waiting for me), sent (all mine) and received-and-complete. cb gets {incoming, sent, received}. */

@@ -705,6 +705,93 @@ await check("a player cannot mark a report seen", assertFails(updateDoc(doc(db("
   await check("the kill switch stops new wagers", assertFails(create("k1")));
 }
 
+// ---- the economy watchdog: the panel reads and closes findings, the allow list is its one other write, its memory is server-only
+{
+  const finding = { kind: "wallet", severity: "high", title: "t", lines: ["l"], uids: ["u1"], amount: 6000, total: 6000, metric: {}, status: "open", firstSeenAt: 1, lastSeenAt: 2, seenCount: 1, lastIntervalEnd: 1 };
+  await seed(["econFindings", "wallet_u1"], finding);
+  await seed(["econFindings", "wallet_u2"], { ...finding, uids: ["u2"] });
+  await seed(["econWatch", "summary"], { lastRunAt: 1, open: { high: 1, medium: 0, low: 0 } });
+  await seed(["econWatchState", "w00"], { data: "{}" });
+  const closing = { status: "dismissed", note: "test hesabı", action: "dismissed", closedAmount: 6000, resolvedAt: 5, resolvedBy: "dev" };
+  await check("the developer reads the findings", assertSucceeds(getDocs(query(collection(reviewer(), "econFindings"), where("status", "==", "open")))));
+  await check("a player cannot read a finding about them", assertFails(getDoc(doc(db("u1"), "econFindings", "wallet_u1"))));
+  await check("the developer closes a finding as a false alarm", assertSucceeds(updateDoc(doc(reviewer(), "econFindings", "wallet_u1"), closing)));
+  await check("a closing cannot rewrite the evidence", assertFails(updateDoc(doc(reviewer(), "econFindings", "wallet_u2"), { ...closing, amount: 0 })));
+  await check("a finding is closed, not reopened, from the app", assertFails(updateDoc(doc(reviewer(), "econFindings", "wallet_u2"), { ...closing, status: "open" })));
+  await check("the closing's note is kept short", assertFails(updateDoc(doc(reviewer(), "econFindings", "wallet_u2"), { ...closing, note: "x".repeat(301) })));
+  await check("a closed amount is a whole number", assertFails(updateDoc(doc(reviewer(), "econFindings", "wallet_u2"), { ...closing, closedAmount: -1 })));
+  await check("the subject cannot close their own finding", assertFails(updateDoc(doc(db("u2"), "econFindings", "wallet_u2"), closing)));
+  await check("nobody creates a finding from the app", assertFails(setDoc(doc(reviewer(), "econFindings", "new"), finding)));
+  await check("nobody deletes a finding from the app", assertFails(deleteDoc(doc(reviewer(), "econFindings", "wallet_u2"))));
+  await check("the developer reads the watchdog's summary", assertSucceeds(getDoc(doc(reviewer(), "econWatch", "summary"))));
+  await check("a player cannot read the economy summary", assertFails(getDoc(doc(db("u1"), "econWatch", "summary"))));
+  await check("the developer allows a test account", assertSucceeds(setDoc(doc(reviewer(), "econWatch", "config"), { allow: arrayUnion("tester"), updatedAt: 5 }, { merge: true })));
+  await check("the allow list holds at most 200 accounts", assertFails(setDoc(doc(reviewer(), "econWatch", "config"), { allow: Array.from({ length: 201 }, (_, i) => `u${i}`), updatedAt: 6 })));
+  await check("the allow list carries nothing else", assertFails(setDoc(doc(reviewer(), "econWatch", "config"), { allow: [], updatedAt: 6, extra: true })));
+  await check("a player cannot put themselves on the allow list", assertFails(setDoc(doc(db("u1"), "econWatch", "config"), { allow: ["u1"], updatedAt: 6 })));
+  await check("the summary is written by the watchdog only", assertFails(setDoc(doc(reviewer(), "econWatch", "summary"), { lastRunAt: 9 })));
+  await check("the watchdog's memory of wallets is server-only", assertFails(getDoc(doc(reviewer(), "econWatchState", "w00"))));
+  await check("nor can its memory be written from the app", assertFails(setDoc(doc(db("u1"), "econWatchPairs", "p00"), { data: "{}" })));
+}
+
+// The developer's alert phones (functions/src/adminAlerts.ts) and the test alert asked for from the panel.
+{
+  const phone = { token: "fcm-token", name: "Pixel 8", alerts: true, digest: true, updatedAt: 1 };
+  await check("the developer signs a phone up for alerts", assertSucceeds(setDoc(doc(reviewer(), "adminDevices", "p1"), phone)));
+  await check("the developer switches the digest off", assertSucceeds(setDoc(doc(reviewer(), "adminDevices", "p1"), { ...phone, digest: false, updatedAt: 2 })));
+  await check("the developer lists the phones", assertSucceeds(getDocs(collection(reviewer(), "adminDevices"))));
+  await check("a player cannot sign their phone up", assertFails(setDoc(doc(db("u1"), "adminDevices", "x"), phone)));
+  await check("a player cannot read the developer's push tokens", assertFails(getDoc(doc(db("u1"), "adminDevices", "p1"))));
+  await check("a phone carries nothing but its token, name and switches", assertFails(setDoc(doc(reviewer(), "adminDevices", "p2"), { ...phone, uid: "u1" })));
+  await check("a phone needs a token", assertFails(setDoc(doc(reviewer(), "adminDevices", "p2"), { ...phone, token: "" })));
+  await check("the switches are true or false", assertFails(setDoc(doc(reviewer(), "adminDevices", "p2"), { ...phone, alerts: "yes" })));
+  await check("the developer removes a phone", assertSucceeds(deleteDoc(doc(reviewer(), "adminDevices", "p1"))));
+  await seed(["adminAlerts", "state"], { sent: { queue: 1 }, log: [] });
+  await check("the developer reads the alert log", assertSucceeds(getDoc(doc(reviewer(), "adminAlerts", "state"))));
+  await check("a player cannot read the alert log", assertFails(getDoc(doc(db("u1"), "adminAlerts", "state"))));
+  await check("the alert log is written by the jobs only", assertFails(setDoc(doc(reviewer(), "adminAlerts", "state"), { sent: {}, log: [] })));
+  const test = { type: "admin_test", deviceId: "p1", by: "panel", createdAt: serverTimestamp() };
+  await check("the developer asks for a test alert", assertSucceeds(setDoc(doc(reviewer(), "adminCommands", "t1"), test)));
+  await check("a player cannot ask for one", assertFails(setDoc(doc(db("u1"), "adminCommands", "t2"), test)));
+  await check("the phone's id is short text", assertFails(setDoc(doc(reviewer(), "adminCommands", "t3"), { ...test, deviceId: "x".repeat(65) })));
+  await check("an unknown command type is refused", assertFails(setDoc(doc(reviewer(), "adminCommands", "t4"), { ...test, type: "admin_wipe" })));
+}
+
+// Google Play's reviews, vitals and growth figures (functions/src/playReviews.ts, playVitals.ts, playGrowth.ts).
+{
+  await seed(["playReviews", "gp:1"], { author: "A", stars: 2, text: "Çöküyor", status: "pending", draft: "Üzgünüz", updatedAt: 1 });
+  const approve = { status: "approved", replyText: "Çok üzgünüz, düzelttik.", decidedBy: "dev@example.com", decidedAt: 5 };
+  await check("the developer reads the reviews", assertSucceeds(getDoc(doc(reviewer(), "playReviews", "gp:1"))));
+  await check("a player cannot read the reviews' desk", assertFails(getDoc(doc(db("u1"), "playReviews", "gp:1"))));
+  await check("the developer approves a reply", assertSucceeds(updateDoc(doc(reviewer(), "playReviews", "gp:1"), approve)));
+  await check("an approved reply has text", assertFails(updateDoc(doc(reviewer(), "playReviews", "gp:1"), { ...approve, replyText: "", decidedAt: 6 })));
+  await check("a reply fits Play's 350 characters", assertFails(updateDoc(doc(reviewer(), "playReviews", "gp:1"), { ...approve, replyText: "x".repeat(351), decidedAt: 6 })));
+  await check("the developer skips a review", assertSucceeds(updateDoc(doc(reviewer(), "playReviews", "gp:1"), { status: "skipped", decidedBy: "dev@example.com", decidedAt: 7 })));
+  await check("and puts it back", assertSucceeds(updateDoc(doc(reviewer(), "playReviews", "gp:1"), { status: "pending", decidedBy: "dev@example.com", decidedAt: 8 })));
+  await check("the app cannot mark a review answered", assertFails(updateDoc(doc(reviewer(), "playReviews", "gp:1"), { status: "replied", decidedBy: "d", decidedAt: 9 })));
+  await check("the review itself stays as Play gave it", assertFails(updateDoc(doc(reviewer(), "playReviews", "gp:1"), { ...approve, stars: 5, decidedAt: 9 })));
+  await check("a player cannot approve a reply", assertFails(updateDoc(doc(db("u1"), "playReviews", "gp:1"), approve)));
+  await check("reviews come from Play only", assertFails(setDoc(doc(reviewer(), "playReviews", "gp:2"), { stars: 5, status: "pending" })));
+  await check("nor are they deleted from the app", assertFails(deleteDoc(doc(reviewer(), "playReviews", "gp:1"))));
+  await check("the developer switches automatic thank-yous off", assertSucceeds(setDoc(doc(reviewer(), "playMeta", "settings"), { autoReply: false, updatedAt: 1 }, { merge: true })));
+  await check("and the crash issues", assertSucceeds(setDoc(doc(reviewer(), "playMeta", "settings"), { fileIssues: false, updatedAt: 2 }, { merge: true })));
+  await check("the switches are true or false", assertFails(setDoc(doc(reviewer(), "playMeta", "settings"), { autoReply: "no", updatedAt: 3 })));
+  await check("the settings carry nothing else", assertFails(setDoc(doc(reviewer(), "playMeta", "settings"), { autoReply: true, updatedAt: 3, extra: 1 })));
+  await check("the reviews' summary is the job's", assertFails(setDoc(doc(reviewer(), "playMeta", "reviews"), { pending: 0 })));
+  await check("a player cannot switch the replies", assertFails(setDoc(doc(db("u1"), "playMeta", "settings"), { autoReply: true, updatedAt: 1 })));
+  await seed(["vitals", "summary"], { lastRunAt: 1 });
+  await check("the developer reads the vitals", assertSucceeds(getDoc(doc(reviewer(), "vitals", "summary"))));
+  await check("a player cannot read them", assertFails(getDoc(doc(db("u1"), "vitals", "summary"))));
+  await check("the vitals are written by the job only", assertFails(setDoc(doc(reviewer(), "vitals", "summary"), { lastRunAt: 2 })));
+  const config = { playBucket: "pubsite_prod_rev_01234567890987654321", ga4Property: "123456789", updatedAt: 1 };
+  await check("the developer sets where the growth figures come from", assertSucceeds(setDoc(doc(reviewer(), "growth", "config"), config)));
+  await check("either may be left empty", assertSucceeds(setDoc(doc(reviewer(), "growth", "config"), { ...config, playBucket: "", updatedAt: 2 })));
+  await check("only one of Play's report buckets", assertFails(setDoc(doc(reviewer(), "growth", "config"), { ...config, playBucket: "someone-elses-bucket" })));
+  await check("the property is its number", assertFails(setDoc(doc(reviewer(), "growth", "config"), { ...config, ga4Property: "G-ABC123" })));
+  await check("the growth summary is the job's", assertFails(setDoc(doc(reviewer(), "growth", "summary"), { lastRunAt: 1 })));
+  await check("a player cannot read the growth figures", assertFails(getDoc(doc(db("u1"), "growth", "config"))));
+}
+
 await env.cleanup();
 console.log(failures ? `\n${failures} FAILED` : "\nall passed");
 process.exit(failures ? 1 : 0);

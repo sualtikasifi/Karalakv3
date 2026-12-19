@@ -12,6 +12,7 @@ import android.media.MediaMetadataRetriever
 import android.net.Uri
 import android.os.Build
 import com.sualtikasifi.cizimhafiza.R
+import com.sualtikasifi.cizimhafiza.presentation.reports.studio.StudioFiles
 import com.sualtikasifi.cizimhafiza.presentation.reports.studio.audio.Pcm
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
@@ -295,18 +296,14 @@ class RealStore(context: Context) {
 
 /** The app's own background music, offered to lay under a "Gerçek Olsaydı" video. */
 /**
- * The short video that shows how the game is played, shipped inside the app (res/raw/howto_video, 1080 x 2400, no sound):
- * copied out of the app the first time it is used, because the decoder needs a file.
+ * The short video that shows how the game is played (1080 x 2400, no sound): one of the studio's own files on karalak.com
+ * (StudioFiles), fetched the first time it is used. Blocks: not on the main thread.
  */
 object RealHowto {
     fun ensure(context: Context): File {
-        val f = File(File(context.cacheDir, "studio_howto"), "howto_v2.mp4")
-        if (f.exists() && f.length() > 0) return f
-        f.parentFile?.mkdirs()
-        val tmp = File(f.parentFile, f.name + ".part")
-        context.resources.openRawResource(R.raw.howto_video).use { input -> tmp.outputStream().use { input.copyTo(it) } }
-        if (!tmp.renameTo(f)) { tmp.delete(); error("Tanıtım videosu hazırlanamadı") }
-        return f
+        // the copy the app used to make out of its own resources: no longer read
+        File(context.cacheDir, "studio_howto").takeIf { it.exists() }?.deleteRecursively()
+        return StudioFiles.get(context, StudioFiles.HOWTO_VIDEO) ?: error("Tanıtım videosu indirilemedi; internete bağlanıp tekrar dene")
     }
 }
 

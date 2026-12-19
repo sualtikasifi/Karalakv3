@@ -36,8 +36,14 @@ object PushForm {
         EXTRA_LANGS.forEach { (code, name) ->
             if (extra[code]?.partial == true) return "$name: başlık ve metin birlikte yazılmalı (ya da ikisini de boş bırak)."
         }
+        // typing stops at the limits, but "4 dile çevir" can bring back a longer text: it waits here to be cut
+        val long = PanelTranslate.tooLong(mapOf("tr" to PushText(title.trim(), body.trim())) + extra.mapValues { (_, t) -> PushText(t.title.trim(), t.body.trim()) }, MAX_TITLE, MAX_BODY)
+        if (long.isNotEmpty()) return "Sınırı aşıyor: ${long.joinToString(", ")}. Kısalt, sonra gönder."
         return null
     }
+
+    /** The counter under a field: "54/60", and a warning once a text is over. */
+    fun counter(length: Int, max: Int): String = if (length > max) "$length/$max · sınırı aşıyor" else "$length/$max"
 
     /** The languages that have a full text of their own, Turkish first. */
     fun languages(extra: Map<String, PushText>): List<String> =

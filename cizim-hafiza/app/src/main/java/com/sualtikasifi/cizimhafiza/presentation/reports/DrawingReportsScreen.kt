@@ -48,6 +48,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.List
+import androidx.compose.material.icons.automirrored.filled.TrendingUp
 import androidx.compose.material.icons.filled.Apps
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Badge
@@ -85,6 +86,10 @@ import androidx.compose.material.icons.filled.Style
 import androidx.compose.material.icons.filled.SystemUpdate
 import androidx.compose.material.icons.filled.Today
 import androidx.compose.material.icons.filled.Tune
+import androidx.compose.material.icons.filled.Shield
+import androidx.compose.material.icons.filled.NotificationsActive
+import androidx.compose.material.icons.filled.BugReport
+import androidx.compose.material.icons.filled.RateReview
 import androidx.compose.material.icons.filled.Undo
 import androidx.compose.material.icons.filled.Videocam
 import androidx.compose.material.icons.filled.Visibility
@@ -119,8 +124,6 @@ import androidx.compose.ui.window.DialogProperties
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.sualtikasifi.cizimhafiza.R
 import com.sualtikasifi.cizimhafiza.domain.model.ReviewerIdentity
-import com.sualtikasifi.cizimhafiza.domain.model.BugReportCategory
-import com.sualtikasifi.cizimhafiza.domain.model.BugReportEntry
 import com.sualtikasifi.cizimhafiza.domain.model.DrawingReportReason
 import com.sualtikasifi.cizimhafiza.domain.model.LeagueReward
 import com.sualtikasifi.cizimhafiza.domain.model.PendingRun
@@ -185,12 +188,22 @@ fun DrawingReportsScreen(
 ) {
     val uiState by viewModel.uiState.collectAsState()
 
+    // A tapped developer alert names the page it is about (DeveloperAlerts.pendingTab): turn to it once the panel is open.
+    LaunchedEffect(Unit) {
+        com.sualtikasifi.cizimhafiza.notifications.DeveloperAlerts.pendingTab.collect { name ->
+            if (name == null) return@collect
+            com.sualtikasifi.cizimhafiza.notifications.DeveloperAlerts.pendingTab.value = null
+            ReportsTab.entries.firstOrNull { it.name.equals(name, ignoreCase = true) }?.let { viewModel.selectTab(it) }
+        }
+    }
+
     // A drawing opened on its own, to be watched and possibly kept. Held here rather than in the ViewModel: it is a
     // local view of data the screen already has, and it must not survive the screen.
     var previewItem by remember { mutableStateOf<ResultItem?>(null) }
 
     // Delete is irreversible, so both the single-row and "delete all" taps stage a confirmation rather than firing.
-    var pendingDeleteFeedbackId by remember { mutableStateOf<String?>(null) }
+    // a card of the inbox about to be deleted (a report and its look-alikes), until the reviewer has answered
+    var pendingDeleteFeedback by remember { mutableStateOf<Set<String>?>(null) }
     var pendingUpholdReport by remember { mutableStateOf<ReportedDrawing?>(null) }
     val rejectPrompt by viewModel.rejectPrompt.collectAsState()
     var deleteAllFeedbackRequested by remember { mutableStateOf(false) }
@@ -296,7 +309,7 @@ fun DrawingReportsScreen(
                                 pendingPlan = pendingPlan,
                                 onPlanConsumed = { pendingPlan = null },
                                 onBotNames = onBotNames,
-                                onDeleteFeedback = { pendingDeleteFeedbackId = it },
+                                onDeleteFeedback = { pendingDeleteFeedback = it },
                                 onUphold = { pendingUpholdReport = it }
                             )
                         }
@@ -364,14 +377,15 @@ fun DrawingReportsScreen(
                     onConfirm = viewModel::confirmRejectPrompt
                 )
             }
-            pendingDeleteFeedbackId?.let { id ->
+            pendingDeleteFeedback?.let { ids ->
                 ConfirmDeleteDialog(
                     title = stringResource(R.string.reports_feedback_delete_confirm_title),
-                    message = stringResource(R.string.reports_feedback_delete_confirm_message),
-                    onDismiss = { pendingDeleteFeedbackId = null },
+                    message = if (ids.size == 1) stringResource(R.string.reports_feedback_delete_confirm_message)
+                    else "Bu karttaki ${ids.size} geri bildirim (benzerleriyle birlikte) kalıcı olarak silinecek. Bu geri alınamaz.",
+                    onDismiss = { pendingDeleteFeedback = null },
                     onConfirm = {
-                        viewModel.deleteReport(id)
-                        pendingDeleteFeedbackId = null
+                        viewModel.deleteFeedback(ids)
+                        pendingDeleteFeedback = null
                     }
                 )
             }
@@ -470,7 +484,7 @@ private fun PlaceContent(
     pendingPlan: com.sualtikasifi.cizimhafiza.presentation.reports.console.SpecialDay?,
     onPlanConsumed: () -> Unit,
     onBotNames: () -> Unit,
-    onDeleteFeedback: (String) -> Unit,
+    onDeleteFeedback: (Set<String>) -> Unit,
     onUphold: (ReportedDrawing) -> Unit
 ) {
     val tab = at.tab
@@ -542,9 +556,14 @@ private fun PlaceContent(
         tab == ReportsTab.PlayerReports -> PlayerReportsPanel()
         tab == ReportsTab.Players -> PlayersPanel()
         tab == ReportsTab.Economy -> EconomyPanel()
+        tab == ReportsTab.EconWatch -> EconWatchPanel()
         tab == ReportsTab.Announce -> AnnouncePanel()
         tab == ReportsTab.Push -> PushPanel()
         tab == ReportsTab.Jobs -> JobsPanel()
+        tab == ReportsTab.Alerts -> AlertsPanel(onOpenTab = { viewModel.selectTab(it) })
+        tab == ReportsTab.PlayReviews -> PlayReviewsPanel()
+        tab == ReportsTab.Vitals -> VitalsPanel()
+        tab == ReportsTab.Growth -> GrowthPanel()
         tab == ReportsTab.Audit -> AuditPanel()
         tab == ReportsTab.ApiKeys -> com.sualtikasifi.cizimhafiza.presentation.reports.console.ApiKeysPanel()
 
@@ -568,7 +587,7 @@ private fun RunLists(
     uiState: DrawingReportsUiState,
     viewModel: DrawingReportsViewModel,
     onPreview: (ResultItem) -> Unit,
-    onDeleteFeedback: (String) -> Unit,
+    onDeleteFeedback: (Set<String>) -> Unit,
     onUphold: (ReportedDrawing) -> Unit
 ) {
     if (tab != ReportsTab.Pool) {
@@ -686,10 +705,17 @@ private fun RunListsBody(
     uiState: DrawingReportsUiState,
     viewModel: DrawingReportsViewModel,
     onPreview: (ResultItem) -> Unit,
-    onDeleteFeedback: (String) -> Unit,
+    onDeleteFeedback: (Set<String>) -> Unit,
     onUphold: (ReportedDrawing) -> Unit
 ) {
     val list = uiState.listFor(tab)
+    // the inbox sorted on the phone: look-alikes folded into one card, the week's top subjects (FeedbackTriage)
+    val triage = if (tab == ReportsTab.Feedback) remember(uiState.feedback) {
+        FeedbackTriage.triage(uiState.feedback, System.currentTimeMillis(), DrawingReportsViewModel.FEEDBACK_SHOWN)
+    } else null
+    var feedbackFilter by remember { mutableStateOf(FeedbackFilter()) }
+    var expandedFeedback by remember { mutableStateOf(setOf<String>()) }
+    val context = androidx.compose.ui.platform.LocalContext.current
     // a pool round about to be deleted, until the reviewer has answered
     var pendingDeletePoolRun by remember { mutableStateOf<PendingRun?>(null) }
     pendingDeletePoolRun?.let { run ->
@@ -797,9 +823,15 @@ private fun RunListsBody(
                         modifier = Modifier.animateItem()
                     )
                 }
-                ReportsTab.Feedback -> {
+                ReportsTab.Feedback -> if (triage != null) {
+                    item(key = "feedback-week") { FeedbackWeekCard(triage.week, feedbackFilter, { feedbackFilter = it }) }
+                    item(key = "feedback-filter") { FeedbackFilterRow(triage.clusters, feedbackFilter, { feedbackFilter = it }) }
                     item(key = "bulk-feedback") {
-                        if (uiState.feedbackSelection.isEmpty()) Text("Birden fazlasını seçmek için bir karta uzun bas.", style = Console.Small)
+                        if (uiState.feedbackSelection.isEmpty()) Text(
+                            "Benzer kayıtlar tek kartta. Birden fazlasını seçmek için bir karta uzun bas. GitHub düğmesi kaydı doldurulmuş açar; " +
+                                "depo herkese açık, göndermeden önce metne bak.",
+                            style = Console.Small
+                        )
                         else BulkBar(
                             count = uiState.feedbackSelection.size, total = uiState.feedback.size,
                             onSelectAll = viewModel::selectAllFeedback, onClear = viewModel::clearFeedbackSelection,
@@ -809,14 +841,30 @@ private fun RunListsBody(
                             onDanger = viewModel::deleteSelectedFeedback
                         )
                     }
-                    items(uiState.feedback, key = { it.report.id }) { entry ->
-                        FeedbackRow(
-                            entry,
-                            onMarkSeen = { viewModel.markSeen(entry.report.id) },
-                            onDelete = { onDeleteFeedback(entry.report.id) },
-                            selected = entry.report.id in uiState.feedbackSelection,
+                    val shown = triage.clusters.filter { feedbackFilter.matches(it) }
+                    if (shown.isEmpty()) {
+                        item(key = "feedback-none") { Text("Bu süzgece uyan kayıt yok.", style = Console.Small, modifier = Modifier.padding(vertical = 12.dp)) }
+                    }
+                    items(shown, key = { it.lead.id }) { c ->
+                        FeedbackClusterCard(
+                            cluster = c,
+                            selected = uiState.feedbackSelection.containsAll(c.ids),
                             selecting = uiState.feedbackSelection.isNotEmpty(),
-                            onToggle = { viewModel.toggleFeedbackSelect(entry.report.id) },
+                            expanded = c.lead.id in expandedFeedback,
+                            onToggleSelect = { viewModel.toggleFeedbackGroup(c.ids) },
+                            onExpand = {
+                                expandedFeedback = if (c.lead.id in expandedFeedback) expandedFeedback - c.lead.id else expandedFeedback + c.lead.id
+                            },
+                            onMarkSeen = { viewModel.markFeedbackSeen(c.ids) },
+                            onDelete = { onDeleteFeedback(c.ids) },
+                            onIssue = {
+                                runCatching {
+                                    context.startActivity(
+                                        android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(FeedbackTriage.issueUrl(c)))
+                                            .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+                                    )
+                                }
+                            },
                             modifier = Modifier.animateItem()
                         )
                     }
@@ -1495,6 +1543,7 @@ private enum class ToolGroup(val title: String, val tint: Color, val soft: Color
     People("Oyuncular", Console.Blue, Console.BlueSoft),
     Live("Canlı operasyon", Console.Violet, Console.VioletSoft),
     Game("Ekonomi ve oyun", Console.Teal, Console.TealSoft),
+    Store("Play ve büyüme", Console.GoodText, Console.GoodSoft),
     System("Sistem", Console.InkSecondary, Console.Grid)
 }
 
@@ -1517,10 +1566,15 @@ private val TOOLS = listOf(
     ToolSpec("funnel", ReportsTab.Funnel, Icons.Filled.Insights, "Huni (oyuncu kaybı)", "Oyuncular nerede bırakıyor + yapay zekâ raporu", ToolGroup.Live),
     ToolSpec("coupons", ReportsTab.Coupons, Icons.Filled.ConfirmationNumber, "Kuponlar", "Altın / XP / kasa kodları", ToolGroup.Live),
     ToolSpec("economy", ReportsTab.Economy, Icons.Filled.Tune, "Ekonomi", "Altın ve ödül ayarları", ToolGroup.Game),
+    ToolSpec("econWatch", ReportsTab.EconWatch, Icons.Filled.Shield, "Ekonomi bekçisi", "Hile, hesaplar arası aktarım, kaynaksız altın", ToolGroup.Game),
     ToolSpec("runes", ReportsTab.Runes, Icons.Filled.Diamond, "Rünler", "Rün ayarları", ToolGroup.Game),
+    ToolSpec("playReviews", ReportsTab.PlayReviews, Icons.Filled.RateReview, "Play yorumları", "Yanıt bekleyenler, otomatik teşekkürler", ToolGroup.Store),
+    ToolSpec("vitals", ReportsTab.Vitals, Icons.Filled.BugReport, "Çökme ve ANR", "Google'ın sınırları, en çok etkileyen hatalar", ToolGroup.Store),
+    ToolSpec("growth", ReportsTab.Growth, Icons.AutoMirrored.Filled.TrendingUp, "Büyüme", "Yüklemeler, kampanyalar, Analytics", ToolGroup.Store),
     ToolSpec("titleNudge", ReportsTab.TitleNudge, Icons.Filled.Tune, "Başlık ayarı", "Sayfa başlıklarını elle ortala", ToolGroup.System),
     ToolSpec("update", ReportsTab.Update, Icons.Filled.SystemUpdate, "Güncelleme ve bakım", "Eski sürümleri kilitle, bakım modunu aç", ToolGroup.System),
     ToolSpec("jobs", ReportsTab.Jobs, Icons.Filled.Schedule, "Arka plan işleri", "Zamanlanmış işlerin durumu", ToolGroup.System),
+    ToolSpec("alerts", ReportsTab.Alerts, Icons.Filled.NotificationsActive, "Telefon uyarıları", "Sorun çıkınca bildirim, her sabah özet", ToolGroup.System),
     ToolSpec("audit", ReportsTab.Audit, Icons.Filled.History, "Denetim kaydı", "Panelde yapılan işlemler", ToolGroup.System),
     ToolSpec("apiKeys", ReportsTab.ApiKeys, Icons.Filled.Key, "API anahtarları", "OpenRouter ve ElevenLabs anahtarları", ToolGroup.System)
 )
@@ -1727,59 +1781,3 @@ private fun EditRunDialog(
 /** Kept in step with the 40-character cap in firestore.rules. */
 private const val RENAME_MAX_LENGTH = 40
 
-/**
- * One "Sorun Bildir" submission.
- *
- * The build and the phone are shown beside the text rather than left in Firestore: they are the first two questions
- * any report raises, and asking them back means a round trip through somebody who has already moved on.
- */
-@Composable
-private fun FeedbackRow(
-    entry: BugReportEntry, onMarkSeen: () -> Unit, onDelete: () -> Unit,
-    selected: Boolean, selecting: Boolean, onToggle: () -> Unit, modifier: Modifier = Modifier
-) {
-    val suggestion = entry.report.category == BugReportCategory.SUGGESTION
-    ConsoleCard(
-        modifier = modifier.fillMaxWidth(), padding = 12.dp,
-        onClick = if (selecting) onToggle else null, onLongClick = onToggle, selected = selected
-    ) {
-        Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Tag(
-                stringResource(if (suggestion) R.string.reports_feedback_suggestion else R.string.reports_feedback_complaint),
-                fg = if (suggestion) Console.Blue else Console.Critical,
-                bg = if (suggestion) Console.BlueSoft else Console.CriticalSoft
-            )
-            Spacer(Modifier.width(8.dp))
-            Text(
-                text = listOfNotNull(entry.appVersionName, entry.deviceModel).joinToString(" · "),
-                style = Console.Small.copy(color = Console.InkMuted),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f)
-            )
-            if (!entry.report.isSeen) Box(Modifier.size(8.dp).clip(CircleShape).background(Console.Accent))
-        }
-        Spacer(modifier = Modifier.height(8.dp))
-        Text(text = entry.report.description, style = Console.Body)
-        Spacer(modifier = Modifier.height(10.dp))
-        Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            if (entry.report.isSeen) {
-                Tag("✓ " + stringResource(R.string.reports_feedback_seen), fg = Console.GoodText, bg = Console.GoodSoft)
-                Spacer(Modifier.weight(1f))
-            } else {
-                ConsoleButton(
-                    stringResource(R.string.reports_feedback_mark_seen), onMarkSeen,
-                    icon = Icons.Filled.Check, height = 34.dp, style = ConsoleButtonStyle.Tonal
-                )
-                Spacer(Modifier.weight(1f))
-            }
-            com.sualtikasifi.cizimhafiza.presentation.reports.console.ConsoleIconButton(
-                icon = Icons.Filled.Delete,
-                contentDescription = stringResource(R.string.reports_feedback_delete),
-                onClick = onDelete,
-                size = 34.dp,
-                tint = Console.Critical
-            )
-        }
-    }
-}

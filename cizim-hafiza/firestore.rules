@@ -1655,10 +1655,13 @@ service cloud.firestore {
       allow read, delete: if reviewer();
       // A push can also carry its texts in other languages, an audience, a time to wait for and whether the Turkish text goes to
       // everyone else; "test" is one push to one device (the reviewer's own) before it goes to all.
+      // "admin_test" is a developer alert to one of the phones signed up below (deviceId), to see that it arrives.
       allow create: if reviewer()
                     && request.resource.data.keys().hasOnly(['type', 'uid', 'gold', 'xp', 'note', 'title', 'body', 'by', 'createdAt',
-                                                             'texts', 'audience', 'fallback', 'sendAtMillis'])
-                    && request.resource.data.type in ['grant', 'broadcast', 'test']
+                                                             'texts', 'audience', 'fallback', 'sendAtMillis', 'deviceId'])
+                    && request.resource.data.type in ['grant', 'broadcast', 'test', 'admin_test']
+                    && (!('deviceId' in request.resource.data)
+                        || (request.resource.data.deviceId is string && request.resource.data.deviceId.size() <= 64))
                     && (!('audience' in request.resource.data) || request.resource.data.audience in ['all', 'lapsed'])
                     && (!('fallback' in request.resource.data) || request.resource.data.fallback is bool)
                     && (!('sendAtMillis' in request.resource.data) || request.resource.data.sendAtMillis is int)
@@ -1666,6 +1669,26 @@ service cloud.firestore {
                         || (request.resource.data.texts is map && request.resource.data.texts.size() <= 4))
                     && request.resource.data.createdAt == request.time;
       allow update: if false;
+    }
+
+    // The developer's phones that get the panel's alerts and the morning digest (functions/src/adminAlerts.ts sends them, from
+    // the hourly admin-watch): signed up from the panel itself. A push token reaches the phone it belongs to, so only the
+    // reviewer reads them.
+    match /adminDevices/{id} {
+      allow read, delete: if reviewer();
+      allow create, update: if reviewer()
+                            && request.resource.data.keys().hasOnly(['token', 'name', 'alerts', 'digest', 'updatedAt'])
+                            && request.resource.data.token is string
+                            && request.resource.data.token.size() > 0 && request.resource.data.token.size() <= 4096
+                            && request.resource.data.name is string && request.resource.data.name.size() <= 60
+                            && request.resource.data.alerts is bool
+                            && request.resource.data.digest is bool
+                            && request.resource.data.updatedAt is int;
+    }
+    // What went out and when (the cooldowns, and the last 50 alerts the panel lists): written by the jobs only.
+    match /adminAlerts/{docId} {
+      allow read: if reviewer();
+      allow write: if false;
     }
 
     // Who did what in the developer panel. Append-only, reviewer only.
@@ -1681,6 +1704,31 @@ service cloud.firestore {
     match /adminSummary/{day} {
       allow read: if reviewer();
       allow write: if false;
+    }
+    // The economy watchdog (functions/src/watchdog.ts, nightly with admin credentials). Its findings: the developer panel reads
+    // them and closes one (resolved or a false alarm), touching only the closing's own fields, so the evidence it was shown cannot
+    // be rewritten from a phone. Nothing is created or deleted from the app: the watchdog opens and reopens them.
+    match /econFindings/{id} {
+      allow read: if reviewer();
+      allow update: if reviewer()
+                    && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'note', 'action', 'closedAmount', 'resolvedAt', 'resolvedBy'])
+                    && request.resource.data.status in ['resolved', 'dismissed']
+                    && request.resource.data.note is string && request.resource.data.note.size() <= 300
+                    && request.resource.data.action is string && request.resource.data.action.size() <= 60
+                    && request.resource.data.closedAmount is int && request.resource.data.closedAmount >= 0
+                    && request.resource.data.resolvedAt is int
+                    && request.resource.data.resolvedBy is string && request.resource.data.resolvedBy.size() <= 120;
+      allow create, delete: if false;
+    }
+    // Its summary and run state (read in the panel) and the allow list of accounts it leaves alone (the panel's only write here).
+    // econWatchState and econWatchPairs, its memory of wallets and pairs, have no rule: admin credentials only.
+    match /econWatch/{docId} {
+      allow read: if reviewer();
+      allow create, update: if reviewer() && docId == 'config'
+                            && request.resource.data.keys().hasOnly(['allow', 'updatedAt'])
+                            && request.resource.data.allow is list && request.resource.data.allow.size() <= 200
+                            && request.resource.data.updatedAt is int;
+      allow delete: if false;
     }
     // The developer panel assistant's saved answers (kept so a new phone has them): the reviewer's own, nobody else's.
     match /adminAssistantHistory/{id} {
@@ -1712,6 +1760,53 @@ service cloud.firestore {
     match /adminJobs/{name} {
       allow read: if reviewer();
       allow write: if false;
+    }
+
+    // Google Play's reviews (functions/src/playReviews.ts, hourly with admin credentials). The developer panel reads them and
+    // decides on one: approves a reply (the next run posts it to Play, or replaces the one there), skips it, or puts it back to
+    // waiting. Only the decision's own fields: the review and what Play said stay the job's.
+    match /playReviews/{id} {
+      allow read: if reviewer();
+      allow update: if reviewer()
+                    && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'replyText', 'decidedBy', 'decidedAt'])
+                    && request.resource.data.status in ['approved', 'skipped', 'pending']
+                    && (request.resource.data.status != 'approved'
+                        || (request.resource.data.replyText is string && request.resource.data.replyText.size() >= 1))
+                    && (!('replyText' in request.resource.data)
+                        || (request.resource.data.replyText is string && request.resource.data.replyText.size() <= 350))
+                    && request.resource.data.decidedBy is string && request.resource.data.decidedBy.size() <= 120
+                    && request.resource.data.decidedAt is int;
+      allow create, delete: if false;
+    }
+    // The reviews' summary (playMeta/reviews, the job's) and the panel's two switches (playMeta/settings): the automatic
+    // thank-yous, and the GitHub issues the vitals job opens for crashes.
+    match /playMeta/{docId} {
+      allow read: if reviewer();
+      allow create, update: if reviewer() && docId == 'settings'
+                            && request.resource.data.keys().hasOnly(['autoReply', 'fileIssues', 'updatedAt'])
+                            && (!('autoReply' in request.resource.data) || request.resource.data.autoReply is bool)
+                            && (!('fileIssues' in request.resource.data) || request.resource.data.fileIssues is bool)
+                            && request.resource.data.updatedAt is int;
+      allow delete: if false;
+    }
+    // Android vitals from Play (functions/src/playVitals.ts, nightly): read in the panel, written by the job only.
+    match /vitals/{docId} {
+      allow read: if reviewer();
+      allow write: if false;
+    }
+    // The growth page (functions/src/playGrowth.ts, nightly): the job's summary, and where it reads from (growth/config:
+    // Play's report bucket and the Analytics property), set in the panel.
+    match /growth/{docId} {
+      allow read: if reviewer();
+      allow create, update: if reviewer() && docId == 'config'
+                            && request.resource.data.keys().hasOnly(['playBucket', 'ga4Property', 'updatedAt'])
+                            && request.resource.data.playBucket is string
+                            && (request.resource.data.playBucket == ''
+                                || request.resource.data.playBucket.matches('pubsite_prod_[A-Za-z0-9_]{1,80}'))
+                            && request.resource.data.ga4Property is string
+                            && (request.resource.data.ga4Property == '' || request.resource.data.ga4Property.matches('[0-9]{4,15}'))
+                            && request.resource.data.updatedAt is int;
+      allow delete: if false;
     }
 
     // A banner on the home screen, set from the developer panel.
