@@ -51,6 +51,14 @@ internal fun StudioViewModel.recordMadeVideo(s: StudioState) {
         )
         StudioFormat.Riddle -> null
     } ?: return
+    // "Tom Curtis": the episode on the made video is the last one given (a pack opened but never made takes no number)
+    if (s.format == StudioFormat.TomCurtis) {
+        val episode = s.real.project?.featured?.episode ?: 0
+        if (episode > s.real.curtisLastEpisode) {
+            prefs().edit().putInt(StudioViewModel.CURTIS_LAST_EPISODE, episode).apply()
+            updateReal { it.copy(curtisLastEpisode = episode) }
+        }
+    }
     val draftId = if (s.format.isForgot) s.forgot.draftId else null
     if (draftId != null) {
         // the draft's own line becomes the made video's (keeping its id); a draft with no line gets one

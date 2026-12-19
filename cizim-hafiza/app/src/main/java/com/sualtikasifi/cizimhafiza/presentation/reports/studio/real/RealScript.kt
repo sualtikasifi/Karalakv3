@@ -817,6 +817,20 @@ object RealCopy {
         append("Yalnızca şu JSON'u yaz: {\"candidates\":[\"…\",\"…\",\"…\",\"…\",\"…\",\"…\"],\"ideas\":[{\"joke\":\"…\",\"scene\":\"…\"},{\"joke\":\"…\",\"scene\":\"…\"},{\"joke\":\"…\",\"scene\":\"…\"}]}")
     }
 
+    /** The firm rules of a "Tom Curtis" scene, shared with the studio's ready packs (see packs.PackDirector). */
+    val CURTIS_SCENE_RULES: String = listOf(
+        "KESİN KURALLAR (her fikir bunlara uymalı, yazmadan önce tek tek kontrol et):\n",
+        "1. Yıldız bu şeydir ve videonun her anında kendisi hareket eder ya da iş görür; donup kalmaz, olayı başka bir canlıya, şeye ya da kişiye bırakıp seyirci olmaz.\n",
+        "2. KANCA: ilk 1,5 saniyede tek, ani, beklenmedik ve absürt bir hareket (sıçrama, silkelenme, irkilip kaçma, birden koşma ya da kanat çırpma gibi, o şeyin doğasına uygun olanı) ve onun net, gerçekçi sesi olur. Sonrasında hareket süreklidir. Her hareket bedenin görseldeki yönünde olur: yan profildeyse yan profilde kalır; kameraya dönme, takla ve dönüş yok. Biri kullandığında iş gören bir şeyse yalnızca bir kişinin elleri onu kullanır.\n",
+        "3. Şekil hiç değişmez: davranışını çizimdeki parçalarla yapar, her parça gerçeğindeki karşılığının işini görür; parçalar yalnızca bağlı oldukları yerden döner ya da kıpırdar; gövde esnemez, uzamaz; parça eklenmez, eksik parça tamamlanmaz; görselde görünmeyen tarafını gösterecek kadar dönmez. Şeklini bozan eylem (kırmak, kesmek, yemek, açıp içini göstermek, elle büyük kısmını örtmek) YOK.\n",
+        "4. Tek çekim, tek mekân: fotoğraftaki yer; kesme, sahne değişimi yok. Yol alıyorsa aynı yerin devamında ilerler.\n",
+        "5. Boyut gerçek kalır: çevresindeki şeylere göre gerçek ölçüsünde görünür.\n",
+        "6. 8 saniyeye sığar: 0–1,5 sn ani, absürt hareket ve sesi; 1,5–5 sn şeyin kendi doğal davranışı; 5–8 sn küçük bir ayrıntı (bir bakış, bir nefes, bir tepki). Yön, profil ve beden değişmez.\n",
+        "7. Komiklik, tuhaf şeyin kendini tamamen normal sanıp gerçeği gibi davranmasından doğar; ton ciddi, sıradan bir kayıt gibidir. Tuhaf özelliği her an net görünür.\n",
+        "8. Kamera tripodda sabit; şey yol alıyorsa kamera onu yumuşakça takip eder. Şey kadrajın alt yarısında ve tamamen görünür kalır; üst yarı sakin kalır (oraya yazı konacak).\n",
+        "9. Ses gerçektir ve net: ilk ani harekete denk gelen belirgin bir ses, sonra şeyin kendi sesi ve çevreyle temasının sesi; konuşma ve müzik yok.\n\n"
+    ).joinToString("")
+
     /**
      * "Tom Curtis": the scene ideas, under the same two rules as [curtisVideoPrompt]: the thing is the star and behaves
      * as its real counterpart naturally does in that place, in every beat, and its drawn shape never changes. What the
@@ -835,16 +849,7 @@ object RealCopy {
         append("\nÖnce \"").append(thing).append("\" kelimesinin gerçek dünyada nasıl var olduğunu düşün: kendi kendine yaşayan bir canlı mı, kendi kendine çalışan ya da yol alan bir şey mi, biri kullandığında iş gören bir şey mi, yoksa yiyecek, içecek ya da bitki mi? ")
         append("Sonra \"candidates\" listesine, bu şeyin fotoğraftaki yerde, görseldeki bedeniyle ve görseldeki yönünde yapabileceği 6 farklı an yaz: her biri ilk 1,5 saniyedeki ani, absürt bir hareketle başlasın, her biri TEK kısa cümle. ")
         append("Ardından bunlardan en doğal, en tanınır ve tuhaf şekille birleşince en komik olan 3'ünü seç ve \"ideas\" içinde sahnesiyle yaz.\n\n")
-        append("KESİN KURALLAR (her fikir bunlara uymalı, yazmadan önce tek tek kontrol et):\n")
-        append("1. Yıldız bu şeydir ve videonun her anında kendisi hareket eder ya da iş görür; donup kalmaz, olayı başka bir canlıya, şeye ya da kişiye bırakıp seyirci olmaz.\n")
-        append("2. KANCA: ilk 1,5 saniyede tek, ani, beklenmedik ve absürt bir hareket (sıçrama, silkelenme, irkilip kaçma, birden koşma ya da kanat çırpma gibi, o şeyin doğasına uygun olanı) ve onun net, gerçekçi sesi olur. Sonrasında hareket süreklidir. Her hareket bedenin görseldeki yönünde olur: yan profildeyse yan profilde kalır; kameraya dönme, takla ve dönüş yok. Biri kullandığında iş gören bir şeyse yalnızca bir kişinin elleri onu kullanır.\n")
-        append("3. Şekil hiç değişmez: davranışını çizimdeki parçalarla yapar, her parça gerçeğindeki karşılığının işini görür; parçalar yalnızca bağlı oldukları yerden döner ya da kıpırdar; gövde esnemez, uzamaz; parça eklenmez, eksik parça tamamlanmaz; görselde görünmeyen tarafını gösterecek kadar dönmez. Şeklini bozan eylem (kırmak, kesmek, yemek, açıp içini göstermek, elle büyük kısmını örtmek) YOK.\n")
-        append("4. Tek çekim, tek mekân: fotoğraftaki yer; kesme, sahne değişimi yok. Yol alıyorsa aynı yerin devamında ilerler.\n")
-        append("5. Boyut gerçek kalır: çevresindeki şeylere göre gerçek ölçüsünde görünür.\n")
-        append("6. 8 saniyeye sığar: 0–1,5 sn ani, absürt hareket ve sesi; 1,5–5 sn şeyin kendi doğal davranışı; 5–8 sn küçük bir ayrıntı (bir bakış, bir nefes, bir tepki). Yön, profil ve beden değişmez.\n")
-        append("7. Komiklik, tuhaf şeyin kendini tamamen normal sanıp gerçeği gibi davranmasından doğar; ton ciddi, sıradan bir kayıt gibidir. Tuhaf özelliği her an net görünür.\n")
-        append("8. Kamera tripodda sabit; şey yol alıyorsa kamera onu yumuşakça takip eder. Şey kadrajın alt yarısında ve tamamen görünür kalır; üst yarı sakin kalır (oraya yazı konacak).\n")
-        append("9. Ses gerçektir ve net: ilk ani harekete denk gelen belirgin bir ses, sonra şeyin kendi sesi ve çevreyle temasının sesi; konuşma ve müzik yok.\n\n")
+        append(CURTIS_SCENE_RULES)
         append("Her fikir için: \"joke\" bu anın neden komik olduğunu anlatan TEK cümle; \"scene\" üç zaman aralığıyla yazılmış sahne (şeyin her aralıkta ne yaptığı, varsa ellerin ne yaptığı, ses). Hepsini TÜRKÇE yaz.\n")
         append("Yalnızca şu JSON'u yaz: {\"candidates\":[\"…\",\"…\",\"…\",\"…\",\"…\",\"…\"],\"ideas\":[{\"joke\":\"…\",\"scene\":\"…\"},{\"joke\":\"…\",\"scene\":\"…\"},{\"joke\":\"…\",\"scene\":\"…\"}]}")
     }

@@ -355,8 +355,29 @@ data class RealUi(
 
 enum class RealTab { Prepare, Library, Settings }
 
+/**
+ * The "Hazır" page: the packs kept on this phone, and the one batch being written. [auto] writes a batch by itself when
+ * the page is opened with few waiting; [confirmOpen] is a pack waiting for a yes before it replaces the open project.
+ */
+data class PacksUi(
+    val list: List<com.sualtikasifi.cizimhafiza.presentation.reports.studio.packs.ContentPack> = emptyList(),
+    val loaded: Boolean = false,
+    val busy: Boolean = false,
+    /** What is being done while [busy], in a few words. */
+    val stage: String = "",
+    val error: String? = null,
+    val choice: com.sualtikasifi.cizimhafiza.presentation.reports.studio.packs.PackChoice = com.sualtikasifi.cizimhafiza.presentation.reports.studio.packs.PackChoice.Mixed,
+    val auto: Boolean = true,
+    val confirmOpen: String? = null,
+    /** What the last batch cost (US dollars) and which model wrote it. */
+    val lastCost: Double? = null,
+    val lastModel: String? = null,
+    /** Whether the OpenRouter key is in: the packs made of a drawing are written with it ("Hafıza Testi" needs none). */
+    val keySet: Boolean = true
+)
+
 /** What the studio shows: the video being made, step by step, or one of the pages beside it. */
-enum class StudioPage { Make, Library, Saved, Log, Settings }
+enum class StudioPage { Make, Library, Saved, Log, Settings, Packs }
 
 /** Both "Gerçek Olsaydı" tabs (the ad and the organic cut) work on the same project and steps. */
 val StudioFormat.isForgot: Boolean get() = this == StudioFormat.Forgot || this == StudioFormat.ForgotOrganic
@@ -437,7 +458,9 @@ data class StudioState(
     /** What making videos costs, as OpenRouter and ElevenLabs report it. */
     val spend: SpendUi = SpendUi(),
     /** Counts up each time a draft is opened from the log, so the panel scrolls back to the top. */
-    val openedDraft: Int = 0
+    val openedDraft: Int = 0,
+    /** The "Hazır" page: videos written out ahead in the style of the earlier ones (see packs.ContentPack). */
+    val packs: PacksUi = PacksUi()
 ) {
     /** The language the videos are written and spoken in. */
     val lang: StudioLang get() = eleven.lang

@@ -169,6 +169,7 @@ class StudioViewModel @Inject constructor(
         loadVoiceSettings()
         loadPublishLog()
         loadSaved()
+        loadPacks()
         startDraftAutosave()
         if (savedFormat?.isForgot == true) restoreLastDraft()
         refreshLearned()

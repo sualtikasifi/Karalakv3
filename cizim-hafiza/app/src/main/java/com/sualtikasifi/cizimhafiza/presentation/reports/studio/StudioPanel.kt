@@ -95,6 +95,7 @@ fun StudioPanel(viewModel: StudioViewModel = hiltViewModel()) {
             }
         )
     }
+    PackDialogs(st, viewModel)
     if (st.real.confirmReset) {
         AlertDialog(
             onDismissRequest = viewModel::cancelResetReal,
@@ -123,6 +124,9 @@ fun StudioPanel(viewModel: StudioViewModel = hiltViewModel()) {
             )
         }
         Spacer(Modifier.height(8.dp))
+        // the videos written out ahead: a bar of its own, so the five pages below keep their room
+        PacksBar(st, viewModel)
+        Spacer(Modifier.height(6.dp))
         val pages = buildList {
             add(StudioPage.Make.name to "Video")
             if (st.format.isReal) add(StudioPage.Library.name to "Kütüphane (${st.real.library.size})")
@@ -150,6 +154,7 @@ fun StudioPanel(viewModel: StudioViewModel = hiltViewModel()) {
                 StudioFormat.Memory -> StepFlow(memoryFlow(st, viewModel, context), st.memory.step - 1, { viewModel.setMemoryStep(it + 1) }, onNew = viewModel::newMemory)
             }
             StudioPage.Library -> PageList { libraryTab(st, viewModel) }
+            StudioPage.Packs -> PageList { packsTab(st, viewModel, context) }
             StudioPage.Saved -> PageList { savedTab(st, viewModel, context) }
             StudioPage.Log -> PageList { trackingItems(st, viewModel) }
             StudioPage.Settings -> PageList {
