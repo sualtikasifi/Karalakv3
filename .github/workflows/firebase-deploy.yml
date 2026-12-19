@@ -94,6 +94,6 @@ jobs:
           npx -y esbuild@0.21.5 style.css --minify --allow-overwrite --outfile=style.css --log-level=error
 
       - name: Deploy rules, indexes and hosting
-        run: npx firebase-tools@latest deploy --only firestore:rules,firestore:indexes,hosting --project karalak-b6e11 --non-interactive
+        run: npx -y firebase-tools@13 deploy --only firestore:rules,firestore:indexes,hosting --project karalak-b6e11 --non-interactive
         env:
           GOOGLE_APPLICATION_CREDENTIALS: ${{ github.workspace }}/service-account.json
