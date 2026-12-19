@@ -58,9 +58,9 @@ class RealDirector(private val client: OpenRouterClient, private val model: Stri
      * Three ideas for the video scene, written with the real picture in front of the assistant ([image], PNG bytes): see
      * [RealCopy.pitchPrompt] for the rules (one shot, one place, one person, the thing never changes shape, its real size).
      */
-    suspend fun pitches(word: String, reveal: RealReveal, image: ByteArray, curtis: Boolean = false): Result<Pitches> = runCatching {
+    suspend fun pitches(word: String, reveal: RealReveal, image: ByteArray, curtis: Boolean = false, idea: String = ""): Result<Pitches> = runCatching {
         val answer = Backoff.retrying {
-            client.generate(SYSTEM, RealCopy.pitchPrompt(word, reveal, curtis), model, webSearch = false, images = listOf(image), json = true, temperature = 1.0, maxTokens = 3500)
+            client.generate(SYSTEM, RealCopy.pitchPrompt(word, reveal, curtis, idea), model, webSearch = false, images = listOf(image), json = true, temperature = 1.0, maxTokens = 3500)
         }.getOrThrow()
         val ideas = RealCopy.parsePitches(answer.text) ?: error("Yanıt okunamadı; tekrar dene.")
         Pitches(ideas, answer.costUsd, answer.model)

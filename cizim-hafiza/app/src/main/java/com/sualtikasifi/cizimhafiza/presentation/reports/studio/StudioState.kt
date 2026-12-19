@@ -261,6 +261,11 @@ data class ForgotUi(
 
 /** "Gerçek Olsaydı": the pool's latest drawings, and the project (the chosen drawings of different words) on this phone. */
 data class RealUi(
+    /** The drawing whose player profile is being made up by the assistant, and the names already made up (so the next differs). */
+    val profileBusy: String? = null,
+    /** The developer's own idea for the video scene, typed on the scene screen; empty: the assistant's own ideas as ever. */
+    val sceneIdea: String = "",
+    val profileTried: List<String> = emptyList(),
     /** Finished pieces kept on this phone (picture, clip, card details), newest first. */
     val library: List<LibraryItem> = emptyList(),
     /** Library pieces ticked to be made into a video, in the order they were ticked. */

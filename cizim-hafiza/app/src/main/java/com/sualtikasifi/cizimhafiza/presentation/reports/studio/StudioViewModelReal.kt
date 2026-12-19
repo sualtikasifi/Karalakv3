@@ -656,6 +656,8 @@ fun StudioViewModel.setRevealScaleHint(sampleId: String, text: String) = updateR
 fun StudioViewModel.setRevealFixed(sampleId: String, text: String) = updateReveal(sampleId) { it.copy(fixed = text.take(400)) }
 
 /** The scene ideas are being written for this drawing (null: none). */
+fun StudioViewModel.setSceneIdea(text: String) = updateReal { it.copy(sceneIdea = text.take(500)) }
+
 internal fun StudioViewModel.setPitching(sampleId: String?, error: String? = null) = updateReal { it.copy(pitching = sampleId, pitchError = error) }
 
 /**
@@ -680,7 +682,7 @@ fun StudioViewModel.writePitches(sampleId: String) {
             }
         }
         if (png == null) { setPitching(null, "Görsel açılamadı"); return@launch }
-        RealDirector(OpenRouterClient(key), analysisModel(), _state.value.lang).pitches(word, reveal, png, curtis = s.format.isCurtis).onSuccess { w ->
+        RealDirector(OpenRouterClient(key), analysisModel(), _state.value.lang).pitches(word, reveal, png, curtis = s.format.isCurtis, idea = s.real.sceneIdea).onSuccess { w ->
             updateReveal(sampleId) { it.copy(pitches = w.pitches) }
             updateReal { it.copy(pitching = null, pitchError = null) }
             _state.update { it.copy(aiCost = w.costUsd, aiModel = w.model) }
