@@ -265,6 +265,10 @@ data class RealUi(
     val profileBusy: String? = null,
     /** The developer's own idea for the video scene, typed on the scene screen; empty: the assistant's own ideas as ever. */
     val sceneIdea: String = "",
+    /** "Tom Curtis" hook line: being written by the assistant, the developer's own steering text for it, and the lines already made (so the next differs). */
+    val topBusy: Boolean = false,
+    val topIdea: String = "",
+    val topTried: List<String> = emptyList(),
     val profileTried: List<String> = emptyList(),
     /** Finished pieces kept on this phone (picture, clip, card details), newest first. */
     val library: List<LibraryItem> = emptyList(),

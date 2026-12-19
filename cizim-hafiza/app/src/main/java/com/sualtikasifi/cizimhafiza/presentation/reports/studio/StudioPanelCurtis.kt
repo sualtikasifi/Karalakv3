@@ -10,13 +10,17 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.ContentCopy
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Share
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.RadioButtonDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -231,6 +235,33 @@ private fun HeadCard(rv: RealReveal, d: RealDrawing?, st: StudioState, vm: Studi
         Text(
             "Üst ortada videonun başından sonuna duran tek satır. Kısa tut (5–6 kelime): bir bakışta okunmalı. Kelimeyi tekrar etme, o kartın altında yazıyor.",
             style = Console.Small
+        )
+        // two buttons: the assistant writes a line (again: another); and a box to write the rough idea it makes the line from
+        var ideaOpen by remember { mutableStateOf(false) }
+        var ideaText by remember(r.topIdea) { mutableStateOf(r.topIdea) }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) {
+            ActionButton(
+                Icons.Filled.AutoAwesome,
+                if (r.topBusy) "Yazılıyor…" else if (rv.topLine.isBlank()) "Kanca üret" else "Yenisini üret",
+                Console.Accent, Color.White, Modifier.weight(1f)
+            ) { if (!r.topBusy) vm.writeTopLine() }
+            ActionButton(Icons.Filled.Edit, if (r.topIdea.isBlank()) "Fikrimi yaz" else "Fikrim ✓", Console.Surface, Console.Ink, Modifier.weight(1f)) { ideaOpen = true }
+        }
+        if (r.topIdea.isNotBlank()) Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("Yönlendirme: “${r.topIdea.take(80)}${if (r.topIdea.length > 80) "…" else ""}”", style = Console.Small, modifier = Modifier.weight(1f))
+            SmallLink("Temizle") { vm.setTopIdea("") }
+        }
+        if (ideaOpen) AlertDialog(
+            onDismissRequest = { ideaOpen = false },
+            title = { Text("Kanca için fikrin") },
+            text = {
+                Column {
+                    Text("Kabaca yaz: yapay zeka bunu daha temiz, kısa ve profesyonel bir kanca satırına çevirir. Yazdığın, sonraki “Yenisini üret” basışlarında da geçerli kalır; silmek için boş bırakıp Üret'e bas.", style = Console.Small)
+                    Field("Fikrim", ideaText, { ideaText = it.take(500) }, lines = 5)
+                }
+            },
+            confirmButton = { TextButton(onClick = { vm.setTopIdea(ideaText); ideaOpen = false; vm.writeTopLine() }) { Text("Üret") } },
+            dismissButton = { TextButton(onClick = { ideaOpen = false }) { Text("Vazgeç") } }
         )
         Field("Kanca yazısı (boş: yok)", rv.topLine, { vm.setCurtisTopLine(it) })
         Text("Kartın yanında büyük harfle, manşet gibi durur; uzun yazı alt satırlara geçer, kartın altını çok aşarsa küçülür.", style = Console.Small, modifier = Modifier.padding(top = 2.dp))
