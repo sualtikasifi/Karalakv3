@@ -411,9 +411,13 @@ internal fun LazyListScope.stepScene(st: StudioState, vm: StudioViewModel, f: Re
         ConsoleCard(Modifier.fillMaxWidth()) {
             Text("Video senaryosu", style = Console.Label)
             Text("Asistan görsele bakarak 3 sahne yazar; birini seçersin, video istemi ona göre kurulur.", style = Console.Small)
+            // optional: an idea of the developer's own steers the three scenes (the assistant and its rules stay the same)
+            Field("Kendi fikrin (isteğe bağlı)", r.sceneIdea, vm::setSceneIdea, lines = 4)
+            Text("Boş bırakırsan asistan kendi fikirlerini yazar. Yazarsan üç senaryo da bu fikre göre kurulur; sahne kuralları aynen geçerli kalır.", style = Console.Small)
+            val withIdea = r.sceneIdea.isNotBlank()
             ActionButton(
                 Icons.Filled.Refresh,
-                if (r.pitching == f.sampleId) "Fikirler yazılıyor…" else if (f.pitches.isEmpty()) "Fotoğrafa bakarak 3 senaryo yaz" else "Üç yeni senaryo yaz",
+                if (r.pitching == f.sampleId) "Fikirler yazılıyor…" else if (withIdea) "Fikrime göre 3 senaryo yaz" else if (f.pitches.isEmpty()) "Fotoğrafa bakarak 3 senaryo yaz" else "Üç yeni senaryo yaz",
                 Console.Surface, Console.Ink, Modifier.fillMaxWidth().padding(top = 6.dp)
             ) { if (!anyBusy && r.pitching == null) vm.writePitches(f.sampleId) }
             if (f.image == null) Text("Senaryolar için önce görseli yükle.", style = Console.Small, modifier = Modifier.padding(top = 4.dp))

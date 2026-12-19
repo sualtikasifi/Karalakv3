@@ -786,7 +786,7 @@ object RealCopy {
      * What the assistant is asked, with the real picture in front of it, to come up with the video scene: several jokes
      * thought through, the best three given, each a beat sheet that obeys the same continuity rules as [videoPrompt].
      */
-    fun pitchPrompt(word: String, reveal: RealReveal, curtis: Boolean = false): String = if (curtis) curtisPitchPrompt(word, reveal) else buildString {
+    fun pitchPrompt(word: String, reveal: RealReveal, curtis: Boolean = false, idea: String = ""): String = if (curtis) curtisPitchPrompt(word, reveal, idea) else buildString {
         val thing = word.ifBlank { "nesne" }
         append("Ekteki fotoğraf, bir çocuk çiziminin gerçek hâli: \"").append(thing).append("\". Bu fotoğrafı ilk kare alıp 8 saniyelik, TEK ÇEKİMLİK komik bir video yapacağız.\n\n")
         append("Bilinenler:\n")
@@ -813,8 +813,21 @@ object RealCopy {
         append("6. Sonda duyulacak bir ses fikri ver (adım, nesnenin sesi, bir tık); konuşma yok.\n")
         append("7. Çizimdeki tuhaf özellik videonun her anında net görünür kalır ve espri onunla ilgilidir; yerine sıradan bir benzeri geçmez.\n")
         append("\n")
+        append(ideaBlock(idea))
         append("Her fikir için: \"joke\" esprinin ne olduğunu anlatan TEK cümle; \"scene\" üç zaman aralığıyla yazılmış sahne (mekân, kişi, ne yaptığı, ses). Hepsini TÜRKÇE yaz.\n")
         append("Yalnızca şu JSON'u yaz: {\"candidates\":[\"…\",\"…\",\"…\",\"…\",\"…\",\"…\"],\"ideas\":[{\"joke\":\"…\",\"scene\":\"…\"},{\"joke\":\"…\",\"scene\":\"…\"},{\"joke\":\"…\",\"scene\":\"…\"}]}")
+    }
+
+    /**
+     * The developer's own idea for the scene, when they typed one: it steers the three scenes, the rules above it stay in
+     * force. Nothing at all (the prompt is exactly as it was) when there is no idea.
+     */
+    fun ideaBlock(idea: String): String {
+        val t = idea.trim().replace('\n', ' ')
+        if (t.isEmpty()) return ""
+        return "GELİŞTİRİCİNİN FİKRİ (bu sefer bu yönde yaz): “" + t + "”\n" +
+            "Üç fikri de bu fikirden yürüt: her biri onu farklı bir biçimde sahneleyen, birbirinden FARKLI mekanizmalı bir sahne olsun. Fikirde sözü edilen ayrıntıları olduğu gibi kullan, kendi ayrıntılarınla değiştirme. " +
+            "Fikir yukarıdaki KESİN KURALLARDAN birini bozacaksa, kuralı bozmadan ona en yakın hâlini yaz: kurallar fikirden önce gelir.\n\n"
     }
 
     /** The firm rules of a "Tom Curtis" scene, shared with the studio's ready packs (see packs.PackDirector). */
@@ -836,7 +849,7 @@ object RealCopy {
      * as its real counterpart naturally does in that place, in every beat, and its drawn shape never changes. What the
      * thing is decides how it behaves (it lives, it runs, it is used); no list of actions is given to copy.
      */
-    fun curtisPitchPrompt(word: String, reveal: RealReveal): String = buildString {
+    fun curtisPitchPrompt(word: String, reveal: RealReveal, idea: String = ""): String = buildString {
         val thing = word.ifBlank { "nesne" }
         append("Ekteki fotoğraf, bir çocuğun \"").append(thing).append("\" çiziminin gerçek dünyada var olsaydı nasıl görüneceği. ")
         append("Bu fotoğrafla başlayan 8 saniyelik, TEK ÇEKİMLİK gerçek bir video çekeceğiz: bu tuhaf şey ilk 1,5 saniyede ani ve absürt bir hareket yapacak, sonra kendi bedeniyle doğal davranışını sürdürecek; tuhaf şekli hiç bozulmayacak.\n\n")
@@ -850,6 +863,7 @@ object RealCopy {
         append("Sonra \"candidates\" listesine, bu şeyin fotoğraftaki yerde, görseldeki bedeniyle ve görseldeki yönünde yapabileceği 6 farklı an yaz: her biri ilk 1,5 saniyedeki ani, absürt bir hareketle başlasın, her biri TEK kısa cümle. ")
         append("Ardından bunlardan en doğal, en tanınır ve tuhaf şekille birleşince en komik olan 3'ünü seç ve \"ideas\" içinde sahnesiyle yaz.\n\n")
         append(CURTIS_SCENE_RULES)
+        append(ideaBlock(idea))
         append("Her fikir için: \"joke\" bu anın neden komik olduğunu anlatan TEK cümle; \"scene\" üç zaman aralığıyla yazılmış sahne (şeyin her aralıkta ne yaptığı, varsa ellerin ne yaptığı, ses). Hepsini TÜRKÇE yaz.\n")
         append("Yalnızca şu JSON'u yaz: {\"candidates\":[\"…\",\"…\",\"…\",\"…\",\"…\",\"…\"],\"ideas\":[{\"joke\":\"…\",\"scene\":\"…\"},{\"joke\":\"…\",\"scene\":\"…\"},{\"joke\":\"…\",\"scene\":\"…\"}]}")
     }

@@ -27,6 +27,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.runtime.collectAsState
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.AddCircle
 import androidx.compose.material.icons.filled.Check
@@ -558,7 +560,16 @@ internal fun LibraryViewer(item: LibraryItem, vm: StudioViewModel) {
 @Composable
 internal fun PlayerEditor(d: RealDrawing?, vm: StudioViewModel, anyBusy: Boolean, frames: Boolean = true, curtis: Boolean = false) {
     if (d == null) return
-    Field(if (curtis) "Kullanıcı adı (boş: Karalak oyuncusu)" else "Kullanıcı adı (boş: Anonim oyuncu)", d.nickname, { vm.setPlayerName(d.id, it) })
+    val making = vm.state.collectAsState().value.real.profileBusy == d.id
+    Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Box(Modifier.weight(1f)) {
+            Field(if (curtis) "Kullanıcı adı (boş: Karalak oyuncusu)" else "Kullanıcı adı (boş: Anonim oyuncu)", d.nickname, { vm.setPlayerName(d.id, it) })
+        }
+        // a whole made-up player at once: name, level, frame and picture that suit each other; pressed again, another one
+        ActionButton(Icons.Filled.AutoAwesome, if (making) "…" else "Üret", if (making) Console.InkMuted else Console.Accent, Color.White, Modifier.width(96.dp)) {
+            if (!making) vm.generatePlayerProfile(d.id)
+        }
+    }
     // "Tom Curtis": the time is the video's headline, so the usual few seconds are one tap away
     if (curtis) {
         Text("Çizim süresi (videoda büyük yazılır): ${d.seconds.coerceAtLeast(1)} sn", style = Console.Small, modifier = Modifier.padding(top = 6.dp))
