@@ -656,6 +656,35 @@ fun StudioViewModel.setRevealScaleHint(sampleId: String, text: String) = updateR
 fun StudioViewModel.setRevealFixed(sampleId: String, text: String) = updateReveal(sampleId) { it.copy(fixed = text.take(400)) }
 
 /** The scene ideas are being written for this drawing (null: none). */
+fun StudioViewModel.setTopIdea(text: String) = updateReal { it.copy(topIdea = text.take(500)) }
+
+/**
+ * "Tom Curtis": the assistant writes the line over the top of the video (see [RealDirector.topLines]) and it goes in the
+ * field at once; pressed again, another. With the developer's own text in [RealUi.topIdea] the line is made from it.
+ */
+fun StudioViewModel.writeTopLine() {
+    val s = _state.value
+    val p = s.real.project ?: return
+    val rv = p.opening ?: return
+    val d = p.drawing(rv.sampleId) ?: return
+    if (s.real.topBusy) return
+    val key = com.sualtikasifi.cizimhafiza.util.SecretStore.get(prefs(), AssistantViewModel.KEY)
+    if (key.isBlank()) { _state.update { it.copy(message = "Önce Araçlar › API anahtarları sayfasında OpenRouter anahtarını gir.") }; return }
+    val avoid = (listOf(rv.topLine.trim()) + s.real.topTried).filter { it.isNotEmpty() }.distinct().take(8)
+    updateReal { it.copy(topBusy = true) }
+    viewModelScope.launch {
+        RealDirector(OpenRouterClient(key), analysisModel(), s.lang).topLines(d, rv, s.real.topIdea, avoid).onSuccess { w ->
+            val line = w.lines.first()
+            // the first one goes in; the rest are kept as the "tried" so the next press does not give them back
+            updateReal { it.copy(topBusy = false, topTried = (w.lines + it.topTried).distinct().take(8)) }
+            if (_state.value.real.project?.opening?.sampleId == rv.sampleId) setCurtisTopLine(line)
+            _state.update { it.copy(aiCost = w.costUsd) }
+        }.onFailure { e -> updateReal { it.copy(topBusy = false) }; _state.update { it.copy(message = e.message ?: "Yazılamadı") } }
+    }
+}
+
+fun StudioViewModel.setSceneIdea(text: String) = updateReal { it.copy(sceneIdea = text.take(500)) }
+
 internal fun StudioViewModel.setPitching(sampleId: String?, error: String? = null) = updateReal { it.copy(pitching = sampleId, pitchError = error) }
 
 /**
@@ -680,7 +709,7 @@ fun StudioViewModel.writePitches(sampleId: String) {
             }
         }
         if (png == null) { setPitching(null, "Görsel açılamadı"); return@launch }
-        RealDirector(OpenRouterClient(key), analysisModel(), _state.value.lang).pitches(word, reveal, png, curtis = s.format.isCurtis).onSuccess { w ->
+        RealDirector(OpenRouterClient(key), analysisModel(), _state.value.lang).pitches(word, reveal, png, curtis = s.format.isCurtis, idea = s.real.sceneIdea).onSuccess { w ->
             updateReveal(sampleId) { it.copy(pitches = w.pitches) }
             updateReal { it.copy(pitching = null, pitchError = null) }
             _state.update { it.copy(aiCost = w.costUsd, aiModel = w.model) }
