@@ -61,8 +61,8 @@ data class CommentSpan(val index: Int, val startMs: Long, val endMs: Long, val v
 
 /**
  * When the comments come: each at the second it was given (without one, right after the one before it; the first at
- * [FIRST_AT]), its card up for as long as its reading takes (a silent one for as long as it takes to read). A card never
- * comes in before the one before it has gone, nor the first before [FIRST_AT]. A comment that pauses the video stretches it:
+ * [FIRST_AT]), its card up for as long as its reading takes (a silent one for as long as it takes to read). Only the
+ * automatic places keep clear of the card before and of [FIRST_AT]; a second given by hand is kept as given. A comment that pauses the video stretches it:
  * the clip stands still on its frame for that long, and carries on where it stopped.
  */
 object CommentTimeline {
@@ -91,11 +91,11 @@ object CommentTimeline {
     /** The comments' places on the finished video. */
     fun spans(comments: List<RealComment>, speed: Float = 1f): List<CommentSpan> {
         var free = FIRST_AT
-        var gone = 0L
-        return shown(comments).map { (i, c) ->
-            val start = if (c.startMs >= 0L) maxOf(c.startMs, gone, FIRST_AT) else free
+                return shown(comments).map { (i, c) ->
+            // a second given by hand is kept exactly (even over the hook or the card before it); only the automatic place keeps clear of them
+            val start = if (c.startMs >= 0L) c.startMs else free
             val ms = showMs(c, speed)
-            CommentSpan(i, start, start + ms, start + VOICE_LEAD, if (c.voiced) c.readMs(speed) else 0L, c.pause, c.speedOf(speed)).also { gone = start + ms; free = gone + GAP_MS }
+            CommentSpan(i, start, start + ms, start + VOICE_LEAD, if (c.voiced) c.readMs(speed) else 0L, c.pause, c.speedOf(speed)).also { free = start + ms + GAP_MS }
         }
     }
 
