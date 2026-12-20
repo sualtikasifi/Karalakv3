@@ -1993,9 +1993,6 @@
     <string name="gift_receipt_sent">Sent</string>
     <string name="gift_receipt_cost">Spent</string>
     <string name="gift_sent_ok">Great!</string>
-    <string name="friend_draw_page">Draw for me</string>
-    <string name="friend_draw_title">Draw something!</string>
-    <string name="friend_draw_title_word">Draw %1$s!</string>
     <string name="friend_draw_word">What are you drawing?</string>
     <string name="friend_draw_name">Your name (optional)</string>
     <string name="friend_draw_send">Send</string>
@@ -2003,4 +2000,6 @@
     <string name="friend_draw_sent_title">Sent!</string>
     <string name="friend_draw_sent_sub">Thank you, your drawing reached me.</string>
     <string name="friend_draw_again">Draw another</string>
+    <string name="friend_draw_word_title">Word</string>
+    <string name="friend_draw_start">Start</string>
 </resources>
