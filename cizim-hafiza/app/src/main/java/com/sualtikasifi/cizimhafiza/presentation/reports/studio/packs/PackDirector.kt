@@ -19,7 +19,9 @@ import com.sualtikasifi.cizimhafiza.presentation.reports.studio.real.RealRules
 import com.sualtikasifi.cizimhafiza.presentation.reports.studio.real.RecentDrawing
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
@@ -228,6 +230,43 @@ object PackCopy {
     }
 
     /**
+     * An answer cut off in the middle (the assistant ran out of room) still holds whole packs before the cut: they are
+     * read one by one, and the pack the cut went through is dropped. Null when not one pack is whole.
+     */
+    fun salvage(text: String): JsonObject? {
+        val start = text.indexOf('[', text.indexOf("\"packs\"").takeIf { it >= 0 } ?: return null)
+        if (start < 0) return null
+        val whole = mutableListOf<JsonElement>()
+        var depth = 0
+        var inString = false
+        var escaped = false
+        var from = -1
+        for (i in start + 1 until text.length) {
+            val c = text[i]
+            if (inString) {
+                when {
+                    escaped -> escaped = false
+                    c == '\\' -> escaped = true
+                    c == '"' -> inString = false
+                }
+                continue
+            }
+            when (c) {
+                '"' -> inString = true
+                '{' -> { if (depth == 0) from = i; depth++ }
+                '}' -> if (depth > 0) {
+                    depth--
+                    if (depth == 0 && from >= 0) {
+                        runCatching { Json.parseToJsonElement(text.substring(from, i + 1)) }.getOrNull()?.let { whole += it }
+                        from = -1
+                    }
+                }
+            }
+        }
+        return if (whole.isEmpty()) null else JsonObject(mapOf("packs" to JsonArray(whole)))
+    }
+
+    /**
      * The answer read into packs, or null when it is not the JSON asked for. A pack is left out when its slot or its
      * drawing is not one asked for, when the drawing is already another pack's, or when a Düello got a drawing its
      * drawer did recognise. Every line is cleaned and cut to its limit.
@@ -241,7 +280,7 @@ object PackCopy {
         costUsd: Double? = null,
         model: String? = null
     ): List<ContentPack>? {
-        val o = StudioCopy.objectIn(text) ?: return null
+        val o = StudioCopy.objectIn(text) ?: salvage(text) ?: return null
         val list = o["packs"] as? JsonArray ?: return null
         val takenDrawings = mutableSetOf<Int>()
         val takenSlots = mutableSetOf<Int>()
@@ -349,7 +388,7 @@ class PackDirector(private val client: OpenRouterClient, private val model: Stri
         val images = withContext(Dispatchers.Default) { shown.map { StrokeReplay.png(it.strokes, 1f, PackCopy.IMAGE_PX) } }
         val prompt = PackCopy.prompt(slots, shown, profile, lang)
         val answer = Backoff.retrying {
-            client.generate(PackCopy.SYSTEM, prompt, model, webSearch = false, images = images, json = true, temperature = 0.9, maxTokens = 9000)
+            client.generate(PackCopy.SYSTEM, prompt, model, webSearch = false, images = images, json = true, temperature = 0.9, maxTokens = 16000)
         }.getOrThrow()
         val packs = PackCopy.parse(answer.text, slots, shown, lang, now, answer.costUsd, answer.model) ?: error("Yanıt okunamadı; tekrar dene.")
         if (packs.isEmpty()) error("Asistan kullanılabilir paket yazmadı; tekrar dene.")

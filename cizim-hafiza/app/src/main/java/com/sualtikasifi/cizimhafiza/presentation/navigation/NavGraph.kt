@@ -409,6 +409,21 @@ fun CizimHafizaNavGraph(
             }
         }
 
+        // A drawing drawn for the developer, from the link he shares with friends (karalak.com/c/).
+        composable(
+            route = Screen.FriendDraw,
+            arguments = listOf(navArgument(Screen.ArgFriendWord) { type = NavType.StringType; nullable = true; defaultValue = null }),
+            deepLinks = listOf(
+                navDeepLink { uriPattern = Screen.FriendDrawWebLinkPattern },
+                navDeepLink { uriPattern = "https://karalak.com/c/" },
+                navDeepLink { uriPattern = "https://karalak.com/c" },
+                navDeepLink { uriPattern = Screen.FriendDrawDeepLinkPattern },
+                navDeepLink { uriPattern = "karalak://draw" }
+            )
+        ) {
+            com.sualtikasifi.cizimhafiza.presentation.frienddraw.FriendDrawScreen(onBack = { navController.popBackStack() })
+        }
+
         // A friend's drawing sent as a link. Open to everyone but a player who may be under 13 (the screen says so itself);
         // it needs the network, so with none it offers a retry rather than a gate.
         composable(

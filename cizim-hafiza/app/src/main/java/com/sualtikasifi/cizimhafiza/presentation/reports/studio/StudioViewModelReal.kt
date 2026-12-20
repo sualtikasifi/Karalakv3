@@ -550,7 +550,7 @@ fun StudioViewModel.cancelResetReal() = updateReal { it.copy(confirmReset = fals
 
 /** Switches step 1 between the pool and \"Çizimlerim\" (Sude's drawings, read the first time they are asked for). */
 fun StudioViewModel.setRealOwnTab(own: Boolean) {
-    updateReal { it.copy(ownTab = own, drawTab = false) }
+    updateReal { it.copy(ownTab = own, drawTab = false, friendTab = false) }
     if (own && _state.value.drawings.isEmpty() && !_state.value.loading) loadDrawings()
 }
 
@@ -560,7 +560,7 @@ fun StudioViewModel.setOwnQuery(query: String) = updateReal { it.copy(ownQuery =
 fun StudioViewModel.setOwnCategory(category: String?) = updateReal { it.copy(ownCategory = if (it.ownCategory == category) null else category) }
 
 /** Shows the "Yeni çizim" tab of step 1 (a drawing made on the spot) instead of the pool or "Çizimlerim". */
-fun StudioViewModel.setRealDrawTab() = updateReal { it.copy(drawTab = true, ownTab = false) }
+fun StudioViewModel.setRealDrawTab() = updateReal { it.copy(drawTab = true, ownTab = false, friendTab = false) }
 
 /**
  * Adds a drawing made by hand in the panel, of any [word], as one of the video's drawings: from here on it is like a pool
@@ -593,6 +593,15 @@ fun StudioViewModel.toggleReveal(drawing: RecentDrawing) {
 
 internal fun StudioViewModel.updateDrawing(id: String, change: (RealDrawing) -> RealDrawing) =
     updateProject { p -> p.copy(drawings = p.drawings.map { if (it.id == id) change(it) else it }) }
+
+/** The drawing's strokes after a hand edit (a missing part drawn in, a wrong one erased); the first edit keeps the original for [restoreDrawing]. */
+fun StudioViewModel.editDrawingStrokes(id: String, strokes: List<List<com.sualtikasifi.cizimhafiza.domain.model.DrawingPoint>>) {
+    if (strokes.isEmpty()) return
+    updateDrawing(id) { d -> if (strokes == d.strokes) d else d.copy(strokes = strokes, originalStrokes = d.originalStrokes ?: d.strokes) }
+}
+
+/** Back to the drawing as the player made it. */
+fun StudioViewModel.restoreDrawing(id: String) = updateDrawing(id) { d -> d.originalStrokes?.let { d.copy(strokes = it, originalStrokes = null) } ?: d }
 
 /** The name on the card; empty makes the player anonymous. A leading @ is dropped (the card adds its own). */
 fun StudioViewModel.setPlayerName(id: String, text: String) = updateDrawing(id) { it.copy(nickname = text.trimStart('@', ' ').take(30)) }

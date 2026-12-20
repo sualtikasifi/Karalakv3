@@ -34,8 +34,11 @@ data class RealDrawing(
     /** A picture picked by hand for the round slot (a file name in the project's media folder); null: the default picture. */
     val photo: String? = null,
     /** One of the game's own profile pictures ([com.sualtikasifi.cizimhafiza.domain.model.AvatarGallery] id) for the round slot; empty: the mascot. */
-    val avatar: String = ""
+    val avatar: String = "",
+    /** The strokes as they were before the first hand edit in the preview step; null: never edited. */
+    val originalStrokes: List<List<DrawingPoint>>? = null
 ) {
+    val edited: Boolean get() = originalStrokes != null
     val named: Boolean get() = nickname.isNotBlank()
 }
 

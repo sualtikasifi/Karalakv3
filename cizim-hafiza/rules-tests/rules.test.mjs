@@ -404,6 +404,20 @@ await check("the time to wait for is a number", assertFails(setDoc(doc(reviewer(
 await check("the fallback is a yes or no", assertFails(setDoc(doc(reviewer(), "adminCommands", "p7"), push({ fallback: "yes" }))));
 await check("a player cannot queue a push", assertFails(setDoc(doc(db("cp5"), "adminCommands", "p8"), push())));
 
+// drawings friends send from the studio's friend link
+const friendDrawing = (uid, extra = {}) => ({ uid, word: "tavus kuşu", author: "Ayşe", strokesJson: "[[0.1,0.1,0.2,0.2]]", seconds: 30, createdAt: 1700000000000, ...extra });
+await check("a friend sends a drawing", assertSucceeds(setDoc(doc(db("fr1"), "friendDrawings", "f1"), friendDrawing("fr1"))));
+await check("a drawing is sent under the sender's own uid", assertFails(setDoc(doc(db("fr1"), "friendDrawings", "f2"), friendDrawing("someone"))));
+await check("a drawing cannot carry other keys", assertFails(setDoc(doc(db("fr1"), "friendDrawings", "f3"), friendDrawing("fr1", { admin: true }))));
+await check("a drawing needs a word", assertFails(setDoc(doc(db("fr1"), "friendDrawings", "f4"), friendDrawing("fr1", { word: "" }))));
+await check("a drawing has a size limit", assertFails(setDoc(doc(db("fr1"), "friendDrawings", "f5"), friendDrawing("fr1", { strokesJson: "x".repeat(150000) }))));
+await check("a friend cannot read the sent drawings", assertFails(getDoc(doc(db("fr1"), "friendDrawings", "f1"))));
+await check("the reviewer reads the sent drawings", assertSucceeds(getDocs(collection(reviewer(), "friendDrawings"))));
+await check("the reviewer marks a drawing seen", assertSucceeds(updateDoc(doc(reviewer(), "friendDrawings", "f1"), { seenAtMillis: 5 })));
+await check("the reviewer cannot change a drawing", assertFails(updateDoc(doc(reviewer(), "friendDrawings", "f1"), { word: "x" })));
+await check("a friend cannot delete a sent drawing", assertFails(deleteDoc(doc(db("fr1"), "friendDrawings", "f1"))));
+await check("the reviewer deletes a drawing", assertSucceeds(deleteDoc(doc(reviewer(), "friendDrawings", "f1"))));
+
 // the assistant's saved answers, the roll-up's lists of players, a player's cloud save, feedback
 const answer = (extra = {}) => ({ title: "Etkinlik planı", text: "metin", at: 1700000000000, model: "google/x", ...extra });
 await check("the reviewer saves an answer", assertSucceeds(setDoc(doc(reviewer(), "adminAssistantHistory", "1700000000000"), answer())));

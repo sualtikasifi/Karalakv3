@@ -289,6 +289,14 @@
         "destination": "/indir/index.html"
       },
       {
+        "source": "/c",
+        "destination": "/indir/index.html"
+      },
+      {
+        "source": "/c/**",
+        "destination": "/indir/index.html"
+      },
+      {
         "source": "/b/**",
         "destination": "/bil/index.html"
       },

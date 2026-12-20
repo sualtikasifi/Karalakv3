@@ -286,6 +286,12 @@ data class RealUi(
     val ownCategory: String? = null,
     /** …or the third tab, "Yeni çizim": a drawing made on the spot. */
     val drawTab: Boolean = false,
+    /** …or the fourth tab, "Arkadaşlarım": drawings friends sent from the friend link, and the word the link asks for. */
+    val friendTab: Boolean = false,
+    val friendWord: String = "",
+    val friends: List<FriendDrawing> = emptyList(),
+    val friendsBusy: Boolean = false,
+    val friendsError: String? = null,
     val loadingRecent: Boolean = false,
     /** True once the pool has been read in THIS session: the list kept on the phone from last time is old until then. */
     val recentSynced: Boolean = false,

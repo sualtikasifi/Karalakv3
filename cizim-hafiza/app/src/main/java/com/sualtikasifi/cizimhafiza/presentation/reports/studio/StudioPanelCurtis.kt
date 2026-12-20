@@ -100,7 +100,10 @@ internal fun curtisFlow(st: StudioState, vm: StudioViewModel, context: Context):
         FlowStep("Yerleşim", "Açılış ve yerleşim", f?.clip != null, pinned = { PreviewCard(st, vm, compact = true) }, content = forDrawing { rv, pr -> stepCurtisLayout(st, vm, pr.drawing(rv.sampleId), opening = rv) }),
         FlowStep("Müzik", "Arka plan müziği", f?.music != null, content = forDrawing { rv, pr -> voiceStepItems(st, vm, rv, pr, 4) }),
         FlowStep("Yorumlar", "Yorum okuma", f?.comments?.isNotEmpty() == true, pinned = { PreviewCard(st, vm, compact = true) }, content = forDrawing { rv, _ -> curtisCommentItems(st, vm, rv) }),
-        FlowStep("Önizleme", "Önizle", false) { item { PreviewCard(st, vm) } },
+        FlowStep("Önizleme", "Önizle", false, content = forDrawing { rv, pr ->
+            item(key = "tc-preview") { PreviewCard(st, vm) }
+            pr.drawing(rv.sampleId)?.let { d -> item(key = "tc-fix-" + d.id) { DrawingFixCard(d, vm, r.busy != null) } }
+        }),
         FlowStep("Üret", "Videoyu oluştur ve paylaş", st.video != null) {
             renderItems(st, vm)
             curtisPostItems(st, vm)

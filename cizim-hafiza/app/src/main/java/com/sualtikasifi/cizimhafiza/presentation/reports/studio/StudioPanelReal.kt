@@ -218,11 +218,15 @@ internal fun LazyListScope.stepChoose(st: StudioState, vm: StudioViewModel) {
     val chosenIds = p?.reveals?.map { it.sampleId }.orEmpty()
     item {
         Segmented(
-            options = listOf("pool" to "Havuz", "own" to "Çizimlerim", "new" to "Yeni çizim"),
-            selected = if (r.drawTab) "new" else if (r.ownTab) "own" else "pool",
-            onSelect = { if (it == "new") vm.setRealDrawTab() else vm.setRealOwnTab(it == "own") },
+            options = listOf("pool" to "Havuz", "own" to "Çizimlerim", "new" to "Yeni çizim", "friends" to if (r.friends.any { !it.seen }) "Arkadaşlarım •" else "Arkadaşlarım"),
+            selected = if (r.friendTab) "friends" else if (r.drawTab) "new" else if (r.ownTab) "own" else "pool",
+            onSelect = { if (it == "friends") vm.setRealFriendTab() else if (it == "new") vm.setRealDrawTab() else vm.setRealOwnTab(it == "own") },
             modifier = Modifier.fillMaxWidth()
         )
+    }
+    if (r.friendTab) {
+        stepFriends(st, vm)
+        return
     }
     if (r.drawTab) {
         stepNewDrawing(st, vm)
