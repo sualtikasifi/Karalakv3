@@ -272,7 +272,16 @@ internal fun LazyListScope.stepFriends(st: StudioState, vm: StudioViewModel) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 row.forEach { f ->
                     val label = (if (f.seen) "" else "• ") + f.word + if (f.author.isNotBlank()) " · " + f.author else ""
-                    RealThumb(f.strokes, label, chosenIds.indexOf(FRIEND_DRAWING_PREFIX + f.id), Modifier.weight(1f)) { vm.toggleFriendDrawing(f) }
+                    Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                        RealThumb(f.strokes, label, chosenIds.indexOf(FRIEND_DRAWING_PREFIX + f.id), Modifier.fillMaxWidth()) { vm.toggleFriendDrawing(f) }
+                        var sure by remember(f.id) { mutableStateOf(false) }
+                        SmallLink(if (sure) "Emin misin? Sil" else "Sil", Console.Critical) {
+                            if (!sure) sure = true else {
+                                if ((FRIEND_DRAWING_PREFIX + f.id) in chosenIds) vm.toggleFriendDrawing(f)
+                                vm.deleteFriendDrawing(f.id)
+                            }
+                        }
+                    }
                 }
                 repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
             }
