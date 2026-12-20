@@ -44,6 +44,7 @@ import com.sualtikasifi.cizimhafiza.presentation.common.DrawableCanvas
 import com.sualtikasifi.cizimhafiza.presentation.reports.console.Console
 import com.sualtikasifi.cizimhafiza.presentation.reports.console.ConsoleCard
 import com.sualtikasifi.cizimhafiza.presentation.reports.console.Segmented
+import com.sualtikasifi.cizimhafiza.presentation.reports.studio.real.RealDrawing
 import com.sualtikasifi.cizimhafiza.presentation.reports.studio.real.RecentDrawing
 
 // Step 1 of the real-life formats, third tab: a drawing made on the spot, of any word, that goes into the video like the others.
@@ -141,7 +142,7 @@ private fun NewDrawingCard(vm: StudioViewModel, chosen: Int) {
  * written and the drawing is added to the video.
  */
 @Composable
-private fun FullScreenDrawing(
+internal fun FullScreenDrawing(
     word: String,
     strokes: List<DrawingStroke>,
     onStroke: (DrawingStroke) -> Unit,
@@ -149,7 +150,9 @@ private fun FullScreenDrawing(
     onErase: (DrawingStroke) -> Unit,
     onUndo: () -> Unit,
     onClear: () -> Unit,
-    onDone: () -> Unit
+    onDone: () -> Unit,
+    square: Boolean = false,
+    clearLabel: String = "Temizle"
 ) {
     var tool by remember { mutableStateOf(DrawTool.PEN) }
     Dialog(onDismissRequest = onDone, properties = DialogProperties(usePlatformDefaultWidth = false, dismissOnClickOutside = false)) {
@@ -159,8 +162,9 @@ private fun FullScreenDrawing(
                 ActionButton(Icons.Filled.Check, "Bitti", Console.Accent, Color.White, Modifier.width(130.dp)) { onDone() }
             }
             Spacer(Modifier.height(8.dp))
+            // a square sheet keeps a drawing made in the game's square canvas the shape it was
             Box(
-                Modifier.fillMaxWidth().weight(1f)
+                (if (square) Modifier.fillMaxWidth().aspectRatio(1f).align(Alignment.CenterHorizontally) else Modifier.fillMaxWidth().weight(1f))
                     .clip(RoundedCornerShape(16.dp)).background(Color.White)
                     .border(1.dp, Console.Border, RoundedCornerShape(16.dp))
             ) {
@@ -173,6 +177,7 @@ private fun FullScreenDrawing(
                     modifier = Modifier.fillMaxSize()
                 )
             }
+            if (square) Spacer(Modifier.weight(1f))
             Spacer(Modifier.height(8.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Segmented(
@@ -182,8 +187,51 @@ private fun FullScreenDrawing(
                     modifier = Modifier.weight(1.3f)
                 )
                 ActionButton(Icons.Filled.Undo, "Geri al", Console.Surface, Console.Ink, Modifier.weight(1f)) { onUndo() }
-                ActionButton(Icons.Filled.Clear, "Temizle", Console.Surface, Console.Ink, Modifier.weight(1f)) { onClear() }
+                ActionButton(Icons.Filled.Clear, clearLabel, Console.Surface, Console.Ink, Modifier.weight(1f)) { onClear() }
             }
         }
+    }
+}
+
+/**
+ * Preview step: the drawing in the video can be fixed by hand, so a part Gemini keeps adding (a beak the bird never had) is drawn
+ * into the drawing, or a part it keeps dropping is erased, instead of making clips again and again. The video redraws at once.
+ */
+@Composable
+internal fun DrawingFixCard(d: RealDrawing, vm: StudioViewModel, busy: Boolean) {
+    var strokes by remember(d.id) { mutableStateOf<List<DrawingStroke>>(d.strokes) }
+    var open by remember { mutableStateOf(false) }
+    ConsoleCard(Modifier.fillMaxWidth()) {
+        Text("Çizimi düzelt", style = Console.Subtitle)
+        Text(
+            "Gemini çizimde olmayan bir şeyi ekliyor ya da olan bir şeyi siliyorsa, çizimi buradan düzelt: eksik parçayı kalemle çiz, fazla çizgiyi silgiyle sil. " +
+                "Videodaki çizim ve önizleme hemen yenilenir; yeni klip üretmen gerekmez. Silgi dokunduğun çizgiyi bütün olarak siler.",
+            style = Console.Small
+        )
+        Spacer(Modifier.height(8.dp))
+        Box(
+            Modifier.fillMaxWidth().aspectRatio(1f)
+                .clip(RoundedCornerShape(12.dp)).background(Color.White)
+                .border(1.dp, Console.Border, RoundedCornerShape(12.dp))
+                .clickable(enabled = !busy) { strokes = d.strokes; open = true },
+            contentAlignment = Alignment.Center
+        ) { StrokeCanvas(strokes = d.strokes, modifier = Modifier.fillMaxSize().padding(8.dp), strokeWidthPx = 5f) }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 8.dp)) {
+            ActionButton(Icons.Filled.Fullscreen, "Çizimi düzenle", Console.Accent, Color.White, Modifier.weight(1.4f)) { if (!busy) { strokes = d.strokes; open = true } }
+            if (d.edited) ActionButton(Icons.Filled.Undo, "Orijinale dön", Console.Surface, Console.Ink, Modifier.weight(1f)) { if (!busy) vm.restoreDrawing(d.id) }
+        }
+        if (d.edited) Text("Düzenlendi · orijinal çizim saklı", style = Console.Label, modifier = Modifier.padding(top = 8.dp))
+        if (open) FullScreenDrawing(
+            word = d.word,
+            strokes = strokes,
+            onStroke = { s -> strokes = strokes + listOf(s) },
+            onProgress = {},
+            onErase = { s -> strokes = strokes.filter { it !== s } },
+            onUndo = { strokes = strokes.dropLast(1) },
+            onClear = { strokes = d.originalStrokes ?: d.strokes },
+            onDone = { open = false; vm.editDrawingStrokes(d.id, strokes) },
+            square = true,
+            clearLabel = "Baştan"
+        )
     }
 }

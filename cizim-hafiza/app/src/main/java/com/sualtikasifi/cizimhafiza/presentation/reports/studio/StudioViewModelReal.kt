@@ -594,6 +594,15 @@ fun StudioViewModel.toggleReveal(drawing: RecentDrawing) {
 internal fun StudioViewModel.updateDrawing(id: String, change: (RealDrawing) -> RealDrawing) =
     updateProject { p -> p.copy(drawings = p.drawings.map { if (it.id == id) change(it) else it }) }
 
+/** The drawing's strokes after a hand edit (a missing part drawn in, a wrong one erased); the first edit keeps the original for [restoreDrawing]. */
+fun StudioViewModel.editDrawingStrokes(id: String, strokes: List<List<com.sualtikasifi.cizimhafiza.domain.model.DrawingPoint>>) {
+    if (strokes.isEmpty()) return
+    updateDrawing(id) { d -> if (strokes == d.strokes) d else d.copy(strokes = strokes, originalStrokes = d.originalStrokes ?: d.strokes) }
+}
+
+/** Back to the drawing as the player made it. */
+fun StudioViewModel.restoreDrawing(id: String) = updateDrawing(id) { d -> d.originalStrokes?.let { d.copy(strokes = it, originalStrokes = null) } ?: d }
+
 /** The name on the card; empty makes the player anonymous. A leading @ is dropped (the card adds its own). */
 fun StudioViewModel.setPlayerName(id: String, text: String) = updateDrawing(id) { it.copy(nickname = text.trimStart('@', ' ').take(30)) }
 
