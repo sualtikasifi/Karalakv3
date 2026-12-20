@@ -67,9 +67,11 @@ class CommentTimelineTest {
     }
 
     @Test
-    fun aCardNeverComesInBeforeTheOneBeforeItHasGone() {
+    fun aCardPlacedByHandKeepsItsSecondAndAnAutomaticOneWaits() {
         val spans = CommentTimeline.spans(listOf(voiced(3000, false).copy(startMs = 2000L), voiced(1000, false).copy(startMs = 2500L)))
-        assertEquals(spans[0].endMs, spans[1].startMs)
+        assertEquals(2500L, spans[1].startMs)
+        val auto = CommentTimeline.spans(listOf(voiced(3000, false).copy(startMs = 2000L), voiced(1000, false)))
+        assertEquals(auto[0].endMs + CommentTimeline.GAP_MS, auto[1].startMs)
         assertEquals(spans[0].endMs, CommentTimeline.earliestAt(listOf(voiced(3000, false).copy(startMs = 2000L), voiced(1000, false)), 1))
     }
 

@@ -56,7 +56,7 @@ internal fun LazyListScope.curtisCommentItems(st: StudioState, vm: StudioViewMod
             Text(
                 "Her yorum seslendirildiği süre boyunca görünür. Kullanıcı adını ve yorumu yaz, “Yorumu ekle”ye bas; sonraki yorumun alanı açılır. " +
                     "“Seslendir” yorumu seçtiğin ses ile ElevenLabs'e okutur: ilk yorum genç erkek, ikincisi kız sesi olabilir. " +
-                    "“Başlangıç”a yorumun videonun kaçıncı saniyesinde gelmesini istediğini yaz (boş: öncekinin hemen ardından); önizlemeyi istediğin ana getirip “Şu ana yerleştir”e de basabilirsin. Bir yorum öncekinin bitişinden önce başlamaz. " +
+                    "“Başlangıç”a yorumun videonun kaçıncı saniyesinde gelmesini istediğini yaz (boş: öncekinin hemen ardından); önizlemeyi istediğin ana getirip “Şu ana yerleştir”e de basabilirsin. Yazdığın saniye aynen uygulanır; öncekinin üstüne denk gelirse üst üste biner (o zaman yüksekliğini değiştir). " +
                     "“Okunurken video dursun” işaretliyse yorum okunurken video o karede durur, bitince kaldığı yerden devam eder; işaretli değilse video akmaya devam eder.",
                 style = Console.Small
             )
@@ -91,7 +91,7 @@ private fun CommentCardEditor(i: Int, c: RealComment, st: StudioState, vm: Studi
             Column(Modifier.weight(1f)) { Field("Beğeni (ör. 5.605)", c.likes, { v -> vm.editComment(i) { it.copy(likes = v.take(12)) } }) }
             Column(Modifier.weight(1f)) { Field("Zaman (ör. 3g)", c.age, { v -> vm.editComment(i) { it.copy(age = v.take(12)) } }) }
         }
-        StartField(c.startMs, CommentTimeline.earliestAt(all, i, globalSpeed), st.previewMs, { ms -> vm.editComment(i, saveNow = true) { it.copy(startMs = ms) } })
+        StartField(c.startMs, if (i == 0) null else CommentTimeline.earliestAt(all, i, globalSpeed), st.previewMs, { ms -> vm.editComment(i, saveNow = true) { it.copy(startMs = ms) } })
         VoicePicker(c.voiceId, st) { id -> vm.editComment(i, saveNow = true) { it.withVoiceId(id) } }
         OwnSlider("Kartın yeri", c.y, globalY, COMMENT_Y_MIN..COMMENT_Y_MAX, unset = -1f, step = Y_STEP, format = ::placeText, onChange = { v -> vm.editComment(i) { it.copy(y = v) }; vm.previewComment(i) })
         OwnSlider("Okuma hızı", c.speed, globalSpeed, CommentTimeline.SPEED_MIN..CommentTimeline.SPEED_MAX, unset = 0f, step = SPEED_STEP, format = ::speedText, onDone = { if (c.voiced) vm.listenComment(i) }, onChange = { v -> vm.editComment(i) { it.copy(speed = v) } })
@@ -152,7 +152,7 @@ private fun StartField(startMs: Long, earliest: Long?, previewMs: Long, onChange
     })
     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 2.dp)) {
         Text(
-            if (earliest != null && startMs >= 0L && startMs < earliest) "En erken ${show(earliest)} sn: " + if (earliest <= com.sualtikasifi.cizimhafiza.presentation.reports.studio.real.CommentTimeline.FIRST_AT) "ilk saniyeler yaratığın ve sesinin." else "önceki yorum o zamana kadar ekranda." else "Önizleme şu an ${show(previewMs)} sn'de.",
+            if (earliest != null && startMs >= 0L && startMs < earliest) "Önceki yorum ${show(earliest)} sn'ye kadar ekranda: üst üste biner." else "Önizleme şu an ${show(previewMs)} sn'de.",
             style = Console.Small, modifier = Modifier.weight(1f)
         )
         SmallLink("Şu ana yerleştir") { onChange(previewMs); text = show(previewMs) }

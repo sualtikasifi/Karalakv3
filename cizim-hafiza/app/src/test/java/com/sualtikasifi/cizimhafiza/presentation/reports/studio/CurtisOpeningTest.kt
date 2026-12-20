@@ -148,9 +148,10 @@ class CurtisOpeningTest {
     }
 
     @Test
-    fun `no comment comes in over the hook`() {
+    fun `an automatic comment waits for the hook and one placed by hand does not`() {
         val c = com.sualtikasifi.cizimhafiza.presentation.reports.studio.real.RealComment("a", "yorum")
-        assertEquals(CommentTimeline.FIRST_AT, CommentTimeline.spans(listOf(c.copy(startMs = 300L))).first().startMs)
+        assertEquals(300L, CommentTimeline.spans(listOf(c.copy(startMs = 300L))).first().startMs)
+        assertEquals(CommentTimeline.FIRST_AT, CommentTimeline.spans(listOf(c)).first().startMs)
         assertEquals(CommentTimeline.FIRST_AT, CommentTimeline.earliestAt(listOf(c), 0))
         assertTrue(CommentTimeline.FIRST_AT >= com.sualtikasifi.cizimhafiza.presentation.reports.studio.real.RealMix.HOOK_QUIET_MS)
     }
