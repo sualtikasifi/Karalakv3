@@ -1993,13 +1993,10 @@
     <string name="gift_receipt_sent">Sent</string>
     <string name="gift_receipt_cost">Spent</string>
     <string name="gift_sent_ok">Great!</string>
-    <string name="friend_draw_word">What are you drawing?</string>
     <string name="friend_draw_name">Your name (optional)</string>
     <string name="friend_draw_send">Send</string>
     <string name="friend_draw_failed">Could not send. Check your connection and try again.</string>
     <string name="friend_draw_sent_title">Sent!</string>
-    <string name="friend_draw_sent_sub">Thank you, your drawing reached me.</string>
-    <string name="friend_draw_again">Draw another</string>
-    <string name="friend_draw_word_title">Word</string>
-    <string name="friend_draw_start">Start</string>
+    <string name="friend_draw_word_hint">Tap and write the drawing\'s name</string>
+    <string name="friend_draw_sending">Sending…</string>
 </resources>
