@@ -18,6 +18,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.style.TextOverflow
 import com.sualtikasifi.cizimhafiza.presentation.reports.studio.audio.ElevenLabs
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -60,6 +63,7 @@ internal fun LazyListScope.curtisCommentItems(st: StudioState, vm: StudioViewMod
                     "“Okunurken video dursun” işaretliyse yorum okunurken video o karede durur, bitince kaldığı yerden devam eder; işaretli değilse video akmaya devam eder.",
                 style = Console.Small
             )
+            LibraryPicker(st, vm, f)
             if (!st.eleven.keySet) Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 6.dp)) {
                 Text("Seslendirmek için ElevenLabs anahtarı gerekir.", style = Console.Small.copy(color = Console.Critical), modifier = Modifier.weight(1f))
                 SmallLink("Ses ayarları") { vm.setRealTab(RealTab.Settings) }
@@ -76,6 +80,65 @@ internal fun LazyListScope.curtisCommentItems(st: StudioState, vm: StudioViewMod
         item(key = "cm-$i") { CommentCardEditor(i, c, st, vm, f.comments, f.commentSpeed, f.commentY) }
     }
     if (f.comments.size < CommentTimeline.MAX) item(key = "cm-new-${f.comments.size}") { NewComment(f.comments.size, st, vm) }
+}
+
+/**
+ * "Kütüphaneden ekle": the comments of the videos already made, with their recorded voices, picked without typing or
+ * voicing again; the least used are on top. A comment written here joins the library when the video is kept.
+ */
+@Composable
+private fun LibraryPicker(st: StudioState, vm: StudioViewModel, f: RealReveal) {
+    val all = remember(st.real.library, st.real.project, f.comments) { vm.commentLibrary() }
+    val room = CommentTimeline.MAX - f.comments.size
+    var open by remember { mutableStateOf(false) }
+    if (all.isEmpty()) return
+    ActionButton(Icons.Filled.AddCircle, "Kütüphaneden ekle (${all.size})", if (room > 0) Console.Accent else Console.InkMuted, Color.White, Modifier.fillMaxWidth().padding(top = 8.dp)) {
+        if (room > 0) open = true
+    }
+    if (!open) return
+    var picked by remember { mutableStateOf(listOf<String>()) }
+    val chosen = all.filter { it.key in picked }
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = { open = false },
+        title = { Text("Yorum kütüphanesi") },
+        text = {
+            Column {
+                Text("Geçmiş videolarına eklediğin yorumlar, kayıtlı sesleriyle. İşaretle; sırayla eklenir (en çok $room tane). Ad, yorum ve ses yeniden yazılmaz.", style = Console.Small)
+                Column(Modifier.verticalScroll(rememberScrollState()).heightIn(max = 380.dp).padding(top = 6.dp)) {
+                    all.forEach { lc ->
+                        val c = lc.comment
+                        val on = lc.key in picked
+                        Row(
+                            verticalAlignment = Alignment.Top,
+                            modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).clickable {
+                                picked = if (on) picked - lc.key else if (picked.size < room) picked + lc.key else picked
+                            }.padding(vertical = 4.dp)
+                        ) {
+                            Checkbox(checked = on, onCheckedChange = null, colors = CheckboxDefaults.colors(checkedColor = Console.Accent))
+                            Column(Modifier.padding(start = 6.dp)) {
+                                Text(c.user + if (c.age.isNotBlank()) " · ${c.age}" else "", style = Console.Label.copy(color = Console.Ink))
+                                Text(c.text, style = Console.Small.copy(color = Console.Ink))
+                                Text(
+                                    buildList {
+                                        if (c.likes.isNotBlank()) add("♥ ${c.likes}")
+                                        add(if (c.voiced && vm.mediaFile(c.voice.orEmpty()).exists()) "Ses hazır" else "Sesi yok: eklenince seslendirilir")
+                                        add(if (lc.uses == 1) "1 videoda" else "${lc.uses} videoda")
+                                    }.joinToString(" · "),
+                                    style = Console.Small.copy(color = if (c.voiced) Console.Good else Console.InkMuted)
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            androidx.compose.material3.TextButton(onClick = { vm.addLibraryComments(chosen.map { it.comment }); open = false }, enabled = chosen.isNotEmpty()) {
+                Text(if (chosen.isEmpty()) "Ekle" else "${chosen.size} yorumu videoya ekle")
+            }
+        },
+        dismissButton = { androidx.compose.material3.TextButton(onClick = { open = false }) { Text("Kapat") } }
+    )
 }
 
 @Composable

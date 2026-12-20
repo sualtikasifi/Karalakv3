@@ -136,6 +136,8 @@ data class RealReveal(
     val endOn: Boolean = true,
     /** "Tom Curtis": the hook's one line over the top middle of the frame, from the first frame to the last (empty: none). */
     val topLine: String = "",
+    /** "Tom Curtis": the hook lines the assistant (or the pack) offered, newest first; the developer picks one from the list. */
+    val topOptions: List<String> = emptyList(),
     /** "Tom Curtis": which episode of the series this video is, on the tag over the hook (0: the series' name alone, or no tag). */
     val episode: Int = 0,
     /** "Tom Curtis": the word under the card as the video says it (empty: the drawing's own word), for a video in another language. */

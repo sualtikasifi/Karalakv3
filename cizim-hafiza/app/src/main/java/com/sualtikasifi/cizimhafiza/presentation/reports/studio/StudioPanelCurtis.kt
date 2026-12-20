@@ -6,6 +6,9 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -85,7 +88,7 @@ internal fun curtisFlow(st: StudioState, vm: StudioViewModel, context: Context):
                 ConsoleCard(Modifier.fillMaxWidth()) {
                     Text("Kartta görünen oyuncu", style = Console.Subtitle)
                     Text(
-                        "Kullanıcı adı, profil fotoğrafı, oyundaki çerçevesi ve çizim süresi. Fotoğraf seçmezsen oyunun varsayılan resmi görünür; " +
+                        "Çizimi seçince oyuncu kendiliğinden hazır gelir (ad, seviye, çerçeve, resim); “Başka” anında yenisini koyar. Kullanıcı adı, profil fotoğrafı, oyundaki çerçevesi ve çizim süresi. Fotoğraf seçmezsen oyunun varsayılan resmi görünür; " +
                             "çerçevede “Yok”u seçersen fotoğraf beyaz bir halkada durur. Süre, videodaki büyük “… saniyede” yazısıdır. ChatGPT görseli üretirken bunu ayarlayabilirsin.",
                         style = Console.Small
                     )
@@ -241,19 +244,42 @@ private fun HeadCard(rv: RealReveal, d: RealDrawing?, st: StudioState, vm: Studi
         )
         // two buttons: the assistant writes a line (again: another); and a box to write the rough idea it makes the line from
         var ideaOpen by remember { mutableStateOf(false) }
+        var listOpen by remember { mutableStateOf(false) }
         var ideaText by remember(r.topIdea) { mutableStateOf(r.topIdea) }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) {
             ActionButton(
                 Icons.Filled.AutoAwesome,
-                if (r.topBusy) "Yazılıyor…" else if (rv.topLine.isBlank()) "Kanca üret" else "Yenisini üret",
+                if (r.topBusy) "Yazılıyor…" else if (rv.topOptions.isNotEmpty()) "Kanca seç (${rv.topOptions.size})" else "Kanca üret",
                 Console.Accent, Color.White, Modifier.weight(1f)
-            ) { if (!r.topBusy) vm.writeTopLine() }
+            ) { if (!r.topBusy) { if (rv.topOptions.isNotEmpty()) listOpen = true else vm.writeTopLine() } }
             ActionButton(Icons.Filled.Edit, if (r.topIdea.isBlank()) "Fikrimi yaz" else "Fikrim ✓", Console.Surface, Console.Ink, Modifier.weight(1f)) { ideaOpen = true }
         }
         if (r.topIdea.isNotBlank()) Row(verticalAlignment = Alignment.CenterVertically) {
             Text("Yönlendirme: “${r.topIdea.take(80)}${if (r.topIdea.length > 80) "…" else ""}”", style = Console.Small, modifier = Modifier.weight(1f))
             SmallLink("Temizle") { vm.setTopIdea("") }
         }
+        if (listOpen) AlertDialog(
+            onDismissRequest = { listOpen = false },
+            title = { Text("Kanca seç") },
+            text = {
+                Column {
+                    Text("Asistanın tek seferde yazdığı adaylar (paketten açtıysan paketin adayları da burada). Dokun, videoya girsin.", style = Console.Small)
+                    Column(Modifier.verticalScroll(rememberScrollState()).heightIn(max = 360.dp).padding(top = 6.dp)) {
+                        rv.topOptions.forEach { opt ->
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).clickable { vm.setCurtisTopLine(opt); listOpen = false }
+                            ) {
+                                RadioButton(selected = rv.topLine == opt, onClick = { vm.setCurtisTopLine(opt); listOpen = false }, colors = RadioButtonDefaults.colors(selectedColor = Console.Accent))
+                                Text(opt, style = Console.Small.copy(color = Console.Ink))
+                            }
+                        }
+                    }
+                }
+            },
+            confirmButton = { TextButton(onClick = { if (!r.topBusy) vm.writeTopLine() }) { Text(if (r.topBusy) "Yazılıyor…" else "10 yeni aday") } },
+            dismissButton = { TextButton(onClick = { listOpen = false }) { Text("Kapat") } }
+        )
         if (ideaOpen) AlertDialog(
             onDismissRequest = { ideaOpen = false },
             title = { Text("Kanca için fikrin") },

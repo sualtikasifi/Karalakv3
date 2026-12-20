@@ -50,6 +50,82 @@ object PlayerProfiles {
     private fun ladderFor(level: Int): AvatarFrame =
         AvatarFrame.entries.filter { it.storePrice == 0 && !it.isLeagueReward && !it.retired && it.unlockLevel in 1..level }.maxByOrNull { it.unlockLevel } ?: AvatarFrame.DEFAULT
 
+    // ---- made up on the phone, with no assistant call: instant and free
+
+    private val FEMALE = mapOf(
+        StudioLang.Tr to listOf("zeynep", "elif", "ayse", "defne", "ecrin", "nehir", "su", "asya", "melisa", "ceren", "irem", "naz", "buse", "yagmur", "duru", "eylul", "azra", "miray", "ilayda", "beren"),
+        StudioLang.En to listOf("emma", "olivia", "ava", "mia", "chloe", "lily", "ella", "grace", "zoe", "ruby", "hannah", "layla", "nora", "ivy", "maya", "ellie", "sophie", "amelia", "lucy", "ada"),
+        StudioLang.Pt to listOf("maria", "julia", "beatriz", "laura", "livia", "clara", "isabela", "manuela", "sofia", "alice", "helena", "luiza", "valentina", "lara", "bia", "nina", "carol", "bruna", "duda", "lorena"),
+        StudioLang.Es to listOf("lucia", "sofia", "valeria", "paula", "carla", "martina", "camila", "daniela", "alba", "irene", "noa", "carmen", "elena", "claudia", "marta", "andrea", "sara", "laia", "vega", "ines")
+    )
+    private val MALE = mapOf(
+        StudioLang.Tr to listOf("mert", "can", "emir", "yusuf", "ali", "kerem", "arda", "efe", "baran", "burak", "omer", "eren", "ata", "deniz", "kaan", "berk", "aras", "ege", "mirac", "hamza"),
+        StudioLang.En to listOf("liam", "noah", "jack", "ethan", "mason", "leo", "ryan", "owen", "luke", "dylan", "caleb", "adam", "max", "finn", "jake", "theo", "sam", "nate", "eli", "ben"),
+        StudioLang.Pt to listOf("pedro", "lucas", "gabriel", "miguel", "davi", "heitor", "arthur", "enzo", "bruno", "caio", "rafael", "joao", "theo", "vitor", "felipe", "gui", "samuel", "nicolas", "diego", "leo"),
+        StudioLang.Es to listOf("mateo", "hugo", "martin", "lucas", "pablo", "daniel", "alex", "adrian", "diego", "dario", "marcos", "ivan", "leo", "nico", "sergio", "ruben", "javi", "oscar", "iker", "bruno")
+    )
+    private val HANDLE_A = mapOf(
+        StudioLang.Tr to listOf("kara", "mavi", "minik", "sessiz", "pembe", "gece", "hizli", "cilgin", "tatli", "buyuk", "gizli", "neseli", "uykulu", "sari", "yesil"),
+        StudioLang.En to listOf("silent", "tiny", "blue", "pixel", "night", "happy", "lucky", "wild", "sleepy", "crazy", "cosmic", "sunny", "quick", "pink", "mini"),
+        StudioLang.Pt to listOf("nuvem", "azul", "mini", "gato", "noite", "feliz", "doce", "rapido", "louco", "sol", "lua", "verde", "bravo", "sono", "rosa"),
+        StudioLang.Es to listOf("azul", "mini", "noche", "feliz", "rapido", "loco", "dulce", "sol", "luna", "verde", "bravo", "gato", "rosa", "gris", "super")
+    )
+    private val HANDLE_B = mapOf(
+        StudioLang.Tr to listOf("kedi", "baykus", "pikselci", "cizgi", "tilki", "ordek", "yildiz", "bulut", "kalem", "ejder", "panda", "balik", "tavsan", "kurt", "ressam"),
+        StudioLang.En to listOf("cat", "owl", "doodle", "fox", "duck", "star", "cloud", "pencil", "dragon", "panda", "fish", "bunny", "wolf", "artist", "panther"),
+        StudioLang.Pt to listOf("coruja", "rabisco", "raposa", "pato", "estrela", "lapis", "dragao", "panda", "peixe", "coelho", "lobo", "artista", "gatinho", "tigre", "urso"),
+        StudioLang.Es to listOf("buho", "garabato", "zorro", "pato", "estrella", "lapiz", "dragon", "panda", "pez", "conejo", "lobo", "artista", "gatito", "tigre", "oso")
+    )
+    private val CUTE = mapOf(
+        StudioLang.Tr to listOf("minikcadi", "tatlibisi", "pamukprenses", "kucukdahi", "cilekkiz", "bebekcizgi", "sekerpare", "miniminnak", "kedicik", "tavsancik"),
+        StudioLang.En to listOf("tinybean", "cutiepie", "doodlebug", "sprinkles", "littlestar", "peachy", "bubbles", "muffin", "pipsqueak", "snugglebug"),
+        StudioLang.Pt to listOf("bolachinha", "docinho", "fofinha", "estrelinha", "pipoca", "docinha", "chuchu", "bombom", "gatinha", "tampinha"),
+        StudioLang.Es to listOf("galletita", "dulzura", "estrellita", "palomita", "bombon", "cielito", "ratoncito", "chispita", "florcita", "pipo")
+    )
+
+    private fun <T> List<T>.pick(random: Random): T = this[random.nextInt(size)]
+
+    /** A name of the given kind from the phone's own lists, with Latin letters and digits only. */
+    private fun localName(lang: StudioLang, gender: Gender, style: NameStyle, random: Random): String {
+        val first = when (gender) {
+            Gender.Female -> FEMALE.getValue(lang)
+            Gender.Male -> MALE.getValue(lang)
+            Gender.Neutral -> FEMALE.getValue(lang) + MALE.getValue(lang)
+        }.pick(random)
+        val sep = listOf("", "_", ".").pick(random)
+        return when (style) {
+            NameStyle.Name -> first
+            NameStyle.NameDigits -> first + when (random.nextInt(3)) {
+                0 -> sep + (2006 + random.nextInt(9)).toString()
+                1 -> sep + (random.nextInt(98) + 1).toString().padStart(2, '0')
+                else -> sep + (random.nextInt(900) + 100).toString()
+            }
+            NameStyle.Handle -> HANDLE_A.getValue(lang).pick(random) + listOf(".", "_", "").pick(random) + HANDLE_B.getValue(lang).pick(random)
+            NameStyle.NameInitial -> first + listOf("_", ".").pick(random) + ('a' + random.nextInt(26))
+            NameStyle.Cute -> CUTE.getValue(lang).pick(random)
+        }.take(NAME_CHARS).trim('.', '_')
+    }
+
+    /**
+     * One made-up player with no assistant: a name of a random kind, a level that suits it, the ladder or store frame
+     * of that level, and a picture that suits the name's gender. Names in [avoid] (the last few made) are not given again.
+     */
+    fun local(lang: StudioLang, avoid: List<String> = emptyList(), random: Random = Random()): PlayerProfile {
+        val gender = Gender.entries[random.nextInt(Gender.entries.size)]
+        val taken = avoid.map { StudioCopy.normalize(it) }.toSet()
+        var name = ""
+        for (i in 0 until 12) {
+            name = localName(lang, gender, NameStyle.entries.pick(random), random)
+            if (name.length >= 3 && StudioCopy.normalize(name) !in taken) break
+        }
+        // most players are under 60; the digits-in-the-name kind and the cute kind sit lower
+        val level = (3 + random.nextInt(18) + if (random.nextInt(3) == 0) random.nextInt(45) else 0).coerceIn(1, MAX_LEVEL)
+        val frames = usable(level)
+        val frame = if (frames.isNotEmpty() && random.nextInt(4) == 0) frames.pick(random) else ladderFor(level)
+        val avatar = AvatarGallery.entries.filter { avatarSuits(it.id, gender) }.pick(random).id
+        return PlayerProfile(name, level, frame.name, avatar)
+    }
+
     fun prompt(lang: StudioLang, gender: Gender, style: NameStyle, avoid: List<String>): String {
         val culture = when (lang) {
             StudioLang.Tr -> "Türkiye'de bir oyuncu"

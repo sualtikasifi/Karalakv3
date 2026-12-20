@@ -124,6 +124,7 @@ data class ContentPack(
         }
         if (curtis) {
             if (out.topLine.isBlank() && topLine.isNotBlank()) out = out.copy(topLine = topLine)
+            if (out.topOptions.isEmpty()) out = out.copy(topOptions = (listOf(topLine) + topLineOptions).map { it.trim() }.filter { it.isNotEmpty() }.distinct())
             if (out.wordLabel.isBlank() && wordLabel.isNotBlank()) out = out.copy(wordLabel = wordLabel)
         } else {
             fun line(old: VoicedLine, ideas: List<String>): VoicedLine =

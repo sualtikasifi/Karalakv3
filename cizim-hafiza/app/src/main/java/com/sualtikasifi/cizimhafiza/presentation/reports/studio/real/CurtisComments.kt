@@ -10,6 +10,7 @@ import android.text.TextPaint
 import android.text.TextUtils
 import com.sualtikasifi.cizimhafiza.presentation.reports.studio.Ease
 import com.sualtikasifi.cizimhafiza.presentation.reports.studio.StudioAssets
+import com.sualtikasifi.cizimhafiza.presentation.reports.studio.StudioCopy
 import com.sualtikasifi.cizimhafiza.presentation.reports.studio.StudioLang
 import kotlinx.serialization.Serializable
 
@@ -227,5 +228,44 @@ class CommentCard(private val assets: StudioAssets, private val lang: StudioLang
         StudioLang.En -> "Reply"
         StudioLang.Pt -> "Responder"
         StudioLang.Es -> "Responder"
+    }
+}
+
+/** A comment kept from an earlier video, with how many videos it has been in. */
+data class LibraryComment(val comment: RealComment, val uses: Int) {
+    val key: String get() = CommentLibrary.key(comment)
+}
+
+/**
+ * The comments of the videos already made, gathered so that a new video can take them without typing or voicing again:
+ * the voice file of an earlier reading is kept with the video, so it plays as it is. The least used come first.
+ */
+object CommentLibrary {
+    fun key(c: RealComment): String = StudioCopy.normalize(c.user) + "|" + StudioCopy.normalize(c.text)
+
+    /**
+     * Every different comment in [videos] (each video's comment list), but those [exclude]d (the ones already in the
+     * video being made). A comment read by voice wins over the same one without; [videos] is newest first.
+     */
+    fun collect(videos: List<List<RealComment>>, exclude: List<RealComment>): List<LibraryComment> {
+        val skip = exclude.map { key(it) }.toSet()
+        val best = LinkedHashMap<String, RealComment>()
+        val uses = HashMap<String, Int>()
+        videos.forEach { list ->
+            list.filter { it.text.isNotBlank() }.map { key(it) to it }.distinctBy { it.first }.forEach { (k, c) ->
+                if (k in skip) return@forEach
+                uses[k] = (uses[k] ?: 0) + 1
+                val old = best[k]
+                if (old == null || (!old.voiced && c.voiced)) best[k] = c
+            }
+        }
+        return best.entries.map { (k, c) -> LibraryComment(c, uses.getValue(k)) }
+            .sortedWith(compareBy<LibraryComment> { it.uses }.thenByDescending { it.comment.voiced })
+    }
+
+    /** The comment as it goes into a new video: its own place and time are not carried over; the voice only if its file is still there. */
+    fun forVideo(c: RealComment, voiceExists: (String) -> Boolean): RealComment {
+        val keep = c.voice != null && c.voiced && voiceExists(c.voice)
+        return c.copy(startMs = RealComment.AUTO, voice = if (keep) c.voice else null, voiceMs = if (keep) c.voiceMs else 0L)
     }
 }

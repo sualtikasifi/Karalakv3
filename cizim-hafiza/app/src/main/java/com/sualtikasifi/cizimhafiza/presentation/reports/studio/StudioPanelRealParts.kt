@@ -566,7 +566,7 @@ internal fun PlayerEditor(d: RealDrawing?, vm: StudioViewModel, anyBusy: Boolean
             Field(if (curtis) "Kullanıcı adı (boş: Karalak oyuncusu)" else "Kullanıcı adı (boş: Anonim oyuncu)", d.nickname, { vm.setPlayerName(d.id, it) })
         }
         // a whole made-up player at once: name, level, frame and picture that suit each other; pressed again, another one
-        ActionButton(Icons.Filled.AutoAwesome, if (making) "…" else "Üret", if (making) Console.InkMuted else Console.Accent, Color.White, Modifier.width(96.dp)) {
+        ActionButton(Icons.Filled.AutoAwesome, if (making) "…" else if (d.nickname.isBlank()) "Üret" else "Başka", if (making) Console.InkMuted else Console.Accent, Color.White, Modifier.width(96.dp)) {
             if (!making) vm.generatePlayerProfile(d.id)
         }
     }
