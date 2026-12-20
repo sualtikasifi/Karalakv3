@@ -105,6 +105,7 @@
                 <data android:scheme="https" android:host="karalak.com" android:pathPrefix="/f/" />
                 <data android:scheme="https" android:host="karalak.com" android:pathPrefix="/d/" />
                 <data android:scheme="https" android:host="karalak.com" android:pathPrefix="/b/" />
+                <data android:scheme="https" android:host="karalak.com" android:pathPrefix="/c" />
             </intent-filter>
 
             <!-- "Bil Bakalım" links, e.g. karalak://guess/AbCdEf1234: opens the friend's drawing to guess
@@ -114,6 +115,14 @@
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="karalak" android:host="guess" />
+            </intent-filter>
+
+            <!-- A drawing for the developer's videos (karalak://draw?w=word): the friend link's hand-over. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="karalak" android:host="draw" />
             </intent-filter>
         </activity>
 

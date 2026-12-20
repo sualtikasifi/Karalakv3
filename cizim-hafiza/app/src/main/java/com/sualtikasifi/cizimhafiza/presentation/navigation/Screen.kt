@@ -195,6 +195,13 @@ object Screen {
     const val GuessDeepLinkPattern = "karalak://guess/{linkId}"
     const val GuessWebLinkPattern = "https://karalak.com/b/{linkId}"
     fun guessRoute(linkId: String): String = "guess/$linkId"
+    // --- A friend drawing for the developer's videos (https://karalak.com/c/ or .../c/?w=tavus%20kusu) ---
+    const val ArgFriendWord = "w"
+    private const val FriendDrawBaseRoute = "friend_draw"
+    const val FriendDrawBase = FriendDrawBaseRoute
+    const val FriendDraw = "$FriendDrawBaseRoute?w={w}"
+    const val FriendDrawWebLinkPattern = "https://karalak.com/c/?w={w}"
+    const val FriendDrawDeepLinkPattern = "karalak://draw?w={w}"
     private const val OnlineWaitingRoomRoute = "online_waiting_room/{roomCode}"
     const val OnlineWaitingRoom = OnlineWaitingRoomRoute
     private const val OnlineGameRoute = "online_game/{roomCode}"

@@ -550,7 +550,7 @@ fun StudioViewModel.cancelResetReal() = updateReal { it.copy(confirmReset = fals
 
 /** Switches step 1 between the pool and \"Çizimlerim\" (Sude's drawings, read the first time they are asked for). */
 fun StudioViewModel.setRealOwnTab(own: Boolean) {
-    updateReal { it.copy(ownTab = own, drawTab = false) }
+    updateReal { it.copy(ownTab = own, drawTab = false, friendTab = false) }
     if (own && _state.value.drawings.isEmpty() && !_state.value.loading) loadDrawings()
 }
 
@@ -560,7 +560,7 @@ fun StudioViewModel.setOwnQuery(query: String) = updateReal { it.copy(ownQuery =
 fun StudioViewModel.setOwnCategory(category: String?) = updateReal { it.copy(ownCategory = if (it.ownCategory == category) null else category) }
 
 /** Shows the "Yeni çizim" tab of step 1 (a drawing made on the spot) instead of the pool or "Çizimlerim". */
-fun StudioViewModel.setRealDrawTab() = updateReal { it.copy(drawTab = true, ownTab = false) }
+fun StudioViewModel.setRealDrawTab() = updateReal { it.copy(drawTab = true, ownTab = false, friendTab = false) }
 
 /**
  * Adds a drawing made by hand in the panel, of any [word], as one of the video's drawings: from here on it is like a pool

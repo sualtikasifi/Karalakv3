@@ -1625,6 +1625,25 @@ service cloud.firestore {
                     || (signedIn() && resource.data.uid == request.auth.uid);
     }
 
+    // Drawings friends send the developer from the studio's "Arkadaşlarım" link (karalak.com/c/): anyone signed in adds one,
+    // only the reviewer reads, marks seen and deletes them (the studio turns one into a Tom Curtis video).
+    match /friendDrawings/{id} {
+      allow create: if signedIn()
+                    && request.resource.data.keys().hasOnly(['uid', 'word', 'author', 'strokesJson', 'seconds', 'createdAt'])
+                    && request.resource.data.keys().hasAll(['uid', 'word', 'strokesJson', 'createdAt'])
+                    && request.resource.data.uid == request.auth.uid
+                    && request.resource.data.word is string && request.resource.data.word.size() > 0 && request.resource.data.word.size() <= 40
+                    && request.resource.data.get('author', '') is string && request.resource.data.get('author', '').size() <= 40
+                    && request.resource.data.strokesJson is string && request.resource.data.strokesJson.size() > 2 && request.resource.data.strokesJson.size() < 150000
+                    && request.resource.data.get('seconds', 0) is int
+                    && request.resource.data.createdAt is int;
+      allow read: if reviewer();
+      allow update: if reviewer()
+                    && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['seenAtMillis'])
+                    && request.resource.data.seenAtMillis is int;
+      allow delete: if reviewer();
+    }
+
     // The curated bot-nickname pool the reviewer types into by hand from
     // Bot İsimleri (see BotNamesGate) — replaces the old procedurally
     // generated names (BOT_NAME_PREFIX/SUFFIX in functions/src/index.ts).

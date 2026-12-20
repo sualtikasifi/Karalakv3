@@ -25,6 +25,7 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Clear
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Undo
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -233,5 +234,52 @@ internal fun DrawingFixCard(d: RealDrawing, vm: StudioViewModel, busy: Boolean) 
             square = true,
             clearLabel = "Baştan"
         )
+    }
+}
+
+/** Step 1, fourth tab: the link for friends, and what they sent; a tap puts the drawing in the video (it becomes the Tom Curtis drawing). */
+internal fun LazyListScope.stepFriends(st: StudioState, vm: StudioViewModel) {
+    val r = st.real
+    val p = r.project
+    val chosenIds = p?.reveals?.map { it.sampleId }.orEmpty()
+    item(key = "fr-card") {
+        ConsoleCard(Modifier.fillMaxWidth()) {
+            Text("Arkadaşlarım", style = Console.Subtitle)
+            Text(
+                "Bağlantıyı arkadaşlarına gönder: tıklayınca uygulamada çizim ekranı açılır, çizip gönderirler ve çizim buraya düşer. " +
+                    "Kelime yazarsan bağlantı o kelimeyi çizdirir; boş bırakırsan herkes kendi kelimesini seçer.",
+                style = Console.Small
+            )
+            Spacer(Modifier.height(8.dp))
+            Field("Çizdirilecek kelime (isteğe bağlı)", r.friendWord, { vm.setFriendWord(it) })
+            Spacer(Modifier.height(4.dp))
+            Text(friendLink(r.friendWord), style = Console.Label)
+            Spacer(Modifier.height(8.dp))
+            DarkButton("Bağlantıyı gönder", busy = false, enabled = true) { vm.shareFriendLink(r.friendWord) }
+            Spacer(Modifier.height(8.dp))
+            ActionButton(Icons.Filled.Refresh, if (r.friendsBusy) "Okunuyor…" else "Gelenleri yenile", if (r.friendsBusy) Console.InkMuted else Console.Surface, Console.Ink, Modifier.fillMaxWidth()) { vm.refreshFriends() }
+            r.friendsError?.let { Text(it, style = Console.Small.copy(color = Console.Critical), modifier = Modifier.padding(top = 4.dp)) }
+            Text("${chosenIds.size}/5 seçili", style = Console.Label, modifier = Modifier.padding(top = 6.dp))
+        }
+    }
+    if (r.friends.isEmpty()) {
+        item(key = "fr-empty") { Text(if (r.friendsBusy) "Okunuyor…" else "Henüz gelen çizim yok.", style = Console.Small) }
+        return
+    }
+    item(key = "fr-title") { Text("Gelen çizimler (dokununca videoya girer, tekrar dokununca çıkar)", style = Console.Label) }
+    r.friends.chunked(3).forEach { row ->
+        item(key = "fr-" + row.first().id) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                row.forEach { f ->
+                    val label = (if (f.seen) "" else "• ") + f.word + if (f.author.isNotBlank()) " · " + f.author else ""
+                    RealThumb(f.strokes, label, chosenIds.indexOf(FRIEND_DRAWING_PREFIX + f.id), Modifier.weight(1f)) { vm.toggleFriendDrawing(f) }
+                }
+                repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
+            }
+        }
+    }
+    item(key = "fr-delete") {
+        val removable = r.friends.filter { it.seen && (FRIEND_DRAWING_PREFIX + it.id) !in chosenIds }
+        if (removable.isNotEmpty()) SmallLink("Görülüp videoya girmeyenleri sil (${removable.size})", Console.Critical) { removable.forEach { vm.deleteFriendDrawing(it.id) } }
     }
 }
