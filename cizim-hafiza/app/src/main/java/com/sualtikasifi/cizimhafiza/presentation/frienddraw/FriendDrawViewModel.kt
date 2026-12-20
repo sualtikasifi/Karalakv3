@@ -18,14 +18,19 @@ import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withTimeout
 import javax.inject.Inject
 
+/** Where the friend is: asked for a word, drawing, looking over the drawing to send it, or done. */
+enum class FriendDrawPhase { Word, Drawing, Send, Sent }
+
 data class FriendDrawState(
     /** The word the link asked for (empty: the friend picks their own). */
     val askedWord: String = "",
     val word: String = "",
     val author: String = "",
     val live: List<DrawingStroke> = emptyList(),
+    val phase: FriendDrawPhase = FriendDrawPhase.Drawing,
+    /** Bumped for each new drawing, so the canvas starts blank. */
+    val round: Int = 1,
     val busy: Boolean = false,
-    val sent: Boolean = false,
     val failed: Boolean = false,
     val startedAt: Long = 0L
 ) {
@@ -40,20 +45,32 @@ class FriendDrawViewModel @Inject constructor(
     private val auth: FirebaseAuth
 ) : ViewModel() {
     private val asked = handle.get<String>(Screen.ArgFriendWord).orEmpty().trim().take(40)
-    private val _state = MutableStateFlow(FriendDrawState(askedWord = asked, word = asked))
+    private fun fresh(author: String = "", round: Int = 1) = FriendDrawState(
+        askedWord = asked, word = asked, author = author, round = round,
+        phase = if (asked.isBlank()) FriendDrawPhase.Word else FriendDrawPhase.Drawing
+    )
+    private val _state = MutableStateFlow(fresh())
     val state: StateFlow<FriendDrawState> = _state.asStateFlow()
 
     fun onWord(text: String) = _state.update { it.copy(word = text.take(40)) }
     fun onAuthor(text: String) = _state.update { it.copy(author = text.take(40)) }
 
+    fun startDrawing() = _state.update { if (it.word.isBlank()) it else it.copy(word = it.word.trim(), phase = FriendDrawPhase.Drawing) }
+
     fun onStroke(stroke: DrawingStroke) {
         if (stroke.isEmpty()) return
-        _state.update { it.copy(live = it.live + listOf(stroke), startedAt = if (it.startedAt == 0L) System.currentTimeMillis() else it.startedAt) }
+        _state.update { it.copy(live = it.live + listOf(stroke)) }
     }
 
+    fun onProgress() = _state.update { if (it.startedAt == 0L) it.copy(startedAt = System.currentTimeMillis()) else it }
+    fun erase(stroke: DrawingStroke) = _state.update { it.copy(live = it.live.filter { s -> s !== stroke }) }
     fun undo() = _state.update { it.copy(live = it.live.dropLast(1)) }
     fun clear() = _state.update { it.copy(live = emptyList(), startedAt = 0L) }
-    fun again() = _state.update { FriendDrawState(askedWord = asked, word = asked, author = it.author) }
+
+    /** "Çizimi Bitir": the window with the drawing, the name and Gönder opens (nothing to send before a line is drawn). */
+    fun finish() = _state.update { if (it.live.isEmpty()) it else it.copy(phase = FriendDrawPhase.Send, failed = false) }
+    fun backToDrawing() = _state.update { if (it.busy) it else it.copy(phase = FriendDrawPhase.Drawing) }
+    fun again() = _state.update { fresh(it.author, it.round + 1) }
 
     fun send() {
         val s = _state.value
@@ -74,7 +91,7 @@ class FriendDrawViewModel @Inject constructor(
                 // the write is confirmed by the server, not just the offline cache
                 withTimeout(20_000) { firestore.collection("friendDrawings").add(data).await() }
             }.isSuccess
-            _state.update { it.copy(busy = false, sent = ok, failed = !ok) }
+            _state.update { it.copy(busy = false, failed = !ok, phase = if (ok) FriendDrawPhase.Sent else it.phase) }
         }
     }
 }
