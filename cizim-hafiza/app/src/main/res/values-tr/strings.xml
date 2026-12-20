@@ -2006,13 +2006,10 @@
     <string name="gift_receipt_sent">Gönderilen</string>
     <string name="gift_receipt_cost">Harcanan</string>
     <string name="gift_sent_ok">Harika!</string>
-    <string name="friend_draw_word">Ne çiziyorsun?</string>
     <string name="friend_draw_name">Adın (isteğe bağlı)</string>
     <string name="friend_draw_send">Gönder</string>
     <string name="friend_draw_failed">Gönderilemedi. Bağlantını kontrol edip tekrar dene.</string>
     <string name="friend_draw_sent_title">Gönderildi!</string>
-    <string name="friend_draw_sent_sub">Teşekkürler, çizimin bana ulaştı.</string>
-    <string name="friend_draw_again">Bir tane daha çiz</string>
-    <string name="friend_draw_word_title">Kelime</string>
-    <string name="friend_draw_start">Başla</string>
+    <string name="friend_draw_word_hint">Dokun ve çizimin adını yaz</string>
+    <string name="friend_draw_sending">Gönderiliyor…</string>
 </resources>

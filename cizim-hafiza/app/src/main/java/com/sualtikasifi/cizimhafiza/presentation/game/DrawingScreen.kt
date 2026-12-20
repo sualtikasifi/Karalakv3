@@ -137,7 +137,9 @@ fun DrawingScreen(
     /** Whether the "Sonraki Kelime" button shows: by default only without a clock; the tutorial also shows it on its timed second word. */
     nextWordButton: Boolean? = null,
     /** The tutorial's last word: the same button, but it ends the drawing ("Çizimi Bitir") and goes on to the answers. */
-    lastWord: Boolean = false
+    lastWord: Boolean = false,
+    /** Replaces the word on the notepad sign (the friend drawing screen puts a field there to write the drawing's name into). */
+    wordContent: (@Composable () -> Unit)? = null
 ) {
     val showNextWord = nextWordButton ?: state.isUntimed
     // The painted "Sonraki Kelime" button has its Turkish words in the picture; other languages keep the pill with live words.
@@ -327,7 +329,7 @@ fun DrawingScreen(
         Box(
             modifier = Modifier.offset(a(139.8f), a(250.5f)).size(a(421f), a(152.3f)).springIn(key = state.word.id, fromY = -26, stepMs = 0)
         ) {
-            com.sualtikasifi.cizimhafiza.presentation.common.CenteredInkText(
+            if (wordContent != null) wordContent() else com.sualtikasifi.cizimhafiza.presentation.common.CenteredInkText(
                 text = wordText,
                 sizeSp = wordSize,
                 color = ink,

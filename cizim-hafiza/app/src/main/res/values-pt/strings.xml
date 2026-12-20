@@ -1994,13 +1994,10 @@
     <string name="gift_receipt_sent">Enviado</string>
     <string name="gift_receipt_cost">Gasto</string>
     <string name="gift_sent_ok">Ótimo!</string>
-    <string name="friend_draw_word">O que você está desenhando?</string>
     <string name="friend_draw_name">Seu nome (opcional)</string>
     <string name="friend_draw_send">Enviar</string>
     <string name="friend_draw_failed">Não foi possível enviar. Verifique a conexão e tente de novo.</string>
     <string name="friend_draw_sent_title">Enviado!</string>
-    <string name="friend_draw_sent_sub">Obrigado, seu desenho chegou até mim.</string>
-    <string name="friend_draw_again">Desenhar outro</string>
-    <string name="friend_draw_word_title">Palavra</string>
-    <string name="friend_draw_start">Começar</string>
+    <string name="friend_draw_word_hint">Toque e escreva o nome do desenho</string>
+    <string name="friend_draw_sending">Enviando…</string>
 </resources>
