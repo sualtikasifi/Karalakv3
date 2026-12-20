@@ -59,6 +59,8 @@ import com.sualtikasifi.cizimhafiza.presentation.reports.studio.real.RealDirecto
 import com.sualtikasifi.cizimhafiza.presentation.reports.studio.real.RealEnding
 import com.sualtikasifi.cizimhafiza.presentation.reports.studio.real.RealOpening
 import com.sualtikasifi.cizimhafiza.presentation.reports.studio.real.SocialPlatform
+import com.sualtikasifi.cizimhafiza.presentation.reports.studio.real.CommentLibrary
+import com.sualtikasifi.cizimhafiza.presentation.reports.studio.real.LibraryComment
 import com.sualtikasifi.cizimhafiza.presentation.reports.studio.real.TimedWord
 import com.sualtikasifi.cizimhafiza.presentation.reports.studio.real.VideoPost
 import com.sualtikasifi.cizimhafiza.presentation.reports.studio.real.RealDrawing
@@ -589,6 +591,7 @@ fun StudioViewModel.toggleReveal(drawing: RecentDrawing) {
         )
     }
     pruneRealMedia()
+    if (!has) autoPlayerProfile(drawing.id)
 }
 
 internal fun StudioViewModel.updateDrawing(id: String, change: (RealDrawing) -> RealDrawing) =
@@ -665,6 +668,9 @@ fun StudioViewModel.setRevealScaleHint(sampleId: String, text: String) = updateR
 fun StudioViewModel.setRevealFixed(sampleId: String, text: String) = updateReveal(sampleId) { it.copy(fixed = text.take(400)) }
 
 /** The scene ideas are being written for this drawing (null: none). */
+/** The most hook lines kept to pick from. */
+internal const val TOP_OPTIONS_MAX = 30
+
 fun StudioViewModel.setTopIdea(text: String) = updateReal { it.copy(topIdea = text.take(500)) }
 
 /**
@@ -686,7 +692,11 @@ fun StudioViewModel.writeTopLine() {
             val line = w.lines.first()
             // the first one goes in; the rest are kept as the "tried" so the next press does not give them back
             updateReal { it.copy(topBusy = false, topTried = (w.lines + it.topTried).distinct().take(8)) }
-            if (_state.value.real.project?.opening?.sampleId == rv.sampleId) setCurtisTopLine(line)
+            if (_state.value.real.project?.opening?.sampleId == rv.sampleId) {
+                setCurtisTopLine(line)
+                // every line the one call wrote is kept for the list to pick from (not only the first)
+                updateReveal(rv.sampleId) { r -> r.copy(topOptions = (w.lines + r.topOptions).map { it.trim() }.filter { it.isNotEmpty() }.distinct().take(TOP_OPTIONS_MAX)) }
+            }
             _state.update { it.copy(aiCost = w.costUsd) }
         }.onFailure { e -> updateReal { it.copy(topBusy = false) }; _state.update { it.copy(message = e.message ?: "Yazılamadı") } }
     }
@@ -1254,6 +1264,22 @@ fun StudioViewModel.addComment(user: String, text: String, likes: String, age: S
     if (text.isBlank()) return
     updateComments(saveNow = true) { it + RealComment(user.trim().take(40), text.trim(), likes.trim().take(12), age.trim().take(12), pause = pause, voiceId = voiceId, startMs = startMs) }
     previewComment(_state.value.real.project?.opening?.comments?.lastIndex ?: 0)
+}
+
+/** The comments of earlier videos (the library's, then the project's other drawings), newest first, one list per video. */
+fun StudioViewModel.commentLibrary(): List<LibraryComment> {
+    val r = _state.value.real
+    val current = r.project?.opening
+    val videos = r.library.filter { it.id != current?.sampleId }.map { it.reveal.comments } +
+        r.project?.reveals.orEmpty().filter { it.sampleId != current?.sampleId && r.library.none { l -> l.id == it.sampleId } }.map { it.comments }
+    return CommentLibrary.collect(videos, current?.comments.orEmpty())
+}
+
+/** Puts comments of earlier videos into this one, after the ones already there, with their recorded voices. */
+fun StudioViewModel.addLibraryComments(picked: List<RealComment>) {
+    if (picked.isEmpty()) return
+    updateComments(saveNow = true) { cur -> cur + picked.map { CommentLibrary.forVideo(it) { name -> realStore.file(name).exists() } } }
+    previewComment(0)
 }
 
 /** Changes one comment; new words drop its voice. */
