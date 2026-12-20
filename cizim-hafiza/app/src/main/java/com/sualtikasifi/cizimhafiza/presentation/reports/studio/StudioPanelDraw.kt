@@ -25,6 +25,7 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Clear
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Undo
 import androidx.compose.material3.Text
@@ -43,6 +44,8 @@ import com.sualtikasifi.cizimhafiza.domain.model.DrawingStroke
 import com.sualtikasifi.cizimhafiza.presentation.common.DrawTool
 import com.sualtikasifi.cizimhafiza.presentation.common.DrawableCanvas
 import com.sualtikasifi.cizimhafiza.presentation.reports.console.Console
+import com.sualtikasifi.cizimhafiza.presentation.reports.console.ConsoleButton
+import com.sualtikasifi.cizimhafiza.presentation.reports.console.ConsoleButtonStyle
 import com.sualtikasifi.cizimhafiza.presentation.reports.console.ConsoleCard
 import com.sualtikasifi.cizimhafiza.presentation.reports.console.Segmented
 import com.sualtikasifi.cizimhafiza.presentation.reports.studio.real.RealDrawing
@@ -272,7 +275,21 @@ internal fun LazyListScope.stepFriends(st: StudioState, vm: StudioViewModel) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 row.forEach { f ->
                     val label = (if (f.seen) "" else "• ") + f.word + if (f.author.isNotBlank()) " · " + f.author else ""
-                    RealThumb(f.strokes, label, chosenIds.indexOf(FRIEND_DRAWING_PREFIX + f.id), Modifier.weight(1f)) { vm.toggleFriendDrawing(f) }
+                    Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                        RealThumb(f.strokes, label, chosenIds.indexOf(FRIEND_DRAWING_PREFIX + f.id), Modifier.fillMaxWidth()) { vm.toggleFriendDrawing(f) }
+                        var sure by remember(f.id) { mutableStateOf(false) }
+                        Spacer(Modifier.height(6.dp))
+                        ConsoleButton(
+                            if (sure) "Emin misin?" else "Sil",
+                            {
+                                if (!sure) sure = true else {
+                                    if ((FRIEND_DRAWING_PREFIX + f.id) in chosenIds) vm.toggleFriendDrawing(f)
+                                    vm.deleteFriendDrawing(f.id)
+                                }
+                            },
+                            Modifier.fillMaxWidth(), icon = Icons.Filled.Delete, height = 36.dp, style = ConsoleButtonStyle.DangerSoft
+                        )
+                    }
                 }
                 repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
             }
