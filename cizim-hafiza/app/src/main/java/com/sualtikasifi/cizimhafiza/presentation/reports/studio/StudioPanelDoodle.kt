@@ -36,14 +36,14 @@ internal fun LazyListScope.stepDoodle(st: StudioState, vm: StudioViewModel) {
     val chosen = r.project?.reveals?.size ?: 0
     val room = (StudioViewModel.MAX_REVEALS - chosen).coerceAtLeast(0)
     val doodles = if (r.doodleFavTab) r.doodleFavs.mapNotNull { DoodleAnimals.fromKey(it) }
-    else if (word.isNotEmpty()) DoodleAnimals.batch(word, r.doodleAbsurd, r.doodleRound, DOODLE_COUNT_TYPED)
+    else if (word.isNotEmpty()) r.doodleAi + DoodleAnimals.batch(word, r.doodleAbsurd, r.doodleRound, DOODLE_COUNT_TYPED)
     else DoodleAnimals.mixed(r.doodleAbsurd, r.doodleRound, DOODLE_COUNT_MIXED, r.doodleKind)
     item(key = "dd-card") {
         ConsoleCard(Modifier.fillMaxWidth()) {
             Text("Karalama üret", style = Console.Subtitle)
             Text(
                 "Hayvanı yaz; oyuncuların çizimine benzeyen amatör, absürt karalamalar çıkar. Kelimeyi boş bırakırsan her seferinde farklı hayvanlardan karışık bir havuz gelir. " +
-                    "Çizimler telefonda kurallarla çizilir: yapay zeka çağrısı yok, ücretsiz. Seçtiğin çizim, elle çizdiğin gibi videoya girer.",
+                    "Çizimler telefonda kurallarla çizilir (ücretsiz, yapay zeka yok). Listede olmayan bir hayvan için “Yapay zekâyla çiz” asistana çizdirir (küçük bir metin çağrısı, görsel üretimi değil). Seçtiğin çizim, elle çizdiğin gibi videoya girer.",
                 style = Console.Small
             )
             Field("Hayvan (boş: karışık)", r.doodleWord, { vm.setDoodleWord(it) })
@@ -62,10 +62,14 @@ internal fun LazyListScope.stepDoodle(st: StudioState, vm: StudioViewModel) {
                 }
             }
             if (word.isNotEmpty() && !r.doodleFavTab) {
+                ActionButton(Icons.Filled.AddCircle, if (r.doodleAiBusy) "Asistan çiziyor…" else "Yapay zekâyla çiz (4)", Console.Accent, Color.White, Modifier.fillMaxWidth().padding(top = 8.dp)) {
+                    if (!r.doodleAiBusy) vm.drawDoodlesWithAi()
+                }
+                r.doodleAiError?.let { Text(it, style = Console.Small.copy(color = Console.Critical), modifier = Modifier.padding(top = 6.dp)) }
                 val (template, exact) = DoodleAnimals.resolve(word)
                 if (!exact) Text(
-                    if (DoodleAnimals.knows(word)) "“$word” için kendi şablonu yok: $template şablonuyla çizildi (yaklaşık)."
-                    else "“$word” hayvan listesinde yok: genel dört ayaklı şablonla çizildi (yaklaşık).",
+                    if (DoodleAnimals.knows(word)) "“$word” için kendi şablonu yok: $template şablonuyla çizildi (yaklaşık). Doğrusu için “Yapay zekâyla çiz”."
+                    else "“$word” hayvan listesinde yok: genel dört ayaklı şablonla çizildi (yaklaşık). Doğrusu için “Yapay zekâyla çiz”.",
                     style = Console.Small.copy(color = Console.InkMuted), modifier = Modifier.padding(top = 6.dp)
                 )
             }
@@ -78,9 +82,9 @@ internal fun LazyListScope.stepDoodle(st: StudioState, vm: StudioViewModel) {
                 row.forEach { d ->
                     val order = r.doodlePicked.indexOf(d.key)
                     Box(Modifier.weight(1f)) {
-                        RealThumb(d.strokes, "${d.word} · ${d.seconds} sn", order, Modifier.fillMaxWidth()) { vm.toggleDoodlePick(d.key, room) }
+                        RealThumb(d.strokes, "${d.word} · ${d.seconds} sn" + if (d.ai) " · yz" else "", order, Modifier.fillMaxWidth()) { vm.toggleDoodlePick(d.key, room) }
                         val fav = d.key in r.doodleFavs
-                        Text(
+                        if (!d.ai) Text(
                             if (fav) "★" else "☆",
                             style = Console.Subtitle.copy(color = if (fav) Console.Warning else Console.InkMuted),
                             modifier = Modifier.align(Alignment.TopEnd).clickable { vm.toggleDoodleFav(d.key) }.padding(6.dp)
@@ -94,7 +98,7 @@ internal fun LazyListScope.stepDoodle(st: StudioState, vm: StudioViewModel) {
     item(key = "dd-add") {
         val picked = doodles.filter { it.key in r.doodlePicked }.sortedBy { r.doodlePicked.indexOf(it.key) }
         val ready = picked.isNotEmpty()
-        ActionButton(Icons.Filled.AddCircle, if (ready) "Seçilenleri videoya ekle (${picked.size})" else if (room == 0) "En fazla $StudioViewModel.MAX_REVEALS çizim" else "Çizim seç (en çok $room)", if (ready) Console.Accent else Console.InkMuted, Color.White, Modifier.fillMaxWidth()) {
+        ActionButton(Icons.Filled.AddCircle, if (ready) "Seçilenleri videoya ekle (${picked.size})" else if (room == 0) "En fazla ${StudioViewModel.MAX_REVEALS} çizim" else "Çizim seç (en çok $room)", if (ready) Console.Accent else Console.InkMuted, Color.White, Modifier.fillMaxWidth()) {
             if (ready) vm.addDoodles(picked)
         }
     }

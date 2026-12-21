@@ -300,6 +300,10 @@ data class RealUi(
     val doodleFavs: List<String> = emptyList(),
     val doodleFavTab: Boolean = false,
     val doodlePicked: List<String> = emptyList(),
+    /** Doodles the assistant drew for [doodleWord] (the word's own lines, for a word with no recipe), newest first. */
+    val doodleAi: List<com.sualtikasifi.cizimhafiza.presentation.reports.studio.real.DoodleAnimals.Doodle> = emptyList(),
+    val doodleAiBusy: Boolean = false,
+    val doodleAiError: String? = null,
     val friendWord: String = "",
     val friends: List<FriendDrawing> = emptyList(),
     val friendsBusy: Boolean = false,
