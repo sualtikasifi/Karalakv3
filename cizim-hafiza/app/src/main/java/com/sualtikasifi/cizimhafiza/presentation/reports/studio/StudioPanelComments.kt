@@ -30,6 +30,7 @@ import androidx.compose.material.icons.filled.AddCircle
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.GraphicEq
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.Text
@@ -46,6 +47,8 @@ import com.sualtikasifi.cizimhafiza.presentation.reports.console.Console
 import com.sualtikasifi.cizimhafiza.presentation.reports.console.ConsoleCard
 import com.sualtikasifi.cizimhafiza.presentation.reports.console.Segmented
 import com.sualtikasifi.cizimhafiza.presentation.reports.studio.real.CommentTimeline
+import com.sualtikasifi.cizimhafiza.presentation.reports.studio.real.CommentIdeaRules
+import com.sualtikasifi.cizimhafiza.presentation.reports.studio.real.CommentLibrary
 import com.sualtikasifi.cizimhafiza.presentation.reports.studio.real.RealComment
 import com.sualtikasifi.cizimhafiza.presentation.reports.studio.real.RealReveal
 
@@ -63,6 +66,7 @@ internal fun LazyListScope.curtisCommentItems(st: StudioState, vm: StudioViewMod
                     "“Okunurken video dursun” işaretliyse yorum okunurken video o karede durur, bitince kaldığı yerden devam eder; işaretli değilse video akmaya devam eder.",
                 style = Console.Small
             )
+            IdeasPicker(st, vm, f)
             LibraryPicker(st, vm, f)
             if (!st.eleven.keySet) Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 6.dp)) {
                 Text("Seslendirmek için ElevenLabs anahtarı gerekir.", style = Console.Small.copy(color = Console.Critical), modifier = Modifier.weight(1f))
@@ -80,6 +84,79 @@ internal fun LazyListScope.curtisCommentItems(st: StudioState, vm: StudioViewMod
         item(key = "cm-$i") { CommentCardEditor(i, c, st, vm, f.comments, f.commentSpeed, f.commentY) }
     }
     if (f.comments.size < CommentTimeline.MAX) item(key = "cm-new-${f.comments.size}") { NewComment(f.comments.size, st, vm) }
+}
+
+/**
+ * "Yorum üret (20)": the assistant writes 20 comments for this video (see [CommentIdeaRules]); tick the ones wanted, ★ keeps
+ * one as a taste example, ✕ throws it out and teaches the next batch, ✎ corrects its words, "Yenile" writes 20 new ones.
+ */
+@Composable
+private fun IdeasPicker(st: StudioState, vm: StudioViewModel, f: RealReveal) {
+    val room = CommentTimeline.MAX - f.comments.size
+    var open by remember { mutableStateOf(false) }
+    ActionButton(Icons.Filled.AutoAwesome, "Yorum üret (${CommentIdeaRules.COUNT})", if (room > 0) Console.Accent else Console.InkMuted, Color.White, Modifier.fillMaxWidth().padding(top = 8.dp)) {
+        if (room > 0) { vm.openCommentIdeas(); open = true }
+    }
+    if (!open) return
+    val ui = st.real.ideas
+    val taken = f.comments.map { CommentLibrary.key(it) }.toSet() + f.comments.map { StudioCopy.normalize(it.text) }
+    val list = ui.shown.filter { it.key !in taken }
+    var picked by remember { mutableStateOf(listOf<String>()) }
+    var editing by remember { mutableStateOf<String?>(null) }
+    val chosen = list.filter { it.id in picked }.take(room.coerceAtLeast(0))
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = { open = false },
+        title = { Text("Yorum önerileri") },
+        text = {
+            Column {
+                Text("Bu videoya göre ${CommentIdeaRules.COUNT} yorum. İşaretle (en çok $room tane); ★ beğendiğini örnek yapar, ✕ kötüyü bir daha getirtmez, ✎ düzeltir.", style = Console.Small)
+                if (ui.batches.size > 1) Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 4.dp)) {
+                    SmallLink("‹ Önceki") { vm.showCommentBatch(ui.index - 1) }
+                    Text("  Parti ${ui.index + 1} / ${ui.batches.size}  ", style = Console.Small)
+                    SmallLink("Sonraki ›") { vm.showCommentBatch(ui.index + 1) }
+                }
+                if (ui.busy) Text("Asistan yorumları yazıyor…", style = Console.Small.copy(color = Console.Accent), modifier = Modifier.padding(top = 6.dp))
+                ui.error?.let { Text(it, style = Console.Small.copy(color = Console.Critical), modifier = Modifier.padding(top = 6.dp)) }
+                Column(Modifier.verticalScroll(rememberScrollState()).heightIn(max = 400.dp).padding(top = 6.dp)) {
+                    list.forEach { c ->
+                        val on = c.id in picked
+                        Row(verticalAlignment = Alignment.Top, modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
+                            Row(
+                                verticalAlignment = Alignment.Top,
+                                modifier = Modifier.weight(1f).clip(RoundedCornerShape(10.dp)).clickable {
+                                    picked = if (on) picked - c.id else if (picked.size < room) picked + c.id else picked
+                                }
+                            ) {
+                                Checkbox(checked = on, onCheckedChange = null, colors = CheckboxDefaults.colors(checkedColor = Console.Accent))
+                                Column(Modifier.padding(start = 6.dp)) {
+                                    Text(c.user + " · " + c.age, style = Console.Label.copy(color = Console.Ink))
+                                    if (editing == c.id) Field(null, c.text, { v -> vm.editCommentIdea(c.id, v) }, lines = 3)
+                                    else Text(c.text, style = Console.Small.copy(color = Console.Ink))
+                                    Text("♥ ${c.likes}" + if (c.type.isNotBlank()) " · ${c.type}" else "", style = Console.Small.copy(color = Console.InkMuted))
+                                }
+                            }
+                            Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(start = 4.dp)) {
+                                val starred = c.text in ui.stars
+                                Text(if (starred) "★" else "☆", style = Console.Subtitle.copy(color = if (starred) Console.Warning else Console.InkMuted), modifier = Modifier.clickable { vm.starCommentIdea(c) }.padding(4.dp))
+                                Text(if (editing == c.id) "✓" else "✎", style = Console.Subtitle.copy(color = Console.InkMuted), modifier = Modifier.clickable { editing = if (editing == c.id) null else c.id }.padding(4.dp))
+                                Text("✕", style = Console.Subtitle.copy(color = Console.InkMuted), modifier = Modifier.clickable { picked = picked - c.id; vm.rejectCommentIdea(c) }.padding(4.dp))
+                            }
+                        }
+                    }
+                    if (list.isEmpty() && !ui.busy) Text("Bu partide eklenmemiş yorum kalmadı: “Yenile”ye bas.", style = Console.Small)
+                }
+                ActionButton(Icons.Filled.AutoAwesome, if (ui.busy) "Yazılıyor…" else "↻ Yenile (20 yeni)", if (ui.busy) Console.InkMuted else Console.Surface, if (ui.busy) Color.White else Console.AccentInk, Modifier.fillMaxWidth().padding(top = 8.dp)) {
+                    if (!ui.busy) vm.writeCommentIdeas()
+                }
+            }
+        },
+        confirmButton = {
+            androidx.compose.material3.TextButton(onClick = { vm.addCommentIdeas(chosen); picked = emptyList(); open = false }, enabled = chosen.isNotEmpty()) {
+                Text(if (chosen.isEmpty()) "Ekle" else "${chosen.size} yorumu videoya ekle")
+            }
+        },
+        dismissButton = { androidx.compose.material3.TextButton(onClick = { open = false }) { Text("Kapat") } }
+    )
 }
 
 /**

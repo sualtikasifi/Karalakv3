@@ -1266,6 +1266,13 @@ fun StudioViewModel.addComment(user: String, text: String, likes: String, age: S
     previewComment(_state.value.real.project?.opening?.comments?.lastIndex ?: 0)
 }
 
+/** Puts new comments (suggested ones picked by hand) at the end of the list, after the ones already there. */
+internal fun StudioViewModel.appendComments(added: List<RealComment>) {
+    if (added.isEmpty()) return
+    updateComments(saveNow = true) { it + added }
+    previewComment(0)
+}
+
 /** The comments of earlier videos (the library's, then the project's other drawings), newest first, one list per video. */
 fun StudioViewModel.commentLibrary(): List<LibraryComment> {
     val r = _state.value.real
