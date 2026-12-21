@@ -143,7 +143,7 @@ private fun IdeasPicker(st: StudioState, vm: StudioViewModel, f: RealReveal) {
                             }
                         }
                     }
-                    if (list.isEmpty() && !ui.busy) Text("Bu partide eklenmemiş yorum kalmadı: “Yenile”ye bas.", style = Console.Small)
+                    if (list.isEmpty() && !ui.busy && ui.error == null && ui.batches.isNotEmpty()) Text("Bu partide eklenmemiş yorum kalmadı: “Yenile”ye bas.", style = Console.Small)
                 }
                 ActionButton(Icons.Filled.AutoAwesome, if (ui.busy) "Yazılıyor…" else "↻ Yenile (20 yeni)", if (ui.busy) Console.InkMuted else Console.Surface, if (ui.busy) Color.White else Console.AccentInk, Modifier.fillMaxWidth().padding(top = 8.dp)) {
                     if (!ui.busy) vm.writeCommentIdeas()

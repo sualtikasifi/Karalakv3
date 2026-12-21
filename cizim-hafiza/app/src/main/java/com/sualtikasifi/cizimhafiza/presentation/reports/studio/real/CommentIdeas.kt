@@ -36,7 +36,7 @@ data class CommentIdea(
  */
 object CommentIdeaRules {
     const val COUNT = 20
-    const val CANDIDATES = 40
+    const val CANDIDATES = 30
     const val MAX_WORDS = 22
     const val MAX_CHARS = 160
     const val USER_CHARS = 24
@@ -90,7 +90,8 @@ object CommentIdeaRules {
         append("- Yorumlar birbirine benzemez: aynı kelimeyle ya da aynı kalıpla başlayan iki yorum olmasın, hepsi aynı mizah yapısında olmasın.\n")
         append("- Sesli okunacak: emoji, hashtag, \"xD\", \"lol\", tekrar eden harf (\"çooook\") ve okunamayan kısaltma yok. Her yorum en çok 5 saniyede okunur.\n")
         append("- Çizeni küçümseme, kimseye hakaret etme; siyaset, din, ırk, cinsellik ve küfür yok. Gerçek kişi, ünlü ya da marka adı geçmesin.\n")
-        append("- \"Tom Curtis\" adı hiçbir yorumda geçmez.\n\n")
+        append("- \"Tom Curtis\" adı hiçbir yorumda geçmez.\n")
+        append("- Yorumun içinde çift tırnak (\") kullanma; gerekirse tek tırnak ya da tırnaksız yaz. Çıktı geçerli JSON olmalı.\n\n")
         append(RealRules.CRAFT).append("\n\n")
         if (examples.isNotEmpty()) {
             append("ZEVK ÖRNEKLERİ (geliştiricinin beğendiği gerçek yorumlar; tonu, uzunluğu ve doğallığı buradan al, cümlelerini ya da yapılarını KOPYALAMA):\n")
@@ -160,16 +161,54 @@ object CommentIdeaRules {
     }
 
     /**
+     * The comment objects of the answer. A whole JSON answer is read as it is; an answer cut off in the middle (the
+     * assistant ran out of room) or with a broken part still holds whole comments before the break: they are read one
+     * by one. Null when not one comment object can be read.
+     */
+    fun commentObjects(text: String): List<JsonObject>? {
+        val whole = StudioCopy.objectIn(text)?.let { o -> (o["comments"] as? JsonArray)?.mapNotNull { it as? JsonObject } }
+        if (!whole.isNullOrEmpty()) return whole
+        val from = text.indexOf('[', text.indexOf("\"comments\"").takeIf { it >= 0 } ?: return null)
+        if (from < 0) return null
+        val found = mutableListOf<JsonObject>()
+        var depth = 0
+        var inString = false
+        var escaped = false
+        var start = -1
+        for (i in from + 1 until text.length) {
+            val ch = text[i]
+            if (inString) {
+                when {
+                    escaped -> escaped = false
+                    ch == '\\' -> escaped = true
+                    ch == '"' -> inString = false
+                }
+                continue
+            }
+            when (ch) {
+                '"' -> inString = true
+                '{' -> { if (depth == 0) start = i; depth++ }
+                '}' -> if (depth > 0) {
+                    depth--
+                    if (depth == 0 && start >= 0) {
+                        runCatching { kotlinx.serialization.json.Json.parseToJsonElement(text.substring(start, i + 1)) as? JsonObject }.getOrNull()?.let { found += it }
+                        start = -1
+                    }
+                }
+            }
+        }
+        return found.takeIf { it.isNotEmpty() }
+    }
+
+    /**
      * The answer read into comments, cleaned: no emoji or tags, within the length limits, not naming the series, no two
      * alike, and none like a comment of [seen] (the ones already suggested or in the video). [now] makes the ids.
      * Null when the answer is not the JSON asked for.
      */
     fun parse(text: String, seen: List<String>, now: Long): List<CommentIdea>? {
-        val o: JsonObject = StudioCopy.objectIn(text) ?: return null
-        val list = o["comments"] as? JsonArray ?: return null
+        val list: List<JsonObject> = commentObjects(text) ?: return null
         val out = mutableListOf<CommentIdea>()
-        list.forEach { e ->
-            val c = e as? JsonObject ?: return@forEach
+        list.forEach { c ->
             fun str(k: String) = (c[k] as? JsonPrimitive)?.contentOrNull?.trim().orEmpty()
             val body = cleanText(str("text"))
             val user = cleanUser(str("user"))
@@ -186,6 +225,11 @@ object CommentIdeaRules {
 /** Writes a batch of comment suggestions with the assistant: one call, the drawing shown as a picture. */
 class CommentDirector(private val client: OpenRouterClient, private val model: String, private val lang: StudioLang = StudioLang.Tr) {
 
+    private companion object {
+        const val ATTEMPTS = 2
+        const val MAX_TOKENS = 9000
+    }
+
     class Written(val ideas: List<CommentIdea>, val costUsd: Double?, val model: String?)
 
     suspend fun write(
@@ -200,11 +244,20 @@ class CommentDirector(private val client: OpenRouterClient, private val model: S
     ): Result<Written> = runCatching {
         val image = withContext(Dispatchers.Default) { StrokeReplay.png(drawing.strokes, 1f, 512) }
         val prompt = CommentIdeaRules.prompt(facts, topLine, examples, avoid, disliked, lang, round)
-        val answer = Backoff.retrying {
-            client.generate(CommentIdeaRules.SYSTEM, prompt, model, webSearch = false, images = listOf(image), json = true, temperature = 1.0, maxTokens = 7000)
-        }.getOrThrow()
-        val ideas = CommentIdeaRules.parse(answer.text, avoid, now) ?: error("Yanıt okunamadı; tekrar dene.")
-        if (ideas.isEmpty()) error("Asistan kullanılabilir yorum yazmadı; tekrar dene.")
-        Written(ideas, answer.costUsd, answer.model)
+        // an answer that cannot be read (cut off, broken JSON) is asked for once more before the developer is told
+        var cost: Double? = null
+        var used: String? = null
+        var ideas: List<CommentIdea> = emptyList()
+        for (attempt in 1..ATTEMPTS) {
+            val answer = Backoff.retrying {
+                client.generate(CommentIdeaRules.SYSTEM, prompt, model, webSearch = false, images = listOf(image), json = true, temperature = 1.0, maxTokens = MAX_TOKENS)
+            }.getOrThrow()
+            cost = (cost ?: 0.0) + (answer.costUsd ?: 0.0)
+            used = answer.model
+            ideas = CommentIdeaRules.parse(answer.text, avoid, now) ?: emptyList()
+            if (ideas.isNotEmpty()) break
+        }
+        if (ideas.isEmpty()) error("Asistan okunabilir yorum yazamadı (iki deneme); biraz sonra tekrar dene ya da Ayarlar'dan modeli değiştir.")
+        Written(ideas, cost, used)
     }
 }
