@@ -269,6 +269,8 @@ data class RealUi(
     val topBusy: Boolean = false,
     val topIdea: String = "",
     val topTried: List<String> = emptyList(),
+    /** "Tom Curtis": the comment suggestions of the "Yorumlar" screen (see [CommentIdeasUi]). */
+    val ideas: CommentIdeasUi = CommentIdeasUi(),
     val profileTried: List<String> = emptyList(),
     /** Finished pieces kept on this phone (picture, clip, card details), newest first. */
     val library: List<LibraryItem> = emptyList(),
