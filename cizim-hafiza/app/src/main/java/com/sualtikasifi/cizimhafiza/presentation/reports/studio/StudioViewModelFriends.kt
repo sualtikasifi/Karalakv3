@@ -33,7 +33,7 @@ fun StudioViewModel.setFriendWord(text: String) = updateReal { it.copy(friendWor
 
 /** Shows the "Arkadaşlarım" tab; the first time it opens it reads what friends sent. */
 fun StudioViewModel.setRealFriendTab() {
-    updateReal { it.copy(friendTab = true, drawTab = false, ownTab = false) }
+    updateReal { it.copy(friendTab = true, drawTab = false, ownTab = false, doodleTab = false) }
     if (_state.value.real.friends.isEmpty() && !_state.value.real.friendsBusy) refreshFriends()
 }
 

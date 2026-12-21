@@ -552,7 +552,7 @@ fun StudioViewModel.cancelResetReal() = updateReal { it.copy(confirmReset = fals
 
 /** Switches step 1 between the pool and \"Çizimlerim\" (Sude's drawings, read the first time they are asked for). */
 fun StudioViewModel.setRealOwnTab(own: Boolean) {
-    updateReal { it.copy(ownTab = own, drawTab = false, friendTab = false) }
+    updateReal { it.copy(ownTab = own, drawTab = false, friendTab = false, doodleTab = false) }
     if (own && _state.value.drawings.isEmpty() && !_state.value.loading) loadDrawings()
 }
 
@@ -562,18 +562,18 @@ fun StudioViewModel.setOwnQuery(query: String) = updateReal { it.copy(ownQuery =
 fun StudioViewModel.setOwnCategory(category: String?) = updateReal { it.copy(ownCategory = if (it.ownCategory == category) null else category) }
 
 /** Shows the "Yeni çizim" tab of step 1 (a drawing made on the spot) instead of the pool or "Çizimlerim". */
-fun StudioViewModel.setRealDrawTab() = updateReal { it.copy(drawTab = true, ownTab = false, friendTab = false) }
+fun StudioViewModel.setRealDrawTab() = updateReal { it.copy(drawTab = true, ownTab = false, friendTab = false, doodleTab = false) }
 
 /**
  * Adds a drawing made by hand in the panel, of any [word], as one of the video's drawings: from here on it is like a pool
  * one (the assistant reads it, a picture and a clip are made for it). [seconds] is the time the drawing took.
  */
-fun StudioViewModel.addNewDrawing(word: String, strokes: List<List<com.sualtikasifi.cizimhafiza.domain.model.DrawingPoint>>, seconds: Int) {
+fun StudioViewModel.addNewDrawing(word: String, strokes: List<List<com.sualtikasifi.cizimhafiza.domain.model.DrawingPoint>>, seconds: Int, salt: Int = 0) {
     val w = word.trim().take(40)
     if (w.isEmpty() || strokes.isEmpty()) return
     val before = _state.value.real.project?.reveals?.size ?: 0
     if (before >= MAX_REVEALS) { _state.update { it.copy(message = "En fazla $MAX_REVEALS çizim") }; return }
-    toggleReveal(RecentDrawing(NEW_DRAWING_PREFIX + System.currentTimeMillis(), w, seconds.coerceIn(1, 99), "Sude", 0, "", strokes))
+    toggleReveal(RecentDrawing(NEW_DRAWING_PREFIX + (System.currentTimeMillis() + salt), w, seconds.coerceIn(1, 99), "Sude", 0, "", strokes))
     _state.update { it.copy(message = "“$w” videoya eklendi") }
 }
 
