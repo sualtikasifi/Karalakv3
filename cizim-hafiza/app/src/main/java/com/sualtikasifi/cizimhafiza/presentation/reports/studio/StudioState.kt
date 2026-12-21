@@ -290,6 +290,16 @@ data class RealUi(
     val drawTab: Boolean = false,
     /** …or the fourth tab, "Arkadaşlarım": drawings friends sent from the friend link, and the word the link asks for. */
     val friendTab: Boolean = false,
+    /** …or the "Üret" tab: amateur absurd animal doodles drawn by rules ([com.sualtikasifi.cizimhafiza.presentation.reports.studio.real.DoodleAnimals]). */
+    val doodleTab: Boolean = false,
+    /** "Üret": the animal typed (empty: a mixed pool), how absurd (0..1), the kind of animal asked for, the round (each press of "Yenile" is another), the ★ favourites and the ones ticked. */
+    val doodleWord: String = "",
+    val doodleAbsurd: Float = .5f,
+    val doodleKind: com.sualtikasifi.cizimhafiza.presentation.reports.studio.real.DoodleAnimals.Kind = com.sualtikasifi.cizimhafiza.presentation.reports.studio.real.DoodleAnimals.Kind.All,
+    val doodleRound: Int = 0,
+    val doodleFavs: List<String> = emptyList(),
+    val doodleFavTab: Boolean = false,
+    val doodlePicked: List<String> = emptyList(),
     val friendWord: String = "",
     val friends: List<FriendDrawing> = emptyList(),
     val friendsBusy: Boolean = false,
