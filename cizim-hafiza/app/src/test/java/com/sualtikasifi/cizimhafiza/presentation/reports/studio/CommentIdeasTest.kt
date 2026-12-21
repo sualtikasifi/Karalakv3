@@ -78,4 +78,20 @@ class CommentIdeasTest {
         assertFalse(p.contains("İngilizce"))
         assertTrue(CommentIdeaRules.prompt("", "", emptyList(), emptyList(), emptyList(), StudioLang.En, 1).contains("İngilizce"))
     }
+
+    @Test
+    fun anAnswerCutOffInTheMiddleKeepsTheWholeCommentsBeforeTheCut() {
+        val cut = """{"candidates":["a"],"comments":[""" + c("ayse.t", "geçen yaz çarptı bacağıma") + "," + c("kerem_07", "çamaşır filesi sandım") + """,{"user":"yarim_kal","text":"bu yorum yarıda kes"""
+        val out = CommentIdeaRules.parse(cut, emptyList(), 1L)!!
+        assertEquals(listOf("ayse.t", "kerem_07"), out.map { it.user })
+    }
+
+    @Test
+    fun aBrokenCommentDoesNotCostTheOthers() {
+        // an unescaped quote breaks the whole JSON; the comments that are whole still come through
+        val broken = """{"comments":[""" + c("ok_user", "düzgün bir yorum yazıyorum") + """,{"user":"bozuk_user","text":"annem "bir şey olmaz" dedi","likes":"5"},""" + c("sonraki_k", "bu da düzgün ikinci yorum") + "]}"
+        val out = CommentIdeaRules.parse(broken, emptyList(), 1L)!!
+        assertTrue(out.any { it.user == "ok_user" })
+        assertTrue(out.any { it.user == "sonraki_k" })
+    }
 }

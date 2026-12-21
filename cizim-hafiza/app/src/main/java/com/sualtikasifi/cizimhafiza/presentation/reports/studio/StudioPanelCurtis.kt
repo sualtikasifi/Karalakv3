@@ -264,7 +264,7 @@ private fun HeadCard(rv: RealReveal, d: RealDrawing?, st: StudioState, vm: Studi
             text = {
                 Column {
                     Text("Asistanın tek seferde yazdığı adaylar (paketten açtıysan paketin adayları da burada). Dokun, videoya girsin.", style = Console.Small)
-                    Column(Modifier.verticalScroll(rememberScrollState()).heightIn(max = 360.dp).padding(top = 6.dp)) {
+                    Column(Modifier.heightIn(max = 360.dp).verticalScroll(rememberScrollState()).padding(top = 6.dp)) {
                         rv.topOptions.forEach { opt ->
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,

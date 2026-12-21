@@ -117,7 +117,7 @@ private fun IdeasPicker(st: StudioState, vm: StudioViewModel, f: RealReveal) {
                 }
                 if (ui.busy) Text("Asistan yorumları yazıyor…", style = Console.Small.copy(color = Console.Accent), modifier = Modifier.padding(top = 6.dp))
                 ui.error?.let { Text(it, style = Console.Small.copy(color = Console.Critical), modifier = Modifier.padding(top = 6.dp)) }
-                Column(Modifier.verticalScroll(rememberScrollState()).heightIn(max = 400.dp).padding(top = 6.dp)) {
+                Column(Modifier.heightIn(max = 400.dp).verticalScroll(rememberScrollState()).padding(top = 6.dp)) {
                     list.forEach { c ->
                         val on = c.id in picked
                         Row(verticalAlignment = Alignment.Top, modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
@@ -143,7 +143,7 @@ private fun IdeasPicker(st: StudioState, vm: StudioViewModel, f: RealReveal) {
                             }
                         }
                     }
-                    if (list.isEmpty() && !ui.busy) Text("Bu partide eklenmemiş yorum kalmadı: “Yenile”ye bas.", style = Console.Small)
+                    if (list.isEmpty() && !ui.busy && ui.error == null && ui.batches.isNotEmpty()) Text("Bu partide eklenmemiş yorum kalmadı: “Yenile”ye bas.", style = Console.Small)
                 }
                 ActionButton(Icons.Filled.AutoAwesome, if (ui.busy) "Yazılıyor…" else "↻ Yenile (20 yeni)", if (ui.busy) Console.InkMuted else Console.Surface, if (ui.busy) Color.White else Console.AccentInk, Modifier.fillMaxWidth().padding(top = 8.dp)) {
                     if (!ui.busy) vm.writeCommentIdeas()
@@ -181,7 +181,7 @@ private fun LibraryPicker(st: StudioState, vm: StudioViewModel, f: RealReveal) {
         text = {
             Column {
                 Text("Geçmiş videolarına eklediğin yorumlar, kayıtlı sesleriyle. İşaretle; sırayla eklenir (en çok $room tane). Ad, yorum ve ses yeniden yazılmaz.", style = Console.Small)
-                Column(Modifier.verticalScroll(rememberScrollState()).heightIn(max = 380.dp).padding(top = 6.dp)) {
+                Column(Modifier.heightIn(max = 380.dp).verticalScroll(rememberScrollState()).padding(top = 6.dp)) {
                     all.forEach { lc ->
                         val c = lc.comment
                         val on = lc.key in picked
