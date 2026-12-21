@@ -63,7 +63,53 @@ object CommentIdeaRules {
 
     const val SYSTEM = "Sen TikTok, Reels ve Shorts videolarının altına yazılan gerçek yorumları birebir taklit edebilen bir metin yazarısın: farklı yaşlarda, farklı mizahlarda, farklı yazım alışkanlıklarında onlarca ayrı insanı yazarsın. Klişeden ve yapay zeka kokusundan nefret edersin; yazdığın her yorum bir insan yazmış gibi durur. Çizen kişiyi asla küçümsemezsin."
 
-    /** The prompt for one batch of [COUNT] comments for the video described by [facts]. */
+    /**
+     * The prompt body the studio writes (what the developer sees and may change under "Prompt"): `{{places}}` are filled
+     * when it is sent. The fields and the JSON the answer must have are not in it: [prompt] adds them after it.
+     */
+    val BODY: String = """
+        Dikey bir TikTok/Reels/Shorts videosunun altına gelmiş izleyici yorumları yazıyorsun. Bu yorumlar videoda ekranda kart olarak gösterilip seslendirilecek.
+        Video: oyuncunun birkaç saniyede yaptığı bir karalama (ekteki görsel) önce gerçek hâliyle ekrana geliyor; gerçek hâli ilk saniyede ani ve absürt bir hareket yapıyor. Köşede çizim bir kartta duruyor.
+        Bilinenler:
+        {{bilinenler}}
+
+        GÖREV: Önce "candidates" listesine {{aday_sayisi}} farklı yorum adayı yaz (yalnızca metin, kısa). Sonra bunların arasından en iyi {{yorum_sayisi}} tanesini, tam alanlarıyla "comments" listesine yaz.
+
+        YORUMCU TİPLERİ: {{yorum_sayisi}} yorumun her biri aşağıdaki tiplerden BİRİYLE yazılsın; en az 8 farklı tip kullan, aynı tipten en çok 3 yorum olsun. Sırayı karıştır, en iyi yorumlar başa gelsin:
+        {{yorumcu_tipleri}}
+
+        İYİ YORUMUN ÖZELLİKLERİ:
+        - Bu videoya ve bu nesneye özgü: gerçek hâlinin huyundan, hareketinden, yerinden ya da insanın onunla bir anısından yürür. Başka videonun altına da yazılabilecek genel yorum ("çok komik", "efsane", "bunu izledim") yazma.
+        - Gerçek bir insan gibi: yazım ve ritim kişiden kişiye değişir. Yaklaşık üçte biri 1-3 kelime, çoğu 4-12 kelime, en fazla {{en_fazla_kelime}} kelime. Küçük harfle başlayan, noktasız, biraz dağınık yorumlar da olsun; ama yazım hatasını abartma, yorumların en çok beşte biri hatalı yazsın ve sesli okunabilsin.
+        - Yorumlar birbirine benzemez: aynı kelimeyle ya da aynı kalıpla başlayan iki yorum olmasın, hepsi aynı mizah yapısında olmasın.
+        - Sesli okunacak: emoji, hashtag, "xD", "lol", tekrar eden harf ("çooook") ve okunamayan kısaltma yok. Her yorum en çok 5 saniyede okunur.
+        - Çizeni küçümseme, kimseye hakaret etme; siyaset, din, ırk, cinsellik ve küfür yok. Gerçek kişi, ünlü ya da marka adı geçmesin.
+        - "Tom Curtis" adı hiçbir yorumda geçmez.
+
+        {{craft}}
+
+        {{zevk_ornekleri}}
+
+        {{begenilmeyenler}}
+
+        {{onceki}}
+    """.trimIndent()
+
+    /** The fields and the JSON of a comment answer: always after the body, whatever the body says. */
+    private val TAIL = """
+        ALANLAR:
+        - "user": uydurma ama gerçekçi sosyal medya kullanıcı adı (3-24 karakter, boşluksuz, @ yok); küçük harf, nokta, alt çizgi ve rakamla; çeşitli olsun (ad.soyad, takma ad, rakamlı, alt çizgili). Gerçek kişi ya da marka adı olmasın.
+        - "text": yorum. Yorumun içinde çift tırnak (") kullanma; gerekirse tek tırnak ya da tırnaksız yaz. Çıktı geçerli JSON olmalı.
+        - "likes": beğeni sayısı; çoğu 3-400, birkaçı 1.000 üstü, nokta ile yazılmış (örn. "5.605"); en çok beğenilen yorum başta olsun. Aynı sayıyı tekrarlama.
+        - "age": yorumun yaşı: "dk", "sa", "g", "h" ya da "ay" ile (örn. "3g", "5sa"); beğenisi çok olan yorum daha eski olsun.
+        - "voice": yorumu yazanın sesi: "erkek" ya da "kadin".
+        - "type": yukarıdaki tiplerden hangisiyle yazdığın, 1-2 kelime (örn. "anlatıcı", "ters köşe").
+
+        Yalnızca şu JSON'u yaz:
+        {"candidates":["…","…"],"comments":[{"user":"…","text":"…","likes":"…","age":"…","voice":"…","type":"…"}]}
+    """.trimIndent()
+
+    /** The prompt for one batch of [COUNT] comments for the video described by [facts]; [body] is the developer's own prompt text when they changed it. */
     fun prompt(
         facts: String,
         topLine: String,
@@ -71,53 +117,25 @@ object CommentIdeaRules {
         avoid: List<String>,
         disliked: List<String>,
         lang: StudioLang,
-        round: Int
-    ): String = buildString {
-        append("Dikey bir TikTok/Reels/Shorts videosunun altına gelmiş izleyici yorumları yazıyorsun. Bu yorumlar videoda ekranda kart olarak gösterilip seslendirilecek.\n")
-        append("Video: oyuncunun birkaç saniyede yaptığı bir karalama (ekteki görsel) önce gerçek hâliyle ekrana geliyor; gerçek hâli ilk saniyede ani ve absürt bir hareket yapıyor. Köşede çizim bir kartta duruyor.\n")
-        append("Bilinenler:\n").append(facts)
-        if (topLine.isNotBlank()) append("- Videonun üstündeki yazı: “").append(topLine.trim()).append("”\n")
-        append('\n')
-        append("GÖREV: Önce \"candidates\" listesine $CANDIDATES farklı yorum adayı yaz (yalnızca metin, kısa). Sonra bunların arasından en iyi $COUNT tanesini, tam alanlarıyla \"comments\" listesine yaz.\n\n")
-        append("YORUMCU TİPLERİ: $COUNT yorumun her biri aşağıdaki tiplerden BİRİYLE yazılsın; en az 8 farklı tip kullan, aynı tipten en çok 3 yorum olsun. Sırayı karıştır, en iyi yorumlar başa gelsin:\n")
+        round: Int,
+        body: String? = null
+    ): String {
         // each round starts the list somewhere else so a refresh leans on other kinds of commenter first
         val start = if (TYPES.isEmpty()) 0 else (round.coerceAtLeast(0) * 5) % TYPES.size
-        TYPES.indices.forEach { i -> append("- ").append(TYPES[(start + i) % TYPES.size]).append('\n') }
-        append('\n')
-        append("İYİ YORUMUN ÖZELLİKLERİ:\n")
-        append("- Bu videoya ve bu nesneye özgü: gerçek hâlinin huyundan, hareketinden, yerinden ya da insanın onunla bir anısından yürür. Başka videonun altına da yazılabilecek genel yorum (\"çok komik\", \"efsane\", \"bunu izledim\") yazma.\n")
-        append("- Gerçek bir insan gibi: yazım ve ritim kişiden kişiye değişir. Yaklaşık üçte biri 1-3 kelime, çoğu 4-12 kelime, en fazla $MAX_WORDS kelime. Küçük harfle başlayan, noktasız, biraz dağınık yorumlar da olsun; ama yazım hatasını abartma, yorumların en çok beşte biri hatalı yazsın ve sesli okunabilsin.\n")
-        append("- Yorumlar birbirine benzemez: aynı kelimeyle ya da aynı kalıpla başlayan iki yorum olmasın, hepsi aynı mizah yapısında olmasın.\n")
-        append("- Sesli okunacak: emoji, hashtag, \"xD\", \"lol\", tekrar eden harf (\"çooook\") ve okunamayan kısaltma yok. Her yorum en çok 5 saniyede okunur.\n")
-        append("- Çizeni küçümseme, kimseye hakaret etme; siyaset, din, ırk, cinsellik ve küfür yok. Gerçek kişi, ünlü ya da marka adı geçmesin.\n")
-        append("- \"Tom Curtis\" adı hiçbir yorumda geçmez.\n")
-        append("- Yorumun içinde çift tırnak (\") kullanma; gerekirse tek tırnak ya da tırnaksız yaz. Çıktı geçerli JSON olmalı.\n\n")
-        append(RealRules.CRAFT).append("\n\n")
-        if (examples.isNotEmpty()) {
-            append("ZEVK ÖRNEKLERİ (geliştiricinin beğendiği gerçek yorumlar; tonu, uzunluğu ve doğallığı buradan al, cümlelerini ya da yapılarını KOPYALAMA):\n")
-            examples.forEach { append("- ").append(it).append('\n') }
-            append('\n')
-        }
-        if (disliked.isNotEmpty()) {
-            append("BEĞENİLMEYEN YORUMLAR (bunlar gibi yazma):\n")
-            disliked.forEach { append("- ").append(it).append('\n') }
-            append('\n')
-        }
-        if (avoid.isNotEmpty()) {
-            append("DAHA ÖNCE YAZILANLAR (bunları ve bunlara benzer olanları bir daha yazma):\n")
-            avoid.forEach { append("- ").append(it).append('\n') }
-            append('\n')
-        }
-        append("ALANLAR:\n")
-        append("- \"user\": uydurma ama gerçekçi sosyal medya kullanıcı adı (3-24 karakter, boşluksuz, @ yok); küçük harf, nokta, alt çizgi ve rakamla; çeşitli olsun (ad.soyad, takma ad, rakamlı, alt çizgili). Gerçek kişi ya da marka adı olmasın.\n")
-        append("- \"text\": yorum.\n")
-        append("- \"likes\": beğeni sayısı; çoğu 3-400, birkaçı 1.000 üstü, nokta ile yazılmış (örn. \"5.605\"); en çok beğenilen yorum başta olsun. Aynı sayıyı tekrarlama.\n")
-        append("- \"age\": yorumun yaşı: \"dk\", \"sa\", \"g\", \"h\" ya da \"ay\" ile (örn. \"3g\", \"5sa\"); beğenisi çok olan yorum daha eski olsun.\n")
-        append("- \"voice\": yorumu yazanın sesi: \"erkek\" ya da \"kadin\".\n")
-        append("- \"type\": yukarıdaki tiplerden hangisiyle yazdığın, 1-2 kelime (örn. \"anlatıcı\", \"ters köşe\").\n\n")
-        append("Yalnızca şu JSON'u yaz:\n")
-        append("{\"candidates\":[\"…\",\"…\"],\"comments\":[{\"user\":\"…\",\"text\":\"…\",\"likes\":\"…\",\"age\":\"…\",\"voice\":\"…\",\"type\":\"…\"}]}")
-        append(KaralakVoice.promptNote(lang, "JSON anahtarları, \"voice\" ve \"age\" değerleri"))
+        val types = TYPES.indices.joinToString("\n") { i -> "- " + TYPES[(start + i) % TYPES.size] }
+        val known = facts.trimEnd() + if (topLine.isNotBlank()) "\n- Videonun üstündeki yazı: “" + topLine.trim() + "”" else ""
+        val values = mapOf(
+            "bilinenler" to known,
+            "yorumcu_tipleri" to types,
+            "craft" to RealRules.CRAFT,
+            "zevk_ornekleri" to if (examples.isEmpty()) "" else "ZEVK ÖRNEKLERİ (geliştiricinin beğendiği gerçek yorumlar; tonu, uzunluğu ve doğallığı buradan al, cümlelerini ya da yapılarını KOPYALAMA):\n" + examples.joinToString("\n") { "- $it" },
+            "begenilmeyenler" to if (disliked.isEmpty()) "" else "BEĞENİLMEYEN YORUMLAR (bunlar gibi yazma):\n" + disliked.joinToString("\n") { "- $it" },
+            "onceki" to if (avoid.isEmpty()) "" else "DAHA ÖNCE YAZILANLAR (bunları ve bunlara benzer olanları bir daha yazma):\n" + avoid.joinToString("\n") { "- $it" },
+            "aday_sayisi" to CANDIDATES.toString(),
+            "yorum_sayisi" to COUNT.toString(),
+            "en_fazla_kelime" to MAX_WORDS.toString()
+        )
+        return PromptTemplates.render(body?.takeIf { it.isNotBlank() } ?: BODY, values) + "\n\n" + TAIL + KaralakVoice.promptNote(lang, "JSON anahtarları, \"voice\" ve \"age\" değerleri")
     }
 
     private val EMOJI = Regex("[\\p{So}\\p{Cs}\\uFE0F\\u200D]")
@@ -240,17 +258,19 @@ class CommentDirector(private val client: OpenRouterClient, private val model: S
         avoid: List<String>,
         disliked: List<String>,
         round: Int,
-        now: Long
+        now: Long,
+        system: String? = null,
+        body: String? = null
     ): Result<Written> = runCatching {
         val image = withContext(Dispatchers.Default) { StrokeReplay.png(drawing.strokes, 1f, 512) }
-        val prompt = CommentIdeaRules.prompt(facts, topLine, examples, avoid, disliked, lang, round)
+        val prompt = CommentIdeaRules.prompt(facts, topLine, examples, avoid, disliked, lang, round, body)
         // an answer that cannot be read (cut off, broken JSON) is asked for once more before the developer is told
         var cost: Double? = null
         var used: String? = null
         var ideas: List<CommentIdea> = emptyList()
         for (attempt in 1..ATTEMPTS) {
             val answer = Backoff.retrying {
-                client.generate(CommentIdeaRules.SYSTEM, prompt, model, webSearch = false, images = listOf(image), json = true, temperature = 1.0, maxTokens = MAX_TOKENS)
+                client.generate(system?.takeIf { it.isNotBlank() } ?: CommentIdeaRules.SYSTEM, prompt, model, webSearch = false, images = listOf(image), json = true, temperature = 1.0, maxTokens = MAX_TOKENS)
             }.getOrThrow()
             cost = (cost ?: 0.0) + (answer.costUsd ?: 0.0)
             used = answer.model

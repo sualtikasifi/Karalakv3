@@ -1,5 +1,6 @@
 package com.sualtikasifi.cizimhafiza.presentation.reports.studio
 
+import com.sualtikasifi.cizimhafiza.presentation.reports.studio.real.PromptKind
 import android.content.ContentValues
 import android.content.Context
 import android.graphics.Bitmap
@@ -688,7 +689,7 @@ fun StudioViewModel.writeTopLine() {
     val avoid = (listOf(rv.topLine.trim()) + s.real.topTried).filter { it.isNotEmpty() }.distinct().take(8)
     updateReal { it.copy(topBusy = true) }
     viewModelScope.launch {
-        RealDirector(OpenRouterClient(key), analysisModel(), s.lang).topLines(d, rv, s.real.topIdea, avoid).onSuccess { w ->
+        RealDirector(OpenRouterClient(key), analysisModel(), s.lang).topLines(d, rv, s.real.topIdea, avoid, customPromptSystem(PromptKind.Hook), customPromptBody(PromptKind.Hook)).onSuccess { w ->
             val line = w.lines.first()
             // the first one goes in; the rest are kept as the "tried" so the next press does not give them back
             updateReal { it.copy(topBusy = false, topTried = (w.lines + it.topTried).distinct().take(8)) }
