@@ -17,6 +17,7 @@ import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Share
+import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
@@ -37,6 +38,7 @@ import com.sualtikasifi.cizimhafiza.presentation.reports.console.Console
 import com.sualtikasifi.cizimhafiza.presentation.reports.console.ConsoleCard
 import com.sualtikasifi.cizimhafiza.presentation.reports.console.Segmented
 import com.sualtikasifi.cizimhafiza.presentation.reports.studio.real.CurtisCopy
+import com.sualtikasifi.cizimhafiza.presentation.reports.studio.real.PromptKind
 import com.sualtikasifi.cizimhafiza.presentation.reports.studio.real.CurtisGroup
 import com.sualtikasifi.cizimhafiza.presentation.reports.studio.real.CurtisEnding
 import com.sualtikasifi.cizimhafiza.presentation.reports.studio.real.CurtisLayout
@@ -252,7 +254,7 @@ private fun HeadCard(rv: RealReveal, d: RealDrawing?, st: StudioState, vm: Studi
                 if (r.topBusy) "Yazılıyor…" else if (rv.topOptions.isNotEmpty()) "Kanca seç (${rv.topOptions.size})" else "Kanca üret",
                 Console.Accent, Color.White, Modifier.weight(1f)
             ) { if (!r.topBusy) { if (rv.topOptions.isNotEmpty()) listOpen = true else vm.writeTopLine() } }
-            ActionButton(Icons.Filled.Edit, if (r.topIdea.isBlank()) "Fikrimi yaz" else "Fikrim ✓", Console.Surface, Console.Ink, Modifier.weight(1f)) { ideaOpen = true }
+            ActionButton(Icons.Filled.Tune, if (r.topIdea.isBlank()) "Prompt" else "Prompt · fikir ✓", Console.Surface, Console.Ink, Modifier.weight(1f)) { ideaOpen = true }
         }
         if (r.topIdea.isNotBlank()) Row(verticalAlignment = Alignment.CenterVertically) {
             Text("Yönlendirme: “${r.topIdea.take(80)}${if (r.topIdea.length > 80) "…" else ""}”", style = Console.Small, modifier = Modifier.weight(1f))
@@ -280,18 +282,13 @@ private fun HeadCard(rv: RealReveal, d: RealDrawing?, st: StudioState, vm: Studi
             confirmButton = { TextButton(onClick = { if (!r.topBusy) vm.writeTopLine() }) { Text(if (r.topBusy) "Yazılıyor…" else "10 yeni aday") } },
             dismissButton = { TextButton(onClick = { listOpen = false }) { Text("Kapat") } }
         )
-        if (ideaOpen) AlertDialog(
-            onDismissRequest = { ideaOpen = false },
-            title = { Text("Kanca için fikrin") },
-            text = {
-                Column {
-                    Text("Kabaca yaz: yapay zeka bunu daha temiz, kısa ve profesyonel bir kanca satırına çevirir. Yazdığın, sonraki “Yenisini üret” basışlarında da geçerli kalır; silmek için boş bırakıp Üret'e bas.", style = Console.Small)
-                    Field("Fikrim", ideaText, { ideaText = it.take(500) }, lines = 5)
-                }
-            },
-            confirmButton = { TextButton(onClick = { vm.setTopIdea(ideaText); ideaOpen = false; vm.writeTopLine() }) { Text("Üret") } },
-            dismissButton = { TextButton(onClick = { ideaOpen = false }) { Text("Vazgeç") } }
-        )
+        if (ideaOpen) PromptEditorDialog(
+            kind = PromptKind.Hook, vm = vm, runLabel = "Kaydet ve üret", onRun = { vm.writeTopLine() }, onDismiss = { ideaOpen = false },
+            onSave = { vm.setTopIdea(ideaText) }
+        ) {
+            Text("Bu seferlik fikrin (boş olabilir): kabaca yaz, yapay zeka bunu daha temiz, kısa ve profesyonel bir kanca satırına çevirir. Sonraki üretimlerde de geçerli kalır; silmek için boşalt.", style = Console.Small, modifier = Modifier.padding(top = 8.dp))
+            Field("Fikrim", ideaText, { ideaText = it.take(500) }, lines = 4)
+        }
         Field("Kanca yazısı (boş: yok)", rv.topLine, { vm.setCurtisTopLine(it) })
         Text("Kartın yanında büyük harfle, manşet gibi durur; uzun yazı alt satırlara geçer, kartın altını çok aşarsa küçülür.", style = Console.Small, modifier = Modifier.padding(top = 2.dp))
         Text("Seri etiketi", style = Console.Label, modifier = Modifier.padding(top = 10.dp))

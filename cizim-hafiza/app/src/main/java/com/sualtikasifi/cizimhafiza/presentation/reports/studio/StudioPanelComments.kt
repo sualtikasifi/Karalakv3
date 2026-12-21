@@ -30,6 +30,7 @@ import androidx.compose.material.icons.filled.AddCircle
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.GraphicEq
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
@@ -49,6 +50,7 @@ import com.sualtikasifi.cizimhafiza.presentation.reports.console.Segmented
 import com.sualtikasifi.cizimhafiza.presentation.reports.studio.real.CommentTimeline
 import com.sualtikasifi.cizimhafiza.presentation.reports.studio.real.CommentIdeaRules
 import com.sualtikasifi.cizimhafiza.presentation.reports.studio.real.CommentLibrary
+import com.sualtikasifi.cizimhafiza.presentation.reports.studio.real.PromptKind
 import com.sualtikasifi.cizimhafiza.presentation.reports.studio.real.RealComment
 import com.sualtikasifi.cizimhafiza.presentation.reports.studio.real.RealReveal
 
@@ -97,6 +99,12 @@ private fun IdeasPicker(st: StudioState, vm: StudioViewModel, f: RealReveal) {
     ActionButton(Icons.Filled.AutoAwesome, "Yorum üret (${CommentIdeaRules.COUNT})", if (room > 0) Console.Accent else Console.InkMuted, Color.White, Modifier.fillMaxWidth().padding(top = 8.dp)) {
         if (room > 0) { vm.openCommentIdeas(); open = true }
     }
+    var promptOpen by remember { mutableStateOf(false) }
+    ActionButton(Icons.Filled.Tune, "Prompt (yorum üretimi)", Console.Surface, Console.Ink, Modifier.fillMaxWidth().padding(top = 6.dp)) { promptOpen = true }
+    if (promptOpen) PromptEditorDialog(
+        kind = PromptKind.Comments, vm = vm, runLabel = "Kaydet ve üret", onDismiss = { promptOpen = false },
+        onRun = { if (room > 0) { vm.openCommentIdeas(); open = true; vm.writeCommentIdeas() } }
+    )
     if (!open) return
     val ui = st.real.ideas
     val taken = f.comments.map { CommentLibrary.key(it) }.toSet() + f.comments.map { StudioCopy.normalize(it.text) }

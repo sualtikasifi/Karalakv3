@@ -135,34 +135,28 @@ class RealDirector(private val client: OpenRouterClient, private val model: Stri
      * the drawing, no ending given away). With the developer's own [idea] (a rough text of theirs) the lines are made
      * from it: cleaner, shorter, the idea kept. [avoid] are lines written before, so a new try is another line.
      */
-    suspend fun topLines(drawing: RealDrawing, reveal: RealReveal, idea: String = "", avoid: List<String> = emptyList()): Result<Lines> = runCatching {
+    suspend fun topLines(
+        drawing: RealDrawing, reveal: RealReveal, idea: String = "", avoid: List<String> = emptyList(),
+        system: String? = null, body: String? = null
+    ): Result<Lines> = runCatching {
         val image = withContext(Dispatchers.Default) { StrokeReplay.png(drawing.strokes, 1f, 512) }
         val seconds = drawing.seconds
         val happens = reveal.motion.trim().take(500)
         val own = idea.trim().replace('\n', ' ')
-        val prompt = """
-            Dikey bir TikTok/Reels/Shorts videosunun ÜSTÜNDE videonun başından sonuna duran TEK satır KANCA yazıyorsun.
-            Video doğrudan çizimin gerçek hâliyle açılıyor: bir oyuncunun birkaç saniyede yaptığı karalama (ekteki görsel) köşede küçük bir kartta duruyor ve altında kelimesi, süresi yazıyor; gerçek hâli ise ilk saniyede ani ve absürt bir hareket yapıyor. Konuşma yok; kanca yalnızca yazı olarak okunur.
-            Bilinenler:
-            ${facts(drawing, reveal)}
-            ${if (happens.isNotEmpty()) "Klipte olan: $happens" else ""}
-            Kancanın tek işi: izleyiciyi "bu ne?" diye durdurmak ve videoyu sonuna kadar izletmek. Kelimeyi tekrar etme (kartın altında yazıyor), gerçek hâlinin neye benzediğini ya da sonu söyleme; çizimin çizgilerinden ya da şeklinden söz etme.
-            ${if (own.isNotEmpty()) "GELİŞTİRİCİNİN YAZDIĞI METİN (kancayı bundan yürüt): “$own”\nBu metnin fikrini, ayrıntılarını ve tonunu koru; onu daha temiz, daha kısa, daha akılda kalan ve profesyonel bir kanca satırına çevir. Metinde sonu söyleyen ya da kelimeyi tekrar eden bir yer varsa onu kancaya taşıma." else ""}
-            ${if (avoid.isNotEmpty()) "Daha önce yazılanlar (bunlara benzeme): ${avoid.joinToString(" | ") { "“$it”" }}" else ""}
-
-            $CRAFT
-
-            Önce "candidates" listesine 10 farklı aday yaz (soru, hüküm, itiraf, şüphe, rakam, karşılaştırma gibi farklı mekanizmalarla), sonra testi ve kuralları en iyi geçen $HOOK_COUNT tanesini "hooks" listesine yaz; en iyisi başta olsun.
-            Kurallar:
-            - EN FAZLA ${PackCopy.TOP_LINE_WORDS} kelime, bir bakışta okunur. Emoji, etiket, tırnak yok.
-            - ${if (seconds > 0) "Süreden söz edersen tam olarak $seconds saniye de, başka bir sayı yazma." else "Süre bilinmiyor: saniyeden ya da süreden söz etme."}
-            - Çizeni küçümseme, kimseyle alay etme.
-
-            Yalnızca şu JSON'u yaz:
-            {"candidates":["…","…"],"hooks":["…","…"]}
-        """.trimIndent().replace(Regex("\n{3,}"), "\n\n")
+        // the prompt is the developer's own text when they changed it ("Prompt" button), else the studio's; its {{places}} are filled here
+        val values = mapOf(
+            "bilinenler" to facts(drawing, reveal).trimEnd(),
+            "klipte_olan" to if (happens.isNotEmpty()) "Klipte olan: $happens" else "",
+            "fikir" to if (own.isNotEmpty()) "GELİŞTİRİCİNİN YAZDIĞI METİN (kancayı bundan yürüt): “$own”\nBu metnin fikrini, ayrıntılarını ve tonunu koru; onu daha temiz, daha kısa, daha akılda kalan ve profesyonel bir kanca satırına çevir. Metinde sonu söyleyen ya da kelimeyi tekrar eden bir yer varsa onu kancaya taşıma." else "",
+            "onceki" to if (avoid.isNotEmpty()) "Daha önce yazılanlar (bunlara benzeme): ${avoid.joinToString(" | ") { "“$it”" }}" else "",
+            "craft" to CRAFT,
+            "kanca_sayisi" to HOOK_COUNT.toString(),
+            "kelime_siniri" to PackCopy.TOP_LINE_WORDS.toString(),
+            "sure_kurali" to if (seconds > 0) "Süreden söz edersen tam olarak $seconds saniye de, başka bir sayı yazma." else "Süre bilinmiyor: saniyeden ya da süreden söz etme."
+        )
+        val prompt = PromptTemplates.render(body?.takeIf { it.isNotBlank() } ?: PromptTemplates.HOOK_BODY, values) + "\n\n" + PromptTemplates.HOOK_TAIL
         val answer = Backoff.retrying {
-            client.generate(WRITER, prompt + KaralakVoice.promptNote(lang, "JSON anahtarları"), model, webSearch = false, images = listOf(image), json = true, temperature = 1.0, maxTokens = 2500)
+            client.generate(system?.takeIf { it.isNotBlank() } ?: PromptTemplates.HOOK_SYSTEM, prompt + KaralakVoice.promptNote(lang, "JSON anahtarları"), model, webSearch = false, images = listOf(image), json = true, temperature = 1.0, maxTokens = 2500)
         }.getOrThrow()
         val lines = RealCopy.parseHooks(answer.text, seconds).map { LineRules.fit(it, PackCopy.TOP_LINE_WORDS) }.filter { it.isNotBlank() }
         if (lines.isEmpty()) error("Kanca yazıları okunamadı; tekrar dene.")

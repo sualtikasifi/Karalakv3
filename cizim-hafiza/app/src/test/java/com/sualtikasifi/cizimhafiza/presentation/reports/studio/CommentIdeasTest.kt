@@ -95,3 +95,26 @@ class CommentIdeasTest {
         assertTrue(out.any { it.user == "sonraki_k" })
     }
 }
+
+class PromptTemplatesTest {
+    @Test
+    fun placesAreFilledAndUnknownOnesStayAndEmptyOnesCloseTheirGap() {
+        val out = com.sualtikasifi.cizimhafiza.presentation.reports.studio.real.PromptTemplates.render("a {{x}} b\n{{bos}}\n\n\n{{y}}\n{{yok}}", mapOf("x" to "1", "bos" to "", "y" to "2"))
+        assertEquals("a 1 b\n\n2\n{{yok}}", out)
+    }
+
+    @Test
+    fun theStudiosOwnPromptsLeaveNoPlaceUnfilledAndKeepTheirAnswerFormat() {
+        val p = CommentIdeaRules.prompt("- Kelime: \"fil\"\n", "", emptyList(), emptyList(), emptyList(), StudioLang.Tr, 0)
+        assertFalse(p.contains("{{"))
+        assertTrue(p.contains("\"comments\""))
+        // an own prompt without any place still gets the fixed answer format
+        val own = CommentIdeaRules.prompt("- Kelime: \"fil\"\n", "", emptyList(), emptyList(), emptyList(), StudioLang.Tr, 0, "Sadece komik yorumlar yaz.")
+        assertTrue(own.startsWith("Sadece komik yorumlar yaz."))
+        assertTrue(own.contains("\"comments\""))
+        for (k in com.sualtikasifi.cizimhafiza.presentation.reports.studio.real.PromptKind.entries) {
+            val used = Regex("\\{\\{(\\w+)}}").findAll(k.defaultBody).map { it.groupValues[1] }.toSet()
+            assertTrue("${k.key}: every place is documented", used.all { u -> k.placeholders.any { it.first == u } })
+        }
+    }
+}

@@ -8,6 +8,7 @@ import com.sualtikasifi.cizimhafiza.presentation.reports.studio.real.CommentDire
 import com.sualtikasifi.cizimhafiza.presentation.reports.studio.real.CommentIdea
 import com.sualtikasifi.cizimhafiza.presentation.reports.studio.real.CommentIdeaRules
 import com.sualtikasifi.cizimhafiza.presentation.reports.studio.real.CommentTimeline
+import com.sualtikasifi.cizimhafiza.presentation.reports.studio.real.PromptKind
 import com.sualtikasifi.cizimhafiza.presentation.reports.studio.real.RealDrawing
 import com.sualtikasifi.cizimhafiza.presentation.reports.studio.real.RealReveal
 import kotlinx.coroutines.flow.update
@@ -95,7 +96,7 @@ fun StudioViewModel.writeCommentIdeas() {
     updateReal { it.copy(ideas = it.ideas.copy(busy = true, error = null, rounds = it.ideas.rounds + 1)) }
     viewModelScope.launch {
         CommentDirector(OpenRouterClient(key), analysisModel(), s.lang)
-            .write(d, commentFacts(d, rv), rv.topLine, examples, avoid, disliked, round, System.currentTimeMillis())
+            .write(d, commentFacts(d, rv), rv.topLine, examples, avoid, disliked, round, System.currentTimeMillis(), customPromptSystem(PromptKind.Comments), customPromptBody(PromptKind.Comments))
             .onSuccess { w ->
                 updateReal { r ->
                     // the video may have been changed while the assistant wrote
