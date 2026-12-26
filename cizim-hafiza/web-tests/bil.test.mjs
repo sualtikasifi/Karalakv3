@@ -112,13 +112,25 @@ const store = (page) => page.evaluate(() => window.__store);
   await browser.close();
 }
 
-// ---- the browser game itself (opened at the root, where firebase.json serves it) is iOS only: an Android phone ends on the download page
-{
-  const ua = "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Mobile Safari/537.36";
-  const { browser, page } = await open(chromium, { userAgent: ua, viewport: { width: 400, height: 800 } }, "/");
+// ---- the browser game itself (opened at the root, where firebase.json serves it) is iOS only: an Android phone is sent to the Play Store
+// (the test browser cannot open the store, so it then ends on the download page), a robot naming Android is only sent to the download page
+for (const [name, ua, wantsStore] of [
+  ["Android", "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Mobile Safari/537.36", true],
+  ["Googlebot", "Mozilla/5.0 (Linux; Android 6.0.1; Nexus 5X) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Mobile Safari/537.36 (compatible; Googlebot/2.1)", false],
+]) {
+  const browser = await launch(chromium), ctx = await browser.newContext({ userAgent: ua, viewport: { width: 400, height: 800 } }), page = await ctx.newPage(), asked = [];
+  const cdp = await ctx.newCDPSession(page);
+  await cdp.send("Page.enable");
+  cdp.on("Page.frameRequestedNavigation", (e) => asked.push(e.url));
   try {
-    await page.waitForURL(/\/indir\/?/, { timeout: 8000 });
-  } catch { fail(`Android: the game at the root did not send the phone to the download page (ended on ${page.url()})`); }
+    await page.goto(origin + "/?ref=ABC123", { waitUntil: "commit" });
+    // not waitForURL: the store address the test browser cannot open counts as an aborted navigation there
+    for (let i = 0; i < 40 && !/\/indir/.test(page.url()); i++) await page.waitForTimeout(200);
+    if (!/\/indir/.test(page.url())) throw new Error("did not end on the download page");
+    const intent = asked.find((u) => u.startsWith("intent://"));
+    if (wantsStore && !(intent?.startsWith("intent://details?id=com.sualtikasifi.cizimhafiza&referrer=karalak_ref%3DABC123#Intent;scheme=market;"))) fail(`${name}: the root did not ask for the Play Store (${JSON.stringify(asked)})`);
+    if (!wantsStore && intent) fail(`${name}: a robot was sent to the store`);
+  } catch (e) { fail(`${name} at the root: ${e.message.split("\n")[0]} (ended on ${page.url()})`); }
   await browser.close();
 }
 

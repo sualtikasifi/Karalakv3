@@ -59,6 +59,7 @@ Yukarıdaki "Sırada" listesindeki her şey yapıldı (Lig, mağaza, harita, dü
 ## Web sitesi (karalak.com)
 - Arama ve paylaşım: açıklama, `canonical`, Open Graph + Twitter kartı (`oyna/img/og_share.jpg`, 1200x630), `VideoGame` yapılandırılmış verisi, İngilizce ziyaretçiye İngilizce sekme başlığı; `/indir` aynı paylaşım görselini kullanıyor.
 - `robots.txt` (yalnız `/studio/` kapalı; davet linkleri önizleme için açık) ve `sitemap.xml` (`/`, `/indir`).
+- Kök adres (`karalak.com`): iPhone/iPad tarayıcı oyununu açar, Android telefon doğrudan Play Store'a gider (açılamazsa `/indir`), bilgisayar ve arama robotları `/indir`'e gider (`oyna/gate.js`).
 - `404.html`: TR/EN, oyuna dön / uygulamayı indir.
 - `favicon.ico` (16/32/48), manifest'te `categories` ve yükleme penceresi için ekran görüntüleri (`img/shot_*.webp`).
 - Güvenlik başlıkları (firebase.json): `Permissions-Policy`, sayfalar için `X-Frame-Options: SAMEORIGIN` + `frame-ancestors 'self'` (Firebase'in `/__/` giriş sayfalarına dokunulmuyor). HSTS'i Firebase zaten gönderiyor.
