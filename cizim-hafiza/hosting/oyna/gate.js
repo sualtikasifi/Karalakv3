@@ -1,5 +1,5 @@
-// The browser game is for iPhones and iPads only. Everyone else (Android above all) is sent to the download page: the game's
-// income is the ads inside the Android app, so it is the app that has to be played there. Loaded first, as a plain script.
+// The browser game is for iPhones and iPads only. An Android phone goes straight to the Play Store and everyone else to the download
+// page: the game's income is the ads inside the Android app, so it is the app that has to be played there. Loaded first, as a plain script.
 (function () {
   var ua = navigator.userAgent || "";
   var ios = /iPhone|iPad|iPod/i.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
@@ -11,5 +11,15 @@
     if (m) localStorage.setItem("karalak_webtest", m[1]);
     test = localStorage.getItem("karalak_webtest") === "1";
   } catch (e) { test = /[?&]webtest=1(&|$)/.test(location.search); }
-  if (!ios && !test) location.replace("/indir" + location.search);
+  if (ios || test) return;
+  var page = "/indir" + location.search;
+  // search and link-preview robots also name Android: they are kept on the site, or karalak.com would read as a Play Store address
+  if (!/Android/i.test(ua) || /bot|crawl|spider|facebookexternalhit/i.test(ua)) { location.replace(page); return; }
+  // the same referrer the download page passes on (?ref=CODE), so an invite is still recognised after the install
+  var ref = (/[?&]ref=([0-9A-Za-z]{1,16})/.exec(location.search) || [])[1];
+  var query = "id=com.sualtikasifi.cizimhafiza" + (ref ? "&referrer=" + encodeURIComponent("karalak_ref=" + ref) : "");
+  var web = "https://play.google.com/store/apps/details?" + query;
+  location.href = "intent://details?" + query + "#Intent;scheme=market;package=com.android.vending;S.browser_fallback_url=" + encodeURIComponent(web) + ";end";
+  // a browser that will not open the store by itself is left with the download page and its button, not an empty screen
+  setTimeout(function () { location.replace(page); }, 1500);
 })();
