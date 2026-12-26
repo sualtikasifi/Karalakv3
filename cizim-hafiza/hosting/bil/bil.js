@@ -25,6 +25,7 @@ const T = {
     shareText: (u) => `Bu çizim ne? Bil bakalım! 🎨\n${u}`, limit: "Bugün çok fazla bağlantı oluşturdun, yarın tekrar dene.", failedLink: "Bağlantı oluşturulamadı. Tekrar dene.",
     play: "Karalak'ı tarayıcıda oyna", report: "Bildir", reported: "Teşekkürler, inceleyeceğiz.",
     aTitle: "Bu çizimi uygulamada bil!", aText: "Bir arkadaşın sana bir çizim gönderdi. Karalak uygulamasında izleyip bilebilirsin.", aOpen: "Karalak'ta aç", aStore: "Google Play'den indir",
+    tvDrew: "Bunu ben çizmişim. Ne bu?",
   },
   en: {
     title: "Guess It", loading: "Loading the drawing…", gone: "This link no longer works. It may have expired or been deleted.",
@@ -36,6 +37,7 @@ const T = {
     shareText: (u) => `What is this drawing? Guess it! 🎨\n${u}`, limit: "You made a lot of links today, try again tomorrow.", failedLink: "The link could not be created. Try again.",
     play: "Play Karalak in your browser", report: "Report", reported: "Thank you, we will look into it.",
     aTitle: "Guess this drawing in the app!", aText: "A friend sent you a drawing. Watch it and guess it in the Karalak app.", aOpen: "Open in Karalak", aStore: "Get it on Google Play",
+    tvDrew: "Apparently I drew this. What is it?",
   },
   es: {
     title: "Adivina", loading: "Cargando el dibujo…", gone: "Este enlace ya no funciona. Puede haber caducado o haberse borrado.",
@@ -47,6 +49,7 @@ const T = {
     shareText: (u) => `¿Qué dibujo es este? ¡Adivina! 🎨\n${u}`, limit: "Hoy creaste muchos enlaces, vuelve a intentarlo mañana.", failedLink: "No se pudo crear el enlace. Inténtalo de nuevo.",
     play: "Juega Karalak en el navegador", report: "Reportar", reported: "Gracias, lo revisaremos.",
     aTitle: "¡Adivina este dibujo en la app!", aText: "Un amigo te envió un dibujo. Míralo y adivínalo en la app de Karalak.", aOpen: "Abrir en Karalak", aStore: "Descargar en Google Play",
+    tvDrew: "Por lo visto, esto lo dibujé yo. ¿Qué es?",
   },
   pt: {
     title: "Adivinha", loading: "Carregando o desenho…", gone: "Este link não funciona mais. Pode ter expirado ou sido apagado.",
@@ -58,6 +61,7 @@ const T = {
     shareText: (u) => `Que desenho é este? Adivinhe! 🎨\n${u}`, limit: "Você criou muitos links hoje, tente de novo amanhã.", failedLink: "Não foi possível criar o link. Tente de novo.",
     play: "Jogue Karalak no navegador", report: "Denunciar", reported: "Obrigado, vamos analisar.",
     aTitle: "Adivinhe este desenho no app!", aText: "Um amigo enviou um desenho. Assista e adivinhe no app do Karalak.", aOpen: "Abrir no Karalak", aStore: "Baixar na Google Play",
+    tvDrew: "Pelo visto, eu desenhei isso. O que é?",
   },
 };
 const code2 = (navigator.language || "tr").slice(0, 2).toLowerCase();
@@ -73,6 +77,11 @@ const linkId = m ? m[1] : "";
 const android = /Android/i.test(navigator.userAgent) || navigator.userAgentData?.platform === "Android";
 const ios = /iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
 
+// From a KaralakTV video the link is /b/ID?ref=tvyoutube (tvtiktok, tvinstagram): the show's detective speaks instead of "a friend" (his
+// picture: tv.js) and the Play link says where the visitor came from, with the same three values as hosting/tv/index.html.
+const tv = /[?&]ref=tv([a-z0-9_-]*)/i.exec(location.search);
+const utm = tv ? `utm_source=${tv[1].toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 20) || "yazarak"}&utm_medium=social&utm_campaign=karalaktv` : "";
+
 const h = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const show = (...nodes) => view.replaceChildren(...nodes);
@@ -81,19 +90,22 @@ const safe = (fn) => { try { return fn(); } catch { return null; } };
 
 // ---- everybody but iOS: the app, not the browser --------------------------------------------------------------------------------
 if (!ios) {
-  const store = `https://play.google.com/store/apps/details?id=${PKG}${linkId ? "&referrer=" + encodeURIComponent("karalak_guess=" + linkId) : ""}`;
+  const referrer = [linkId && "karalak_guess=" + linkId, utm].filter(Boolean).join("&");
+  const store = `https://play.google.com/store/apps/details?id=${PKG}${referrer ? "&referrer=" + encodeURIComponent(referrer) : ""}`;
   $("title").textContent = x.aTitle;
-  const open = h("a", "btn primary", esc(x.aOpen));
-  const play = h("a", "btn second", esc(x.aStore));
+  // a friend's link goes to somebody who may well have the app; a video's viewer mostly has to install it, so there the store comes first
+  const open = h("a", tv ? "btn second" : "btn primary", esc(x.aOpen));
+  const play = h("a", tv ? "btn primary" : "btn second", esc(x.aStore));
   play.href = store;
   if (linkId && android) {
     // karalak://guess/ID; if the app is not installed the browser falls back to the Play Store with the link as referrer
     const intent = `intent://guess/${linkId}#Intent;scheme=karalak;package=${PKG};S.browser_fallback_url=${encodeURIComponent(store)};end`;
     open.href = intent;
-    setTimeout(() => { location.href = intent; }, 300);
+    // not by itself from a video: the browsers inside TikTok and Instagram may answer an app address with an error page
+    if (!tv) setTimeout(() => { location.href = intent; }, 300);
   } else open.href = store;
   // a computer has no app to open: only the store
-  show(h("p", "sub", esc(x.aText)), ...(android ? [open, play] : [play]));
+  show(h("p", "sub", esc(tv ? x.tvDrew : x.aText)), ...(!android ? [play] : tv ? [play, open] : [open, play]));
 } else {
   start().catch(() => fail(x.offline, true));
 }
@@ -239,7 +251,7 @@ function guessing(link, strokes, words) {
   };
   input.onkeydown = (e) => { if (e.key === "Enter") submit(); };
   const owner = link.ownerName || x.someone;
-  const sub = h("p", "sub", `<b>${esc(x.drew(owner))}</b><br>${esc(x.watch)}`);
+  const sub = h("p", "sub", `<b>${esc(tv ? x.tvDrew : x.drew(owner))}</b><br>${esc(x.watch)}`);
   show(sub, pad.box, dots, hint, miss, input, go, skip, again, nameBox);
   play();
 

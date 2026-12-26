@@ -95,9 +95,9 @@ import com.sualtikasifi.cizimhafiza.util.AppReviewLauncher
 
 // bg_settings is this size; every control is laid over its painted frame by the frame's own coordinates.
 /** The accounts the coupon codes are given out on (the same in hosting/oyna/settings.js). */
-private const val SOCIAL_INSTAGRAM = "https://www.instagram.com/karalakapp"
-private const val SOCIAL_TIKTOK = "https://www.tiktok.com/@karalakapp"
-private const val SOCIAL_YOUTUBE = "https://www.youtube.com/@karalakapp"
+private const val SOCIAL_INSTAGRAM = "https://www.instagram.com/karalaktv"
+private const val SOCIAL_TIKTOK = "https://www.tiktok.com/@karalaktv"
+private const val SOCIAL_YOUTUBE = "https://www.youtube.com/@karalaktv"
 
 private const val ArtW = 841f
 private const val ArtH = 1870f
