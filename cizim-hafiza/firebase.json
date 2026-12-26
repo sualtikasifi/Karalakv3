@@ -58,7 +58,7 @@
         ]
       },
       {
-        "source": "/@(indir|download)",
+        "source": "/@(indir|download|tv)",
         "headers": [
           {
             "key": "X-Frame-Options",
@@ -71,7 +71,7 @@
         ]
       },
       {
-        "source": "/@(indir|download|davet|d|f)/**",
+        "source": "/@(indir|download|davet|d|f|tv)/**",
         "headers": [
           {
             "key": "X-Frame-Options",
@@ -206,7 +206,7 @@
         ]
       },
       {
-        "source": "/indir/**",
+        "source": "/@(indir|tv)/**",
         "headers": [
           {
             "key": "Cache-Control",
@@ -261,6 +261,16 @@
         "source": "/oyna/",
         "destination": "/",
         "type": 301
+      },
+      {
+        "source": "/TV",
+        "destination": "/tv/",
+        "type": 301
+      },
+      {
+        "source": "/Tv",
+        "destination": "/tv/",
+        "type": 301
       }
     ],
     "rewrites": [
@@ -299,6 +309,10 @@
       {
         "source": "/b/**",
         "destination": "/bil/index.html"
+      },
+      {
+        "source": "/tv/**",
+        "destination": "/tv/index.html"
       },
       {
         "source": "/gizlilik",

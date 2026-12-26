@@ -479,7 +479,7 @@ class AssistantViewModel @Inject constructor(
             Karalak: Android (Google Play) ve web (karalak.com, kurulumsuz, iPhone'da da çalışır) çizim + hafıza oyunu. Oyuncu kısa sürede 10 kelime çizer; sonra kendi çizimlerine bakıp hangi kelime olduğunu hatırlayıp yazar. Komedi buradan doğar: kendi çizimini tanıyamamak.
             Modlar: Hızlı Eşleş (aynı kelimeler, rakiple puan yarışı), Arkadaşlarınla Yarış (6 haneli oda kodu, 8 kişiye kadar, takım modu), Günlük Meydan Okuma (herkese aynı 5 kelime, seri), Bölümler (dünya haritası), Çevrimdışı, Düellolar.
             Sistemler: jokerler (ilk harf, harf sayısı, ekstra süre), altın, mağaza (kalemler, çerçeveler), kasalar, rünler (kalıcı bonuslar), aylık global ve arkadaş ligi, başarımlar, giriş serisi.
-            Gelir: AdMob ödüllü ve geçiş reklamları (uygulama içi satın alma yok). Ekip: tek geliştirici. Bütçe: neredeyse sıfır. Sosyal medya: @karalakapp (Instagram, TikTok).
+            Gelir: AdMob ödüllü ve geçiş reklamları (uygulama içi satın alma yok). Ekip: tek geliştirici. Bütçe: neredeyse sıfır. Sosyal medya: @karalaktv (Instagram, TikTok, YouTube).
 
             ## Yazım kuralları
             - Türkçe yaz; samimi ama profesyonel. Markdown kullan: ## başlık, - madde, **kalın**.

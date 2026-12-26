@@ -28,6 +28,10 @@
 <link rel="icon" type="image/png" sizes="192x192" href="/oyna/icons/icon-192.png">
 <link rel="apple-touch-icon" href="/oyna/icons/icon-180.png">
 <link rel="manifest" href="/oyna/manifest.webmanifest">
+<script>
+  // from the KaralakTV videos (?ref=tv…): the show's detective is on /tv; an invite with a code stays here
+  if (/[?&]ref=tv/i.test(location.search) && !/[?&]c=/.test(location.search) && !/^\/[df]\//.test(location.pathname)) location.replace("/tv/" + location.search);
+</script>
 
 <style>
   @font-face{font-family:Baloo;src:url(/oyna/fonts/baloo2_extrabold.woff2) format("woff2");font-weight:800;font-display:swap}

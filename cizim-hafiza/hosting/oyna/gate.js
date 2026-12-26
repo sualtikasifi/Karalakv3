@@ -1,6 +1,8 @@
 // The browser game is for iPhones and iPads only. An Android phone goes straight to the Play Store and everyone else to the download
 // page: the game's income is the ads inside the Android app, so it is the app that has to be played there. Loaded first, as a plain script.
 (function () {
+  // from the KaralakTV videos (?ref=tv...): on every device the show's detective says hello first, and his button leads on
+  if (/[?&]ref=tv/i.test(location.search)) { location.replace("/tv/" + location.search); return; }
   var ua = navigator.userAgent || "";
   var ios = /iPhone|iPad|iPod/i.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
   // A door for testing the browser game on another phone: opening the game or the download page with ?webtest=1 lets this browser in (it
